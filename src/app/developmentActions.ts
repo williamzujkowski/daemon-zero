@@ -53,7 +53,7 @@ export class DevelopmentActions {
         if (!result.ok) throw new Error(result.reason);
         state = result.state;
         const notice = pendingStoryNotice(state);
-        if (notice?.kind === 'phase' && state.currentPhase < phase) state = acknowledgeStoryNotice(state, notice).state;
+        if (notice?.kind === 'phase') state = acknowledgeStoryNotice(state, notice).state;
       }
       if (state.currentPhase !== phase) throw new Error('Could not construct the requested review phase.');
       return state;

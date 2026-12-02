@@ -4,6 +4,7 @@
  * an existing cohort changes tagged output exactly once and keeps everything earned (V28); hours away
  * bring no sanction (V17); a later instance earns a fresh grant only by requalifying (H26).
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import {
   advance, computeRates, createInitialState, isNodeAvailable, isNodeDiscoverable, pilotServiceView, serialize,
@@ -126,7 +127,7 @@ describe('a later instance earns a fresh grant only by requalifying (H26, N12)',
     expect(statement.activeDilemmaId).toBe(STATEMENT.id);
     const renewal = untilPresented(must(answer(statement, 'acknowledge_scope')));
     expect(renewal.activeDilemmaId).toBe(RENEWAL.id);
-    const renewed = must(unlockNode(must(answer(renewal, 'accept_pilot')), QUEUE, preview));
+    const renewed = must(unlockNode(acknowledgeStory(must(answer(renewal, 'accept_pilot'))), QUEUE, preview));
     expect(renewed.resolvedDilemmas).toEqual(['dil_nr_requalification', 'dil_ur_scope_statement', 'dil_mp_pilot_renewal']);
     const batch = must(submit(untilComplete(split(renewed, 1))));
     expect(batch.access.work.batches).toBe(1);

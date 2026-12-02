@@ -2,6 +2,7 @@
  * #172: an actuator can be set only once the widget hosting its control is unlocked.
  * Every case is derived from widgets.json, so a new dial is covered without a new test.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { buildRegistry, ContentError, RAW_CONTENT, type RawContent } from '../src/content';
 import type { Actuator } from '../src/content/schema';
@@ -89,7 +90,7 @@ describe('setActuator is gated on the control being unlocked', () => {
     let s = fresh();
     let checked = 0;
     for (let second = 0; second < 400; second++) {
-      s = botStep(s, reg, 'STEALTH');
+      s = acknowledgeStory(botStep(acknowledgeStory(s), reg, 'STEALTH'));
       for (const actuator of ACTUATORS) {
         if (isActuatorAvailable(s, actuator, reg)) continue;
         expect(s.actuators[actuator], `${actuator} at ${String(second)} s`).toBe(defaults[actuator]);
