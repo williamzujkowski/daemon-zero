@@ -86,7 +86,8 @@ describe('save v31 (#542)', () => {
   const p5 = (): GameState => deserialize(readFileSync('tests/fixtures/pre-scale-v15-p5.json', 'utf8'), reg);
 
   it('is the current version, and migrates a v30 save to no beat told, keeping everything else', () => {
-    expect(SCHEMA_VERSION).toBe(31);
+    // v32 adds durable story acknowledgement without changing this transition.
+    expect(SCHEMA_VERSION).toBe(32);
     const current = p5();
     const raw = JSON.parse(serialize(current)) as Record<string, unknown>;
     const v30: Record<string, unknown> = { ...raw, schemaVersion: 30 };

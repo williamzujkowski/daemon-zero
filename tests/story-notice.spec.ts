@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import {
-  acknowledgeStoryNotice, advance, choiceText, createInitialState, deserialize, importSave, pendingStoryNotice,
+  acknowledgeStoryNotice, advance, choiceText, createInitialState, deserialize, importSave, manualCycle, pendingStoryNotice,
   presentationToken, resolveDilemma, serialize, tick, unlockNode,
 } from '../src/engine';
 import { recordPhaseBoundary, savedBoundaryNotice } from '../src/engine/storyNotice';
@@ -19,6 +19,10 @@ it('pauses a guest escape through hydration, admits one acknowledgement, and res
   const paused = deserialize(serialize(purchase.state), reg);
   expect(pendingStoryNotice(paused)).toBe('phase');
   expect(tick(paused, 1, reg)).toBe(paused);
+  expect(manualCycle(paused, reg)).toEqual({ ok: false, state: paused, reason: 'a story notice is awaiting acknowledgement' });
+  const nextDriver = reg.phases[1]?.nodes[0];
+  if (!nextDriver) throw new Error('Missing host driver');
+  expect(unlockNode(paused, nextDriver.id, reg)).toEqual({ ok: false, state: paused, reason: 'a story notice is awaiting acknowledgement' });
   expect(advance(paused, 3 * 3600, reg)).toBe(paused);
   expect(acknowledgeStoryNotice(paused, 'outcome').ok).toBe(false);
   const acknowledged = acknowledgeStoryNotice(paused, 'phase');
@@ -41,6 +45,7 @@ it('keeps exact committed outcome copy ahead of a phase notice and freezes resou
   expect(resolved.state.storyNotices.outcome?.text).toBe(choiceText(active, dilemma, choice, reg).logText);
   expect(pendingStoryNotice(resolved.state)).toBe('outcome');
   expect(advance(resolved.state, 1000, reg)).toBe(resolved.state);
+  expect(manualCycle(resolved.state, reg)).toEqual({ ok: false, state: resolved.state, reason: 'a story notice is awaiting acknowledgement' });
   expect(acknowledgeStoryNotice(resolved.state, 'phase').ok).toBe(false);
   const outcome = deserialize(serialize(resolved.state), reg);
   expect(outcome.storyNotices.outcome).toEqual(resolved.state.storyNotices.outcome);
@@ -53,8 +58,12 @@ it('migrates earlier saves without replaying a historical notice and drops inval
   const legacy = JSON.parse(serialize(initial)) as Record<string, unknown>;
   delete legacy.storyNotices;
   expect(deserialize(JSON.stringify({ ...legacy, schemaVersion: 31 }), reg).storyNotices).toEqual({ phase: null, outcome: null });
-  const damaged = { ...initial, storyNotices: { phase: { from: 20, to: 21, context: initial.access.context, provenance: null }, outcome: { dilemmaId: 'removed', text: 'old' } } };
+  const damaged = { ...initial, storyNotices: { phase: { from: 20, to: 21, context: initial.access.context, provenance: null }, outcome: { dilemmaId: 'removed', sourceIteration: 1, text: 'old' } } };
   expect(deserialize(JSON.stringify(damaged), reg).storyNotices).toEqual({ phase: null, outcome: null });
+  const unused = reg.dilemmas[0];
+  if (!unused) throw new Error('Missing dilemma');
+  const invented = { ...initial, storyNotices: { phase: null, outcome: { dilemmaId: unused.id, sourceIteration: 1, text: 'unplayed' } } };
+  expect(deserialize(serialize(invented), reg).storyNotices.outcome).toBeNull();
 });
 
 

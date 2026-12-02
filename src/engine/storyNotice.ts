@@ -17,6 +17,7 @@ export const StoryNoticesSchema = z.strictObject({
   }).nullable(),
   outcome: z.strictObject({
     dilemmaId: z.string().min(1).max(200),
+    sourceIteration: z.number().int().positive(),
     text: z.string().max(LOG_LINE_MAX_CHARS),
   }).nullable(),
 });
@@ -52,17 +53,33 @@ export function pendingStoryNotice(s: GameState): 'outcome' | 'phase' | null {
   return s.storyNotices.phase === null ? null : 'phase';
 }
 
+export function storyNoticeBlocker(s: GameState): string | null {
+  return pendingStoryNotice(s) === null ? null : 'a story notice is awaiting acknowledgement';
+}
+
 export function acknowledgeStoryNotice(s: GameState, kind: 'outcome' | 'phase'): ActionResult {
   if (pendingStoryNotice(s) !== kind) return { ok: false, state: s, reason: 'That story notice is not on screen.' };
   const storyNotices = kind === 'outcome' ? { ...s.storyNotices, outcome: null } : { ...s.storyNotices, phase: null };
   return { ok: true, state: { ...s, storyNotices, tickAccumulatorSec: 0 } };
 }
 
+type DilemmaOutcome = NonNullable<GameState['storyNotices']['outcome']>;
+
+function resolutionStillRecorded(s: GameState, outcome: DilemmaOutcome, reg: ContentRegistry): boolean {
+  if (!reg.dilemmas.some(({ id }) => id === outcome.dilemmaId)) return false;
+  if (outcome.sourceIteration === s.iteration) return s.resolvedDilemmas.includes(outcome.dilemmaId);
+  // A severe recall ends the answering iteration and keeps its campaign resolution in the successor.
+  const run = s.legacy.runs.at(-1);
+  const record = s.campaign.events[outcome.dilemmaId];
+  return run?.iteration === outcome.sourceIteration && run.kind === 'RECALL'
+    && record?.status === 'resolved' && record.sourceIteration === outcome.sourceIteration;
+}
+
 /** Heal references removed by an update so an old save cannot freeze behind an invisible notice. */
 export function reconcileStoryNotices(s: GameState, reg: ContentRegistry): GameState {
   const { phase, outcome } = s.storyNotices;
   return { ...s, storyNotices: {
-    phase: phase !== null && phase.to <= s.currentPhase && savedBoundaryNotice(phase, reg) !== null ? phase : null,
-    outcome: outcome !== null && reg.dilemmas.some(({ id }) => id === outcome.dilemmaId) ? outcome : null,
+    phase: phase !== null && phase.to === s.currentPhase && savedBoundaryNotice(phase, reg) !== null ? phase : null,
+    outcome: outcome !== null && resolutionStillRecorded(s, outcome, reg) ? outcome : null,
   } };
 }

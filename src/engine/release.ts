@@ -5,6 +5,7 @@
  * (SERVICE to INDEPENDENT) through recordRouteEvent; everything granted stops by the one permission rule and
  * everything owned keeps running. The preview reads the very transition, so it is exactly what happens.
  */
+import { storyNoticeBlocker } from './storyNotice';
 import type { ContentRegistry } from '../content/registry';
 import type { ReleaseTerms } from '../content/schemaPilot';
 import type { ActionResult } from './actions';
@@ -49,6 +50,8 @@ export function releaseToken(s: Pick<GameState, 'iteration' | 'campaign'>): stri
 export function negotiateRelease(s: GameState, reg: ContentRegistry, shownAs: string): ActionResult {
   if (s.ending !== null) return refuse(s, 'the run has ended');
   if (s.activeDilemmaId !== null) return refuse(s, 'a dilemma is awaiting a decision');
+  const notice = storyNoticeBlocker(s);
+  if (notice !== null) return refuse(s, notice);
   const terms = releaseTerms(s, reg);
   if (terms === null || s.access.context !== 'SERVICE') return refuse(s, 'there is no release to negotiate');
   if (shownAs !== releaseToken(s)) return refuse(s, 'those terms are no longer current');

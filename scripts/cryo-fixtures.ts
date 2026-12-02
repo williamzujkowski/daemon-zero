@@ -15,7 +15,7 @@ function purchase(state: GameState, id: string): GameState {
   if (!node) throw new Error('Missing rebuild node ' + id);
   let next = state;
   for (const prerequisite of node.prerequisites) next = purchase(next, prerequisite);
-  return must(unlockNode(next, id, CONTENT));
+  return acknowledgeStory(must(unlockNode(next, id, CONTENT)));
 }
 function rebuild(state: GameState, decoderId: string): GameState {
   const decoder = [...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === decoderId);

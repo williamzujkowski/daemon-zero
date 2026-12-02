@@ -132,7 +132,7 @@ finish an active mandatory dilemma before opening this menu.
 The phase boundary notice and the committed dilemma's exact outcome copy pause the simulated clock until Continue.
 The vote `vote-1795470655081-w2hdp6r` approved C5 with six approvals and one rejection. The dissent identified
 offline catch-up behind a restored notice. The engine persists the notice and drops elapsed time and any fractional
-tick budget while it waits. An active dilemma comes first, then the outcome, then the phase boundary. Reboot and
+tick budget while it waits. Ordinary gameplay actions also wait. An active dilemma comes first, then the outcome, then the phase boundary. Reboot and
 the final epilogue retain priority. Continue is keyboard accessible and leaves the player's separate Pause setting alone.
 
 ## M4 continuity and network

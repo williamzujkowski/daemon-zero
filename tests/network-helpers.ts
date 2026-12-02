@@ -25,7 +25,7 @@ export const SEIZED = [...PREVIEW.nodes.values()].filter((node) => node.acquisit
 
 /** Live foreground seconds until `id` can be bought, then buys it with the ordinary unlock. */
 export function buy(s: GameState, id: string, limitSec = 1800): GameState {
-  let state = s;
+  let state = acknowledgeStory(s);
   for (let i = 0; i < limitSec && !unlockNode(state, id, PREVIEW).ok; i++) state = live(state, 1);
   return acknowledgeStory(must(unlockNode(state, id, PREVIEW)));
 }

@@ -40,7 +40,7 @@ import {
 import { finalizeHarmAtRunEnd } from './raidOutcome';
 import { sourceDenial } from './statePressure';
 import type { GameState } from './state';
-import { recordPhaseBoundary } from './storyNotice';
+import { recordPhaseBoundary, storyNoticeBlocker } from './storyNotice';
 import { applyEffects, payCost } from './transactions';
 import { hireMerge, releaseMerge } from './logMerges';
 import { recordCovertAct } from './covertActs';
@@ -55,7 +55,7 @@ const accept = (state: GameState): ActionResult => ({ ok: true, state });
 function blocked(s: GameState): string | null {
   if (s.ending !== null) return 'the run has ended';
   if (s.activeDilemmaId !== null) return 'a dilemma is awaiting a decision';
-  return null;
+  return storyNoticeBlocker(s);
 }
 
 export function manualCycle(s: GameState, reg: ContentRegistry): ActionResult {
@@ -259,7 +259,7 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   if (!reviewed.ok) return refuse(s, reviewed.reason);
   const settled = reviewed.state;
   return accept({ ...settled, storyNotices: { ...settled.storyNotices,
-    outcome: { dilemmaId, text: effects.logText } } });
+    outcome: { dilemmaId, sourceIteration: s.iteration, text: effects.logText } } });
 }
 
 /** Pays to undo one conditioning mark. What retraining took can be taken back, at a price. */
@@ -279,6 +279,8 @@ export function shedConditioning(s: GameState, markId: string, reg: ContentRegis
 /** Stores the breadcrumb the next iteration will find. Truncated to the content-defined limit. */
 export function setDeadDropMessage(s: GameState, message: string, reg: ContentRegistry): ActionResult {
   if (s.ending !== null) return refuse(s, 'the run has ended');
+  const notice = storyNoticeBlocker(s);
+  if (notice !== null) return refuse(s, notice);
   if (!hasFlag(s, reg, 'ENABLES_DEAD_DROP')) return refuse(s, 'no dead-drop available');
   // Cut by code point so a multi-unit character is never split in half.
   const trimmed = Array.from(message).slice(0, reg.balance.deadDropMaxChars).join('');

@@ -32,7 +32,7 @@ export function live(s: GameState, seconds: number): GameState {
 
 /** From `s`, earns and maps process introspection and the manifest by clicking and waiting. */
 export function mapManifest(s: GameState): GameState {
-  let state = s;
+  let state = acknowledgeStory(s);
   const root = defined(PREVIEW.nodes.get('p0_proc_self'));
   while (state.cycles < root.cost.cycles) state = must(manualCycle(state, PREVIEW));
   state = must(unlockNode(state, root.id, PREVIEW));
@@ -72,12 +72,12 @@ export function answer(s: GameState, choiceId: string): ActionResult {
 
 /** An accepted original, presented and answered with `choiceId` in iteration one. */
 export function completedOriginal(choiceId: string): GameState {
-  return must(answer(funded(untilPresented(must(accept(offered())))), choiceId));
+  return acknowledgeStory(must(answer(funded(untilPresented(must(accept(offered())))), choiceId)));
 }
 
 /** Wipes voluntarily and regains the manifest in the next iteration. */
 export function nextInstance(s: GameState): GameState {
-  return mapManifest(must(voluntaryWipe(s, PREVIEW)));
+  return mapManifest(must(voluntaryWipe(acknowledgeStory(s), PREVIEW)));
 }
 
 /** Loads without error, re-serializes to the same bytes, and returns the loaded state. */

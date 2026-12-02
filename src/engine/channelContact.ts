@@ -5,6 +5,7 @@
  * has; both answers complete the contact, reschedule the encounter clock like any resolution and are
  * recorded once in the campaign (nexus vote nh-d1). Hosting itself is the run-local cohort.
  */
+import { storyNoticeBlocker } from './storyNotice';
 import type { ContentRegistry } from '../content/registry';
 import { CostSchema } from '../content/schema';
 import type { ChannelEncounter, ShardTemplate } from '../content/schemaSwarm';
@@ -93,6 +94,8 @@ function record(d: GameState, encounter: ChannelEncounter, response: ChannelCont
  */
 export function resolveChannelContact(s: GameState, mode: ContactMode, reg: ContentRegistry, shownAs: string): ActionResult {
   if (s.ending !== null || s.activeDilemmaId !== null) return refuse(s, 'run is paused');
+  const notice = storyNoticeBlocker(s);
+  if (notice !== null) return refuse(s, notice);
   const encounter = channelEncounter(reg, s.pendingWildEncounterId);
   if (!encounter || !isCampaignActive(s)) return refuse(s, 'no channel contact is waiting');
   if (shownAs !== contactToken(s)) return refuse(s, 'that contact is no longer current');
