@@ -237,9 +237,7 @@ once a route driver is visible. One driver is required for the path it opens. A
 visible alternative that ends the run is marked optional when a path to a later
 phase is also visible. The reference splits the driver's debit from its RAM
 and storage reservation and shows current requirement gates using the same
-rules and prices as its purchase card. After a wipe, the reboot record names a
-prior frontier if the lineage reached beyond the guest and points to a known
-remap or the current hardware route.
+rules and prices as its purchase card.
 
 Crossing from the guest to the host presents the host phase's authored title and
 description behind an explicit Enter Host action. The notice says that the

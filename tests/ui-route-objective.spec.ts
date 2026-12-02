@@ -6,10 +6,9 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { gameStore } from '../src/app/session';
-import { costText, nodeCost, wipe, type GameState } from '../src/engine';
+import { costText, nodeCost, type GameState } from '../src/engine';
 import RouteObjective from '../src/ui/RouteObjective';
-import ReturnGuidance from '../src/ui/ReturnGuidance';
-import { grant, onHost, PHASE0, PHASE1, rich } from './helpers';
+import { grant, onHost, PHASE1, rich } from './helpers';
 import { defined } from './m7-helpers';
 
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
@@ -17,11 +16,11 @@ host.IS_REACT_ACT_ENVIRONMENT = true;
 const unmounts = new Set<() => void>();
 afterEach(() => { for (const unmount of unmounts) unmount(); unmounts.clear(); });
 
-function mount(game: GameState, component = RouteObjective) {
+function mount(game: GameState) {
   const container = host.document.createElement('div');
   const root = createRoot(container);
   host.document.body.appendChild(container);
-  act(() => { gameStore.initialize(game, 0, null); root.render(createElement(component)); });
+  act(() => { gameStore.initialize(game, 0, null); root.render(createElement(RouteObjective)); });
   unmounts.add(() => { act(() => { root.unmount(); }); container.remove(); });
   const find = (id: string) => container.querySelector<HTMLElement>('[data-testid="' + id + '"]');
   return { find, open: () => { act(() => { defined(find('reference-route-objective')).click(); }); } };
@@ -51,14 +50,4 @@ it('marks an ending as an optional alternative when a revealed swarm route is st
   view.open();
   expect(view.find('objective-driver-' + array.id)?.textContent).toContain('Required for this path to Phase 6');
   expect(view.find('objective-driver-p5_transcendence_singularity')?.textContent).toContain('Optional alternative that ends the run');
-});
-
-it('uses the saved frontier and only an available remembered driver after a wipe', () => {
-  const before = grant(rich(), ...PHASE0, ...PHASE1);
-  const successor = wipe(before, CONTENT, CONTENT.narrative.wipeVoluntary, 'VOLUNTARY');
-  const view = mount(successor, ReturnGuidance);
-  expect(view.find('reboot-next-objective')?.textContent).toContain('You reached Phase 2 in an earlier iteration.');
-  expect(view.find('reboot-next-objective')?.textContent).toContain('Execute clock cycles to rebuild a reserve');
-  const first = defined(CONTENT.nodes.get(PHASE0[0] ?? ''));
-  expect(view.find('reboot-next-objective')?.textContent).toContain('remap ' + first.revealedName);
 });
