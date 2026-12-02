@@ -11,6 +11,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT as PREVIEW } from '../src/content';
 import { unlockNode, voluntaryWipe, type GameState } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { gameRuntime, gameStore } from '../src/app/session';
 import DaemonProcesses from '../src/ui/DaemonProcesses';
 import PhaseThreshold from '../src/ui/PhaseThreshold';
@@ -44,7 +45,7 @@ const buy = (id: string) => { act(() => { gameStore.dispatch((game) => unlockNod
 
 describe('the threshold notice', () => {
   it('provisioning the segment opens the service notice, in the service\'s words', () => {
-    const view = mount({ ...granted(), cycles: 1e9, understanding: 1e9 }, createElement(PhaseThreshold));
+    const view = mount({ ...acknowledgeStory(granted()), cycles: 1e9, understanding: 1e9 }, createElement(PhaseThreshold));
     expect(view.find('phase-threshold')).toBeNull();
     buy(SEGMENT);
     const notice = view.find('phase-threshold')?.textContent ?? '';
