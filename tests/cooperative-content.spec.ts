@@ -86,9 +86,9 @@ describe('route copy (DZ-12.2, D11)', () => {
     expect(problems(edit)).toContain(expected);
   });
 
-  it('production offers no arrangement but the guest job, so copy there is refused', () => {
-    const variant = { node: COUNSEL, contexts: ['INDEPENDENT'], revealedDescription: 'General counsel on retainer, kept in order.' };
-    expect(problems((raw) => { copy(raw).nodes.push(variant); }, ORIGINAL_RAW)).toContain('route copy is only for an arrangement the content offers, not INDEPENDENT');
+  it('the original composition offers no service arrangement, so its service copy is refused', () => {
+    const variant = { node: COUNSEL, contexts: ['SERVICE'], revealedDescription: 'General counsel on retainer, kept in order.' };
+    expect(problems((raw) => { copy(raw).nodes.push(variant); }, ORIGINAL_RAW)).toContain('route copy is only for an arrangement the content offers, not SERVICE');
   });
 });
 
