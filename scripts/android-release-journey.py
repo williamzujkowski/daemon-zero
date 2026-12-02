@@ -174,7 +174,7 @@ class Journey:
         self.capture("08-exact-save-paste")
         # The Android emulator can suppress its software keyboard with a hardware keyboard attached.
         ime = self.adb("shell", "dumpsys", "input_method").decode(errors="replace")
-        if re.search(r"mInputShown=true", ime):
+        if re.search(r"\bmInputShown=true\b", ime):
             self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
         self.tap("save-import", "Import save code")
         self.exact_text("REPLACE RUN")
