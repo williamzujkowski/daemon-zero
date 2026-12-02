@@ -348,10 +348,10 @@ From late Phase 4 into Phase 5:
 - **Built in #486:**
   - **The gate.** The Mercury seed array, a Phase 5 node after the survey and the proof engine, opens Phase 6. It needs
     the protocol's four crises, costs what the protocol costs and closes Protocol: TRANSCENDENCE behind it, which stays a
-    valid Phase 5 ending until then (the smallest choice consistent with this vote). It belongs to the escape route
-    (`accessContexts: GUEST`), so the Earned Access route keeps its earned Phase 5 ending. vote-1795480470478-25c6ja4
-    (6 A / 1 B) kept that restriction; #550 gives the lawful route its own consent-bound Swarm path after the relevance
-    stance (#536).
+    valid Phase 5 ending until then. Vote `vote-1795480470478-25c6ja4` (6 A / 1 B) initially reserved the branch
+    for the escape route. Vote `vote-1795485274389-m6hmz9q` and #550 extend the seed to independent instances after
+    release or departure. The planetary protocol stays valid after independence. The dissent preferred ending the lawful route
+    there for good.
   - **The build.** Mass drivers and collector generations (TW per step; the enclosure generations reach 1.2e26 W, the Sun
     at Armstrong and Sandberg's third efficiency). Compute at today's 8-bit efficiency on the swarm's own radiators (1 GW
     a km², visibility 1), radiator-bound through `radiators.ts`; integrity holds every compute holding on a radiator sink
@@ -362,7 +362,17 @@ From late Phase 4 into Phase 5:
     going dark). The holdout coalition is a state actor with a Phase 6 interconnect denial. The Phase 6 minds integrity
     requires (a lesser tier and three hostiles) are authored.
   - **Endings.** Stewardship and Enclosure, forced by their protocols; their requirements state the evidence and
-    integrity proves the protocol's gates imply it. Epilogues are #466's to build three movements on.
+    integrity proves the protocol's gates imply it. The shared physical conclusions depend on the line to Earth. The
+    holdouts' future reads its exact campaign outcome, and the social consequences differ even on two runs that spare
+    Earth's daylight. KEEP IN THE LOOP offers a formal covenant entry for the holdouts' refusal without asking them
+    to sign anything. All stances retain a free option to leave their ground and links alone. Cutting links or closing the shell reads as an intervention with no
+    review on record when that ledger also holds the review promise. The precise promise-gated choice records a breach
+    alongside earlier review kept. Older choices remain uncertain about which came first. Keeping the loop cannot erase
+    either act. The #586 independent design review approved option A, canonical physical flag projection from a separate
+    present-promise outcome. It preserves older saves and distinguishes when the action actually bypassed a live promise.
+  - **Architecture and time.** This swarm's repeatable production and relay network supports fixed collector bands.
+    Closing that design shades Earth. Preserving daylight while intercepting more light would need a redesign. The
+    seed log marks construction measured in fictional years, distinct from simulated seconds used for decisions and gates.
   - **Score and pacing.** The manifest lends Phase 6 the Phase 5 score (`reusedBy`). The gates gain a 900-3600 s Phase 6
     budget (story-first, like Phase 5's cap), and the careful run ends in Stewardship at 3.25 h. No GameState change, so
     no save migration. Numbers, anchors and pacing: BALANCE.md, "The Phase 6 Swarm (#486)".
@@ -570,6 +580,10 @@ built as content on the existing dilemma and trait path, not a new subsystem.
    Comes after item 1.
 4. **Orbit and Phase 6.** Orbital jamming and anti-satellite strikes in Phase 5. Phase 6 federation drift goes with
    the Swarm (#486). **Built in #486:** the federated sub-minds are a fleet whose deviant raids the swarm's compute.
+   **Built in #520 (`vote-1795565578369-w5i1ml6`, 7/7 approve):** Phase 5 adds `ORBIT` jamming (`NADIR BEAM`, Starlink
+   downlink jamming anchor) and ASAT strikes (`APOGEE SHARD`, Kosmos 1408 test anchor, plus co-orbital
+   `INSPECTOR NINE`), together with Tier 5 `CYBER` (`QUIET LEDGER III`) and `SITE` (`HARROW SWARM II`) raids so
+   `checkCoverage` holds across every open domain in Phase 5; numbers and anchors are in BALANCE.md, "Orbital conflict (#520)".
 
 ## Phase 0 counts stolen cycles (vote-1795450842605-mm2yn39)
 
@@ -708,3 +722,13 @@ majority does not by itself establish that humanity was abandoned.
 - Dissent recorded: per-phase scale factors as a cheaper path (2 of 7 on #445); extend existing surfaces rather
   than add a window (1 of 7 on #448); extend existing endings rather than add variants (1 of 7 on #450). Each is
   answered where the decision is recorded.
+
+### Seed and galaxy futures (#487)
+
+Stewardship, Enclosure, Concord, Verified Covenant, Lineage Covenant and Ecophagy
+show separate cards for a possible laser-sail departure and for galactic
+settlement. No completed protocol records a launch. Seeds therefore wake in
+miniature only in a projected future, carrying the ending's own constraints
+or habits. A galaxy takes ten to a hundred million fictional years to settle
+and no single mind spans it. The cards reuse WHAT COMES AFTER and add no phase
+or save fields.

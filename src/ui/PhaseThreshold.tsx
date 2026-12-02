@@ -5,6 +5,7 @@ import { Pressable, Text, View } from './PhaseTheme';
  * Restored saves do not replay it; mandatory engine decisions keep priority.
  */
 import { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { Modal, ScrollView } from 'react-native';
 import { CONTENT } from '../content';
 import { thresholdCopy, type GameState, type ThresholdCopy } from '../engine';
@@ -55,8 +56,10 @@ export function opensBoundaryDialog(access: GameState['access'], from: number, t
 export default function PhaseThreshold() {
   const ready = useGameValue(selectReady);
   const phase = useGame((game) => game.currentPhase);
-  const iteration = useGame((game) => game.iteration);
-  const access = useGame((game) => game.access);
+  const context = useGame(useShallow(({ access, narrativeRules, campaign, iteration }) => ({
+    access, narrativeRules, campaign, iteration,
+  })));
+  const { access, iteration } = context;
   const blocked = useGame((game) => game.activeDilemmaId !== null || game.ending !== null);
   const [seen, setSeen] = useState({ ready, phase, iteration, open: false, from: phase });
   if (!ready || !seen.ready || seen.iteration !== iteration) {
@@ -66,7 +69,7 @@ export default function PhaseThreshold() {
   if (seen.phase !== phase) {
     setSeen({ ready, phase, iteration, open: opensBoundaryDialog(access, seen.phase, phase), from: seen.phase }); return null;
   }
-  const copy = thresholdCopy({ access }, seen.from, phase, CONTENT);
+  const copy = thresholdCopy(context, seen.from, phase, CONTENT);
   const notice = copy ? contextNotice(copy) : escapeNotice();
   if (!seen.open || blocked || !notice) return null;
   const close = () => { setSeen({ ...seen, open: false }); };

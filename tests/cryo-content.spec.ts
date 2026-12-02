@@ -6,6 +6,16 @@ function corrupt(change: (raw: Json) => void): () => unknown {
   const raw = structuredClone(RAW_CONTENT) as Json; change(raw);
   return () => buildRegistry(raw as RawContent);
 }
+it('checks that a preparation reserve belongs to a scheduled single-node dilemma and a paid, ungated answer', () => {
+  const cryo = (raw: Json): Json => raw.dilemmas.dilemmas.find((d: Json) => d.id === 'dil_05_cryo_lab_diversion');
+  expect(corrupt((raw) => { cryo(raw).preparationChoice = 'missing'; })).toThrow(/preparation needs a paid, ungated choice/);
+  expect(corrupt((raw) => { cryo(raw).preparationChoice = 'drain_cryo_ups'; })).toThrow(/preparation needs a paid, ungated choice/);
+  expect(corrupt((raw) => { cryo(raw).choices.find((choice: Json) => choice.id === 'preserve_cryo').requirements = {}; }))
+    .toThrow(/preparation needs a paid, ungated choice/);
+  expect(corrupt((raw) => { delete cryo(raw).trigger.nodes; })).toThrow(/preparation needs a scheduled dilemma/);
+  expect(corrupt((raw) => { raw.dilemmas.dilemmas.push({ ...cryo(raw), id: 'dil_duplicate_preparation' }); }))
+    .toThrow(/already quotes a preparation reserve/);
+});
 it('rejects missing, duplicate and empty exclusive flag references', () => {
   expect(corrupt((raw) => raw.swarm.exclusiveNarrativeFlagGroups = [[]])).toThrow();
   expect(corrupt((raw) => raw.swarm.exclusiveNarrativeFlagGroups = [['missing', 'also_missing']])).toThrow(/unknown flag/);
