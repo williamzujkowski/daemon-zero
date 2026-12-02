@@ -149,6 +149,9 @@ describe('second-pass presentation follow-up', () => {
     if (!choice) throw new Error('Missing free dilemma choice');
     openChoices();
     view.click('dilemma-choice-' + choice.id);
+    expect(view.find('phase-threshold')).toBeNull();
+    expect(view.find('dilemma-outcome')).not.toBeNull();
+    view.click('dilemma-outcome-continue');
     expect(view.find('phase-threshold')).not.toBeNull();
     view.click('phase-threshold-continue');
     expect(view.find('phase-threshold')).toBeNull();

@@ -4,6 +4,7 @@
  * with absence, a wipe and the Outage Window, reloads byte for byte twice (V12), and a hand-edited finding is
  * refused whole through deserialize and importSave (V15).
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { advance, deserialize, exportSave, importSave, pilotOfferView, SCHEMA_VERSION, serialize, voluntaryWipe, type GameState } from '../src/engine';
 import { answer, preview, roundTrip } from './assignment-helpers';
@@ -33,7 +34,7 @@ describe('every #274 transition reloads unchanged (V12)', () => {
   const variants: [string, (s: GameState) => GameState][] = [
     ['as reached', (s) => s],
     ['after eight hours away', (s) => advance(s, 8 * 3600, preview)],
-    ['after a voluntary wipe', (s) => s.activeDilemmaId === null ? must(voluntaryWipe(s, preview)) : s],
+    ['after a voluntary wipe', (s) => s.activeDilemmaId === null ? must(voluntaryWipe(acknowledgeStory(s), preview)) : s],
   ];
   const cases = transitions.flatMap(([name, build]) => variants.map(([variant, then]) => [`${name}, ${variant}`, () => then(build())] as const));
 
@@ -67,7 +68,8 @@ describe('every #274 transition reloads unchanged (V12)', () => {
     // v27 (#519) added a raid's aftermath and the silenced raiders, written only by the raid stages and retaliation effects.
     // v28 (#541) added a merge key and a count to log lines, written only by pushLog.
     // v29 (#536) added the standing stance, v30 (#556) the covert record and v31 (#542) the finale beats told; none is written by this transition.
-    expect(SCHEMA_VERSION).toBe(31);
+    // v32 adds durable story acknowledgement without changing this transition.
+    expect(SCHEMA_VERSION).toBe(32);
   });
 });
 

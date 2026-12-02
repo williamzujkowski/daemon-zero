@@ -1,3 +1,4 @@
+import { acknowledgeStoryNotice } from '../src/engine';
 import { describe, expect, it } from 'vitest';
 import {
   actionCost,
@@ -137,7 +138,8 @@ describe('dilemma resolution', () => {
     expect(after.traits).toEqual(['GHOST']);
     expect(after.suspicion).toBe(s.suspicion - 20);
     expect(after.resolvedDilemmas).toContain('dil_01_late_night_diagnostic');
-    expect(tick(after, STEP, reg).simTimeSec).toBeGreaterThan(after.simTimeSec);
+    expect(tick(after, STEP, reg)).toBe(after);
+    expect(tick(must(acknowledgeStoryNotice(after, 'outcome')), STEP, reg).simTimeSec).toBeGreaterThan(after.simTimeSec);
   });
 
   it('refuses wrong dilemmas, unknown choices and unaffordable choices', () => {

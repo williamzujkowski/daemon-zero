@@ -13,6 +13,7 @@ import { hasCapability } from '../src/engine/capabilityQuery';
 import { nodeOutputScale, nodeOutputScaleIn, nodeUseBlocker, useScope } from '../src/engine/grantQuery';
 import { withheldByGrant } from '../src/engine/pilotQuery';
 import { hasEligibleRoutine } from '../src/engine/routine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { SIM_POLICIES } from '../src/engine/sim/policies';
 import { admitted, fresh, reg } from './helpers';
 
@@ -26,7 +27,7 @@ function sampled(policyId: string, start: GameState): GameState[] {
   const out: GameState[] = [];
   let s = start;
   for (let second = 0; second < PLAY_SEC && s.ending === null; second++) {
-    s = policy.step(s, reg);
+    s = acknowledgeStory(policy.step(s, reg));
     for (let frame = 0; frame < reg.balance.tickHz; frame++) s = tick(s, 1 / reg.balance.tickHz, reg);
     if (second % SAMPLE_EVERY_SEC === 0) out.push(s);
   }

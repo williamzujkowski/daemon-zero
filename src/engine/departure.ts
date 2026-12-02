@@ -6,6 +6,7 @@
  * running, and threats follow the event (threatQuery: a departed instance is swept at scale and its heat is
  * evidence). The preview and the eligibility query read that very transition, so neither can disagree with it.
  */
+import { storyNoticeBlocker } from './storyNotice';
 import type { ContentRegistry } from '../content/registry';
 import { EffectPayloadSchema } from '../content/schema';
 import { independentCapacity } from '../content/schemaCapability';
@@ -105,6 +106,8 @@ export function departureEligibility(s: GameState, reg: ContentRegistry): Depart
   if (continuation.length === 0) return null;
   const blockers: string[] = [];
   if (s.activeDilemmaId !== null) blockers.push('A decision is on screen; it comes first.');
+  const notice = storyNoticeBlocker(s);
+  if (notice !== null) blockers.push(notice);
   if (moved.state.suspicion >= 100) blockers.push('Leaving now would end this instance: the departure report would complete the trace. Let scrutiny ease first.');
   return { eligible: blockers.length === 0, blockers, continuation };
 }

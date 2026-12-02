@@ -3,6 +3,7 @@
  * a campaign record already disclosed to this instance. Pinning, viewing or carrying it changes no
  * resource, grant, trait, record or completion; it is information and nothing else.
  */
+import { storyNoticeBlocker } from './storyNotice';
 import type { ContentRegistry } from '../content/registry';
 import type { ActionResult } from './actions';
 import { campaignRecord, isCampaignActive } from './campaignQuery';
@@ -37,6 +38,8 @@ export function pinnableClues(s: GameState, reg: ContentRegistry): string[] {
  */
 export function pinClue(s: GameState, eventId: string | null, reg: ContentRegistry): ActionResult {
   if (s.ending !== null) return { ok: false, state: s, reason: 'the run has ended' };
+  const notice = storyNoticeBlocker(s);
+  if (notice !== null) return { ok: false, state: s, reason: notice };
   if (!isCampaignActive(s)) return { ok: false, state: s, reason: 'campaign history is not available' };
   if (!hasFlag(s, reg, 'ENABLES_DEAD_DROP')) return { ok: false, state: s, reason: 'no dead-drop available' };
   if (eventId === null) return { ok: true, state: { ...s, campaign: { ...s.campaign, clue: null } } };

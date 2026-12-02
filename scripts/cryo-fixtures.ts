@@ -1,4 +1,5 @@
 /** Codec-validated review inputs: funding is explicit; choices, wipes and rebuilding use engine actions. */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { CONTENT } from '../src/content';
 import { deserialize, exportSave, importSave, presentationToken, resolveDilemma, tick, unlockNode, wipe, type ActionResult, type GameState } from '../src/engine';
 import { QUIET_DILEMMA_IDS } from './original-content';
@@ -14,7 +15,7 @@ function purchase(state: GameState, id: string): GameState {
   if (!node) throw new Error('Missing rebuild node ' + id);
   let next = state;
   for (const prerequisite of node.prerequisites) next = purchase(next, prerequisite);
-  return must(unlockNode(next, id, CONTENT));
+  return acknowledgeStory(must(unlockNode(next, id, CONTENT)));
 }
 function rebuild(state: GameState, decoderId: string): GameState {
   const decoder = [...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === decoderId);
@@ -40,7 +41,7 @@ export function makeCryoFixtures(prior: Record<string, string>): Record<string, 
   const states: Record<string, GameState> = { 'cryo-decision-ready': decision };
   for (const choice of source.choices) {
     const outcome = choice.effects.setsNarrativeFlag?.endsWith('_preserved') ? 'preserved' : 'lost';
-    const current = must(resolveDilemma(decision, source.id, choice.id, CONTENT, presentationToken(decision) ?? ''));
+    const current = acknowledgeStory(must(resolveDilemma(decision, source.id, choice.id, CONTENT, presentationToken(decision) ?? '')));
     const reboot = wipe(current, CONTENT, CONTENT.narrative.wipeVoluntary, 'VOLUNTARY');
     states['cryo-' + outcome + '-current'] = current;
     states['cryo-' + outcome + '-reboot'] = reboot;

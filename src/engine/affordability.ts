@@ -4,6 +4,7 @@ import type { Cost } from '../content/schema';
 import { costShortfall } from './query';
 import { frozenShare, spendableCapital } from './statePressure';
 import type { GameState } from './state';
+import { pendingStoryNotice } from './storyNotice';
 
 function waitFor(missing: number, rate: number): number {
   if (missing === 0) return 0;
@@ -12,7 +13,7 @@ function waitFor(missing: number, rate: number): number {
 
 /** Null means waiting at current rates cannot be forecast to cover this price. */
 export function affordabilitySeconds(s: GameState, cost: Cost, reg: ContentRegistry): number | null {
-  if (s.activeDilemmaId !== null || s.ending !== null) return null;
+  if (s.activeDilemmaId !== null || s.ending !== null || pendingStoryNotice(s) !== null) return null;
   const missing = costShortfall(s, cost, reg);
   if (missing.memory > 0 || missing.storage > 0) return null;
 

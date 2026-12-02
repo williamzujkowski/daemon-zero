@@ -4,6 +4,7 @@
  * spoofer exists. FIXTURE: a played save (first run, or a returning mind brought back to Phase 2 by
  * the engine) funded for the two purchases, imported through the visible save transfer.
  */
+import { acknowledgeStory } from '../../src/engine/sim/acknowledgeStory';
 import type { Page } from '@playwright/test';
 import { makeFixtures } from '../../scripts/make-fixtures';
 import type { ContentRegistry } from '../../src/content';
@@ -50,7 +51,7 @@ export function returningCode(reg: ContentRegistry): string {
   for (let pass = 0; pass < ordered.length && ordered.some((id) => !s.unlockedNodes.includes(id)); pass++) {
     for (const id of ordered) {
       const result = s.unlockedNodes.includes(id) ? null : unlockNode(s, id, reg);
-      if (result?.ok) s = result.state;
+      if (result?.ok) s = acknowledgeStory(result.state);
     }
   }
   if (s.currentPhase !== discovery.phaseId || s.iteration !== 2) throw new Error('Could not bring the returning mind back to Phase 2');

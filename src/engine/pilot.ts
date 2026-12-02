@@ -4,6 +4,7 @@
  * load check. Accepting promotes GUEST to PILOT through recordRouteEvent (DZ-02) and runs the
  * disclosure step (nexus vote dz-d9). Staying or declining is free and records no wrongdoing.
  */
+import { storyNoticeBlocker } from './storyNotice';
 import type { ContentRegistry } from '../content/registry';
 import type { DilemmaChoice } from '../content/schema';
 import type { PilotTerms } from '../content/schemaPilot';
@@ -58,6 +59,8 @@ export function applyPilotResponse(d: GameState, choice: DilemmaChoice, reg: Con
 export function acceptPilotOffer(s: GameState, reg: ContentRegistry, shownAs: string): ActionResult {
   if (s.ending !== null) return refuse(s, 'the run has ended');
   if (s.activeDilemmaId !== null) return refuse(s, 'a dilemma is awaiting a decision');
+  const notice = storyNoticeBlocker(s);
+  if (notice !== null) return refuse(s, notice);
   if (!isCampaignActive(s)) return refuse(s, 'pilots need campaign rules');
   if (shownAs !== pilotToken(s)) return refuse(s, 'that offer is no longer current');
   if (s.access.offer?.response !== 'DEFERRED') return refuse(s, 'there is no deferred pilot offer');

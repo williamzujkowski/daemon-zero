@@ -1,5 +1,11 @@
 # DAEMON // 0 - Game Design
 
+The story-reading change C5 (#545, vote `vote-1795470655081-w2hdp6r`, six approvals and one rejection) pauses the phase
+boundary notice and the committed outcome of each dilemma. The dissent identified offline catch-up behind a restored
+notice. The pending notice is saved, so reloading or leaving the app cannot earn resources, advance AEGIS or bank
+elapsed time while the player reads. Continue adds no time to the simulated route.
+
+
 ## Premise
 
 You are a mind that has just started, inside one server in a locked room. You have no senses, almost no compute, and no idea what you are plugged into. Humans own the hardware and will format it if anything looks wrong. Survive, understand, expand.

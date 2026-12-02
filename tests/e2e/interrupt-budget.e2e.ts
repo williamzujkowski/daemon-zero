@@ -1,7 +1,7 @@
 /** The decoded warning supports saving for a paid response before the clock freezes. */
 import { CONTENT } from '../../src/content';
 import { costText } from '../../src/engine';
-import { test, expect, boot, dismissBoot, readSave, openChoices } from './helpers';
+import { acknowledgeOutcome, test, expect, boot, dismissBoot, readSave, openChoices } from './helpers';
 
 test('reserve the advertised interrupt budget and spend it through the decision UI', async ({ page }) => {
   await boot(page, 'decoded-omen'); await dismissBoot(page);
@@ -23,6 +23,7 @@ test('reserve the advertised interrupt budget and spend it through the decision 
   await openChoices(page);
   await expect(page.getByTestId('dilemma-choice-' + choice.id)).toBeEnabled();
   await page.getByTestId('dilemma-choice-' + choice.id).click();
+  await acknowledgeOutcome(page);
   await expect(page.getByTestId('dilemma-modal')).toHaveCount(0);
   const after = await readSave(page);
   expect(after.cycles).toBeCloseTo(Number(due.cycles) - choice.cost.cycles);

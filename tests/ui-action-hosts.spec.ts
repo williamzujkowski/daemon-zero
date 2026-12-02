@@ -4,6 +4,7 @@
  * fewest purchases that satisfy its gates are made through the engine, the whole screen is mounted,
  * and the action's button must be found in some pane and area, enabled, and must act when pressed.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import type { HTMLElement } from 'happy-dom';
 import { act } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -67,7 +68,7 @@ function earliest(action: Action, opener: RegistryNode | undefined): GameState {
     for (const id of wanted) {
       if (s.unlockedNodes.includes(id)) continue;
       const result = unlockNode(s, id, CONTENT);
-      if (result.ok) s = result.state;
+      if (result.ok) s = acknowledgeStory(result.state);
     }
   }
   const missing = [...wanted].filter((id) => !s.unlockedNodes.includes(id));

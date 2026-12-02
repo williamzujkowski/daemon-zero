@@ -15,6 +15,7 @@ vi.mock('../src/app/platform', () => ({ getPlatform: () => ({
   lifecycle: { current: () => true, subscribe: () => () => undefined },
 }) }));
 import { activateCampaignRules, costPart, createInitialState, groupDigits, unlockNode, wipe, type GameState } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { exactCompactNumber } from '../src/ui/compactNumber';
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -38,7 +39,7 @@ const spoofer = defined(preview.nodes.get('p2_log_spoofer'));
 function returning(campaign: boolean): GameState {
   const start = rich(createInitialState(preview));
   const first = campaign ? must(activateCampaignRules(start, preview)) : start;
-  const mapped = [...PHASE0, ...PHASE1, 'p2_arp_discovery', spoofer.id].reduce((s, id) => must(unlockNode(s, id, preview)), first);
+  const mapped = [...PHASE0, ...PHASE1, 'p2_arp_discovery', spoofer.id].reduce((s, id) => acknowledgeStory(must(unlockNode(s, id, preview))), first);
   return wipe(mapped, preview, 'test', 'VOLUNTARY');
 }
 
@@ -71,7 +72,8 @@ describe('the rediscovered log spoofer card', () => {
   });
 
   it('keeps the full price and no rediscovery line for a first mapping', async () => {
-    const first = [...PHASE0, ...PHASE1, 'p2_arp_discovery'].reduce((s, id) => must(unlockNode(s, id, preview)), must(activateCampaignRules(rich(createInitialState(preview)), preview)));
+    const start = must(activateCampaignRules(rich(createInitialState(preview)), preview));
+    const first = [...PHASE0, ...PHASE1, 'p2_arp_discovery'].reduce((s, id) => acknowledgeStory(must(unlockNode(s, id, preview))), start);
     const view = await mount(first);
     expect(view.text('-cost')).toMatch(new RegExp('^Cost: ' + escaped(costPart('cycles', spoofer.cost.cycles)) + ' · '));
     expect(view.text('-rediscovery')).toBe('');
