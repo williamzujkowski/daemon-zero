@@ -224,6 +224,10 @@ jobs:
         with:
           path: dist/daemon-zero
 
+  dependency-review:
+    name: dependency review
+    uses: ./.github/workflows/dependency-review.yml
+
   # The required status check. Its name is unchanged, so branch protection and the deploy gate keep working;
   # it fails unless every leg succeeded (a skipped, failed, cancelled or timed-out leg is not a pass). It runs even
   # when the run is cancelled, so a cancelled run leaves a failed `verify`, never a skipped one: GitHub can treat a
@@ -231,14 +235,19 @@ jobs:
   verify:
     name: verify
     if: ${{ always() }}
-    needs: [checks, unit, unit-coverage, e2e, pages]
+    needs: [checks, unit, unit-coverage, e2e, pages, dependency-review]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: All legs passed
         env:
           RESULTS: ${{ needs.checks.result }} ${{ needs.unit.result }} ${{ needs['unit-coverage'].result }} ${{ needs.e2e.result }} ${{ needs.pages.result }}
+          DEPENDENCY_REVIEW: ${{ needs['dependency-review'].result }}
         run: |
+          if [[ "$DEPENDENCY_REVIEW" != success ]]; then
+            echo "::error::dependency and Forge license verification did not succeed ($DEPENDENCY_REVIEW)"
+            exit 1
+          fi
           echo "checks unit unit-coverage e2e pages: $RESULTS"
           for result in $RESULTS; do
             test "$result" = success || { echo "::error::a verification leg did not succeed ($RESULTS)"; exit 1; }
