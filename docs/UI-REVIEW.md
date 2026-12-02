@@ -18,9 +18,9 @@ phase, special state and viewport:
 ## Method
 
 - **Map.** The work is charted with Matt Pocock's `wayfinder` skill as GitHub issue #327 and its
-  child decision tickets, linked by native blocked-by relations. Decision ("grilling") tickets are
-  resolved by nexus `consensus_vote` with every option declared; the maintainer delegated approval
-  to nexus panels (AGENTS.md "Approval and merging").
+  child decision tickets, linked by native blocked-by relations. Earlier decisions record their Nexus
+  votes in the affected tickets. New changes to reviewed UI rules and new PRs receive independent
+  adversarial review under AGENTS.md ("Approval and merging").
 - **Research.** Background agents read primary sources; the notes live on unmerged branches:
   `research/ui-review-frameworks` (Nielsen heuristics and severity, cognitive walkthrough, PLAY and
   Pinelle game heuristics, WCAG 2.2 AA, Xbox Accessibility Guidelines, Laws of UX; a 45-check

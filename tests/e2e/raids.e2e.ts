@@ -68,6 +68,20 @@ test('a raid on a Phase 3 instance is disclosed, followed in SWARM through its r
   expect((save.conflict as GameState['conflict']).raid?.rounds.length).toBeGreaterThanOrEqual(2);
 });
 
+test('orbital jamming shows the warning, defensive options and the Understanding reward', async ({ page }) => {
+  const jamming = raid('raid_p5_orbital_jamming');
+  await boot(page, 'phase5-midgame', { patch: underWay(jamming) });
+  await dismissBoot(page);
+  await workspacePane(page);
+  await expect(page.getByTestId('raid-notice-name')).toHaveText('RAID // Orbital downlink jamming');
+  await page.getByTestId('raid-notice').click();
+  await expect(page.getByTestId('raid-stage')).toContainText('ARRIVAL: inbound.');
+  await page.getByTestId('details-raid-' + jamming.id).click();
+  await expect(page.getByTestId('details-body-raid-' + jamming.id)).toContainText('Hardened links and escort tenders reduce damage');
+  await expect(page.getByTestId('raid-go-dark')).toContainText('GO DARK: free.');
+  await expect(page.getByTestId('raid-attribution')).toContainText('800,000 understanding');
+});
+
 test('site damage is repaired in SWARM for its price, and the free rate is stated', async ({ page }) => {
   await boot(page, 'victory-ready', { patch: (game) => ({ ...game, capital: 1e18, conflict: { ...game.conflict, damage: { halls: 0.3 } } }) });
   await dismissBoot(page);
