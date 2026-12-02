@@ -13,6 +13,7 @@ Any change that adds network access, a third-party SDK or data collection needs 
 ## Supply chain
 
 - Exact dependency versions and a committed lockfile; installs use `--frozen-lockfile`.
+- Transitive security fixes use scoped exact overrides in `pnpm-workspace.yaml` while upstream dependency ranges still allow vulnerable versions. Separate `ws` overrides preserve the two major versions used by the toolchain.
 - pnpm does not run dependency build scripts unless a package is explicitly allowed (`allowBuilds` in `pnpm-workspace.yaml`), and an install fails on a build script nobody has decided about (`strictDepBuilds`).
 - pnpm refuses versions published less than one day ago (`minimumReleaseAge`), on resolution and when verifying the committed lockfile, and refuses transitive dependencies from git or tarball URLs (`blockExoticSubdeps`). An exception is one exact version with a dated comment.
 - Tool versions (Node, pnpm, scanners) are pinned in `mise.toml`.
