@@ -1,3 +1,4 @@
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { makeCryoFixtures } from './cryo-fixtures';
 import { makeM7Fixtures } from './m7-fixtures';
 import { makeLineageUiFixtures } from './lineage-ui-fixtures';
@@ -64,6 +65,7 @@ export function makePhase1Fixtures(): Record<string, string> {
     for (const [name, exit] of [['guest-exit-ready', t.guestExit], ['phase-2-ready', t.hostExit]] as const) {
       if (!before.unlockedNodes.includes(exit.id) && game.unlockedNodes.includes(exit.id)) found[name] ??= exportSave(funded(before, exit));
     }
+    game = acknowledgeStory(game);
     observe(game);
     for (let frame = 0; frame < CONTENT.balance.tickHz; frame++) {
       game = tick(game, 1 / CONTENT.balance.tickHz, CONTENT);

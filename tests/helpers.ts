@@ -6,6 +6,7 @@ import {
   activateCampaignRules, advance, campaignRecord, createInitialState, deserialize, presentationToken, resolveDilemma, serialize, tick, unlockNode,
   type ActionResult, type GameState,
 } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { toBase64 } from '../src/engine/base64';
 
 export const reg = CONTENT;
@@ -175,7 +176,7 @@ export function computePrice(ids: readonly string[], registry: ContentRegistry =
 
 /** Unlocks nodes in the given order using the real action, so effects and logs apply. */
 export function grant(s: GameState, ...ids: string[]): GameState {
-  return ids.reduce((state, id) => must(unlockNode(state, id, reg)), s);
+  return ids.reduce((state, id) => acknowledgeStory(must(unlockNode(state, id, reg))), s);
 }
 
 export const PHASE1 = [

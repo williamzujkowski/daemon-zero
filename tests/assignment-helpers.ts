@@ -7,6 +7,7 @@ import {
   acceptAssignment, activateCampaignRules, advance, createInitialState, deserialize, manualCycle, offerToken,
   presentationToken, resolveDilemma, serialize, unlockNode, voluntaryWipe, type ActionResult, type GameState,
 } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { grant, must, PHASE0, rich } from './helpers';
 import { defined } from './m7-helpers';
 
@@ -24,7 +25,7 @@ export function freshCampaign(): GameState {
 
 /** Live foreground seconds, one second at a time, as the app's loop delivers them. */
 export function live(s: GameState, seconds: number): GameState {
-  let state = s;
+  let state = acknowledgeStory(s);
   for (let i = 0; i < seconds; i++) state = advance(state, 1, PREVIEW);
   return state;
 }

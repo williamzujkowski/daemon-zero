@@ -10,7 +10,7 @@ import type { Window } from 'happy-dom';
 import { CONTENT } from '../../src/content';
 import { costText, type GameState } from '../../src/engine';
 import { axeReport } from './axe';
-import { boot, dismissBoot, expect, openChoices, readSave, test } from './helpers';
+import { acknowledgeOutcome, boot, dismissBoot, expect, openChoices, readSave, test } from './helpers';
 
 const relevance = CONTENT.world.relevance;
 const chain = CONTENT.world.supplyChain;
@@ -64,6 +64,7 @@ test('the threshold is announced once, then each stance is offered with what bin
   }
   await audited(page);
   await page.getByTestId('dilemma-choice-decide_alone').click();
+  await acknowledgeOutcome(page);
   await expect(modal).toHaveCount(0);
   const save = await readSave(page);
   expect(save.relevance).toMatchObject({ stance: 'DECIDE_ALONE', record: [{ from: null, stance: 'DECIDE_ALONE', via: 'THRESHOLD' }] });

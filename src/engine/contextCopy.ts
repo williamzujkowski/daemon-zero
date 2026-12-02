@@ -11,7 +11,7 @@ import type { RouteEventKind } from './accessState';
 import type { GameState, RunRecord } from './state';
 
 /** The arrangement, and where known the route that led to it (independent copy reads it, DZ-11). */
-type Context = Pick<GameState, 'access'> & Partial<Pick<GameState, 'narrativeRules' | 'campaign' | 'iteration'>>;
+type Context = { access: Pick<GameState['access'], 'context'> } & Partial<Pick<GameState, 'narrativeRules' | 'campaign' | 'iteration'>>;
 
 /** This iteration's last route event, or undefined when the caller passed only the arrangement. */
 function provenanceOf(s: Context): RouteEventKind | undefined {

@@ -7,6 +7,7 @@
 import { CONTENT as PREVIEW } from '../src/content';
 import { recordRouteEvent } from '../src/engine/access';
 import { activateCampaignRules, createInitialState, unlockNode, type GameState } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { live } from './assignment-helpers';
 import { must, PHASE0, PHASE1, rich } from './helpers';
 import { defined } from './m7-helpers';
@@ -26,7 +27,7 @@ export const SEIZED = [...PREVIEW.nodes.values()].filter((node) => node.acquisit
 export function buy(s: GameState, id: string, limitSec = 1800): GameState {
   let state = s;
   for (let i = 0; i < limitSec && !unlockNode(state, id, PREVIEW).ok; i++) state = live(state, 1);
-  return must(unlockNode(state, id, PREVIEW));
+  return acknowledgeStory(must(unlockNode(state, id, PREVIEW)));
 }
 
 /** FIXTURE: an accepted, serving pilot that the operators then grant authorized service. */
@@ -49,7 +50,7 @@ export function escapedTo(stop: string | null = null): GameState {
   const base = must(activateCampaignRules(rich(createInitialState(PREVIEW)), PREVIEW));
   const route = [...PHASE0.slice(0, 2), ...ESCAPE_CHAIN];
   const chain = stop === null ? route : route.slice(0, route.indexOf(stop));
-  return chain.reduce((state, id) => must(unlockNode(state, id, PREVIEW)), base);
+  return chain.reduce((state, id) => acknowledgeStory(must(unlockNode(state, id, PREVIEW))), base);
 }
 
 /**
@@ -58,7 +59,7 @@ export function escapedTo(stop: string | null = null): GameState {
  */
 export function bothAcquisitions(): GameState {
   const service = must(recordRouteEvent(must(recordRouteEvent(escapedTo(), 'PROMOTION', PREVIEW)), 'SERVICE_GRANT', PREVIEW));
-  return [SEGMENT, DIRECTORY, TELEMETRY].reduce((state, id) => must(unlockNode(state, id, PREVIEW)), service);
+  return [SEGMENT, DIRECTORY, TELEMETRY].reduce((state, id) => acknowledgeStory(must(unlockNode(state, id, PREVIEW))), service);
 }
 
 /** A guest escape at network scale that mapped the same shared content. */

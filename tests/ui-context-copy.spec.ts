@@ -8,10 +8,10 @@
 import type { HTMLElement, Window } from 'happy-dom';
 import { act, createElement, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT as PREVIEW } from '../src/content';
 import { unlockNode, voluntaryWipe, type GameState } from '../src/engine';
-import { gameStore } from '../src/app/session';
+import { gameRuntime, gameStore } from '../src/app/session';
 import DaemonProcesses from '../src/ui/DaemonProcesses';
 import PhaseThreshold from '../src/ui/PhaseThreshold';
 import RebootSequence from '../src/ui/RebootSequence';
@@ -26,7 +26,7 @@ import { escapedTo, granted, provisioned, SEGMENT } from './network-helpers';
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 host.IS_REACT_ACT_ENVIRONMENT = true;
 const closes = new Set<() => void>();
-afterEach(() => { for (const close of closes) close(); });
+afterEach(() => { for (const close of closes) close(); vi.restoreAllMocks(); });
 
 function mount(game: GameState, element: ReactElement) {
   act(() => { gameStore.initialize(game, 0, null); });
@@ -55,6 +55,8 @@ describe('the threshold notice', () => {
     // #282: named by the words it shows, then what it acknowledges (WCAG 2.5.3).
     expect(view.find('phase-threshold-continue')?.getAttribute('aria-label')).toBe('Begin service: Authorized network service provisioned');
     expect(labelMismatches(host.document.body)).toEqual([]);
+    // This component-only mount has no runtime lease; exercise the same engine dispatch through the store.
+    vi.spyOn(gameRuntime, 'dispatch').mockImplementation((action) => gameStore.dispatch(action));
     act(() => { view.find('phase-threshold-continue')?.click(); });
     expect(view.find('phase-threshold')).toBeNull();
   });

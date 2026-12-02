@@ -17,8 +17,9 @@ import { HostileStateSchema, initialHostile } from './hostileState';
 import { initialQuantum, QuantumStateSchema } from './quantumState';
 import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
+import { StoryNoticesSchema } from './storyNotice';
 
-export const SCHEMA_VERSION = 31;
+export const SCHEMA_VERSION = 32;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');
@@ -165,6 +166,7 @@ export const GameStateSchema = z.strictObject({
   cooldowns: z.record(z.string(), nonNegative),
 
   activeDilemmaId: z.string().nullable(),
+  storyNotices: StoryNoticesSchema,
   /**
    * Counts presentations; with the iteration it forms the presentation token a choice must name
    * (NARRATIVE-HISTORY N5), so a selection made against an earlier presentation is refused.
@@ -286,7 +288,9 @@ export function createInitialState(reg: ContentRegistry): GameState {
     levels: {},
     trust,
     cooldowns: {},
-    activeDilemmaId: null, presentationSeq: 0,
+    activeDilemmaId: null,
+    storyNotices: { phase: null, outcome: null },
+    presentationSeq: 0,
     pendingDilemma: null,
     resolvedDilemmas: [],
     traits: [],

@@ -10,7 +10,7 @@ import {
   acceptAssignment, activateCampaignRules, advance, costText, createInitialState, exportSave, manualCycle, offerToken, presentationToken,
   resolveDilemma, unlockNode, voluntaryWipe, type ActionResult, type GameState,
 } from '../../src/engine';
-import { boot, closeKernelHistory, core, dismissBoot, expect, openKernelHistory, openSave, readSave, test, press, openChoices, manualPresses, affordMs } from './helpers';
+import { acknowledgeOutcome, boot, closeKernelHistory, core, dismissBoot, expect, openKernelHistory, openSave, readSave, test, press, openChoices, manualPresses, affordMs } from './helpers';
 
 function need<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('Nightly Regression contract missing');
@@ -48,6 +48,7 @@ async function acceptAndWait(page: Page): Promise<void> {
 async function answer(page: Page, choiceId: string): Promise<void> {
   await openChoices(page);
   await page.getByTestId('dilemma-choice-' + choiceId).click();
+  await acknowledgeOutcome(page);
   await expect(page.getByTestId('dilemma-modal')).toHaveCount(0);
 }
 

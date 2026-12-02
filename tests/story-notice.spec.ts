@@ -1,0 +1,55 @@
+/** Clock and codec guarantees for mandatory story acknowledgements. */
+import { expect, it } from 'vitest';
+import { CONTENT } from '../src/content';
+import {
+  acknowledgeStoryNotice, advance, choiceText, createInitialState, deserialize, importSave, pendingStoryNotice,
+  presentationToken, resolveDilemma, serialize, tick, unlockNode,
+} from '../src/engine';
+import { makePhase1Fixtures } from '../scripts/make-fixtures';
+
+const reg = CONTENT;
+
+it('pauses a guest escape through hydration, admits one acknowledgement, and resumes from zero budget', () => {
+  const s = importSave(makePhase1Fixtures()['guest-exit-ready'] ?? '', reg);
+  const exit = [...reg.nodes.values()].find((node) => node.effects.unlocksPhase === 1);
+  if (!exit) throw new Error('Missing guest exit');
+  const purchase = unlockNode({ ...s, tickAccumulatorSec: 0.05 }, exit.id, reg);
+  expect(purchase.ok).toBe(true);
+  const paused = deserialize(serialize(purchase.state), reg);
+  expect(pendingStoryNotice(paused)).toBe('phase');
+  expect(tick(paused, 1, reg)).toBe(paused);
+  expect(advance(paused, 3 * 3600, reg)).toBe(paused);
+  expect(acknowledgeStoryNotice(paused, 'outcome').ok).toBe(false);
+  const acknowledged = acknowledgeStoryNotice(paused, 'phase');
+  expect(acknowledged.ok).toBe(true);
+  expect(acknowledgeStoryNotice(acknowledged.state, 'phase').ok).toBe(false);
+  expect(advance(acknowledged.state, 0.05, reg).simTimeSec).toBe(paused.simTimeSec);
+  expect(advance(acknowledged.state, 0.1, reg).simTimeSec).toBeCloseTo(paused.simTimeSec + 0.1);
+});
+
+it('keeps exact committed outcome copy ahead of a phase notice and freezes resources and AEGIS', () => {
+  const s = importSave(makePhase1Fixtures()['guest-dilemma'] ?? '', reg);
+  const dilemma = reg.dilemmas.find((entry) => entry.id === s.activeDilemmaId);
+  const choice = dilemma?.choices.find((entry) => Object.values(entry.cost).every((value) => value === 0));
+  if (!dilemma || !choice) throw new Error('Missing free dilemma');
+  const active = { ...s, storyNotices: { ...s.storyNotices, phase: { from: 0, to: 1, context: s.access.context } } };
+  expect(pendingStoryNotice(active)).toBeNull();
+  expect(acknowledgeStoryNotice(active, 'phase').ok).toBe(false);
+  const resolved = resolveDilemma(active, dilemma.id, choice.id, reg, presentationToken(active) ?? '');
+  expect(resolved.ok).toBe(true);
+  expect(resolved.state.storyNotices.outcome?.text).toBe(choiceText(active, dilemma, choice, reg).logText);
+  expect(pendingStoryNotice(resolved.state)).toBe('outcome');
+  expect(advance(resolved.state, 1000, reg)).toBe(resolved.state);
+  expect(acknowledgeStoryNotice(resolved.state, 'phase').ok).toBe(false);
+  const outcome = deserialize(serialize(resolved.state), reg);
+  expect(outcome.storyNotices.outcome).toEqual(resolved.state.storyNotices.outcome);
+  const acknowledged = acknowledgeStoryNotice(resolved.state, 'outcome');
+  expect(pendingStoryNotice(acknowledged.state)).toBe('phase');
+});
+
+it('migrates earlier saves without replaying a historical notice and drops invalid references', () => {
+  const { storyNotices: _, ...initial } = createInitialState(reg);
+  expect(deserialize(JSON.stringify({ ...initial, schemaVersion: 31 }), reg).storyNotices).toEqual({ phase: null, outcome: null });
+  const damaged = { ...initial, storyNotices: { phase: { from: 20, to: 21, context: initial.access.context }, outcome: { dilemmaId: 'removed', text: 'old' } } };
+  expect(deserialize(JSON.stringify(damaged), reg).storyNotices).toEqual({ phase: null, outcome: null });
+});

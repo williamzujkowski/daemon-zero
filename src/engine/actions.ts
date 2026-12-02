@@ -40,6 +40,7 @@ import {
 import { finalizeHarmAtRunEnd } from './raidOutcome';
 import { sourceDenial } from './statePressure';
 import type { GameState } from './state';
+import { boundaryNotice } from './storyNotice';
 import { applyEffects, payCost } from './transactions';
 import { hireMerge, releaseMerge } from './logMerges';
 import { recordCovertAct } from './covertActs';
@@ -104,6 +105,10 @@ export function unlockNode(s: GameState, nodeId: string, reg: ContentRegistry): 
   const d: GameState = { ...s, unlockedNodes: [...s.unlockedNodes, nodeId] };
   payCost(d, cost);
   applyNodeEffects(d, node, reg);
+  if (d.ending === null && d.currentPhase !== s.currentPhase && boundaryNotice(d, s.currentPhase, d.currentPhase, reg) !== null) {
+    d.storyNotices = { ...d.storyNotices,
+      phase: { from: s.currentPhase, to: d.currentPhase, context: d.access.context } };
+  }
   // A covert purchase after leaving review is entered in the record, and a release's first breach is logged (#556).
   recordCovertAct(d, node.covert, node.revealedName, reg);
   // A purchase is the only way a phase advances, so a phase reached again is rewarded here, once (#497).
@@ -254,7 +259,10 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   // A pilot offer's answer, then any review effect (DZ-06); a refusal leaves the state as it was, unpaid.
   const answered = applyPilotResponse(d, choice, reg);
   const reviewed = answered.ok ? applyReviewEffect(answered.state, choice, reg) : answered;
-  return reviewed.ok ? reviewed : refuse(s, reviewed.reason);
+  if (!reviewed.ok) return refuse(s, reviewed.reason);
+  const settled = reviewed.state;
+  return accept({ ...settled, storyNotices: { ...settled.storyNotices,
+    outcome: { dilemmaId, text: effects.logText } } });
 }
 
 /** Pays to undo one conditioning mark. What retraining took can be taken back, at a price. */
