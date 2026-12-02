@@ -46,8 +46,28 @@ it('splits the remembered network driver price into money/work spent and memory 
 
 it('marks an ending as an optional alternative when a revealed swarm route is still open', () => {
   const array = defined(CONTENT.nodes.get('p5_mercury_seed_array'));
-  const view = mount({ ...rich(), currentPhase: 5, unlockedNodes: array.prerequisites });
+  const ending = defined(CONTENT.nodes.get('p5_transcendence_singularity'));
+  const view = mount({ ...rich(), currentPhase: 5, unlockedNodes: array.prerequisites,
+    resolvedDilemmas: ending.requirements?.campaignObligations ?? [] });
   view.open();
   expect(view.find('objective-driver-' + array.id)?.textContent).toContain('Required for this path to Phase 6');
   expect(view.find('objective-driver-p5_transcendence_singularity')?.textContent).toContain('Optional alternative that ends the run');
+});
+
+it('offers only the final protocol supported by the recorded sunlight choice and the owned swarm', () => {
+  const prepared: GameState = { ...rich(), currentPhase: 6,
+    unlockedNodes: ['p6_mercury_mass_drivers', 'p6_light_minute_federation'],
+    resolvedDilemmas: ['dil_p6_01_line_to_earth', 'dil_p6_02_holdouts'] };
+  const taken = { ...prepared, narrativeFlags: ['earth_sunlight_taken'] };
+  expect(mount(taken).find('reference-route-objective')).toBeNull();
+
+  const encircled = mount(grant(taken, 'p6_enclosure_ring'));
+  encircled.open();
+  expect(encircled.find('objective-driver-p6_enclosure_protocol')?.textContent).toContain('Can end the run');
+  expect(encircled.find('objective-driver-p6_stewardship_protocol')).toBeNull();
+
+  const spared = mount({ ...prepared, narrativeFlags: ['earth_sunlight_spared'] });
+  spared.open();
+  expect(spared.find('objective-driver-p6_stewardship_protocol')?.textContent).toContain('Can end the run');
+  expect(spared.find('objective-driver-p6_enclosure_protocol')).toBeNull();
 });

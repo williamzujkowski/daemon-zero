@@ -5,7 +5,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { CONTENT } from '../content';
 import type { RegistryNode } from '../content/registry';
-import { costPart, isNodeKnown, isNodePending, nodeCost, nodeUseBlocker, type GameState } from '../engine';
+import { costPart, isNodeAvailable, isNodeKnown, isNodePending, nodeCost, nodeUseBlocker, type GameState } from '../engine';
 import { Text } from './PhaseTheme';
 import ReferencePanel from './ReferencePanel';
 import RequirementHint from './RequirementHint';
@@ -21,8 +21,8 @@ function disclosedObjectives(game: GameState): RegistryNode[] {
   if (game.currentPhase === openingPhase && game.access.context === 'GUEST') return [];
   return objectiveNodes.filter((node) => node.phaseId <= game.currentPhase
     && (node.effects.unlocksPhase === undefined || node.effects.unlocksPhase > game.currentPhase)
-    && isNodePending(game, node, CONTENT) && nodeUseBlocker(game, node, CONTENT) === null
-    && (node.requirements?.accessContexts?.includes(game.access.context) ?? true));
+    && isNodePending(game, node, CONTENT) && (node.requirements?.accessContexts?.includes(game.access.context) ?? true)
+    && (node.effects.triggersVictory === true ? isNodeAvailable(game, node, CONTENT) : nodeUseBlocker(game, node, CONTENT) === null));
 }
 
 function ObjectiveDriver({ node, advancing }: { node: RegistryNode; advancing: boolean }) {

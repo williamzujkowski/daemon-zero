@@ -234,8 +234,9 @@ and never create another panel or reveal a locked forecast.
 
 The current phase's work pane can end with a folded Current Objective reference
 once a route driver is visible. One driver is required for the path it opens. A
-visible alternative that ends the run is marked optional when a path to a later
-phase is also visible. The reference splits the driver's debit from its RAM
+visible alternative that ends the run appears only once its route and story
+requirements hold. It is marked optional when a later-phase path is also
+visible. The reference splits the driver's debit from its RAM
 and storage reservation and shows current requirement gates using the same
 rules and prices as its purchase card.
 
