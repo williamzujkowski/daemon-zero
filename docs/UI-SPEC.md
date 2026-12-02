@@ -267,8 +267,8 @@ precedes the phone's latest story.
 
 An available driver estimates its remaining funding time from concurrent net income after upkeep, capacity and
 spendable Capital constraints. The estimate assumes rates stay steady and disappears during a pause or a blocking
-decision. A cryo reservation appears separately before the purchase control. The reboot view recalls an earlier
-frontier when it is deeper than the current one and offers recovery guidance even without a retained clue.
+decision. The reboot view recalls an earlier frontier when it is deeper than the current one and offers recovery
+guidance even without a retained clue.
 
 Crossing from the guest to the host presents the host phase's authored title and
 description behind an explicit Enter Host action. The notice says that the

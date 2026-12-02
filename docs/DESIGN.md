@@ -503,9 +503,9 @@ A direct follow-up, a prerequisite-linked event, or an authored `omenSpacingPred
 
 ## Story acknowledgement and fresh omens (#545, #543)
 
-Phase transitions and resolved dilemmas record an acknowledgement in the engine. Simulated time, resources and AEGIS
-stay on hold until the player acknowledges it. Saving, reloading and time spent away preserve the hold. The
-resolution-to-omen spacing starts consuming foreground time once the clock resumes.
+The guest escape, authored phase boundaries and recorded dilemma outcomes can present an engine-persisted story
+notice. While a notice awaits acknowledgement, simulated time, resources and AEGIS stay on hold. Saving, reloading
+and time spent away preserve the hold. Resolution-to-omen spacing consumes foreground time once the clock resumes.
 
 ## The kernel log: story first (#541)
 
