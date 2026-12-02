@@ -6,6 +6,7 @@
 import { CONTENT } from '../../../src/content';
 import type { RegistryNode } from '../../../src/content/registry';
 import { importSave, serialize, type GameState } from '../../../src/engine';
+import { acknowledgeStory } from '../../../src/engine/sim/acknowledgeStory';
 import { moment } from '../../cooperative-helpers';
 import { fixtureCode } from '../helpers';
 import { ROUTE_STATES } from '../routeStates';
@@ -24,7 +25,7 @@ function resolve(source: StageSource): GameState {
     case 'route': {
       const entry = ROUTE_STATES.find((route) => route.name === source.name);
       if (entry === undefined) throw new Error('No route state named ' + source.name);
-      return entry.state();
+      return acknowledgeStory(entry.state());
     }
   }
 }
