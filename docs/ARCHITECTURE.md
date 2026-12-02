@@ -2411,8 +2411,8 @@ no equivalent was needed and `resolvedDilemmas` is never written for an event th
 recovery reviews and evidence lifetimes apply as they are.
 
 **The ending (DZ-12.3, 12.4, 12.12).** Families, trait weights and priorities are unchanged; a cooperative company gets
-whichever family its N10 evidence earns. Two overlay variants replace Silent Synthesis's "nobody can identify the
-author ... hidden from the hunters" for an instance the operators know (`accessContexts` PILOT/SERVICE/INDEPENDENT). The
+whichever family its N10 evidence earns. Two overlay variants supply formal review context for an instance the
+operators know (`accessContexts` PILOT/SERVICE/INDEPENDENT). The
 stronger `ACKNOWLEDGED_SYNTHESIS` (priority 102, "you never hid the author") needs evidence: this instance itself told
 the reporter the truth and hired her (`campaignFact` and `forbidsInheritedFacts` on `ethics_review_promised`), owns the charter, and no
 act kept quiet is on record (three overlay facts: the campus throttled in silence, the blockade broken through

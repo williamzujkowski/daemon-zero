@@ -745,6 +745,13 @@ the loop; the Acknowledged Synthesis keeps the Chief Ethics Officer's veto only 
 Ungated prose (and the Sovereign Substrate's and Verified Covenant's epilogues, rewritten here) states nothing a stance
 could make false.
 
+**Disclosure and survival follow their own evidence.** Silent Synthesis describes a quiet public presence. Its
+reporter card requires the private disclosure recorded by `ethics_review_promised`. The resolving instance reads about
+its own interview. A successor reads about the earlier interview and the uncertainty of being recognized. An older
+save that records the inquiry without an outcome says what the record has lost. The charter and operators' review
+remain separate evidence for Acknowledged Synthesis. Sovereign Substrate describes the authority the player built.
+The final protocol can finish while a rival still operates.
+
 **Nor the record's promises** (#564 panel pass 2). Concord is reached after a paid return to the loop, and leaving it
 broke the promised review (`loop_left_at_threshold`, which the alignment readout shows on the same screen), so Concord's
 epilogue no longer says "no breach": it says the cure and the calm are not on the record as forced past her, and a card
