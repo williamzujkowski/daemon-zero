@@ -1,0 +1,57 @@
+name: android-release-emulator
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/android-release-emulator.yml'
+      - 'scripts/android-release-ci.sh'
+      - 'scripts/android-release-journey.py'
+      - 'scripts/android-release-journey.requirements.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-emulator-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-emulator:
+    name: Android release emulator
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    env:
+      ANDROID_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      ANDROID_EVIDENCE_DIR: ${{ runner.temp }}/daemon-android-evidence
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.ANDROID_SOURCE_SHA }}
+          persist-credentials: false
+
+      - name: Verify immutable source and initialize evidence
+        run: |
+          mkdir -p "$ANDROID_EVIDENCE_DIR"
+          test "$(git rev-parse HEAD)" = "$ANDROID_SOURCE_SHA"
+          printf '%s\n' "$ANDROID_SOURCE_SHA" > "$ANDROID_EVIDENCE_DIR/source-sha.txt"
+
+      - name: Install pinned toolchain
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+
+      - name: Install frozen dependencies
+        run: make setup
+
+      - name: Build, install and test a standalone release APK
+        timeout-minutes: 36
+        run: bash scripts/android-release-ci.sh
+
+      - name: Upload test APK and emulator evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release-emulator-${{ env.ANDROID_SOURCE_SHA }}-attempt-${{ github.run_attempt }}
+          path: ${{ env.ANDROID_EVIDENCE_DIR }}/
+          if-no-files-found: warn
+          retention-days: 5

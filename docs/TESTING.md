@@ -1743,3 +1743,25 @@ combinations of future cards. The same Ghost family wins in each case. The Sover
 through the final purchase. Existing ending truth, concealment and Concord tests cover current and inherited peers,
 recovery records, kept and breached commitments, and changes in consent and authority. `endings.e2e.ts` checks the
 Ghost disclosure card and epilogue together on the served phone and desktop views.
+
+## Hosted Android release emulator
+
+The `android-release-emulator` workflow exercises a standalone test-signed release
+APK from an exact commit on the standard GitHub-hosted Ubuntu x86_64 runner. Run
+it from Actions with the intended branch selected. Pull requests that change the
+lane also run it against their exact head so setup and driver changes can be
+validated before integration with the main verification gate.
+
+The job uses KVM and a fresh API 36 Google APIs x86_64 AVD under `RUNNER_TEMP`.
+It checks the merged APK permission list against [RELEASE.md](RELEASE.md), the
+APK signature, and packaged Hermes bytecode. It installs that APK without Metro
+and drives the native EXECUTE control and Kernel log. A fresh save export,
+three accepted actions, a second save export and a cold restart establish the
+persisted progress across a real Android process restart. The test verifies
+that the app produced no Android crash or ANR. Evidence contains the commit and
+APK SHA-256, tool and build metadata, logs, screenshots, the test-signed APK and
+a journey report. The signing file is destroyed and excluded from the artifact.
+
+This automated emulator smoke test does not exercise physical phone behavior
+(#6). The real native save import and ending in #467 and #442 have separate
+acceptance coverage. A green workflow records the exact scenarios above.
