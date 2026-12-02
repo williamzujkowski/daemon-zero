@@ -3784,9 +3784,14 @@ steady three-iteration spread was 0.5 simulated seconds against a five-second li
 outcome flow (#545), the player can read before acknowledging while the clock is frozen. The
 foreground spacing elapses after play resumes. Each new omen still gives its full authored warning.
 
-With four seconds, STEALTH finished Stewardship in 11,677.1 simulated seconds (baseline 11,537.0),
-and cooperative finished Concord in 20,308.3 (baseline 20,308.4). Both completed with zero wipes.
-The shortest unrelated gap was four simulated seconds on each route, calculated from the scheduled
-warning deadline. The same-batch continuation keeps the strict #285 service and contact ordering,
-with the full 60-second Outage Window warning. The simulations kept their existing policies.
+In the original interval experiment, before the route and ending changes were integrated, four seconds
+put STEALTH at Stewardship in 11,677.1 simulated seconds (baseline 11,537.0) and the cooperative
+policy at Concord in 20,308.3 (baseline 20,308.4). Both completed with zero wipes.
+
+The integrated comparison used the same campaign policies on `2cffa275` and on that revision with
+the spacing change. STEALTH reached Stewardship in 11,712.0 seconds before and 11,849.2 after.
+The cooperative policy reached Concord in 20,561.4 seconds before and 20,561.3 after. All four
+runs had zero wipes. The shortest observed unrelated gap moved from 0.1 to 4.0 simulated seconds
+on both routes, measured from the scheduled warning deadline. The same-batch continuation still
+keeps the strict #285 service and contact ordering and the full 60-second Outage Window warning.
 [Measured interval decision](https://github.com/williamzujkowski/daemon-zero/issues/543#issuecomment-7346571252)
