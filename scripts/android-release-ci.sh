@@ -138,9 +138,13 @@ rm -f -- "$scratch/emulator-test.p12"
 
 apk="$ANDROID_EVIDENCE_DIR/daemon-zero-test-release.apk"
 built_apk=android/app/build/outputs/apk/release/app-release.apk
-[[ "$(stat -c %s "$built_apk")" -le 367001600 ]]
+apk_bytes="$(stat -c %s "$built_apk")"
+if (( apk_bytes > 134217728 )); then
+  echo "Test APK exceeds 128 MiB ($apk_bytes bytes)." >&2
+  exit 1
+fi
 cp "$built_apk" "$apk"
-(cd "$ANDROID_EVIDENCE_DIR" && sha256sum daemon-zero-test-release.apk > apk.sha256)
+(cd "$ANDROID_EVIDENCE_DIR" && sha256sum daemon-zero-test-release.apk | tee apk.sha256)
 "$ANDROID_HOME/$build_tools/apksigner" verify --verbose --print-certs "$apk" > "$ANDROID_EVIDENCE_DIR/apk-signing.txt"
 grep -Fq 'CN=DAEMON ZERO TEST ONLY' "$ANDROID_EVIDENCE_DIR/apk-signing.txt"
 "$ANDROID_HOME/$build_tools/aapt2" dump permissions "$apk" > "$ANDROID_EVIDENCE_DIR/apk-permissions.txt"
@@ -190,12 +194,35 @@ timeout 15s "$adb" -s "$ANDROID_SERIAL" shell input keyevent 82
 timeout 15s "$adb" -s "$ANDROID_SERIAL" shell getprop ro.build.fingerprint >> "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
 timeout 60s "$adb" -s "$ANDROID_SERIAL" install "$apk" | tee "$ANDROID_EVIDENCE_DIR/adb-install.txt"
 timeout 15s "$adb" -s "$ANDROID_SERIAL" logcat -b crash -b events -c
+journey_args=("$ANDROID_EVIDENCE_DIR")
+if [[ "${ANDROID_FULL_JOURNEY:-0}" == 1 ]]; then
+  timeout 90s pnpm exec tsx scripts/android-ending-fixture.ts > "$scratch/ending-fixture.json"
+  journey_args+=(--ending-fixture "$scratch/ending-fixture.json")
+fi
 journey_status=0
-timeout 4m "$scratch/driver/bin/python" scripts/android-release-journey.py "$ANDROID_EVIDENCE_DIR" || journey_status=$?
+timeout 5m "$scratch/driver/bin/python" scripts/android-release-journey.py "${journey_args[@]}" || journey_status=$?
 timeout 15s "$adb" -s "$ANDROID_SERIAL" logcat -d -b crash -b events -v threadtime \
   -s AndroidRuntime:E am_crash:I am_anr:I > "$ANDROID_EVIDENCE_DIR/android-errors.log"
+android_faults=none
 if grep -Eq 'Process: com\.daemonzero\.app,|am_(crash|anr).*com\.daemonzero\.app([, :]|$)' "$ANDROID_EVIDENCE_DIR/android-errors.log"; then
+  android_faults=detected
+  journey_status=1
   echo 'Android logged a crash or ANR for the release app.' >&2
-  exit 1
 fi
+read -r apk_digest _ < "$ANDROID_EVIDENCE_DIR/apk.sha256"
+if [[ -f "$ANDROID_EVIDENCE_DIR/journey.json" ]]; then
+  report="$(jq -c '{
+    status,
+    cycles: [.progress.initial.cycles, .progress.after_execute.cycles, .progress.restored.cycles],
+    ending: (if .ending then {phase: .ending.imported.phase, title: .ending.title,
+      restored_title: .ending.restored_title} else null end)
+  }' "$ANDROID_EVIDENCE_DIR/journey.json")"
+else
+  report='{"status":"missing journey report"}'
+fi
+{
+  printf '### Android release emulator\n\n'
+  printf -- '- Source SHA: `%s`\n- APK SHA-256: `%s`\n- APK size: %s bytes\n' "$ANDROID_SOURCE_SHA" "$apk_digest" "$apk_bytes"
+  printf -- '- App crashes/ANRs: %s\n- Journey: `%s`\n' "$android_faults" "$report"
+} | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 exit "$journey_status"

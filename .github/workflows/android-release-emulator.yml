@@ -1,20 +1,19 @@
 name: android-release-emulator
 
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/android-release-emulator.yml'
-      - 'scripts/android-release-ci.sh'
-      - 'scripts/build-android-release.sh'
-      - 'scripts/android-release-journey.py'
-      - 'scripts/android-release-journey.requirements.txt'
+  workflow_call:
   workflow_dispatch:
+    inputs:
+      import_and_ending:
+        description: Also import the real Phase 5 save, reach its ending and reload
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-release-emulator-${{ github.event.pull_request.number || github.ref }}
+  group: android-release-emulator-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,6 +23,7 @@ jobs:
     timeout-minutes: 45
     env:
       ANDROID_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      ANDROID_FULL_JOURNEY: ${{ inputs.import_and_ending && '1' || '0' }}
     steps:
       - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

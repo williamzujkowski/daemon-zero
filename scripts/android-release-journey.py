@@ -18,6 +18,8 @@ PACKAGE = "com.daemonzero.app"
 ACTIVITY = f"{PACKAGE}/.MainActivity"
 BOUNDS = re.compile(r"\[(\d+),(\d+)]\[(\d+),(\d+)]")
 EXECUTE = ("manual-cycle", "[ EXECUTE_CLOCK_CYCLE ] Execute clock cycle")
+FINAL_NODE = "p5_transcendence_singularity"
+FINAL_DRIVER = f"node-{FINAL_NODE}-unlock"
 
 
 @dataclass(frozen=True)
@@ -137,18 +139,75 @@ class Journey:
         self.tap("menu-close", "Close game menu")
         return progress
 
-    def launch(self, name: str) -> None:
+    def start_app(self, name: str) -> None:
         if self.adb("shell", "pidof", PACKAGE, allow_absent=True).strip():
             raise RuntimeError("Expected no running release process before cold launch")
         output = self.adb("shell", "am", "start", "-W", "-n", ACTIVITY).decode().strip()
         (self.evidence / f"{name}-launch.txt").write_text(output + "\n", encoding="utf-8")
         if not re.search(r"(?m)^Status: ok$", output):
             raise RuntimeError(f"Android failed to start {ACTIVITY}: {output}")
+
+    def launch(self, name: str) -> None:
+        self.start_app(name)
         self.text("BOOT SEQUENCE")
         self.wait("native EXECUTE control", lambda nodes: next(
             (node for node in nodes if self.matches(node, *EXECUTE) and node.get("enabled") == "true"), None
         ))
         self.capture(name)
+
+    def exact_text(self, expected: str) -> None:
+        self.wait(repr(expected), lambda nodes: next((node for node in nodes
+            if expected in (node.get("text"), node.get("content-desc"))), None))
+
+    def import_fixture(self, code: str) -> Progress:
+        self.open_menu()
+        self.tap("save-open", "Saves: code transfer")
+        self.tap("save-code", "Save code")
+        self.device.set_clipboard(code, "DAEMON emulator save fixture")
+        if self.device.clipboard != code:
+            raise RuntimeError("The native clipboard did not return the exact fixture")
+        self.adb("shell", "input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
+        self.adb("shell", "input", "keyevent", "KEYCODE_PASTE")
+        self.wait("exact save code in the native input", lambda nodes: next((node for node in nodes
+            if self.matches(node, "save-code", "Save code")
+            and node.get("class") == "android.widget.EditText" and node.get("text") == code), None))
+        self.capture("08-exact-save-paste")
+        # The Android emulator can suppress its software keyboard with a hardware keyboard attached.
+        ime = self.adb("shell", "dumpsys", "input_method").decode(errors="replace")
+        if re.search(r"mInputShown=true", ime):
+            self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        self.tap("save-import", "Import save code")
+        self.exact_text("REPLACE RUN")
+        self.tap("save-import-confirm", "Confirm Replace run from save code")
+        imported = self.export_progress("09-imported-progress")
+        if imported.phase != 5 or FINAL_NODE in imported.nodes:
+            raise RuntimeError(f"Expected an unfinished Phase 5 checkpoint, got {imported}")
+        return imported
+
+    def run_ending(self, code: str, title: str) -> dict:
+        imported = self.import_fixture(code)
+        tabs = self.device(resourceIdMatches=r"(^|.*/)terminal-tabs-scroll$", scrollable=True)
+        corp = self.device(resourceIdMatches=r"(^|.*/)tab-CORP$")
+        for _ in range(6):
+            if corp.exists or not tabs.scroll.horiz.forward(steps=35):
+                break
+        self.tap("tab-CORP", "CORP pane")
+        pane = self.device(resourceIdMatches=r"(^|.*/)terminal-primary-scroll$", scrollable=True)
+        offer = self.device(resourceIdMatches=rf"(^|.*/){FINAL_DRIVER}$", enabled=True)
+        for _ in range(16):
+            if offer.exists or not pane.scroll.forward(steps=35):
+                break
+        self.tap(FINAL_DRIVER, "[ WRITE DRIVER: ONE WAY ] Protocol: TRANSCENDENCE")
+        self.text("Cannot be undone")
+        self.capture("10-one-way-protocol")
+        self.tap(f"{FINAL_DRIVER}-confirm", "Confirm Write Protocol: TRANSCENDENCE?")
+        self.exact_text(title)
+        self.capture("11-native-ending")
+        self.adb("shell", "am", "force-stop", PACKAGE)
+        self.start_app("12-ending-cold-relaunch")
+        self.exact_text(title)
+        self.capture("12-restored-ending")
+        return {"imported": asdict(imported), "title": title, "restored_title": title}
 
     def run(self) -> dict:
         self.launch("01-clean-boot")
@@ -183,6 +242,7 @@ class Journey:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evidence", type=Path)
+    parser.add_argument("--ending-fixture", type=Path, help="Optional JSON with a current-engine save code and expected ending title")
     args = parser.parse_args()
     serial = os.environ.get("ANDROID_SERIAL", "")
     if not re.fullmatch(r"emulator-\d+", serial):
@@ -193,6 +253,14 @@ def main() -> None:
     try:
         journey = Journey(serial, args.evidence)
         report["progress"] = journey.run()
+        if args.ending_fixture is not None:
+            fixture = json.loads(args.ending_fixture.read_text(encoding="utf-8"))
+            code, title = fixture.get("code"), fixture.get("title")
+            if not isinstance(code, str) or not re.fullmatch(r"[A-Za-z0-9+/]+=*", code):
+                raise ValueError("Ending fixture must contain a valid save-code string")
+            if not isinstance(title, str) or not title.strip():
+                raise ValueError("Ending fixture must contain a positive expected title")
+            report["ending"] = journey.run_ending(code, title)
         report["status"] = "passed"
     except Exception as error:
         report["error"] = str(error)
