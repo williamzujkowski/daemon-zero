@@ -8,6 +8,7 @@ import type { ContentRegistry, RegistryNode } from '../content/registry';
 import type { Dilemma, DilemmaChoice, Requirements } from '../content/schema';
 import type { AccountLine, DilemmaCopy } from '../content/schemaRouteCopy';
 import { iterationRoute } from './accessQuery';
+import { isCampaignActive } from './campaignQuery';
 import { breakLabels, covertTotals } from './covertActs';
 import { contactAnswer } from './hostedReferral';
 import { meetsRequirements } from './query';
@@ -72,6 +73,8 @@ function contactHolds(s: GameState, gate: NonNullable<AccountLine['contact']>): 
 
 function lineHolds(s: GameState, line: AccountLine, reg: ContentRegistry): boolean {
   if (line.route !== undefined) return iterationRoute(s, s.iteration).at(-1)?.kind === line.route;
+  if (line.priorRoute !== undefined) return isCampaignActive(s)
+    && s.campaign.route.some((event) => event.iteration < s.iteration && event.kind === line.priorRoute);
   if (line.contact !== undefined) return contactHolds(s, line.contact);
   if (line.covert !== undefined) return covertTotals(s, line.covert.route, line.covert.by === 'THIS_INSTANCE') !== null;
   return meetsRequirements(s, line.requirements, reg);

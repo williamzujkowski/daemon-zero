@@ -93,7 +93,8 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
   badge stays "more/less audit log activity" with no magnitude (DESIGN.md, "Suspicion is disclosed").
 - Unaffordable choices are disabled and say why. At least one choice is always free.
 - Each offered choice appears once, in authored order, folded to a row: its title, its cost and, when it cannot be
-  paid, "cannot pay yet" (maintainer request, 2026-11-21). Every alternative and its price is in the first view on a
+  paid, "unavailable for this decision". The open card states the shortfall and that income is paused.
+  Every alternative and its price is in the first view on a
   phone and desktop, the concern behind #371, whose separate index repeated each choice and was removed; measured on
   every decision fixture and route decision (`tests/e2e/dilemma-rows-first-view.e2e.ts`). One named exception: the
   pilot offer shows every term before any answer (DZ-04.3), so its rows follow terms longer than a screen. The row is a button
@@ -231,6 +232,11 @@ complete cost bundles are alternatives, never combined into a fictional price.
 A reminder says a free response remains available. No choice names, outcomes or
 traits appear before the interrupt. Budgets disappear when it fires or clears,
 and never create another panel or reveal a locked forecast.
+
+The chiller driver's purchase card discloses an optional reserve before the purchase can start the cryo warning.
+The reserve is the price of a paid response in the current phase. Keep it after paying for the driver and
+stay in that phase for the quote to hold.
+The note preserves the dilemma's choice names and outcomes for the interrupt.
 
 Crossing from the guest to the host presents the host phase's authored title and
 description behind an explicit Enter Host action. The notice says that the

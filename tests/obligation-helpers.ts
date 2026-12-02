@@ -67,7 +67,7 @@ export function stripNh05(raw: Json): Json {
 /**
  * The phase feeds (#449), the fuller ending account and the Concord and Ecophagy endings (#466) came long after every
  * conversion an upgrade test undoes, and some of them read the facts and outcomes those conversions declare. Drops each
- * feed line, account line and ending whose gate names a fact `raw` no longer declares or an event it no longer records;
+ * feed line, account line, ending and future card whose gate names a fact `raw` no longer declares or an event it no longer records;
  * a "before" builder calls it after removing its own facts.
  */
 export function dropUndeclaredFeedLines(raw: Json): Json {
@@ -80,6 +80,9 @@ export function dropUndeclaredFeedLines(raw: Json): Json {
   raw.narrative.ambientChatter = (raw.narrative.ambientChatter as Json[]).filter((line) => declared(line.requirements as Json | undefined));
   raw.routeCopy.account = (raw.routeCopy.account as Json[]).filter((line) => declared(line.requirements as Json | undefined));
   raw.endings.endings = (raw.endings.endings as Json[]).filter((ending) => declared(ending.requirements as Json | undefined));
+  for (const ending of raw.endings.endings as Json[]) {
+    ending.future = (ending.future as (string | Json)[]).filter((card) => typeof card === 'string' || declared(card.requirements as Json | undefined));
+  }
   return raw;
 }
 

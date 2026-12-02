@@ -89,6 +89,8 @@ describe('context copy is only for what a reviewed arrangement visits (dz-d11)',
   const phase = (overrides: Json): Json => ({ phaseId: 2, contexts: ['SERVICE'], title: 'Phase 2: Test', description: 'A test description.', ...overrides });
   it.each([
     ['a guest variant', (raw: Json) => { copy(raw).phases.push(phase({ phaseId: 1, contexts: ['GUEST'] })); }, 'context copy is only for a reviewed arrangement or the independent instance a route reaches, not GUEST'],
+    ['an independent variant for breakout Phase 1', (raw: Json) => { copy(raw).phases.push(phase({ phaseId: 1, contexts: ['INDEPENDENT'] })); }, 'INDEPENDENT never visits phase 1'],
+    ['a service variant for Phase 6', (raw: Json) => { copy(raw).phases.push(phase({ phaseId: 6 })); }, 'SERVICE never visits phase 6'],
     ['a phase the service never visits', (raw: Json) => { copy(raw).phases.push(phase({ phaseId: 1 })); }, 'SERVICE never visits phase 1'],
     ['a phase the pilot never visits', (raw: Json) => { copy(raw).phases.push(phase({ contexts: ['PILOT'] })); }, 'PILOT never visits phase 2'],
     ['a second variant', (raw: Json) => { copy(raw).phases.push(phase({})); }, 'a second variant for phase 2 under SERVICE'],
@@ -109,5 +111,19 @@ describe('context copy is only for what a reviewed arrangement visits (dz-d11)',
 
   it('production offers no reviewed arrangement, so it states no threat response', () => {
     expect(problems((raw) => { copy(raw).threatResponses = []; }, ORIGINAL_RAW)).toBe('');
+  });
+
+  it('only independent phase changes the route can take get a threshold notice', () => {
+    expect(problems((raw) => {
+      const orbital = copy(raw).thresholds.find((entry: Json) => entry.contexts.includes('INDEPENDENT'));
+      orbital.fromPhase = 2;
+    })).toContain('no grant or contracted capacity offered to INDEPENDENT moves phase 2 to 5');
+  });
+
+  it('accepts independent phase copy through the on-ramp and the Swarm (#557, #550)', () => {
+    expect(problems((raw) => {
+      copy(raw).phases = copy(raw).phases.filter((entry: Json) => entry.phaseId !== 3 && entry.phaseId !== 5);
+      for (const phaseId of [3, 5, 6]) copy(raw).phases.push(phase({ phaseId, contexts: ['INDEPENDENT'] }));
+    })).toBe('');
   });
 });

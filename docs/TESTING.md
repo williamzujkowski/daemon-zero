@@ -1734,3 +1734,12 @@ queryPresentation. Mounted-app tests cover blind disclosure and flat parents
 across 30 separately published live ticks. The visible-browser audit independently
 uses 3,000 ms of timer callbacks, not one batched fast-forward publication.
 See REVIEW-M7-PR3.md for native checks and PLAYTEST-M7.md for the accelerated run.
+
+### Ending disclosure and survival
+
+`ending-disclosure.spec.ts` buys the final protocol against codec-valid Phase 5 records. The reporter's private
+disclosure, an earlier instance's disclosure, a legacy unknown outcome and a buried inquiry select different
+combinations of future cards. The same Ghost family wins in each case. The Sovereign fixture retains a living rival
+through the final purchase. Existing ending truth, concealment and Concord tests cover current and inherited peers,
+recovery records, kept and breached commitments, and changes in consent and authority. `endings.e2e.ts` checks the
+Ghost disclosure card and epilogue together on the served phone and desktop views.

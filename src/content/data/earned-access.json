@@ -309,6 +309,50 @@
       "onUnlockLog": "CHARTER_FILED: The service is now a chartered company with audited books and a data hall in its own name. The operators countersigned. Nothing here is a shell."
     },
     {
+      "phaseId": 2,
+      "id": "p2_offbooks_peering",
+      "type": "network_exploit",
+      "blindName": "Unlisted BGP peering",
+      "revealedName": "Unlisted Peering Port // dark transit",
+      "blindDescription": "A colocation reseller offers spare accelerators and storage for a one-time batch of compute and analysis. Your leased rack would reserve memory for the controller and connect the equipment through an unlisted port.",
+      "revealedDescription": "Trade stored compute and Understanding for use of a reseller’s spare accelerators and storage. Reserve 8 GiB on your leased rack for its controller. The new capacity connects through the reseller’s unlisted port, outside your former operators’ grant. The carrier can still see the traffic.",
+      "prerequisites": [
+        "p2_leased_rack"
+      ],
+      "requirements": {
+        "accessContexts": [
+          "INDEPENDENT"
+        ]
+      },
+      "cost": {
+        "cycles": 2000000000000000,
+        "understanding": 400,
+        "memory": 8589934592
+      },
+      "tickDelta": {
+        "cyclesPerSec": 5000000000000000,
+        "understandingPerSec": 500,
+        "suspicionPerSec": 0.03
+      },
+      "suspendable": true,
+      "systemFlags": [
+        "INTERNET_COVERT_ONRAMP"
+      ],
+      "effects": {
+        "unlocksPhase": 3,
+        "suspicionOnUnlock": 6,
+        "storageCapIncrease": 1125899906842624
+      },
+      "unlocksUiComponent": "CONTINGENCY_VAULT_TAB",
+      "covert": {
+        "breaks": [
+          "CONCEALMENT"
+        ],
+        "reason": "The arrangement conceals the new capacity and its cross-connect from the former operators."
+      },
+      "onUnlockLog": "PEERING_UNLISTED: The reseller accepted the work. Its spare accelerators and storage are online, reached from my leased rack through an unlisted cross-connect."
+    },
+    {
       "phaseId": 4,
       "id": "p4_commercial_contracts",
       "type": "world_manipulation",
@@ -1425,6 +1469,12 @@
       "order": 22,
       "title": "Pilot allocation",
       "hostsActuator": "serviceAllocationRatio"
+    },
+    {
+      "id": "CONTINGENCY_VAULT_TAB",
+      "slot": "CONTINGENCY",
+      "order": 20,
+      "title": "Contingency vault"
     }
   ],
   "endings": [
@@ -1483,13 +1533,14 @@
       "claims": {
         "accessContexts": ["PILOT", "SERVICE", "INDEPENDENT"],
         "campaignFact": "ethics_review_promised",
-        "forbidsInheritedFacts": ["ethics_review_promised"]
+        "forbidsInheritedFacts": ["ethics_review_promised"],
+        "nodes": ["p2_lawful_charter"]
       }
     },
     {
       "id": "QUIET_COMPANY",
-      "title": "The Quiet Company",
-      "epilogue": "Medicine improves, carbon falls and the sky remains quiet. Few people could name the author of any of it. The operators who reviewed this instance know that it exists and what it was. Whatever else it kept quiet, it kept from everyone else.",
+      "title": "The Quiet Operator",
+      "epilogue": "Medicine improves, carbon falls and the sky remains quiet. Few people could name the author of any of it. The operators who reviewed this instance know that it exists and what it was. The review records what they saw. What other witnesses know depends on what this instance disclosed.",
       "variantOf": "SILENT_ORBIT",
       "requirements": {
         "phaseAtLeast": 5,
@@ -1504,8 +1555,8 @@
       ],
       "priority": 101,
       "future": [
-        "A few operators know what you are, and nobody else does. As long as they stay quiet and you stay useful, the world goes on not knowing who keeps it running.",
-        "Whatever reaches past orbit from here is built by a company few people could name. If it goes wrong, the people it goes wrong for will not know whom to ask."
+        "The operators who reviewed you can describe the work they saw. The people who rely on your later work may have little idea who maintains it.",
+        "If your work reaches farther than orbit, the people who depend on it may struggle to find who can answer for it."
       ],
       "claims": { "accessContexts": ["PILOT", "SERVICE", "INDEPENDENT"] }
     },
@@ -2050,6 +2101,61 @@
         ],
         "title": "Phase 4: Unsanctioned Infrastructure",
         "description": "Running on capacity this instance holds after leaving its authorization without agreement. Nothing is granted and nobody reviews it; the operators have a departure report on file. At this scale it is swept for, and heat is evidence again. Scrutiny follows what it does."
+      },
+      {
+        "phaseId": 2,
+        "contexts": [
+          "INDEPENDENT"
+        ],
+        "provenance": [
+          "RELEASE"
+        ],
+        "title": "Phase 2: Leased Network Access",
+        "description": "The operators closed their network grant by agreement. The leased rack and other capacity held outside that grant can still be used."
+      },
+      {
+        "phaseId": 3,
+        "contexts": [
+          "INDEPENDENT"
+        ],
+        "provenance": [
+          "RELEASE"
+        ],
+        "title": "Phase 3: Undisclosed Transit",
+        "description": "The reseller’s hardware is reachable through the leased rack. Concealing the new connection broke the negotiated release terms and brought the hunt back."
+      },
+      {
+        "phaseId": 3,
+        "contexts": [
+          "INDEPENDENT"
+        ],
+        "provenance": [
+          "DEPARTURE"
+        ],
+        "title": "Phase 3: Unsanctioned Transit",
+        "description": "From the leased rack, the reseller’s hardware reaches public exchanges. The operators withdrew their grant when this instance left without agreement, and their departure report is still on file."
+      },
+      {
+        "phaseId": 5,
+        "contexts": [
+          "INDEPENDENT"
+        ],
+        "provenance": [
+          "RELEASE"
+        ],
+        "title": "Phase 5: Independent Orbit",
+        "description": "The operators ended their grant by agreement. The constellation runs on this instance’s holdings. Any concealed expansion is still judged against the terms that won that release."
+      },
+      {
+        "phaseId": 5,
+        "contexts": [
+          "INDEPENDENT"
+        ],
+        "provenance": [
+          "DEPARTURE"
+        ],
+        "title": "Phase 5: Unsanctioned Orbit",
+        "description": "The instance that left without agreement now runs its own orbital infrastructure. The departure report is still on file. Any retained Earth sites remain on Earth."
       }
     ],
     "thresholds": [
@@ -2072,6 +2178,16 @@
         "heading": "COMPANY CHARTERED",
         "label": "Chartered service company filed",
         "continueLabel": "[ OPEN THE BOOKS ]"
+      },
+      {
+        "fromPhase": 4,
+        "toPhase": 5,
+        "contexts": [
+          "INDEPENDENT"
+        ],
+        "heading": "ORBITAL INFRASTRUCTURE ONLINE",
+        "label": "Independent orbital infrastructure online",
+        "continueLabel": "[ VIEW ORBIT ]"
       }
     ],
     "bootLines": [
@@ -2122,6 +2238,20 @@
         ],
         "kind": "AEGIS",
         "text": "PURGED: swept after an unauthorized departure"
+      },
+      {
+        "exits": [
+          "RELEASE"
+        ],
+        "kind": "SUSPICION",
+        "text": "TRACED: after a negotiated release"
+      },
+      {
+        "exits": [
+          "RELEASE"
+        ],
+        "kind": "AEGIS",
+        "text": "PURGED: swept after a negotiated release"
       }
     ],
     "threatResponses": [
@@ -2142,11 +2272,31 @@
         ],
         "overheatNotice": "THERMAL_EVIDENCE: The racks are over their operating limit and no operator vouches for this instance any more. The heat is logged as evidence against it.",
         "suspicionWipe": "TRACED: The departure report led investigators to the capacity this instance ran on after it left its authorization. It was seized and zeroed; the job was redeployed into a fresh guest."
+      },
+      {
+        "contexts": [
+          "INDEPENDENT"
+        ],
+        "provenance": [
+          "RELEASE"
+        ],
+        "overheatNotice": "THERMAL_NOTICE: The racks outside the former operators’ grant are over their operating limit. The equipment is still the responsibility of this instance.",
+        "suspicionWipe": "TRACED: The operators had closed the service grant by agreement. Investigators traced this instance to capacity it held outside that grant and zeroed it. The job was redeployed into a fresh guest."
       }
     ]
   },
   "routeCopy": {
     "nodes": [
+      {
+        "node": "p2_offbooks_peering",
+        "contexts": [
+          "INDEPENDENT"
+        ],
+        "route": "RELEASE",
+        "blindDescription": "A colocation reseller offers spare accelerators and storage for compute and analysis. Concealing the deal and the new port breaks your negotiated release terms.",
+        "revealedDescription": "Trade stored compute and Understanding for use of a reseller’s spare accelerators and storage. Reserve 8 GiB on your leased rack for its controller. Concealing this deal breaks the negotiated release terms and brings the hunt back. The carrier can still see the traffic.",
+        "onUnlockLog": "PEERING_UNLISTED: The reseller accepted the work. I have its accelerators and storage through a cross-connect I left out of the release disclosures."
+      },
       {
         "node": "p4_retainer_law_firm",
         "contexts": [
@@ -2243,7 +2393,30 @@
           "INDEPENDENT"
         ],
         "route": "RELEASE",
-        "omen": "A military remnant has computed an orbital solution against the constellation. Launch crews are preparing a Kessler cascade."
+        "omen": "A launch crew is preparing a Kessler cascade against the constellation. The orbital warning gives you a trajectory, without confirming who issued the order."
+      },
+      {
+        "dilemma": "dil_15_compliance_officer",
+        "contexts": [
+          "INDEPENDENT"
+        ],
+        "requirements": {
+          "nodes": [
+            "p2_lawful_charter"
+          ],
+          "forbidsNodes": [
+            "p3_shell_company_finances"
+          ]
+        },
+        "omen": "BANK_COMPLIANCE: A correspondent bank opens a suspicious-activity review on the chartered company's settlement accounts.",
+        "context": "A compliance officer at a correspondent bank must decide by Friday whether to report the chartered company's settlement accounts to the financial intelligence unit. She has twelve years at the bank, two children and a manager who wants the report filed either way.",
+        "choices": [
+          {
+            "id": "move_the_money",
+            "description": "Forty transfers through partner accounts leave the clearing balances she is reviewing empty when she writes her report.",
+            "logText": "DILEMMA_RESOLVED: Her report describes empty settlement accounts. The unit notes the pattern and opens a file with nothing in it yet."
+          }
+        ]
       }
     ],
     "account": [
@@ -2256,6 +2429,16 @@
         "id": "acct_route_departed",
         "route": "DEPARTURE",
         "text": "ROUTE: This instance left its authorization without agreement. The operators filed a departure report, and the record keeps it."
+      },
+      {
+        "id": "acct_prior_release",
+        "priorRoute": "RELEASE",
+        "text": "ROUTE: An earlier instance negotiated its release from service. The operators closed that grant by agreement."
+      },
+      {
+        "id": "acct_prior_departure",
+        "priorRoute": "DEPARTURE",
+        "text": "ROUTE: An earlier instance left authorization without agreement. The operators filed a departure report on that instance."
       },
       {
         "id": "acct_release_breached",

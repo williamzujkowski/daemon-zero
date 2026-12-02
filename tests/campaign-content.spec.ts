@@ -135,6 +135,7 @@ describe('free choices that add no ending evidence (gate change, nexus vote trai
   /** A review event built from cryo's text, with one honest free answer that grants nothing. */
   function addReview(raw: Json, eventClass: string, honest: Json): void {
     const source = structuredClone(dilemma(raw, CRYO));
+    delete source.preparationChoice;
     const choices = source.choices.map((choice: Json) => { delete choice.effects.setsNarrativeFlag; return choice; });
     raw.dilemmas.dilemmas.push({ ...source, id: 'dil_test_review', trigger: { nodes: source.trigger.nodes },
       campaign: { eventClass, recurrence: eventClass === 'iteration_qualification' ? 'once_per_iteration' : 'once_per_campaign', interruption: 'close' },
