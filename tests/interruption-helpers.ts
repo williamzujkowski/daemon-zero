@@ -9,18 +9,13 @@ import {
 } from '../src/engine';
 import { activeGame, cryo, nearCryo, pgrant, preview } from './campaign-helpers';
 import { defined } from './m7-helpers';
-import { outOfTheWay, rich } from './helpers';
+import { outOfTheWay, rich, waitForOmen } from './helpers';
 
 export const STEP = 1 / preview.balance.tickHz;
 
 /** Advance through any foreground spacing and require the expected omen to be reserved. */
 export function reachOmen(ready: GameState, id: string): GameState {
-  let next = tick(ready, STEP, preview);
-  const maxSteps = Math.ceil(preview.balance.minInterruptGapSec / STEP);
-  for (let step = 0; step < maxSteps && next.pendingDilemma === null && next.activeDilemmaId === null; step++) {
-    if (next.simTimeSec + 1e-9 >= next.nextUnrelatedOmenAtSec) break;
-    next = tick(next, STEP, preview);
-  }
+  const next = waitForOmen(ready, preview);
   if (next.pendingDilemma?.id !== id) throw new Error(`the ${id} omen did not start`);
   return next;
 }

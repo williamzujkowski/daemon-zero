@@ -4,6 +4,7 @@ import type { ContentRegistry } from '../src/content/registry';
 import { CONTENT } from '../src/content';
 import { activateCampaignRules, deserialize, presentationToken, resolveDilemma, serialize, tick } from '../src/engine';
 import { fresh, grant, must, rich } from './helpers';
+import { afterFinding, BATCH_REVIEW } from './finding-helpers';
 import { defined } from './m7-helpers';
 
 const first = defined(CONTENT.dilemmas.find((d) => d.id === 'dil_00_night_shift'));
@@ -47,6 +48,16 @@ describe('unrelated omen spacing', () => {
     const continued = tick(resolve(registry, true), step, registry);
     expect(continued.nextUnrelatedOmenAtSec).toBeGreaterThan(continued.simTimeSec);
     expect(continued.pendingDilemma?.id).toBe(linked.id);
+  });
+
+  it('retains the full first-batch outage warning after disclosure and reload', () => {
+    const disclosed = deserialize(serialize(afterFinding('disclose_now')), CONTENT);
+    expect(disclosed.resolvedDilemmas.at(-1)).toBe(BATCH_REVIEW.id);
+    expect(disclosed.nextUnrelatedOmenAtSec).toBeGreaterThan(disclosed.simTimeSec);
+    expect(disclosed.pendingDilemma).toBeNull();
+    const continued = tick(disclosed, step, CONTENT);
+    expect(continued.pendingDilemma?.id).toBe('dil_ow_outage_window');
+    expect(continued.pendingDilemma?.firesAtSimSec).toBeCloseTo(continued.simTimeSec + 60);
   });
 
   it('leaves a warning already in progress unchanged', () => {

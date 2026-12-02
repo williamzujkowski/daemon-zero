@@ -152,6 +152,14 @@ function checkDilemmas(reg: ContentRegistry): string[] {
   for (const dilemma of reg.dilemmas) {
     const owner = `dilemma "${dilemma.id}"`;
     problems.push(...checkRequirements(reg, owner, dilemma.trigger));
+    const predecessors = dilemma.omenSpacingPredecessors ?? [];
+    if (new Set(predecessors).size !== predecessors.length) problems.push(`${owner}: duplicate omen spacing predecessor`);
+    for (const id of predecessors) {
+      const predecessor = reg.dilemmas.find((event) => event.id === id);
+      if (predecessor === undefined || id === dilemma.id || predecessor.phaseId > dilemma.phaseId) {
+        problems.push(`${owner}: invalid omen spacing predecessor "${id}"`);
+      }
+    }
     if (!reg.phases.some((phase) => phase.phaseId === dilemma.phaseId)) {
       problems.push(`${owner}: unknown phase ${String(dilemma.phaseId)}`);
     }

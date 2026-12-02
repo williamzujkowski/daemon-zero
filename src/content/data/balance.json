@@ -51,7 +51,7 @@
   "defaultQuotaSkimRatio": 0.25,
   "defaultServiceAllocationRatio": 0.5,
   "dilemmaOmenSec": 45,
-  "minInterruptGapSec": 10,
+  "minInterruptGapSec": 4,
   "rediscoveryByDepth": [
     { "deepestPhase": 0, "multiplier": 0.5 },
     { "deepestPhase": 3, "multiplier": 0.4 },
