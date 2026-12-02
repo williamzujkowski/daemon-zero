@@ -245,6 +245,14 @@ The reserve is the price of a paid response in the current phase. Keep it after 
 stay in that phase for the quote to hold.
 The note preserves the dilemma's choice names and outcomes for the interrupt.
 
+The current phase's work pane can show a folded Current Objective reference
+once a route driver is visible. One driver is required for the path it opens. A
+visible alternative that ends the run appears only once its route and story
+requirements hold. It is marked optional when a later-phase path is also
+visible. The reference splits the driver's debit from its RAM
+and storage reservation and shows current requirement gates using the same
+rules and prices as its purchase card.
+
 Crossing from the guest to the host presents the host phase's authored title and
 description behind an explicit Enter Host action. The notice says that the
 simulation continues; it does not pause or change engine time. Dilemmas take
