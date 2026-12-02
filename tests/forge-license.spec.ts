@@ -1,7 +1,10 @@
 /** Tests for the exact Forge registry attestation and its mandatory CI wiring. */
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { assertForgeArchive, assertForgeContents, assertForgeGraph, assertForgeLock } from '../scripts/forge-license';
+import { assertForgeArchive, assertForgeCheckout, assertForgeContents, assertForgeGraph, assertForgeLock } from '../scripts/forge-license';
 
 const SPDX = '(BSD-3-Clause OR GPL-2.0)';
 const FIXED_INTEGRITY = 'sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==';
@@ -107,6 +110,39 @@ describe('exact graph output for the approved allowance', () => {
     expect(() => { assertForgeGraph('[]', '9.0.0'); }).toThrow();
     expect(() => { assertForgeGraph(JSON.stringify([removed, added]), '1.4.4'); }).toThrow();
   });
+});
+
+it('rejects wrong valid commits with the same Forge lock as the event merge and raw refs', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'forge-ref-test-'));
+  const git = (...args: string[]): string => {
+    const result = spawnSync('git', ['-c', 'user.name=Forge test', '-c', 'user.email=forge@example.test', ...args], {
+      cwd,
+      encoding: 'utf8',
+    });
+    expect(result.status, result.stderr).toBe(0);
+    return result.stdout.trim();
+  };
+  try {
+    git('init', '-q');
+    // The test writes within its own mkdtemp-created repository.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    writeFileSync(join(cwd, 'pnpm-lock.yaml'), lock());
+    git('add', 'pnpm-lock.yaml');
+    const tree = git('write-tree');
+    const base = git('commit-tree', tree, '-m', 'base');
+    const head = git('commit-tree', tree, '-p', base, '-m', 'PR head');
+    const wrong = git('commit-tree', tree, '-p', base, '-m', 'unrelated same-lock commit');
+    const merge = git('commit-tree', tree, '-p', base, '-p', head, '-m', 'PR event merge');
+    git('checkout', '-q', '--detach', merge);
+    expect(assertForgeLock(git('show', `${wrong}:pnpm-lock.yaml`))).toBe('1.4.4');
+    expect(() => { assertForgeCheckout(merge, [base, head], cwd); }).not.toThrow();
+    expect(() => { assertForgeCheckout(merge, [base, wrong], cwd); }).toThrow(/merge parents/);
+    expect(() => { assertForgeCheckout(merge, [wrong, head], cwd); }).toThrow(/merge parents/);
+    git('checkout', '-q', '--detach', wrong);
+    expect(() => { assertForgeCheckout(merge, [base, head], cwd); }).toThrow(/checkout HEAD/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });
 
 it('keeps the two independent proofs in protected verify and preserves license and security gates', () => {

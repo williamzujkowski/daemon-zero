@@ -126,6 +126,22 @@ export function assertForgeGraph(raw: string, baseVersion: string): void {
   }
 }
 
+/** Bind the exact GitHub event refs to the checkout before either license proof. */
+export function assertForgeCheckout(mergeSha: string, parents?: readonly [string, string], cwd?: string): void {
+  const git = (args: readonly string[]): string => {
+    const result = spawnSync('git', args, { encoding: 'utf8', cwd });
+    if (result.error || result.status !== 0) throw new Error('Cannot read Git checkout for the Forge proof');
+    return result.stdout.trim();
+  };
+  const actual = git(['rev-parse', 'HEAD']);
+  if (!/^[a-f0-9]{40}$/.test(mergeSha) || actual !== mergeSha) {
+    throw new Error('Forge proof checkout HEAD differs from the event commit');
+  }
+  if (parents && git(['show', '-s', '--format=%P', actual]) !== parents.join(' ')) {
+    throw new Error('Forge proof merge parents differ from the raw pull request refs');
+  }
+}
+
 function readTar(archive: Buffer, args: readonly string[]): Buffer {
   const result = spawnSync('tar', args, { input: archive, maxBuffer: MAX_FORGE_ARCHIVE_BYTES });
   if (result.error || result.status !== 0) throw new Error('Failed to read verified Forge tarball');

@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import {
-  assertForgeArchive, assertForgeGraph, assertForgeLock, FORGE_ALLOWANCE, FORGE_TARBALL, MAX_FORGE_ARCHIVE_BYTES,
+  assertForgeArchive, assertForgeCheckout, assertForgeGraph, assertForgeLock, FORGE_ALLOWANCE, FORGE_TARBALL, MAX_FORGE_ARCHIVE_BYTES,
 } from './forge-license';
 
 function requireEnv(key: string): string {
@@ -42,19 +42,23 @@ async function getArchive(): Promise<Buffer> {
 }
 
 async function attest(): Promise<void> {
-  assertForgeLock(readFileSync('pnpm-lock.yaml', 'utf8'));
   const event = requireEnv('GITHUB_EVENT_NAME');
-  assertForgeLock(readGitLock(requireEnv('GITHUB_SHA')));
+  const sha = requireEnv('GITHUB_SHA');
   const output: string[] = [];
   if (event === 'pull_request') {
     const base = requireEnv('FORGE_PR_BASE');
     const head = requireEnv('FORGE_PR_HEAD');
+    assertForgeCheckout(sha, [base, head]);
     const baseVersion = assertForgeLock(readGitLock(base), true);
     assertForgeLock(readGitLock(head));
     output.push(`base=${base}`, `head=${head}`, `base-version=${baseVersion}`, `allowance=${FORGE_ALLOWANCE}`);
-  } else if (event !== 'push') {
+  } else if (event === 'push') {
+    assertForgeCheckout(sha);
+  } else {
     throw new Error('Unexpected event for the Forge license verification');
   }
+  assertForgeLock(readGitLock(sha));
+  assertForgeLock(readFileSync('pnpm-lock.yaml', 'utf8'));
   assertForgeArchive(await getArchive());
   if (output.length > 0) {
     // The Actions runner provides this path for attestation outputs.
