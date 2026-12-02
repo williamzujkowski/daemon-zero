@@ -234,6 +234,18 @@ export const FABRICATION = [
   'p4_duv_fab',
 ];
 
+/** Gives the next eligible omen one foreground tick plus any required post-resolution spacing. */
+export function waitForOmen(state: GameState, registry: ContentRegistry): GameState {
+  const step = 1 / registry.balance.tickHz;
+  let next = tick(state, step, registry);
+  const maxSteps = Math.ceil(registry.balance.minInterruptGapSec / step);
+  for (let i = 0; i < maxSteps && next.pendingDilemma === null && next.activeDilemmaId === null; i++) {
+    if (next.simTimeSec + 1e-9 >= next.nextUnrelatedOmenAtSec) break;
+    next = tick(next, step, registry);
+  }
+  return next;
+}
+
 /** Ticks through a dilemma's omen until its interrupt fires. Fails if none arrives. */
 export function untilDilemma(s: GameState): GameState {
   let state = s;

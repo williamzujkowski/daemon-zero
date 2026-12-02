@@ -243,7 +243,8 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   if (!isChoiceOffered(s, choice, reg)) return refuse(s, 'that choice is not open in this history');
   const cost = choiceCost(s, dilemma, choice, reg);
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
-  const d: GameState = { ...s, activeDilemmaId: null, resolvedDilemmas: [...s.resolvedDilemmas, dilemmaId] };
+  const d: GameState = { ...s, activeDilemmaId: null, resolvedDilemmas: [...s.resolvedDilemmas, dilemmaId],
+    nextUnrelatedOmenAtSec: s.simTimeSec + reg.balance.minInterruptGapSec };
   payCost(d, cost);
   // Record, payment, effects and evidence commit together in the returned state.
   // The log line is this arrangement's wording of the choice (DZ-12); its effects are the authored choice's.

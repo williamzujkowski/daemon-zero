@@ -28,7 +28,7 @@ const fought = (): GameState => {
 describe('save v26 (#518)', () => {
   it('is followed only by the raid aftermath (#519, v27) and merged log lines (#541, v28) and the standing stance (#536, v29) and the covert record (#556, v30) and the finale beats told (#542, v31)', () => {
     // v32 adds durable story acknowledgement without changing this transition.
-    expect(SCHEMA_VERSION).toBe(32);
+    expect(SCHEMA_VERSION).toBe(33);
   });
 
   it('migrates a v25 save to no fleet records and keeps everything else', () => {

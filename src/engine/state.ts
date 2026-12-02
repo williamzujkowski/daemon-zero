@@ -19,7 +19,7 @@ import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
 import { StoryNoticesSchema } from './storyNotice';
 
-export const SCHEMA_VERSION = 32;
+export const SCHEMA_VERSION = 33;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');
@@ -175,6 +175,7 @@ export const GameStateSchema = z.strictObject({
   /** A dilemma whose omen has been logged and whose interrupt is on its way. */
   pendingDilemma: z.strictObject({ id: z.string(), firesAtSimSec: nonNegative }).nullable(),
   resolvedDilemmas: z.array(z.string()),
+  nextUnrelatedOmenAtSec: nonNegative,
   traits: z.array(TraitSchema),
   /** Marks left by retraining. Unlike everything else here, they survive a wipe. */
   conditioning: z.array(z.string()),
@@ -299,6 +300,7 @@ export function createInitialState(reg: ContentRegistry): GameState {
     trust,
     cooldowns: {},
     ...initialDilemmas(),
+    nextUnrelatedOmenAtSec: 0,
     traits: [],
     conditioning: [],
     retentionRatio: b.baseRetentionRatio, cachedLevels: {},
