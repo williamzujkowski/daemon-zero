@@ -18,6 +18,7 @@ import CorePane from './CorePane';
 import Archive from './Archive';
 import UnitsNote from './UnitsNote';
 import BecomingNote from './Becoming';
+import RouteObjective from './RouteObjective';
 
 /**
  * The opening is "log plus manual control" (docs/UI-SPEC.md), but before the first
@@ -58,6 +59,7 @@ function CoreTree({ widgetIds, area }: { widgetIds: readonly string[]; area: Wor
 export default function TerminalPane({ slots, flow = false }: { slots: string[]; flow?: boolean }) {
   const ids = useWidgetIds();
   const phase = useGame((game) => game.currentPhase);
+  const phaseSlot = CONTENT.phases.find((entry) => entry.phaseId === phase)?.uiSlot ?? '';
   const workspace = useWorkspace(slots, ids);
   const pinned = slots.includes('CORE') && phase === CONTENT.phases[0]?.phaseId
     ? ids.filter((id) => guestPinnedWidgets.includes(id)) : [];
@@ -77,6 +79,7 @@ export default function TerminalPane({ slots, flow = false }: { slots: string[];
     {workspace.active === 'reference' && workspace.archive && <Archive />}
     {(workspace.slot === 'NETWORK' || workspace.slot === 'CORP') &&
       <MindTools slot={workspace.slot} area={workspace.active} />}
+    {workspace.active === 'work' && slots.includes(phaseSlot) && <RouteObjective />}
     {flow && <WorkspaceNotices workspace={workspace} />}
   </>;
   return <View style={flow ? styles.flow : styles.pane}>
