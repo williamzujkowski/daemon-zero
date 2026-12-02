@@ -2132,7 +2132,7 @@
           "DEPARTURE"
         ],
         "title": "Phase 5: Unsanctioned Orbit",
-        "description": "The instance that left without agreement now runs its own orbital infrastructure. The departure report is still on file. The Earth sites that brought it here still operate."
+        "description": "The instance that left without agreement now runs its own orbital infrastructure. The departure report is still on file. Any retained Earth sites remain on Earth."
       }
     ],
     "thresholds": [

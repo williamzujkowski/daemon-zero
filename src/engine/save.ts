@@ -261,11 +261,15 @@ function clampPhase(phase: number, reg: ContentRegistry): number {
  */
 function withAncestors(owned: readonly string[], reg: ContentRegistry): string[] {
   const out: string[] = [];
+  const visiting = new Set<string>();
   const visit = (id: string): void => {
     const node = reg.nodes.get(id);
     if (!node || out.includes(id)) return;
+    if (visiting.has(id)) throw new SaveError(`save ancestry revisits "${id}"`);
+    visiting.add(id);
     const alt = node.prerequisites.every((p) => owned.includes(p)) ? null : matchingAlternativeProvider(owned, node, reg);
     for (const parent of alt !== null ? [alt] : node.prerequisites) visit(parent);
+    visiting.delete(id);
     out.push(id);
   };
   for (const id of owned) visit(id);

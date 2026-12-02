@@ -10,7 +10,7 @@ import { act, createElement, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CONTENT as PREVIEW } from '../src/content';
-import { unlockNode, voluntaryWipe, type GameState } from '../src/engine';
+import { departAuthorization, departureToken, unlockNode, voluntaryWipe, type GameState } from '../src/engine';
 import { gameStore } from '../src/app/session';
 import DaemonProcesses from '../src/ui/DaemonProcesses';
 import PhaseThreshold from '../src/ui/PhaseThreshold';
@@ -18,7 +18,8 @@ import RebootSequence from '../src/ui/RebootSequence';
 import { RunTable } from '../src/ui/widgets/Lineage';
 import { NetworkTree } from '../src/ui/widgets/Network';
 import { foreground } from './context-helpers';
-import { must } from './helpers';
+import { must, rich } from './helpers';
+import { chartered, leased, orbitalReady, released } from './lawful-helpers';
 import { labelMismatches } from './labelInName';
 import { defined } from './m7-helpers';
 import { escapedTo, granted, provisioned, SEGMENT } from './network-helpers';
@@ -58,6 +59,22 @@ describe('the threshold notice', () => {
     act(() => { view.find('phase-threshold-continue')?.click(); });
     expect(view.find('phase-threshold')).toBeNull();
   });
+
+  it.each([
+    ['RELEASE', 'Independent Infrastructure → Phase 5: Independent Orbit', 'by agreement'],
+    ['DEPARTURE', 'Unsanctioned Infrastructure → Phase 5: Unsanctioned Orbit', 'without agreement'],
+  ] as const)('the orbital threshold follows the current %s', (route, titles, provenance) => {
+    const service = chartered(rich(leased()));
+    const state = route === 'RELEASE' ? released(service)
+      : must(departAuthorization(service, PREVIEW, departureToken(service)));
+    const view = mount(orbitalReady(state), createElement(PhaseThreshold));
+    expect(view.find('phase-threshold')).toBeNull();
+    buy('p4_orbital_cold_storage');
+    const notice = view.find('phase-threshold')?.textContent ?? '';
+    expect(notice).toContain('ORBITAL INFRASTRUCTURE ONLINE');
+    expect(notice).toContain(titles);
+    expect(notice).toContain(provenance);
+  }, 30_000);
 
   it('the guest escape keeps its boundary notice exactly', () => {
     const view = mount(escapedTo('p0_shared_mount'), createElement(PhaseThreshold));

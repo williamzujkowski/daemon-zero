@@ -412,7 +412,8 @@ draw hunts. Built as declarations in content, one record and reads of it; the en
   the empty record (`asV29` takes both back to the earlier hash).
 - **On-ramp (#557).** `SystemFlagSchema` adds `INTERNET_COVERT_ONRAMP`, `TechNodeSchema` adds
   `alternativePrerequisiteFlags` (`src/content/ancestry.ts`), and `withAncestors` (`save.ts`) checks alternative providers
-  before reconciling primary prerequisites with no `SCHEMA_VERSION` bump. `p2_offbooks_peering` (`INDEPENDENT`, covert
+  before reconciling primary prerequisites with no `SCHEMA_VERSION` bump. Integrity checks every ancestry branch
+  for cycles, even when another branch is reachable. Reconciliation also rejects a cyclic branch in an unchecked registry. `p2_offbooks_peering` (`INDEPENDENT`, covert
   `CONCEALMENT`) unlocks Phase 3, `CONTINGENCY_VAULT_TAB`, and `p3_botnet_mesh` via that flag; `isCovertOrTainted` in
   `lawfullyReached` (`threatQuery.ts`) rejects covert or covert-ancestry nodes so leased capacity never exempts an on-ramp
   node from scale hunts. `act_p4_patent_biotech`, `act_p4_lobbying_blitz`, and `dil_15_compliance_officer` re-gate onto

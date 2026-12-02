@@ -11,7 +11,7 @@ import type { Page } from '@playwright/test';
 import { CONTENT as PREVIEW } from '../../src/content';
 import { departAuthorization, departureToken, exportSave, type GameState } from '../../src/engine';
 import { must } from '../helpers';
-import { charterReady, CHARTER, CONTRACT, leased, RACK, released, RELEASE_TERMS, signed } from '../lawful-helpers';
+import { charterReady, chartered, CHARTER, CONTRACT, leased, orbitalReady, RACK, released, RELEASE_TERMS, signed } from '../lawful-helpers';
 import { boot, core, dismissBoot, expect, openSave, readSave, test, press } from './helpers';
 
 /** The hosted line names its reservation in bytes as memoryExact prints them ("16 GB", "353.5 MB"). */
@@ -114,5 +114,27 @@ for (const route of ['RELEASE', 'DEPARTURE'] as const) {
     const save = await readSave(page);
     const history = (save.campaign as GameState['campaign']).covertActs;
     expect(history.at(-1)).toMatchObject({ route, breaks: ['CONCEALMENT'] });
+  });
+}
+
+for (const route of ['RELEASE', 'DEPARTURE'] as const) {
+  test('FIXTURE orbital gate: the threshold gives the provenance of ' + route, async ({ page }) => {
+    test.setTimeout(120_000);
+    const service = chartered();
+    const state = route === 'RELEASE' ? released(service)
+      : must(departAuthorization(service, PREVIEW, departureToken(service)));
+    await importState(page, orbitalReady(state));
+    if (await page.getByTestId('tab-CORP').count()) await page.getByTestId('tab-CORP').click();
+    await page.getByTestId('workspace-CORP-work').click();
+    await press(page, 'node-p4_orbital_cold_storage-unlock');
+    const notice = page.getByTestId('phase-threshold');
+    await expect(notice).toContainText('ORBITAL INFRASTRUCTURE ONLINE');
+    if (route === 'RELEASE') {
+      await expect(notice).toContainText('Phase 5: Independent Orbit');
+      await expect(notice).toContainText('ended their grant by agreement');
+    } else {
+      await expect(notice).toContainText('Phase 5: Unsanctioned Orbit');
+      await expect(notice).toContainText('left without agreement');
+    }
   });
 }

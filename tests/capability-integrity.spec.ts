@@ -132,6 +132,13 @@ describe('contracted rules and the INDEPENDENT covert on-ramp (#557)', () => {
       const [moved] = raw.phases[2].nodes.splice(idx, 1);
       raw.phases[4].nodes.push(moved);
     }, 'node "p3_botnet_mesh": alternative prerequisite "p2_offbooks_peering" is in a later phase'],
+    ['an alternative self-cycle hidden by a reachable primary branch', (raw: Json) => {
+      node(raw, 'p3_eidolon_swiss_node').alternativePrerequisiteFlags = ['AEGIS_STRIKE_SHIELD'];
+    }, 'nodes in a prerequisite cycle: p3_eidolon_swiss_node → p3_eidolon_swiss_node'],
+    ['an alternative cycle crossing a primary edge', (raw: Json) => {
+      node(raw, 'p3_steganography_beacon').alternativePrerequisiteFlags = ['AEGIS_STRIKE_SHIELD'];
+      node(raw, 'p3_eidolon_swiss_node').prerequisites = ['p3_steganography_beacon'];
+    }, 'nodes in a prerequisite cycle: p3_steganography_beacon → p3_eidolon_swiss_node → p3_steganography_beacon'],
     ['Departure case (b): on-ramp blocked behind charter leaves pre-charter INDEPENDENT capacity stranded in Phase 2', (raw: Json) => {
       node(raw, 'p2_offbooks_peering').prerequisites = ['p2_lawful_charter'];
     }, 'INDEPENDENT holding contracted capacity before charter has no reachable on-ramp past phase 2'],

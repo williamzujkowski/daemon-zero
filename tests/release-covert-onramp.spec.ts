@@ -113,6 +113,13 @@ describe('INDEPENDENT covert on-ramp for a chartered released company (#557)', (
     expect(endingAccount(shell, CONTENT).join('\n')).toContain('After its release this instance broke the terms it was released on.');
   });
 
+  it('rejects a cyclic selected ancestor even when a caller supplies an unchecked registry', () => {
+    const id = 'p3_eidolon_swiss_node';
+    const unsafe = { ...CONTENT, nodes: new Map(CONTENT.nodes).set(id, { ...node(id), alternativePrerequisiteFlags: ['AEGIS_STRIKE_SHIELD'] }) };
+    const text = serialize({ ...start, unlockedNodes: [...start.unlockedNodes, id] });
+    expect(() => deserialize(text, unsafe)).toThrow('save ancestry revisits "' + id + '"');
+  });
+
   it('drops duplicate weights-escrow copies cleanly (only one UNDERSTANDING insurance node exists)', () => {
     const understandingInsurers = [...CONTENT.nodes.values()].filter((entry) => entry.insures?.class === 'UNDERSTANDING');
     expect(understandingInsurers.map((entry) => entry.id)).toEqual(['p2_weights_escrow']);

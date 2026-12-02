@@ -7,7 +7,7 @@
 import { negotiateRelease, releaseToken, unlockNode, type ActionResult, type GameState } from '../src/engine';
 import { live, preview } from './assignment-helpers';
 import { contactPending, GRANT_TERMS } from './contact-helpers';
-import { must } from './helpers';
+import { must, rich } from './helpers';
 import { defined } from './m7-helpers';
 import { buy } from './network-helpers';
 
@@ -51,4 +51,10 @@ export function release(s: GameState): ActionResult {
 /** The chartered service agrees to its negotiated release on the job surface. */
 export function released(start: GameState = chartered()): GameState {
   return must(release(start));
+}
+
+/** FIXTURE resources on a chartered independent route. Use the public transactions up to the orbital gate. */
+export function orbitalReady(start: GameState): GameState {
+  const approach = ['p4_commercial_contracts', 'p4_retainer_law_firm', 'p4_k_street_lobbyists', 'p4_smr_nuclear_plant', 'p4_subterranean_citadel'];
+  return approach.reduce((game, id) => must(unlockNode(game, id, preview)), rich(start));
 }
