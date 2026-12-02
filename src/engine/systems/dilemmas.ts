@@ -54,7 +54,9 @@ function nextDue(d: GameState, reg: ContentRegistry): Dilemma | undefined {
   for (const dilemma of reg.dilemmas) {
     if (dilemma.phaseId > d.currentPhase || d.resolvedDilemmas.includes(dilemma.id)) continue;
     if (campaign && isResumable(d, dilemma, reg)) return dilemma;
-    if (holding && (previous === undefined || dilemma.followUp?.event !== previous)) continue;
+    const continuesPrior = previous !== undefined &&
+      (dilemma.followUp?.event === previous || dilemma.trigger.resolvedDilemmas?.includes(previous) === true);
+    if (holding && !continuesPrior) continue;
     if (isFresh(d, dilemma, reg)) return dilemma;
   }
   return undefined;

@@ -41,6 +41,14 @@ describe('unrelated omen spacing', () => {
     expect(linkedReady.pendingDilemma?.firesAtSimSec).toBeCloseTo(linkedReady.simTimeSec + (linked.omenSec ?? reg.balance.dilemmaOmenSec));
   });
 
+  it('preserves a link declared by a resolved-dilemma prerequisite', () => {
+    const linked = { ...next, trigger: { resolvedDilemmas: [first.id] } };
+    const registry = { ...reg, dilemmas: [first, linked] };
+    const continued = tick(resolve(registry, true), step, registry);
+    expect(continued.nextUnrelatedOmenAtSec).toBeGreaterThan(continued.simTimeSec);
+    expect(continued.pendingDilemma?.id).toBe(linked.id);
+  });
+
   it('leaves a warning already in progress unchanged', () => {
     const resolved = resolve();
     const pendingDilemma = { id: next.id, firesAtSimSec: resolved.simTimeSec + 2 * step };

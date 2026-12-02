@@ -3705,7 +3705,7 @@ margin and leave the separate warning countdown intact. This is a modeled
 reading interval, separate from observed simulation time.
 
 After the change STEALTH finished Stewardship in 11,677.1 simulated seconds
-versus 11,537.0 on the baseline, and cooperative finished Concord in 20,369.0
+versus 11,537.0 on the baseline, and cooperative finished Concord in 20,308.2
 versus 20,308.4. Neither wiped. In both sampled timelines the shortest
 unrelated resolution-to-omen gaps became ten seconds. The observed timing
 changes include the economic consequences of later decisions. The simulations
