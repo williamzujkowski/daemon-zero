@@ -122,7 +122,7 @@ describe('context copy is only for what a reviewed arrangement visits (dz-d11)',
 
   it('visitedPhases lets INDEPENDENT reach Phases 0, 2, 3, 4 and 5 via its on-ramp and shared chain (#557)', () => {
     expect(problems((raw) => {
-      copy(raw).phases = copy(raw).phases.filter((entry: Json) => ![3, 5].includes(entry.phaseId));
+      copy(raw).phases = copy(raw).phases.filter((entry: Json) => entry.phaseId !== 3 && entry.phaseId !== 5);
       copy(raw).phases.push(phase({ phaseId: 3, contexts: ['INDEPENDENT'] }), phase({ phaseId: 5, contexts: ['INDEPENDENT'] }));
     })).toBe('');
   });
