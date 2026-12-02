@@ -149,7 +149,8 @@ it('keeps the two independent proofs in protected verify and preserves license a
   const workflow = readFileSync('.github/workflows/dependency-review.yml', 'utf8');
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   expect(workflow).toMatch(/^on:\n {2}workflow_call:\s*$/m);
-  expect(workflow).not.toMatch(/^concurrency:|continue-on-error:/m);
+  expect(workflow).not.toMatch(/^concurrency:/m);
+  expect(workflow).not.toContain('continue-on-error:');
   expect(workflow).toMatch(/allow-dependencies-licenses: .*steps\.forge\.outputs\.allowance/);
   expect(workflow).toMatch(/FORGE_GRAPH: .*steps\.review\.outputs\['dependency-changes'\]/);
   expect(workflow).toMatch(/fail-on-severity: moderate/);
