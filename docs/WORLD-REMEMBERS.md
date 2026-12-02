@@ -279,7 +279,8 @@ took place before or after a charter. The costs and yields are unchanged.
 
 The pre-charter departure's Phase 3 copy describes its public transit. Phase 5 and its 4→5 threshold distinguish
 a negotiated release from an unauthorized departure. A later trace or sweep preserves that provenance in the
-run verdict, and the successor starts as a guest. The Quiet Operator uses the existing `QUIET_COMPANY` save
+run verdict. The successor starts as a guest and its ending account names the inherited route separately.
+The Quiet Operator uses the existing `QUIET_COMPANY` save
 identifier and describes what the operators witnessed without claiming a formal charter or exclusive knowledge.
 
 ## Tracker

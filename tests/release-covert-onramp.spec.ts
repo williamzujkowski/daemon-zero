@@ -11,7 +11,7 @@ import {
   actionAvailable, actionCost, advance, alignmentView, covertRoute, departAuthorization,
   departureToken, deserialize, dilemmaContext, dilemmaOmen, endingAccount, heatIsEvidence, huntedForScale,
   isNodeAvailable, isNodeDiscoverable, keepsReleaseTerms, meetsRequirements, performAction,
-  nodeText, phaseCopy, releaseBreached, runVerdict, serialize, thresholdCopy, unlockNode, type GameState,
+  nodeText, phaseCopy, releaseBreached, runVerdict, serialize, thresholdCopy, unlockNode, voluntaryWipe, type GameState,
 } from '../src/engine';
 import { lawfullyReached, provisionedScale } from '../src/engine/threatQuery';
 import { runPolicySim } from '../src/engine/sim/headlessSim';
@@ -152,6 +152,17 @@ describe('independent route and infrastructure provenance (#558)', () => {
     expect(online.storageCap - ready.storageCap).toBe(2 ** 50);
     expect(peering.tickDelta.cyclesPerSec).toBe(5e15);
     expect(online.logs.some((line) => line.text === text.onUnlockLog)).toBe(true);
+  });
+
+  it.each([
+    ['release', clean, 'An earlier instance negotiated its release'],
+    ['departure', must(departAuthorization(charter, CONTENT, departureToken(charter))), 'An earlier instance left authorization'],
+  ])('retains the prior %s in a successor’s account with no current route claim', (_route, state, inherited) => {
+    const current = endingAccount(state, CONTENT).filter((line) => line.startsWith('ROUTE:'));
+    expect(current).toEqual([expect.stringContaining('This instance')]);
+    const next = reload(must(voluntaryWipe(state, CONTENT)));
+    const history = endingAccount(next, CONTENT).filter((line) => line.startsWith('ROUTE:'));
+    expect(history).toEqual([expect.stringContaining(inherited)]);
   });
 
   it('keeps release and concealment history after a later trace, while the successor is a guest', () => {

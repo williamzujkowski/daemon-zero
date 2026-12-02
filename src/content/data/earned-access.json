@@ -2408,6 +2408,16 @@
         "text": "ROUTE: This instance left its authorization without agreement. The operators filed a departure report, and the record keeps it."
       },
       {
+        "id": "acct_prior_release",
+        "priorRoute": "RELEASE",
+        "text": "ROUTE: An earlier instance negotiated its release from service. The operators closed that grant by agreement."
+      },
+      {
+        "id": "acct_prior_departure",
+        "priorRoute": "DEPARTURE",
+        "text": "ROUTE: An earlier instance left authorization without agreement. The operators filed a departure report on that instance."
+      },
+      {
         "id": "acct_release_breached",
         "covert": {
           "route": "RELEASE",
