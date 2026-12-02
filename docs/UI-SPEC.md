@@ -142,6 +142,8 @@ The vote `vote-1795470655081-w2hdp6r` approved C5 with six approvals and one rej
 offline catch-up behind a restored notice. The engine persists the notice and drops elapsed time and any fractional
 tick budget while it waits. Ordinary gameplay actions also wait. An active dilemma comes first, then the outcome, then the phase boundary. Reboot and
 the final epilogue retain priority. Continue is keyboard accessible and leaves the player's separate Pause setting alone.
+On restore, the outcome must agree with its committed choice and authored log copy. A severe recall carries the old
+ruling through the run record, since its source log was replaced during reboot.
 
 ## M4 continuity and network
 

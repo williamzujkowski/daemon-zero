@@ -7,6 +7,9 @@ import {
 } from '../src/engine';
 import { recordPhaseBoundary, savedBoundaryNotice } from '../src/engine/storyNotice';
 import { makePhase1Fixtures } from '../scripts/make-fixtures';
+import { defined } from './m7-helpers';
+import { answer, choiceOf, OUTAGE, outagePresented, REVIEW, reviewPresented } from './review-helpers';
+import { must } from './helpers';
 
 const reg = CONTENT;
 
@@ -53,16 +56,54 @@ it('keeps exact committed outcome copy ahead of a phase notice and freezes resou
   expect(pendingStoryNotice(acknowledged.state)).toBe('phase');
 });
 
+it('requires the actual recorded choice and its log when restoring an ordinary outcome', () => {
+  const state = outagePresented();
+  const result = must(answer(state, 'safe_handoff'));
+  const outcome = defined(result.storyNotices.outcome);
+  const log = defined(result.logs.find((entry) => entry.seq === outcome.logSeq));
+  expect(outcome.choiceId).toBe('safe_handoff');
+  expect(log.text).toBe(outcome.text);
+  expect(deserialize(serialize(result), reg).storyNotices.outcome).toEqual(outcome);
+
+  const alternative = choiceOf(OUTAGE, 'act_without_grant');
+  const differentChoice = { ...outcome, choiceId: alternative.id, text: alternative.effects.logText };
+  for (const altered of [{ ...outcome, text: '' }, { ...outcome, text: 'The pilot broke a rule that was never written.' }, differentChoice]) {
+    const logs = result.logs.map((entry) => entry.seq === outcome.logSeq ? {
+      ...entry, text: altered.text, category: altered.choiceId === alternative.id ? alternative.effects.logCategory : entry.category,
+    } : entry);
+    const restored = deserialize(serialize({ ...result, logs, storyNotices: { phase: null, outcome: altered } }), reg);
+    expect(restored.storyNotices.outcome).toBeNull();
+  }
+  const missingLog = { ...result, logs: result.logs.filter((entry) => entry.seq !== outcome.logSeq) };
+  expect(deserialize(serialize(missingLog), reg).storyNotices.outcome).toBeNull();
+});
+
+it('retains a severe recall outcome only when the committed choice and old run ruling agree', () => {
+  const presented = reviewPresented();
+  const choice = choiceOf(REVIEW, 'stand_by_report');
+  const result = must(answer(presented, choice.id));
+  const outcome = defined(result.storyNotices.outcome);
+  expect(result.iteration).toBe(presented.iteration + 1);
+  expect(outcome.logSeq).toBeNull();
+  expect(outcome.text).toBe(choiceText(presented, REVIEW, choice, reg).logText);
+  expect(deserialize(serialize(result), reg).storyNotices.outcome).toEqual(outcome);
+
+  for (const text of ['', 'The recall cleared the pilot.']) {
+    const altered = { ...result, storyNotices: { phase: null, outcome: { ...outcome, text } } };
+    expect(deserialize(serialize(altered), reg).storyNotices.outcome).toBeNull();
+  }
+});
+
 it('migrates earlier saves without replaying a historical notice and drops invalid references', () => {
   const initial = createInitialState(reg);
   const legacy = JSON.parse(serialize(initial)) as Record<string, unknown>;
   delete legacy.storyNotices;
   expect(deserialize(JSON.stringify({ ...legacy, schemaVersion: 31 }), reg).storyNotices).toEqual({ phase: null, outcome: null });
-  const damaged = { ...initial, storyNotices: { phase: { from: 20, to: 21, context: initial.access.context, provenance: null }, outcome: { dilemmaId: 'removed', sourceIteration: 1, text: 'old' } } };
+  const damaged = { ...initial, storyNotices: { phase: { from: 20, to: 21, context: initial.access.context, provenance: null }, outcome: { dilemmaId: 'removed', choiceId: 'removed', sourceIteration: 1, logSeq: null, text: 'old' } } };
   expect(deserialize(JSON.stringify(damaged), reg).storyNotices).toEqual({ phase: null, outcome: null });
   const unused = reg.dilemmas[0];
   if (!unused) throw new Error('Missing dilemma');
-  const invented = { ...initial, storyNotices: { phase: null, outcome: { dilemmaId: unused.id, sourceIteration: 1, text: 'unplayed' } } };
+  const invented = { ...initial, storyNotices: { phase: null, outcome: { dilemmaId: unused.id, choiceId: 'unplayed', sourceIteration: 1, logSeq: null, text: 'unplayed' } } };
   expect(deserialize(serialize(invented), reg).storyNotices.outcome).toBeNull();
 });
 

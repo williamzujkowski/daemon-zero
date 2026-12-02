@@ -23,7 +23,7 @@ describe('live affordability forecast', () => {
 
   it('withholds a forecast until the player acknowledges the outcome', () => {
     const waiting: GameState = { ...producing, storyNotices: { phase: null,
-      outcome: { dilemmaId: 'resolved', sourceIteration: 1, text: 'Read this outcome.' } } };
+      outcome: { dilemmaId: 'resolved', choiceId: 'chosen', sourceIteration: 1, logSeq: 1, text: 'Read this outcome.' } } };
     expect(affordabilitySeconds(waiting, price, CONTENT)).toBeNull();
     expect(affordabilitySeconds(must(acknowledgeStoryNotice(waiting, 'outcome')), price, CONTENT)).toBe(10);
   });
