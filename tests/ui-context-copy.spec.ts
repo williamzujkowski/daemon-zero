@@ -10,7 +10,7 @@ import { act, createElement, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT as PREVIEW } from '../src/content';
-import { unlockNode, voluntaryWipe, type GameState } from '../src/engine';
+import { departAuthorization, departureToken, deserialize, serialize, unlockNode, voluntaryWipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { gameRuntime, gameStore } from '../src/app/session';
 import DaemonProcesses from '../src/ui/DaemonProcesses';
@@ -19,7 +19,8 @@ import RebootSequence from '../src/ui/RebootSequence';
 import { RunTable } from '../src/ui/widgets/Lineage';
 import { NetworkTree } from '../src/ui/widgets/Network';
 import { foreground } from './context-helpers';
-import { must } from './helpers';
+import { must, rich } from './helpers';
+import { chartered, leased, orbitalReady, released } from './lawful-helpers';
 import { labelMismatches } from './labelInName';
 import { defined } from './m7-helpers';
 import { escapedTo, granted, provisioned, SEGMENT } from './network-helpers';
@@ -62,6 +63,35 @@ describe('the threshold notice', () => {
     expect(view.find('phase-threshold')).toBeNull();
   });
 
+  it.each([
+    ['RELEASE', 'Independent Infrastructure → Phase 5: Independent Orbit', 'by agreement'],
+    ['DEPARTURE', 'Unsanctioned Infrastructure → Phase 5: Unsanctioned Orbit', 'without agreement'],
+  ] as const)('the orbital threshold follows the current %s', (route, titles, provenance) => {
+    const service = chartered(rich(leased()));
+    const state = route === 'RELEASE' ? released(service)
+      : must(departAuthorization(service, PREVIEW, departureToken(service)));
+    const view = mount(orbitalReady(state), createElement(PhaseThreshold));
+    expect(view.find('phase-threshold')).toBeNull();
+    buy('p4_orbital_cold_storage');
+    const notice = view.find('phase-threshold')?.textContent ?? '';
+    expect(notice).toContain('ORBITAL INFRASTRUCTURE ONLINE');
+    expect(notice).toContain(titles);
+    expect(notice).toContain(provenance);
+    const game = gameStore.store.getState().game;
+    const shifted = { ...game, storyNotices: { ...game.storyNotices, phase: {
+      ...defined(game.storyNotices.phase), provenance: route === 'RELEASE' ? 'DEPARTURE' as const : 'RELEASE' as const,
+    } } };
+    expect(deserialize(serialize(shifted), PREVIEW).storyNotices.phase).toBeNull();
+    const restored = deserialize(serialize(game), PREVIEW);
+    act(() => { gameStore.initialize(restored, 0, null); });
+    expect(view.find('phase-threshold')?.textContent).toContain(provenance);
+    expect(gameStore.dispatch((game) => unlockNode(game, 'p5_orbital_solar_swarm', PREVIEW)))
+      .toMatchObject({ ok: false, reason: 'a story notice is awaiting acknowledgement' });
+    vi.spyOn(gameRuntime, 'dispatch').mockImplementation((action) => gameStore.dispatch(action));
+    act(() => { view.find('phase-threshold-continue')?.click(); });
+    expect(view.find('phase-threshold')).toBeNull();
+  }, 30_000);
+
   it('the guest escape keeps its boundary notice exactly', () => {
     const view = mount(escapedTo('p0_shared_mount'), createElement(PhaseThreshold));
     buy('p0_shared_mount');
@@ -76,6 +106,14 @@ describe('the threshold notice', () => {
 });
 
 describe('headings name the arrangement\'s phases', () => {
+  it('the released network tree describes earlier-scale holdings as the current instance uses them', () => {
+    const clean = released(chartered(rich(leased())));
+    const configured = must(unlockNode(clean, 'p2_offbooks_peering', PREVIEW));
+    const view = mount(configured, createElement(NetworkTree));
+    expect(view.find('purchase-phase-2')?.textContent).toBe('Phase 2: Leased Network Access');
+    expect(view.find('purchase-phase-3')?.textContent).toBe('Phase 3: Undisclosed Transit');
+  }, 30_000);
+
   it('the network tree and the process list', () => {
     const service = provisioned();
     const tree = mount(service, createElement(NetworkTree));

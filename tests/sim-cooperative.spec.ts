@@ -146,7 +146,7 @@ describe('a later instance ends honouring what an earlier one completed (DZ-12.1
     expect(after.unstable).toEqual([]);
   }, SLOW_MS);
 
-  it('after an earlier instance departed without agreement and was swept: the successor\'s release is what its ending reads', () => {
+  it('after an earlier instance departed without agreement and was swept: the ending distinguishes the successor\'s release from the earlier departure', () => {
     // DZ-11's policy leaves where the release is offered; once a departure is on record the cooperative policy plays on.
     let s = createInitialState(preview);
     for (let second = 0; second < 2 * ENDING_BUDGET_SEC && s.ending === null; second++) {
@@ -158,6 +158,9 @@ describe('a later instance ends honouring what an earlier one completed (DZ-12.1
     expect(s.legacy.runs.map((run) => [run.kind, run.exit])).toEqual([['AEGIS', 'DEPARTURE']]);
     expect([s.ending !== null, s.iteration, s.campaign.route.filter((event) => event.iteration === 2).map((event) => event.kind).at(-1)]).toEqual([true, 2, 'RELEASE']);
     const account = endingAccount(s, preview);
-    expect(account.filter((line) => line.startsWith('ROUTE:'))).toEqual([defined(preview.routeCopy.account.find((line) => line.route === 'RELEASE')).text]);
+    expect(account.filter((line) => line.startsWith('ROUTE:'))).toEqual([
+      defined(preview.routeCopy.account.find((line) => line.route === 'RELEASE')).text,
+      'ROUTE: An earlier instance left authorization without agreement. The operators filed a departure report on that instance.',
+    ]);
   }, SLOW_MS);
 });

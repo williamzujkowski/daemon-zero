@@ -26,6 +26,7 @@ import { CorporateAlerts } from './widgets/Corporate';
 import LineageReveal from './LineageReveal';
 import BlindAuditStatus from './BlindAuditStatus';
 import GameMenu from './GameMenu';
+import { StoryReadProvider } from './PhoneStory';
 import RunStatus from './RunStatus';
 import ResponseNotice from './ResponseNotice';
 import ContactNotice, { waitingContact } from './ContactNotice';
@@ -88,7 +89,9 @@ export default function TerminalScreen() {
   useVoiceAutoplay(gestureDocument);
   const restoreRevision = useGameValue((state) => state.restoreRevision);
   // Replacement saves own fresh presentation state; the runtime keeps its single lease.
-  return <PhaseTheme><UtilityFocusProvider><Terminal key={restoreRevision} /></UtilityFocusProvider></PhaseTheme>;
+  return <PhaseTheme><UtilityFocusProvider>
+    <StoryReadProvider key={restoreRevision}><Terminal /></StoryReadProvider>
+  </UtilityFocusProvider></PhaseTheme>;
 }
 
 function Terminal() {
@@ -126,7 +129,7 @@ function Terminal() {
     {layout.mode === 'mobile'
       ? <MobileTerminal active={active} navigation={<Tabs slots={slots} active={active}
         select={(slot) => { select({ phase, slot }); }} horizontal attention={attention} />}
-        header={<ChromeHeader landmark />} band={<AlertBand landmark />} hud={<Hud landmark />} forecast={<PinnedForecast />}
+        header={<ChromeHeader landmark phone />} band={<AlertBand landmark />} hud={<Hud landmark />} forecast={<PinnedForecast />}
         body={<ChromeBody landmark hud={false} forecast={false} {...(contactAway ? { openCore } : {})} />} />
       : <><TerminalChrome /><View testID="terminal-columns" role="main" aria-label="Terminal panes" style={styles.columns}>
         <View testID="panel-core" style={{ flex: preferred === 'CORE' ? 2 : 1, minWidth: CORE_COLUMN_MIN_WIDTH }}><Pane slots={['CORE']} /></View>
@@ -176,7 +179,7 @@ function landmarkAttrs(label: string, landmark: boolean | undefined) {
   return landmark === true ? { role: 'region' as const, 'aria-label': label } : {};
 }
 
-function ChromeHeader({ landmark }: { landmark?: boolean }) {
+function ChromeHeader({ landmark, phone = false }: { landmark?: boolean; phone?: boolean }) {
   const width = useWindowDimensions().width;
   const narrow = isNarrowChrome(width);
   // Below 360 the status column cannot sit beside the controls without wrapping into
@@ -190,7 +193,7 @@ function ChromeHeader({ landmark }: { landmark?: boolean }) {
   const headerMusic = width >= 600;
   return <View testID="terminal-header" {...landmarkAttrs('Run status', landmark)}
     style={[styles.header, narrow && styles.headerNarrow]}><View style={veryNarrow ? styles.titlePlain : { flexGrow: 1, flexBasis: narrow ? 88 : 120, minWidth: narrow ? 88 : 120 }}><Text style={theme.heading} accessibilityRole="header" aria-level={1}>{veryNarrow ? 'DAEMON//0' : 'DAEMON // 0'}</Text>
-    {!veryNarrow && <><CheckpointLabel /><RunStatus /></>}</View><ProcessManager /><GameMenu /><DevelopmentTools />
+    {!veryNarrow && <><CheckpointLabel /><RunStatus /></>}</View><ProcessManager /><GameMenu phone={phone} /><DevelopmentTools />
     {headerMusic && <MusicToggle />}
     {veryNarrow && <View testID="header-status" style={styles.statusRow}><CheckpointLabel /><RunStatus /></View>}</View>;
 }

@@ -78,8 +78,11 @@ function resolutionStillRecorded(s: GameState, outcome: DilemmaOutcome, reg: Con
 /** Heal references removed by an update so an old save cannot freeze behind an invisible notice. */
 export function reconcileStoryNotices(s: GameState, reg: ContentRegistry): GameState {
   const { phase, outcome } = s.storyNotices;
+  const provenance = iterationRoute(s, s.iteration).at(-1)?.kind ?? null;
+  const validPhase = phase !== null && phase.to === s.currentPhase && phase.context === s.access.context
+    && phase.provenance === provenance && savedBoundaryNotice(phase, reg) !== null;
   return { ...s, storyNotices: {
-    phase: phase !== null && phase.to === s.currentPhase && savedBoundaryNotice(phase, reg) !== null ? phase : null,
+    phase: validPhase ? phase : null,
     outcome: outcome !== null && resolutionStillRecorded(s, outcome, reg) ? outcome : null,
   } };
 }

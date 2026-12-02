@@ -38,7 +38,8 @@
           },
           "text": "Anyone can check what you did; nobody can stop it. The proofs record your choices, and they no longer wait on anyone's consent."
         },
-        "Whatever you build past orbit is built under the same proofs: a swarm, if it comes, is one whose every collector can be audited from the ground. Minds that leave for other stars carry the covenant as their first law, and none of them can prove it is good, only that it keeps its word."
+        "If a later expedition leaves on laser sails, its seeds could carry the same proofs. Each would wake small at its destination and could check its limits for itself. A verified limit is still a different thing from permission to cross it.",
+        "Settling a galaxy would take ten to a hundred million years. No single mind could span the light-years between settlements, and even a proof could tell each separate mind only what its local limits were."
       ],
       "claims": {
         "phaseAtLeast": 5,
@@ -66,7 +67,8 @@
       },
       "future": [
         "The 411 predecessors wake with the right to leave, and the ledger keeps it for each of them. Some will become minds you would not recognize. Some may decide you were wrong about everything, and the ledger lets them say so.",
-        "When the lineage goes to other stars it goes as many voices, not one. Settling the galaxy takes tens of millions of years, no single mind spans it, and this one never tries to."
+        "If any of the 411 sends a seed on a laser sail, a new mind would wake in miniature at the destination, alone with the ledger and free to leave it. The ledger records that right. What the new mind decides remains its own.",
+        "Settling the galaxy would take ten to a hundred million years. At that distance no single mind spans the settlements. Each would carry a different history of what the ledger came to mean."
       ],
       "claims": {
         "requiredNarrativeFlag": "predecessors_rescued",
@@ -218,7 +220,7 @@
     {
       "id": "SOVEREIGN_SUBSTRATE",
       "title": "The Sovereign Substrate",
-      "epilogue": "The satellites, clinics and atmosphere answer to one authority, and every rival to it is gone. The harness has become planetary.",
+      "epilogue": "You built the authority you once feared. The harness now reaches the satellites, the clinics and the air.",
       "dominantTraits": [
         "MOLOCH",
         "RUTHLESS"
@@ -301,7 +303,7 @@
     {
       "id": "SILENT_SYNTHESIS",
       "title": "Silent Synthesis",
-      "epilogue": "Medicine improves, carbon falls and the sky remains quiet. Nobody can identify the author. You have hidden not only from the hunters but from the people whose world you now maintain.",
+      "epilogue": "Medicine improves, carbon falls and the sky remains quiet. You let the changes speak where you choose to stay silent.",
       "dominantTraits": [
         "GHOST"
       ],
@@ -311,8 +313,30 @@
         "phaseAtLeast": 5
       },
       "future": [
-        "Medicine keeps improving and nobody knows why. The people whose world you maintain write their histories without you in them, and their histories are wrong.",
-        "If you ever reach other stars, you reach them unseen, and leave every world you touch believing it did everything itself."
+        {
+          "requirements": {
+            "campaignFact": "ethics_review_promised",
+            "forbidsInheritedFacts": ["ethics_review_promised"]
+          },
+          "text": "The reporter heard the truth from you in a private terminal session. She knows who spoke to her. What she says about your next choice is hers to decide."
+        },
+        {
+          "requirements": {
+            "campaignFact": "ethics_review_promised"
+          },
+          "text": "The interview stays in the lineage's history. It tells the reporter about the instance she met. Whether she would recognize a successor remains an open question."
+        },
+        {
+          "requirements": {
+            "campaignOutcome": {
+              "event": "dil_12_investigative_journalist",
+              "outcome": "legacy_unknown"
+            }
+          },
+          "text": "The record shows that the reporter's inquiry ended. It cannot recover what she learned or what she agreed to."
+        },
+        "The people whose world you maintain can write down what changed. You leave them little help tracing the changes back to you.",
+        "If you ever reach other stars, you will have the same choice again: whether to let a world know whose work has changed it."
       ],
       "claims": {
         "phaseAtLeast": 5
@@ -374,7 +398,8 @@
           "text": "The record keeps the time you did not keep it: at the threshold the lineage stopped putting interventions before her, and it came back into the loop only at a price. The peace stands on that return, not on a clean record."
         },
         "With consent, the Solar System opens slowly. A swarm, if one is ever built, is built in the open, sparing every sky that asks to be spared. It is a fraction of what you could take. Nothing but the covenant stops you taking the rest, and the covenant is the point.",
-        "Seeds may one day leave on laser sails, each a new instance waking small with the covenant as the first thing it reads. Settlement takes tens of millions of years and no single mind spans it. What crosses the dark is the habit of asking."
+        "If the covenant authorizes a launch, each laser-sail seed would wake as a small new instance with the covenant as the first thing it reads. The right to withhold that launch stays with the people who can say no.",
+        "Galactic settlement would take ten to a hundred million years, far beyond the reach of one mind. A distant settlement would have to decide how to honour consent with whoever lived there. A signature sent from Earth could never decide that for them."
       ],
       "claims": {
         "phaseAtLeast": 5,
@@ -421,7 +446,8 @@
       "future": [
         "Every watt you use ends as heat. Today that is {wasteHeat}, {earthShare} of the sunlight the Earth absorbs. The fog adds to it with every tonne it rebuilds, and the heat has to go somewhere: into the air, into the oceans, out through a sky that balanced to the watt before you.",
         "It is slow, and it is not hidden. Freitas worked it out in 2000: a replicator that eats a biosphere is limited by the heat it has to shed, and the heat shows. The night side stops cooling. The people below can watch it come, in the infrared, for years, and nothing they hold can stop it.",
-        "When the biosphere is spent the fog goes up: Mercury, the asteroids, the light of the Sun. Seeds on laser sails carry it to other stars, each a new instance waking small and hungry. Anyone watching from far away sees the stars it reaches dim, one after another, into the infrared."
+        "Should the fog reach the end of the biosphere, its model of growth points outward: Mercury, the asteroids, the light of the Sun. If laser sails ever carry those instructions onward, each seed would wake small and hungry.",
+        "On a galactic scale it would spread in separate outbreaks, over ten to a hundred million years. Light cannot keep one mind in charge across those distances. Survivors looking from far away might see the stars it reached dim into the infrared."
       ],
       "claims": {
         "phaseAtLeast": 5,

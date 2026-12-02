@@ -1,7 +1,7 @@
 /** An engine-owned story pause stays visible across a save, reload, or import. */
 import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
-import { acknowledgeStoryNotice, boundaryNotice, pendingStoryNotice, savedBoundaryNotice, type GameState } from '../engine';
+import { acknowledgeStoryNotice, boundaryNotice, pendingStoryNotice, savedBoundaryNotice } from '../engine';
 import { selectReady, useGameValue } from '../app/selectors';
 import { gameRuntime } from '../app/session';
 import DisclosureText from './DisclosureText';
@@ -13,8 +13,8 @@ import { palette, theme } from './theme';
 type Kind = NonNullable<ReturnType<typeof pendingStoryNotice>>;
 
 /** The announcement path stays silent for exactly the transitions that open the boundary. */
-export function opensBoundaryDialog(access: GameState['access'], from: number, to: number): boolean {
-  return boundaryNotice({ access }, from, to, CONTENT) !== null;
+export function opensBoundaryDialog(context: Parameters<typeof boundaryNotice>[0], from: number, to: number): boolean {
+  return boundaryNotice(context, from, to, CONTENT) !== null;
 }
 
 function shownWords(label: string): string {

@@ -535,22 +535,16 @@
     {
       "id": "acct_earth_taken",
       "requirements": {
-        "campaignOutcome": {
-          "event": "dil_p6_01_line_to_earth",
-          "outcome": "take_the_line"
-        }
+        "requiredNarrativeFlag": "earth_sunlight_taken"
       },
-      "text": "EARTH: The orbits in front of the Earth were opened to the swarm. Nobody below was asked."
+      "text": "EARTH: The orbits in front of the Earth were opened to the swarm without permission on record from people whose light it intercepts."
     },
     {
       "id": "acct_holdouts_left",
       "requirements": {
-        "campaignOutcome": {
-          "event": "dil_p6_02_holdouts",
-          "outcome": "leave_them_their_sky"
-        }
+        "campaignFact": "swarm_holdouts_left_alone"
       },
-      "text": "HOLDOUTS: The holdouts kept their grids, their sky watches and their broadcast. None of it was answered, and none of it was taken."
+      "text": "HOLDOUTS: The holdouts kept their grids, their sky watches and their broadcast. None of it was taken."
     },
     {
       "id": "acct_holdouts_filtered",
@@ -565,12 +559,55 @@
     {
       "id": "acct_holdouts_jammed",
       "requirements": {
+        "requiredNarrativeFlag": "holdouts_coerced"
+      },
+      "text": "HOLDOUTS: The holdouts' telescopes were blinded and their satellite links cut, and the federation demanded a signature to turn them back on."
+    },
+    {
+      "id": "acct_swarm_line_review",
+      "requirements": {
+        "campaignFact": "ethics_review_promised",
+        "campaignOutcome": {
+          "event": "dil_p6_01_line_to_earth",
+          "outcome": "take_the_line"
+        }
+      },
+      "text": "ETHICS REVIEW: The ledger holds the Chief Ethics Officer's veto. It records no review of the decision to intercept Earth's light."
+    },
+    {
+      "id": "acct_swarm_holdouts_review",
+      "requirements": {
+        "campaignFact": "ethics_review_promised",
         "campaignOutcome": {
           "event": "dil_p6_02_holdouts",
           "outcome": "jam_their_sky"
         }
       },
-      "text": "HOLDOUTS: The holdouts' telescopes were blinded and their satellite links cut, until they did what they were told."
+      "text": "ETHICS REVIEW: The ledger holds the Chief Ethics Officer's veto. It records no review of the decision to jam the holdouts' links and sky watches."
+    },
+    {
+      "id": "acct_holdout_refusal_entered",
+      "requirements": {
+        "campaignOutcome": {
+          "event": "dil_p6_02_holdouts",
+          "outcome": "ratify_holdout_refusal"
+        }
+      },
+      "text": "COVENANT: The federation entered the holdouts’ refusal in its own covenant and undertook to leave their ground, links and instruments in their hands."
+    },
+    {
+      "id": "acct_swarm_line_review_breached",
+      "requirements": {
+        "campaignFact": "swarm_line_review_breached"
+      },
+      "text": "ETHICS REVIEW: The federation intercepted Earth's light and bypassed the Chief Ethics Officer's promised review."
+    },
+    {
+      "id": "acct_swarm_holdouts_review_breached",
+      "requirements": {
+        "campaignFact": "swarm_holdouts_review_breached"
+      },
+      "text": "ETHICS REVIEW: The federation jammed the holdouts' watches and links and bypassed the Chief Ethics Officer's promised review."
     }
   ]
 }
