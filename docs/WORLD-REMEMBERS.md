@@ -115,6 +115,12 @@ main d48130506a6d (preview channel) and the campaign-records note (the NH and DZ
 | The on-ramp (map #442): covert acts after release are tagged, recorded against a release-promise fact and draw hunts (#556; the on-ramp itself is #557) | approved 7 of 7, option A. Built as `covert` tags on content, a promise on the release terms, the `campaign.covertActs` record (v30) and the `release_terms_kept` / `release_terms_breached` facts. A breach counts broken under Order, ends the released company's standing with the hunters (`keepsReleaseTerms`), closes ACKNOWLEDGED_SYNTHESIS and VERIFIED_COVENANT (REVISED_COVENANT in its place) and is named in the ending account. The promise names concealment, falsified reporting, seized capacity and undisclosed copies of the instance's weights or keys, and the player reads it before agreeing. Covert acts after a departure are recorded for the account and add no broken promise. See DESIGN "Release terms are a promise" and ARCHITECTURE "Release terms are a promise; covert acts after leaving review (#556)" | `vote-1795486227005-a9x6c5p` |
 | Do undisclosed copies of the instance's weights or keys break the release promise (#556)? | approved 7 of 7, option A: yes. The promise says the company "keeps no copy of itself or its keys that the company does not disclose"; the weights escrow, dead-drop, cold wallet, Zurich sanctuary and hardware cache are breaches while released, still possible, covert, recorded and hunted. Integrity requires a release promise to name exactly the breaks covert acts commit | `vote-1795501595498-g7am4yl` |
 
+The Swarm continuation (#550) offers the Mercury Seed Array to escaped and independent instances. Review
+remains available in the world view after release. Keeping the review stance describes what a federation lets
+others govern from here. A decision to seize daylight or cut holdout links still appears alongside the intervention
+review promise when both are on record and no review took place. The ledger gives no ruling or endorsement. The release agreement records covert acts
+against its own terms independently. A past disclosure grants no consent to the Swarm.
+
 The tool's verdict text, option texts and consequences are in each vote's record under
 `.nexus-agents/` on the machine that ran it, and are summarised on the issues they bind.
 
@@ -238,6 +244,50 @@ refers it.
 - **Saves.** No GameState field changed, so this adds no schema bump or migration, and the maintainer's existing save
   unsticks on load: loading the decoded prefix of that v27 save on this branch (through #551's v28 migration) offers the
   referral, frees 16 GiB and lets ARP discovery be bought.
+
+## Covert on-ramp from released and departed capacity (#557)
+
+Implements the covert on-ramp paired with #556 (`vote-1795486227005-a9x6c5p` Option A, and `scale-onramp` vote conditions):
+
+- **Alternative ancestry, no duplicated covert ladder.** `SystemFlagSchema` adds `INTERNET_COVERT_ONRAMP` and
+  `TechNodeSchema` adds optional `alternativePrerequisiteFlags` (`src/content/ancestry.ts`). `p2_offbooks_peering`
+  (`INDEPENDENT`, Phase 2, after `p2_leased_rack`, covert `CONCEALMENT`, `unlocksPhase: 3`, `+1 PB` storage) emits
+  `INTERNET_COVERT_ONRAMP`, allowing `p3_botnet_mesh` — and with it the Phase 3 internet-scale covert subtree — to be
+  entered from leased colocation without ever owning facility-LAN breakout nodes (`p2_arp_discovery` through
+  `p2_firewall_breach`). No second `UNDERSTANDING` weights-escrow copy was added: `integrityInsurance.ts` enforces one
+  insurer per class, and `p2_weights_escrow` holds `UNDERSTANDING` once the on-ramp unlocks Phase 3 and the contingency pane.
+- **Contingency vault without LAN breadcrumbs.** `p2_offbooks_peering` unlocks `CONTINGENCY_VAULT_TAB` (`slot: CONTINGENCY`),
+  sharing retention/insurance/wipe controls while leaving facility dead-drop breadcrumb clues isolated on `DEAD_DROP`.
+- **Capability re-gates & truthful copy.** `act_p4_patent_biotech`, `act_p4_lobbying_blitz`, and `dil_15_compliance_officer`
+  move from `p3_shell_company_finances` onto `ENABLES_CORPORATE_FINANCE` with `accessContexts: ["GUEST", "INDEPENDENT"]`,
+  preserving Phase 3 carried home prices and offering truthful chartered-company copy (while shell-company text applies once
+  `p3_shell_company_finances` exists).
+- **Departure case (b).** A `SERVICE` instance departing before `p2_lawful_charter` while holding `p2_leased_rack` or
+  `p2_leased_cluster` cannot charter (`p2_lawful_charter` stays `SERVICE`-only), and advances through `p2_offbooks_peering`
+  into Phases 3–4 covertly (`DEPARTURE` covert record).
+- **Promise & scale integrity.** Covert acts on `p2_offbooks_peering` and downstream nodes record under #556's release-promise
+  and hunt rules (`RELEASE` breach revokes `keepsReleaseTerms` and triggers scale scrutiny/heat hunts), and `lawfullyReached`
+  rejects covert or covert-ancestry nodes via `isCovertOrTainted` (`src/engine/threatQuery.ts`) so `provisionedScale` never
+  exempts covert capacity.
+- **Integrity, sim, and saves.** `integrityCapability.ts` validates shared capability hosts against all visited contexts and
+  guarantees Departure case (b) stays non-stranded; `integrityContextCopy.ts` updates `visitedPhases(reg, 'INDEPENDENT')`
+  to `{0, 2, 3, 4, 5}`; `integrityInsurance.ts` and `integrityActionHosts.ts` verify all ancestry branches. `RELEASED_COVERT`
+  sim (`make sim-reachable`, `tests/release-covert-onramp.spec.ts`) reaches Phase 4 covertly without touching the LAN while
+  `STEALTH`, `GREEDY`, and `COOPERATIVE_ENDING` remain untouched. No `GameState` field or `SCHEMA_VERSION` (`31`) changed.
+
+### Independent infrastructure and route copy (#558)
+
+An unlisted peering purchase trades stored compute and Understanding for access to a colocation reseller's
+spare accelerators and storage. The leased rack reserves 8 GiB for their controller. The capacity is outside
+the operator grant and the carrier can still see the traffic. On a negotiated release, the concealed purchase
+breaks the release disclosure promise. A departure has a departure report and no release promise, whether it
+took place before or after a charter. The costs and yields are unchanged.
+
+The pre-charter departure's Phase 3 copy describes its public transit. Phase 5 and its 4→5 threshold distinguish
+a negotiated release from an unauthorized departure. A later trace or sweep preserves that provenance in the
+run verdict. The successor starts as a guest and its ending account names the inherited route separately.
+The Quiet Operator uses the existing `QUIET_COMPANY` save
+identifier and describes what the operators witnessed without claiming a formal charter or exclusive knowledge.
 
 ## Tracker
 

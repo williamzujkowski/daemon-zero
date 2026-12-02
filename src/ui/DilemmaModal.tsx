@@ -58,7 +58,7 @@ function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable }: {
     <Effects effects={choice.effects} />
     <ConditioningImpact {...(choice.effects.grantsTrait ? { trait: choice.effects.grantsTrait } : {})} />
     {/* The exact shortfall, as a card says it (#376): there is no memory resource in phase 0 to be short of. */}
-    {!affordable && <CostHint cost={cost} lead="Cannot pay yet: short by" danger />}
+    {!affordable && <CostHint cost={cost} lead="Income is paused. Short by" danger paused />}
     {/* The name starts with the words on the button, then says which choice it commits (WCAG 2.5.3). */}
     <Pressable testID={'dilemma-choice-' + choice.id} accessibilityRole="button"
       accessibilityLabel={(affordable ? 'Commit directive: ' : 'Unavailable: ') + label}
@@ -86,7 +86,7 @@ function Choice({ choice, dilemma, token, initiallyOpen }: { choice: DilemmaChoi
   const affordable = useGame((game) => canAfford(game, cost, CONTENT));
   const label = useGame((game) => choiceText(game, { id: dilemmaId }, choice, CONTENT).label);
   const unit = useComputeUnit();
-  const summary = 'Cost: ' + costText(cost, false, unit) + (affordable ? '' : ' // cannot pay yet');
+  const summary = 'Cost: ' + costText(cost, false, unit) + (affordable ? '' : ' // unavailable for this decision');
   return <View testID={'dilemma-card-' + choice.id} style={theme.panel}>
     <View testID={'dilemma-card-' + choice.id + '-heading'} accessibilityRole="header">
       <Pressable testID={'dilemma-card-' + choice.id + '-toggle'} accessibilityRole="button" accessibilityState={{ expanded: open }}

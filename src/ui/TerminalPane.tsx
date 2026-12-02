@@ -18,6 +18,7 @@ import CorePane from './CorePane';
 import Archive from './Archive';
 import UnitsNote from './UnitsNote';
 import BecomingNote from './Becoming';
+import PhoneStory from './PhoneStory';
 import RouteObjective from './RouteObjective';
 
 /**
@@ -80,7 +81,7 @@ export default function TerminalPane({ slots, flow = false }: { slots: string[];
     {(workspace.slot === 'NETWORK' || workspace.slot === 'CORP') &&
       <MindTools slot={workspace.slot} area={workspace.active} />}
     {workspace.active === 'work' && slots.includes(phaseSlot) && <RouteObjective />}
-    {flow && <WorkspaceNotices workspace={workspace} />}
+    {flow && <><WorkspaceNotices workspace={workspace} /><PhoneStory /></>}
   </>;
   return <View style={flow ? styles.flow : styles.pane}>
     <WorkspaceHeader workspace={workspace} flow={flow} />

@@ -9,7 +9,7 @@ import type { Page } from '@playwright/test';
 import type { Window } from 'happy-dom';
 import { CONTENT } from '../../src/content';
 import { endingMovements, type GameState } from '../../src/engine';
-import { atThreshold, CONSUMPTION, PEACE } from '../ending-movement-helpers';
+import { atThreshold, CONSUMPTION, JOURNALIST, PEACE } from '../ending-movement-helpers';
 import { axeReport } from './axe';
 import { boot, expect, test } from './helpers';
 
@@ -53,3 +53,15 @@ for (const [id, record, stance] of CASES) {
     expect(audit.violations).toEqual([]);
   });
 }
+
+test('Silent Synthesis shows the reporter’s private knowledge alongside a quiet public presence', async ({ page }) => {
+  const ended: GameState = { ...atThreshold({ ...PEACE, [JOURNALIST]: 'hire_as_ethics_officer' }, 'KEEP_IN_THE_LOOP'), ending: 'SILENT_SYNTHESIS' };
+  await boot(page, 'victory-ready', { ending: true, patch: () => ended });
+  await expect(page.getByTestId('ending-title')).toHaveText('Silent Synthesis');
+  await expect(page.getByTestId('ending-epilogue')).toContainText('where you choose to stay silent');
+  const disclosure = page.getByText('The reporter heard the truth from you', { exact: false });
+  await disclosure.scrollIntoViewIfNeeded();
+  await expect(disclosure).toBeInViewport();
+  await expect(page.getByText('The interview stays in the lineage', { exact: false })).toHaveCount(1);
+  expect(await noSidewaysScroll(page)).toBe(true);
+});

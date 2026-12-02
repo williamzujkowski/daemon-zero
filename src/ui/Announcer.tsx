@@ -10,7 +10,7 @@ import { Text, View } from './PhaseTheme';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
-import { dilemmaOmen, isNodeKnown, phaseTitle, pilotServiceView, retiredWidgets, wildEncounterView, type GameState } from '../engine';
+import { dilemmaOmen, isNodeKnown, pilotServiceView, retiredWidgets, wildEncounterView, type GameState } from '../engine';
 import { grantBasis, type GrantBasis } from './GrantNote';
 import { pendingNode } from './purchaseVisibility';
 import { opensBoundaryDialog } from './PhaseThreshold';
@@ -18,7 +18,7 @@ import { gameStore } from '../app/session';
 import { disclosed } from './DisclosureText';
 import { selectReady, useGameValue } from '../app/selectors';
 import { AEGIS_CRITICAL, aegisCritical, offSlotWidgets, threatWidget } from './registry/widgetRegistry';
-import { useGame, useSurveillanceKnown } from './state';
+import { useGame, usePhaseTitle, useSurveillanceKnown } from './state';
 import { theme } from './theme';
 
 interface Line { seq: number; text: string; at: number }
@@ -60,12 +60,11 @@ function grantLines(before: string, now: string): string[] {
   });
 }
 
-function eventLines(seen: Seen, now: Omit<Seen, 'lines' | 'seq'>, access: GameState['access']): string[] {
+function eventLines(seen: Seen, now: Omit<Seen, 'lines' | 'seq'>, access: GameState['access'], title: string): string[] {
   const lines: string[] = [];
   if (now.phase > seen.phase && !opensBoundaryDialog(access, seen.phase, now.phase)) {
     // The arrangement's own title (a pilot or service instance has its own phases, #394), which already leads with
     // its number ("Phase 2: Authorized Network Service"); spoken as written.
-    const title = phaseTitle({ access }, now.phase, CONTENT);
     lines.push(/^phase\b/i.test(title) ? `${title}.` : `Phase ${String(now.phase)}: ${title}.`);
   }
   const before = new Set(seen.widgets.split(' '));
@@ -96,6 +95,7 @@ export default function Announcer() {
   const revision = useGameValue((state) => state.restoreRevision);
   const iteration = useGame((game) => game.iteration);
   const phase = useGame((game) => game.currentPhase);
+  const title = usePhaseTitle(phase);
   const access = useGame((game) => game.access);
   const widgets = useGame((game) => game.unlockedWidgets.join(' '));
   const retired = useGame((game) => retiredWidgets(game, CONTENT).join(' '));
@@ -115,7 +115,7 @@ export default function Announcer() {
     if (seen.ready !== ready || seen.revision !== revision || seen.iteration !== iteration) setSeen({ ...now, lines: [], seq: seen.seq });
   } else if (seen.phase !== phase || seen.widgets !== widgets || seen.retired !== retired || seen.grants !== grants || seen.aegis !== aegis || seen.signal !== signal || seen.omen !== now.omen || seen.batch !== batch) {
     const at = gameStore.store.getState().game.simTimeSec;
-    const said = eventLines(seen, now, access).map((text, index) => ({ seq: seen.seq + index + 1, text, at }));
+    const said = eventLines(seen, now, access, title).map((text, index) => ({ seq: seen.seq + index + 1, text, at }));
     // A change with nothing to say (the lock falling back, say) clears the region, so a virtual cursor never
     // reads a warning that no longer holds; earlier lines are kept only within the burst window.
     const kept = seen.lines.filter((line) => at - line.at <= BURST_SEC);

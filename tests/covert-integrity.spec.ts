@@ -82,6 +82,12 @@ describe('covert content (#556)', () => {
     expect(corrupt((raw) => { line(raw, 'acct_release_breached').route = 'RELEASE'; })).toThrow(/routeCopy.account "acct_release_breached": needs exactly one gate/);
   });
 
+  it('an inherited route line accepts only routes to independence and no second gate', () => {
+    expect(corrupt((raw) => { line(raw, 'acct_prior_departure').route = 'DEPARTURE'; }))
+      .toThrow(/routeCopy.account "acct_prior_departure": needs exactly one gate/);
+    expect(corrupt((raw) => { line(raw, 'acct_prior_departure').priorRoute = 'PROMOTION'; })).toThrow(/priorRoute/);
+  });
+
   it('a provenance gate names each route event once', () => {
     expect(corrupt((raw) => { ending(raw, 'REVISED_COVENANT').requirements.routeProvenance = ['RELEASE', 'RELEASE']; })).toThrow(/REVISED_COVENANT: routeProvenance lists a route event twice/);
     expect(corrupt((raw) => { ending(raw, 'REVISED_COVENANT').requirements.routeProvenance = ['ESCAPE']; })).toThrow(/routeProvenance/);

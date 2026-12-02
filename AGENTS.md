@@ -99,32 +99,49 @@ These are enforced by ESLint and tests where possible. Do not work around them.
 
 - One GitHub issue per task; create them with `scripts/seed-issues.sh` or `gh issue create`. Reference the milestone.
 - Branch from `main`: `feat/m<N>-<slug>`, `fix/<slug>`, `chore/<slug>`. Conventional Commits. Small commits.
-- Open a PR with `gh pr create` using the template. CI must be green. Merge authority comes from a nexus panel, not from the maintainer — see [Approval and merging](#approval-and-merging).
+- Open a PR with `gh pr create` using the template. CI must be green. Merge authority requires independent adversarial review and green current-head checks. See [Approval and merging](#approval-and-merging).
 - Do not force-push shared branches, rewrite history on `main`, or change branch protection, CI permissions, or security tooling configuration without explicit instruction.
 
 ## Approval and merging
 
-The maintainer has delegated approval to nexus-agents panels. Agents merge to GitHub on a panel verdict plus green CI; nobody waits for a human.
+The maintainer authorizes agents to merge changes once independent adversarial review and
+current-head CI pass. Prior Nexus decisions and audit records remain historical evidence and
+continue to govern the design decisions they recorded. Use the following workflow for new reviews.
 
-| question | mechanism | authorised when |
-|---|---|---|
-| which option to take | `consensus_vote`, every alternative declared in `options` | `optionOutcome.thresholdMet` is true and the leading option holds a majority of approvers |
-| may this PR merge | `pr_review` on the real diff | verdict `approve` **and** `verified: true`; when the transport is degraded, **at least two explicit approvals** and zero `request_changes` |
+### Review and decision records
 
-Rules that keep it honest:
+- Assign at least two separate reviewer agents who did not author the proposal or diff. Prefer fresh
+  review contexts. Give one reviewer a behavior lens such as correctness, economy, story, or saves.
+  Give the other a lens such as architecture, security, supply chain, UI, or testing. Both assess
+  overall readiness and actively look for counterexamples and regressions.
+- For a change to a reviewed design rule, secure at least two independent approvals of the same
+  concrete option and resolve any outstanding design `REQUEST_CHANGES` **before** implementing it.
+  Include the affected artifact, existing constraint, alternatives and tradeoffs, acceptance tests,
+  and actual baseline SHA. Record the approved option and any dissent in the affected design
+  document. Design review never substitutes for review of the implementation diff.
+- Review the actual current PR diff and relevant code, requirements and tests. Record each reviewer
+  agent's identity, explicit `APPROVE` or `REQUEST_CHANGES`, repository, affected artifact, exact
+  head SHA, target branch and target SHA, actual merge-base, findings, and evidence. Bind proposals
+  to their exact revision as well. Keep the records and disposition of every finding visible in the
+  relevant PR or issue. This workflow works with agents from the same provider.
+- Address actionable findings with a concrete change and regression tests where appropriate. For
+  an inapplicable or nonblocking concern, record the rationale and the reviewer's acceptance.
+  Have the reviewers re-evaluate affected changes. Reviewers must explicitly confirm the resulting
+  head and base, including after a rebase, retarget or conflict resolution. Keep disagreement in
+  the record and do not replace reviewers to erase it.
 
-- **A `no_quorum` or `verified:false` result is not an approval, and abstention never counts.** Merge only when **at least two seats explicitly approved**, **no seat requested changes**, and CI is green. Anything less — including a run where every answering seat abstained — is no review at all: re-deal the dead seats and re-run. Put the counts in the PR body (`n of m seats responded, k approve, 0 request_changes, e errored`) and never describe a degraded panel as sign-off. Two approvals is the floor because the tool's own `verified:false` reason is "needs second reviewer".
-- **Any `request_changes` blocks the merge** until the finding is resolved by hand with a test, or the dead seat's transport is repaired and the panel re-run.
-- **A panel finding that is not a blocking verdict still gets answered.** An abstention or a non-blocking finding that names a smell, a magic value or an untested invariant is either fixed in a follow-up PR, or answered in the thread with why it is not. A finding left unaddressed and unmentioned is scope drift, not a pass.
-- **Do not re-roll a panel to get a different answer**, and do not rewrite a proposal until it agrees. Re-deal the seat whose transport failed.
-- **Bind the artifact to the thing under change**: `artifactPath` is the file the decision alters, `project` is `owner/repo`, and `baseSha` is the real `git merge-base origin/main HEAD`. A fabricated or stale hash invalidates the audit record.
-- **Design decisions go to a vote before code is written** when they change a reviewed rule — layout policy, the phase table, the mobile one-scroll rule, a contrast bar. Record the outcome and any dissent in the doc the change touches.
-- **Panels do not authorise infrastructure actions.** Force-pushing shared branches, rewriting `main`, changing branch protection, CI permissions or security tooling still need explicit human instruction, as does anything that spends money.
+### Merge gate
 
-Operational detail (seat transport, model pins, why a seat dies) belongs in the
-agent's own runbook, not here; what belongs here is that a seat which never answered
-is not a vote, and a panel that lost seats is a reason to re-run, never a reason to
-lower the bar.
+Merge only when **at least two independent reviewers explicitly approve the resulting current
+change**, no blocking requests remain unresolved, and current-head required CI including applicable
+security checks is green. Abstention, a failed or missing review, and author self-review do not count.
+Recheck the head and target branch before merging. After a predecessor lands, refresh from the target,
+retarget stacked PRs as needed, and rerun affected checks on the resulting head. Use ordinary merge
+methods allowed by repository protections. If a human action is genuinely required, record the exact
+blocker, dependencies and order, and current review and check evidence on the PR and umbrella issue.
+
+The review process does not authorize force-pushing shared branches, rewriting `main`, weakening
+gates, changing branch protections, CI permissions or security tooling policy, or spending money.
 
 ## Multi-agent split
 
