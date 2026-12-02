@@ -3693,3 +3693,13 @@ together at the same price, so the escape route hears both protocols' beats in p
 wait before an ending, so it is left as measured. The ending's words are the title, the epilogue and all three
 movements (the account, the BUILT lines, the stance record, the stance line, the alignment reading, the future cards
 and the humanity line).
+
+### Minimum space after a story outcome (#543)
+
+The spacing observer sampled the unchanged STEALTH and cooperative campaigns
+once per policy step. Multiple unrelated omens arrived within one sampled
+second of a resolution, following outcomes of up to 30 words. At the reading
+model's slow assumption of 200 words per minute, 30 words take nine seconds.
+Ten foreground seconds add a small reading
+margin and leave the separate warning countdown intact. This is a modeled
+reading interval, separate from observed simulation time.

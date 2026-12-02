@@ -16,6 +16,7 @@ import type { TickSystem } from './types';
  * foreground second cannot fire a backlog.
  */
 function holdOmenWhileAway(d: GameState, dt: number): void {
+  if (d.nextUnrelatedOmenAtSec > d.simTimeSec - dt) d.nextUnrelatedOmenAtSec += dt;
   const pending = d.pendingDilemma;
   if (pending !== null) d.pendingDilemma = { ...pending, firesAtSimSec: pending.firesAtSimSec + dt };
 }
@@ -48,9 +49,13 @@ function nextDue(d: GameState, reg: ContentRegistry): Dilemma | undefined {
   // A plain loop: this runs on every tick with no story pending, over every dilemma. A deferred occurrence is a
   // campaign record, and legacy rules keep none (campaignRecord is null there), so only campaign rules ask.
   const campaign = isCampaignActive(d);
+  const holding = d.simTimeSec + 1e-9 < d.nextUnrelatedOmenAtSec;
+  const previous = d.resolvedDilemmas.at(-1);
   for (const dilemma of reg.dilemmas) {
     if (dilemma.phaseId > d.currentPhase || d.resolvedDilemmas.includes(dilemma.id)) continue;
-    if ((campaign && isResumable(d, dilemma, reg)) || isFresh(d, dilemma, reg)) return dilemma;
+    if (campaign && isResumable(d, dilemma, reg)) return dilemma;
+    if (holding && (previous === undefined || dilemma.followUp?.event !== previous)) continue;
+    if (isFresh(d, dilemma, reg)) return dilemma;
   }
   return undefined;
 }

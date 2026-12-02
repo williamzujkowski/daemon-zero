@@ -38,7 +38,7 @@ function asV5(current: SimReport): unknown {
  * has told no beat, so the list is empty; it follows `relevance` on the state, so deleting it keeps key order.
  */
 function asV30(report: SimReport): SimReport {
-  const { announcedFinale, ...finalState } = report.finalState;
+  const { announcedFinale, nextUnrelatedOmenAtSec: _spacingDeadline, ...finalState } = report.finalState;
   expect(announcedFinale).toEqual([]);
   return { ...report, finalState: { ...finalState, schemaVersion: 30 } } as unknown as SimReport;
 }
@@ -73,6 +73,7 @@ function asV17(report: SimReport): SimReport {
   // Nor the hardware cache's stash, deleted so every other key keeps its place.
   const finalState: Record<string, unknown> = { ...report.finalState, schemaVersion: 17, legacy, campaign };
   delete finalState.cachedLevels;
+  delete finalState.nextUnrelatedOmenAtSec;
   return { ...report, finalState } as unknown as SimReport;
 }
 
