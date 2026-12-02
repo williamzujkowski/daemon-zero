@@ -26,4 +26,27 @@ test('shows unread story inside MENU and at the end of the phone pane', async ({
   await expect(menu).toHaveAccessibleName('[ MENU ] Game menu');
   expect(await menu.boundingBox()).toEqual(before);
   await expect(story).toBeVisible();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.getByTestId('kernel-size-toggle')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(story).toBeVisible();
+  await expect(badge).toHaveCount(0);
+  await expect(menu).toHaveAccessibleName('[ MENU ] Game menu');
+});
+
+
+test('opening the full column history also marks the story read for the phone layout', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'This case starts and ends in the phone layout.');
+  await boot(page, 'phase-1-widgets');
+  await dismissBoot(page);
+  const badge = page.getByTestId('menu-story-count');
+  await expect(badge).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByTestId('kernel-size-toggle').click();
+  await expect(page.getByTestId('kernel-log')).toBeVisible();
+  await page.getByTestId('kernel-close').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByTestId('phone-latest-story')).toBeVisible();
+  await expect(badge).toHaveCount(0);
 });

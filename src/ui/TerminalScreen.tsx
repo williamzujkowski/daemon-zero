@@ -26,6 +26,7 @@ import { CorporateAlerts } from './widgets/Corporate';
 import LineageReveal from './LineageReveal';
 import BlindAuditStatus from './BlindAuditStatus';
 import GameMenu from './GameMenu';
+import { StoryReadProvider } from './PhoneStory';
 import RunStatus from './RunStatus';
 import ResponseNotice from './ResponseNotice';
 import ContactNotice, { waitingContact } from './ContactNotice';
@@ -88,7 +89,9 @@ export default function TerminalScreen() {
   useVoiceAutoplay(gestureDocument);
   const restoreRevision = useGameValue((state) => state.restoreRevision);
   // Replacement saves own fresh presentation state; the runtime keeps its single lease.
-  return <PhaseTheme><UtilityFocusProvider><Terminal key={restoreRevision} /></UtilityFocusProvider></PhaseTheme>;
+  return <PhaseTheme><UtilityFocusProvider>
+    <StoryReadProvider key={restoreRevision}><Terminal /></StoryReadProvider>
+  </UtilityFocusProvider></PhaseTheme>;
 }
 
 function Terminal() {

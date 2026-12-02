@@ -51,13 +51,9 @@ export function UtilityPanel({ menu, ending = false }: { menu: UtilityMenu; endi
 export default function GameMenu({ phone = false }: { phone?: boolean }) {
   const menu = useUtilityMenu();
   const unread = useUnreadStory(phone);
-  const navigate: UtilityMenu['navigate'] = (route) => {
-    if (route === 'log') unread.markRead();
-    menu.navigate(route);
-  };
-  return <><MenuLauncher menu={menu} unread={unread.count} />
+  return <><MenuLauncher menu={menu} unread={unread} />
     {menu.route !== null && <Modal visible transparent animationType="none" accessibilityLabel="Game menu" onRequestClose={menu.back}>
-      <SafeOverlay padding={12} style={styles.overlay}><UtilityPanel menu={{ ...menu, navigate }} /></SafeOverlay>
+      <SafeOverlay padding={12} style={styles.overlay}><UtilityPanel menu={menu} /></SafeOverlay>
     </Modal>}
   </>;
 }

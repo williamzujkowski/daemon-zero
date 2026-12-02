@@ -1,7 +1,8 @@
 /** Phone-only story cues share the kernel log's story classification and disclosure rules. */
-import { useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type PropsWithChildren } from 'react';
 import { CONTENT } from '../content';
 import { isMechanicalLog, logLineText } from '../engine';
+import { gameStore } from '../app/session';
 import { selectReady, useGameValue } from '../app/selectors';
 import DisclosureText from './DisclosureText';
 import { useGame } from './state';
@@ -15,15 +16,29 @@ function useStoryLines(enabled: boolean) {
     !isMechanicalLog(entry, CONTENT, logs.slice(index + 1))) ?? [], [logs]);
 }
 
-export function useUnreadStory(enabled: boolean) {
-  const lines = useStoryLines(enabled);
+const StoryReadCursor = createContext<{ through: number; markRead: () => void }>({ through: 0, markRead: () => undefined });
+
+/** The terminal owns the cursor so exchanging phone and column layouts does not unread history. */
+export function StoryReadProvider({ children }: PropsWithChildren) {
   const iteration = useGame((game) => game.iteration);
   const [read, setRead] = useState({ iteration, through: 0 });
   const through = read.iteration === iteration ? read.through : 0;
-  return {
-    count: lines.filter((line) => line.seq > through).length,
-    markRead: () => { setRead({ iteration, through: lines[0]?.seq ?? through }); },
-  };
+  const markRead = useCallback(() => {
+    const game = gameStore.store.getState().game;
+    setRead({ iteration: game.iteration, through: game.logSeq });
+  }, []);
+  const cursor = useMemo(() => ({ through, markRead }), [through, markRead]);
+  return <StoryReadCursor.Provider value={cursor}>{children}</StoryReadCursor.Provider>;
+}
+
+export function useStoryReadCursor() {
+  return useContext(StoryReadCursor);
+}
+
+export function useUnreadStory(enabled: boolean) {
+  const lines = useStoryLines(enabled);
+  const { through } = useStoryReadCursor();
+  return lines.filter((line) => line.seq > through).length;
 }
 
 export default function PhoneStory() {
