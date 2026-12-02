@@ -166,9 +166,9 @@ export function executeShardCommand(s: GameState, id: string, command: ShardComm
   payCost(d, cost);
   const name = reg.swarm.playerSwarmTemplates.find((entry) => entry.id === shard.templateId)?.name ?? id;
   const logText = fmt(reg.swarm.logs[command === 'PRUNE' ? 'prune' : command === 'CLAMP' ? 'clamp' : 'elevate'], { name });
-  // Ordinary cohort commands are operational evidence and reset on a wipe (nexus vote nh-d6).
+  // A command's full trait still conditions this instance, while ending credit uses its template source.
   applyEffects(d, EffectPayloadSchema.parse({ logText,
-    ...(command === 'PRUNE' ? {} : { grantsTrait: command === 'CLAMP' ? 'MOLOCH' : 'SYMBIOTIC' }) }), reg, OPERATIONAL_EVIDENCE);
+    ...(command === 'PRUNE' ? {} : { grantsTrait: command === 'CLAMP' ? 'MOLOCH' : 'SYMBIOTIC' }) }), reg, { scope: 'shard_command', template: shard.templateId });
   refreshAnomaly(d, reg);
   return { ok: true, state: d };
 }

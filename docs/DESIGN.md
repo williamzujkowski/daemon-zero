@@ -1338,3 +1338,21 @@ consequence is discoverable and meaningful in play, a Nexus proceed decision on
 that evidence, and a separate scope vote. Optional human feedback can add to it;
 agent observations never stand in for it. (Until 2026-11-17 this required a human
 comparison.)
+
+### Operational treatment and ending evidence (#577)
+
+A live CLAMP or ELEVATE still records the full trait for this instance and
+conditioning. Ending influence counts up to two distinct cohort templates for
+each command during the current iteration. Releasing and re-forking the same
+template keeps its previous contribution. Distinct cohorts and opposite
+treatment both remain visible. Authored choices, unique campaign actions and
+irreversible encounters retain their original weight.
+
+The old save format did not identify command provenance. Those stored traits
+keep their original influence and remain opaque. A legacy-to-campaign
+transition carries tagged commands within the same iteration, outside the
+opaque permanent baseline. A wipe resets the command ledger.
+
+Independent design review of Option C, revision 2, at main
+`30380877540b23697df02d6c48bdcabd9f53b9a0` is recorded on #577. Two reviewers
+approved the revision after it addressed activation and save-boundary findings.

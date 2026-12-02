@@ -85,13 +85,15 @@ describe('the final wait carries story (#542)', () => {
 describe('save v31 (#542)', () => {
   const p5 = (): GameState => deserialize(readFileSync('tests/fixtures/pre-scale-v15-p5.json', 'utf8'), reg);
 
-  it('is the current version, and migrates a v30 save to no beat told, keeping everything else', () => {
-    expect(SCHEMA_VERSION).toBe(31);
+  it('migrates a v30 save to no beat told, keeping everything else', () => {
+    expect(SCHEMA_VERSION).toBe(32);
     const current = p5();
     const raw = JSON.parse(serialize(current)) as Record<string, unknown>;
     const v30: Record<string, unknown> = { ...raw, schemaVersion: 30 };
     delete v30.announcedFinale;
-    expect(migrate(v30, MIGRATIONS, 31)).toEqual({ ...raw, schemaVersion: 31 });
+    delete v30.shardCommandEvidence;
+    const { shardCommandEvidence: _sourceLedger, ...v31 } = raw;
+    expect(migrate(v30, MIGRATIONS, 31)).toEqual({ ...v31, schemaVersion: 31 });
     expect(deserialize(JSON.stringify(v30), reg)).toEqual(current);
     expect(current.announcedFinale).toEqual([]);
   });

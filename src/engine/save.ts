@@ -29,6 +29,7 @@ import { computeRates } from './rates';
 import { redenominate } from './saveRescale';
 import { recountGuestCycles } from './saveCycles';
 import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
+import { shardEvidenceProblem } from './operationalEvidence';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -175,6 +176,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v31: the finale beats told (#542). No earlier build logged one, so none has been told; the first live tick tells any a
   // protocol already in progress has reached. Self-contained, so it can be renumbered past another step.
   30: (save) => ({ ...save, announcedFinale: [] }),
+  // v32: old command traits lack source tags; keep them as opaque evidence.
+  31: (save) => ({ ...save, shardCommandEvidence: {} }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -333,6 +336,8 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   // Checked on the flags as stored too: the campaign upgrade moves outcome flags into records, and
   // must never consume the evidence of a contradiction before it is seen (#242 panel round 2).
   if (hasConflictingStoredFlags(healed, reg)) throw new SaveError(CONTRADICTION);
+  const shardEvidence = shardEvidenceProblem(healed, reg);
+  if (shardEvidence !== null) throw new SaveError(shardEvidence);
   const campaign = reconcileCampaign(healed, reg);
   if (typeof campaign === 'string') throw new SaveError(campaign);
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)

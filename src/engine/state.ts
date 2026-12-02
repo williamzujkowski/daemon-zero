@@ -18,7 +18,7 @@ import { initialQuantum, QuantumStateSchema } from './quantumState';
 import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
 
-export const SCHEMA_VERSION = 31;
+export const SCHEMA_VERSION = 32;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');
@@ -174,6 +174,7 @@ export const GameStateSchema = z.strictObject({
   pendingDilemma: z.strictObject({ id: z.string(), firesAtSimSec: nonNegative }).nullable(),
   resolvedDilemmas: z.array(z.string()),
   traits: z.array(TraitSchema),
+  shardCommandEvidence: z.record(z.string(), z.strictObject({ MOLOCH: count, SYMBIOTIC: count })),
   /** Marks left by retraining. Unlike everything else here, they survive a wipe. */
   conditioning: z.array(z.string()),
 
@@ -290,6 +291,7 @@ export function createInitialState(reg: ContentRegistry): GameState {
     pendingDilemma: null,
     resolvedDilemmas: [],
     traits: [],
+    shardCommandEvidence: {},
     conditioning: [],
     retentionRatio: b.baseRetentionRatio, cachedLevels: {},
     deadDropMessage: '',
