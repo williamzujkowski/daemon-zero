@@ -17,6 +17,7 @@ describe('seed and galaxy cards are projections specific to the ending (#487)', 
     const seed = cards.findIndex((card) => /would wake/.test(card));
     const galaxy = cards.findIndex((card) => /ten to a hundred million years/.test(card));
     expect(seed).toBeGreaterThanOrEqual(0);
+    expect(cards[seed]).toMatch(/\blaser[ -]sails?\b/);
     expect(cards[seed]).toContain(evidence);
     expect(galaxy).toBeGreaterThan(seed);
     expect(cards[galaxy]).toMatch(/no single mind|any single mind|one mind|none could command the whole/i);
