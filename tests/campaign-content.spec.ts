@@ -167,3 +167,21 @@ describe('free choices that add no ending evidence (gate change, nexus vote trai
     expect(corrupt((raw) => dilemma(raw, CRYO).choices[0].evidence = 'none')).toThrow(/needs a review, receipt or requalification event/);
   });
 });
+
+
+describe('campaign outcome flag aliases (#550)', () => {
+  const line = 'dil_p6_01_line_to_earth';
+  const alias = (raw: Json): Json => (dilemma(raw, line).choices as Json[]).find((choice) => choice.id === 'take_line_without_review') ?? {};
+  const direct = (raw: Json): Json => (dilemma(raw, line).choices as Json[]).find((choice) => choice.id === 'take_the_line') ?? {};
+  it('rejects aliases without one local direct setter', () => {
+    expect(corrupt((raw) => { alias(raw).campaignOutcomeFlagFrom = 'take_line_without_review'; })).toThrow(/different local direct setter/);
+    expect(corrupt((raw) => { alias(raw).campaignOutcomeFlagFrom = 'jam_their_sky'; })).toThrow(/different local direct setter/);
+    expect(corrupt((raw) => { alias(raw).effects.setsNarrativeFlag = 'earth_sunlight_taken'; })).toThrow(/cannot set a flag/);
+    expect(corrupt((raw) => { direct(raw).campaignOutcomeFlagFrom = 'spare_the_line'; })).toThrow(/different local direct setter/);
+  });
+  it('rejects aliases without disjoint promise gates or matching gameplay payloads', () => {
+    expect(corrupt((raw) => { delete direct(raw).requirements; })).toThrow(/forbidden by its direct setter/);
+    expect(corrupt((raw) => { alias(raw).requirements = { campaignFact: 'inquiry_unrecorded' }; })).toThrow(/resolved fact from another event/);
+    expect(corrupt((raw) => { alias(raw).cost.cycles = 1; })).toThrow(/changes its direct setter's gameplay payload/);
+  });
+});

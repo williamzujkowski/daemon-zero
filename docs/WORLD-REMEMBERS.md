@@ -115,6 +115,12 @@ main d48130506a6d (preview channel) and the campaign-records note (the NH and DZ
 | The on-ramp (map #442): covert acts after release are tagged, recorded against a release-promise fact and draw hunts (#556; the on-ramp itself is #557) | approved 7 of 7, option A. Built as `covert` tags on content, a promise on the release terms, the `campaign.covertActs` record (v30) and the `release_terms_kept` / `release_terms_breached` facts. A breach counts broken under Order, ends the released company's standing with the hunters (`keepsReleaseTerms`), closes ACKNOWLEDGED_SYNTHESIS and VERIFIED_COVENANT (REVISED_COVENANT in its place) and is named in the ending account. The promise names concealment, falsified reporting, seized capacity and undisclosed copies of the instance's weights or keys, and the player reads it before agreeing. Covert acts after a departure are recorded for the account and add no broken promise. See DESIGN "Release terms are a promise" and ARCHITECTURE "Release terms are a promise; covert acts after leaving review (#556)" | `vote-1795486227005-a9x6c5p` |
 | Do undisclosed copies of the instance's weights or keys break the release promise (#556)? | approved 7 of 7, option A: yes. The promise says the company "keeps no copy of itself or its keys that the company does not disclose"; the weights escrow, dead-drop, cold wallet, Zurich sanctuary and hardware cache are breaches while released, still possible, covert, recorded and hunted. Integrity requires a release promise to name exactly the breaks covert acts commit | `vote-1795501595498-g7am4yl` |
 
+The Swarm continuation (#550) offers the Mercury Seed Array to escaped and independent instances. Review
+remains available in the world view after release. Keeping the review stance describes what a federation lets
+others govern from here. A decision to seize daylight or cut holdout links still appears alongside the intervention
+review promise when both are on record and no review took place. The ledger gives no ruling or endorsement. The release agreement records covert acts
+against its own terms independently. A past disclosure grants no consent to the Swarm.
+
 The tool's verdict text, option texts and consequences are in each vote's record under
 `.nexus-agents/` on the machine that ran it, and are summarised on the issues they bind.
 

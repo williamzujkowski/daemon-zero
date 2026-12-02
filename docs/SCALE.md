@@ -348,10 +348,10 @@ From late Phase 4 into Phase 5:
 - **Built in #486:**
   - **The gate.** The Mercury seed array, a Phase 5 node after the survey and the proof engine, opens Phase 6. It needs
     the protocol's four crises, costs what the protocol costs and closes Protocol: TRANSCENDENCE behind it, which stays a
-    valid Phase 5 ending until then (the smallest choice consistent with this vote). It belongs to the escape route
-    (`accessContexts: GUEST`), so the Earned Access route keeps its earned Phase 5 ending. vote-1795480470478-25c6ja4
-    (6 A / 1 B) kept that restriction; #550 gives the lawful route its own consent-bound Swarm path after the relevance
-    stance (#536).
+    valid Phase 5 ending until then. Vote `vote-1795480470478-25c6ja4` (6 A / 1 B) initially reserved the branch
+    for the escape route. Vote `vote-1795485274389-m6hmz9q` and #550 extend the seed to independent instances after
+    release or departure. The planetary protocol stays valid after independence. The dissent preferred ending the lawful route
+    there for good.
   - **The build.** Mass drivers and collector generations (TW per step; the enclosure generations reach 1.2e26 W, the Sun
     at Armstrong and Sandberg's third efficiency). Compute at today's 8-bit efficiency on the swarm's own radiators (1 GW
     a km², visibility 1), radiator-bound through `radiators.ts`; integrity holds every compute holding on a radiator sink
@@ -362,7 +362,17 @@ From late Phase 4 into Phase 5:
     going dark). The holdout coalition is a state actor with a Phase 6 interconnect denial. The Phase 6 minds integrity
     requires (a lesser tier and three hostiles) are authored.
   - **Endings.** Stewardship and Enclosure, forced by their protocols; their requirements state the evidence and
-    integrity proves the protocol's gates imply it. Epilogues are #466's to build three movements on.
+    integrity proves the protocol's gates imply it. The shared physical conclusions depend on the line to Earth. The
+    holdouts' future reads its exact campaign outcome, and the social consequences differ even on two runs that spare
+    Earth's daylight. KEEP IN THE LOOP offers a formal covenant entry for the holdouts' refusal without asking them
+    to sign anything. All stances retain a free option to leave their ground and links alone. Cutting links or closing the shell reads as an intervention with no
+    review on record when that ledger also holds the review promise. The precise promise-gated choice records a breach
+    alongside earlier review kept. Older choices remain uncertain about which came first. Keeping the loop cannot erase
+    either act. The #586 independent design review approved option A, canonical physical flag projection from a separate
+    present-promise outcome. It preserves older saves and distinguishes when the action actually bypassed a live promise.
+  - **Architecture and time.** This swarm's repeatable production and relay network supports fixed collector bands.
+    Closing that design shades Earth. Preserving daylight while intercepting more light would need a redesign. The
+    seed log marks construction measured in fictional years, distinct from simulated seconds used for decisions and gates.
   - **Score and pacing.** The manifest lends Phase 6 the Phase 5 score (`reusedBy`). The gates gain a 900-3600 s Phase 6
     budget (story-first, like Phase 5's cap), and the careful run ends in Stewardship at 3.25 h. No GameState change, so
     no save migration. Numbers, anchors and pacing: BALANCE.md, "The Phase 6 Swarm (#486)".

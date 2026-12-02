@@ -90,7 +90,7 @@ describe('context copy is only for what a reviewed arrangement visits (dz-d11)',
   it.each([
     ['a guest variant', (raw: Json) => { copy(raw).phases.push(phase({ phaseId: 1, contexts: ['GUEST'] })); }, 'context copy is only for a reviewed arrangement or the independent instance a route reaches, not GUEST'],
     ['an independent variant for breakout Phase 1', (raw: Json) => { copy(raw).phases.push(phase({ phaseId: 1, contexts: ['INDEPENDENT'] })); }, 'INDEPENDENT never visits phase 1'],
-    ['an independent variant for escape-only Phase 6', (raw: Json) => { copy(raw).phases.push(phase({ phaseId: 6, contexts: ['INDEPENDENT'] })); }, 'INDEPENDENT never visits phase 6'],
+    ['a service variant for Phase 6', (raw: Json) => { copy(raw).phases.push(phase({ phaseId: 6 })); }, 'SERVICE never visits phase 6'],
     ['a phase the service never visits', (raw: Json) => { copy(raw).phases.push(phase({ phaseId: 1 })); }, 'SERVICE never visits phase 1'],
     ['a phase the pilot never visits', (raw: Json) => { copy(raw).phases.push(phase({ contexts: ['PILOT'] })); }, 'PILOT never visits phase 2'],
     ['a second variant', (raw: Json) => { copy(raw).phases.push(phase({})); }, 'a second variant for phase 2 under SERVICE'],
@@ -120,10 +120,10 @@ describe('context copy is only for what a reviewed arrangement visits (dz-d11)',
     })).toContain('no grant or contracted capacity offered to INDEPENDENT moves phase 2 to 5');
   });
 
-  it('visitedPhases lets INDEPENDENT reach Phases 0, 2, 3, 4 and 5 via its on-ramp and shared chain (#557)', () => {
+  it('accepts independent phase copy through the on-ramp and the Swarm (#557, #550)', () => {
     expect(problems((raw) => {
       copy(raw).phases = copy(raw).phases.filter((entry: Json) => entry.phaseId !== 3 && entry.phaseId !== 5);
-      copy(raw).phases.push(phase({ phaseId: 3, contexts: ['INDEPENDENT'] }), phase({ phaseId: 5, contexts: ['INDEPENDENT'] }));
+      for (const phaseId of [3, 5, 6]) copy(raw).phases.push(phase({ phaseId, contexts: ['INDEPENDENT'] }));
     })).toBe('');
   });
 });

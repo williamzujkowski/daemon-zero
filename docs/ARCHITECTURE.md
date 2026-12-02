@@ -469,6 +469,20 @@ draw hunts. Built as declarations in content, one record and reads of it; the en
   (leaving breaks, returning keeps), one rule each, promises declared and not themselves evidence.
 - **No content ids in the engine.** The stance names are a schema enum (schemaStance.ts), like the autonomy modes.
 
+### Campaign flag projection for a gated choice (#550)
+
+A once-per-campaign choice may declare `campaignOutcomeFlagFrom` naming one direct flag setter from
+the same event. The alias has no flag of its own, must require a resolved event-backed fact that the
+direct setter forbids, and preserves the setter's gameplay payload. Projection follows the selected
+outcome to the single flag setter. Legacy activation maps old stored flags directly to canonical
+choices, and never invents an alias outcome.
+
+The Swarm records a precise review breach only from the choice offered while the ethics promise
+holds. The codec checks play provenance, the required promise outcome and known completion order.
+Outcomes first encountered this run need an entry in the ordered list of current resolutions.
+Deferred events can keep an earlier omen iteration across a wipe, so an earlier omen alone cannot
+disprove a later choice under the promise. No save fields change. [Approved independent design](https://github.com/williamzujkowski/daemon-zero/pull/586#issuecomment-7345523923)
+
 ## Endings in three movements and the finale (#466, #542)
 
 - **Content.** `schemaEnding.ts` (moved out of `schema.ts`, whose type re-export keeps every import): an ending gains

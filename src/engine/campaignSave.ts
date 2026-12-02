@@ -107,6 +107,45 @@ function followUpProblem(s: GameState, reg: ContentRegistry, events: CampaignSta
   return orphan === undefined ? null : `save records follow-up "${orphan}" before the original it follows closed`;
 }
 
+/** A deferred source is the omen. The current run's ordered list establishes completions. */
+function aliasCompletionReversed(s: GameState, lore: {
+  event: string;
+  promise: string;
+  eventCloses: boolean;
+  at: number | null;
+  promisedAt: number | null;
+}): boolean {
+  const eventIndex = s.resolvedDilemmas.indexOf(lore.event);
+  const promiseIndex = s.resolvedDilemmas.indexOf(lore.promise);
+  if (lore.at === s.iteration && eventIndex < 0) return true;
+  if (lore.promisedAt === s.iteration && promiseIndex < 0) return true;
+  if (eventIndex >= 0 && promiseIndex >= 0) return promiseIndex > eventIndex;
+  const latestPossibleCompletion = eventIndex >= 0 ? s.iteration : s.iteration - 1;
+  const latestOutcome = lore.eventCloses && lore.at !== null ? lore.at : latestPossibleCompletion;
+  const earliestPromise = promiseIndex >= 0 ? s.iteration : lore.promisedAt;
+  return earliestPromise !== null && earliestPromise > latestOutcome;
+}
+
+function flagAliasProblem(s: GameState, reg: ContentRegistry): string | null {
+  for (const [id, record] of Object.entries(s.campaign.events)) {
+    if (record.status !== 'resolved') continue;
+    const event = reg.campaign.events.get(id);
+    const choice = event?.choices.find((entry) => entry.id === record.outcome);
+    if (choice?.campaignOutcomeFlagFrom === undefined) continue;
+    const factId = choice.requirements?.campaignFact;
+    const fact = factId === undefined ? undefined : reg.campaign.facts.get(factId);
+    const promise = fact === undefined ? undefined : s.campaign.events[fact.event];
+    if (record.origin !== 'play' || !fact || promise?.status !== 'resolved' || !fact.outcomes.includes(promise.outcome)) {
+      return `save records precise outcome "${record.outcome}" without its required earlier fact`;
+    }
+    if (aliasCompletionReversed(s, { event: id, promise: fact.event,
+      eventCloses: event?.campaign?.interruption === 'close',
+      at: record.sourceIteration, promisedAt: promise.sourceIteration,
+    })) return `save records precise outcome "${record.outcome}" before its required earlier fact`;
+  }
+  return null;
+}
+
 /** Returns the reconciled state, or why the save must be refused without loading anything. */
 export function reconcileCampaign(loaded: GameState, reg: ContentRegistry): GameState | string {
   if (!isCampaignActive(loaded)) return isInactive(loaded.campaign) ? loaded : 'save carries campaign history without campaign rules';
@@ -125,7 +164,7 @@ export function reconcileCampaign(loaded: GameState, reg: ContentRegistry): Game
   // A v6 save could hold an omen with no reserved occurrence; reserve it once history is known.
   const s = reserveLivePointers(dropStaleRepeats({ ...loaded, narrativeFlags, campaign: { ...c, events } }, reg), reg);
   // Follow-ups are checked against the history as reserved, as before the round 1 reordering.
-  const orphan = followUpProblem(s, reg, s.campaign.events);
+  const orphan = followUpProblem(s, reg, s.campaign.events) ?? flagAliasProblem(s, reg);
   if (orphan !== null) return orphan;
   const projected = projectableFlags(reg);
   if (narrativeFlags.some((flag) => projected.has(flag))) return 'save stores an outcome flag that its campaign record owns';
