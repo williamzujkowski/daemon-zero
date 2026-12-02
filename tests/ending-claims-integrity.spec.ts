@@ -69,13 +69,13 @@ describe('ending claims (#466)', () => {
     const kept = { requirements: { relevanceStances: ['KEEP_IN_THE_LOOP'] }, keeps: ['ethics_review_promised'],
       text: 'The Chief Ethics Officer was promised a veto, and every intervention went before her.' };
     // A paid change out of the loop breaks the review, and no requirement can rule a paid change out.
-    expect(corrupt((raw) => { ending(raw, 'CONCORD').future.push(kept); }))
+    expect(corrupt((raw) => { ending(raw, 'CONCORD').future[4] = kept; }))
       .toThrow(/CONCORD future card 4: keeps "ethics_review_promised", but a paid stance change \(LEAVE_LOOP\) can breach it/);
     // Without that move, the gate must still hold the promise (Concord's does) and forbid each breach fact.
     const noMoves = (raw: Json) => { raw.alignment.stanceChanges = []; };
-    expect(corrupt((raw) => { noMoves(raw); ending(raw, 'CONCORD').future.push(kept); }))
+    expect(corrupt((raw) => { noMoves(raw); ending(raw, 'CONCORD').future[4] = kept; }))
       .toThrow(/CONCORD future card 4: keeps "ethics_review_promised" but does not forbid its breach "loop_left_at_threshold"/);
-    expect(corrupt((raw) => { noMoves(raw); ending(raw, 'CONCORD').future.push({ ...kept, requirements: { ...kept.requirements, forbidsCampaignFacts: ['loop_left_at_threshold'] } }); }))
+    expect(corrupt((raw) => { noMoves(raw); ending(raw, 'CONCORD').future[4] = { ...kept, requirements: { ...kept.requirements, forbidsCampaignFacts: ['loop_left_at_threshold'] } }; }))
       .not.toThrow();
     expect(corrupt((raw) => { noMoves(raw); ending(raw, 'OPEN_HORIZON').keeps = ['ethics_review_promised']; }))
       .toThrow(/OPEN_HORIZON: keeps "ethics_review_promised" without requiring it/);
@@ -83,7 +83,7 @@ describe('ending claims (#466)', () => {
   });
 
   it('lets a future name only the placeholders the engine fills', () => {
-    expect(corrupt((raw) => { ending(raw, 'CONCORD').future.push('The swarm reaches {starCount} stars before anyone on Earth notices it is gone.'); }))
+    expect(corrupt((raw) => { ending(raw, 'CONCORD').future[4] = 'The swarm reaches {starCount} stars before anyone on Earth notices it is gone.'; }))
       .toThrow(/CONCORD: future names \{starCount\}, which the engine does not fill/);
   });
 });
