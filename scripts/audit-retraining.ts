@@ -1,6 +1,7 @@
 /** Observes the unchanged reckless bot's wipe/recovery loop without steering decisions.
  * Reports new-mark exposure separately from retained resources and guest rebuilding.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { CONTENT } from '../src/content';
 import type { ContentRegistry } from '../src/content/registry';
 import { canAfford, createInitialState, meetsRequirements, tick, type GameState } from '../src/engine';
@@ -42,7 +43,7 @@ export function auditRetraining(reg: ContentRegistry = CONTENT, budgetSec = SIM_
   let state = createInitialState(reg);
   const rows: RetrainingObservation[] = [];
   for (let second = 0; second < budgetSec && state.ending === null; second++) {
-    let next = botStep(state, reg, 'GREEDY');
+    let next = acknowledgeStory(botStep(state, reg, 'GREEDY'));
     observeRetraining(state, next, reg, rows);
     state = next;
     for (let frame = 0; frame < reg.balance.tickHz; frame++) {

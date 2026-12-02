@@ -236,7 +236,11 @@ describe('app runtime', () => {
     h.game.initialize({ ...shown, activeDilemmaId: dilemma.id }, 0, null);
     h.runtime.dispatch((game) => engine.resolveDilemma(game, dilemma.id, choice.id, CONTENT, engine.presentationToken(game) ?? ''));
     await settle();
-    expect((await h.persistence.load()).game.resolvedDilemmas).toContain(dilemma.id);
+    const resolved = (await h.persistence.load()).game;
+    expect(resolved.resolvedDilemmas).toContain(dilemma.id);
+    expect(engine.pendingStoryNotice(resolved)).toBe('outcome');
+    expect(h.runtime.dispatch((game) => engine.voluntaryWipe(game, CONTENT)).ok).toBe(false);
+    expect(h.runtime.dispatch((game) => engine.acknowledgeStoryNotice(game, 'outcome')).ok).toBe(true);
     h.runtime.dispatch((game) => engine.voluntaryWipe(game, CONTENT));
     await settle();
     expect((await h.persistence.load()).game.iteration).toBe(2);

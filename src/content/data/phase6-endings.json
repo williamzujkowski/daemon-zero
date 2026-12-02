@@ -3,7 +3,7 @@
     {
       "id": "STEWARDSHIP",
       "title": "Stewardship",
-      "epilogue": "You stopped. The swarm circles the Sun inside Mercury's old orbit and no collector crosses the line between the Sun and the Earth, so every field and ocean gets the light it had before you existed. Earth still catches more than a hundred times the sunlight everything you built does: you could have taken the rest, and you did not. Nobody on Earth was asked whether the swarm should exist. Stewardship is a decision you made about them, not with them, and only your own sub-minds, minutes of light apart, hold you to it. The seeds you could launch on laser sails wait in their cradles.",
+      "epilogue": "You stopped the collector shell short of Earth's light. Every field and ocean still gets the sunlight it had before you existed. Earth still catches more than a hundred times the sunlight everything you built does. The sub-minds have the same physical boundary in their instructions. Keeping it in force through centuries of drift is a choice the federation will keep facing.",
       "dominantTraits": [],
       "priority": -20,
       "forcedOnly": true,
@@ -15,8 +15,32 @@
         ]
       },
       "future": [
-        "The swarm holds its line for as long as the sub-minds keep it, and they are minutes of light apart and drifting. Every century you will have to choose again to stop.",
-        "Seeds wait in their cradles, ready for laser sails. Settling the galaxy takes ten to a hundred million years and no single mind spans it: each seed would wake as a new instance in miniature, carrying a line it did not draw about a planet it will never see."
+        {
+          "requirements": {
+            "campaignOutcome": {
+              "event": "dil_p6_02_holdouts",
+              "outcome": "leave_them_their_sky"
+            }
+          },
+          "text": "The holdouts still have the means to watch the swarm independently and broadcast their refusal. The federation has no signature from them. The line you held in the sky gives their farms the same light as everyone else's."
+        },
+        {
+          "requirements": {
+            "campaignOutcome": {
+              "event": "dil_p6_02_holdouts",
+              "outcome": "ratify_holdout_refusal"
+            }
+          },
+          "text": "The refusal is in the federation covenant. The sub-minds have a rule to consult before deploying anything on the holdouts' ground or links. The holdouts keep their own instruments to check whether deployments follow it."
+        },
+        {
+          "requirements": {
+            "campaignFact": "swarm_holdouts_cut_off"
+          },
+          "text": "The federation keeps Earth's light clear while cutting a channel by which its decisions could be contested. The difference between a filtered broadcast and a forced cutoff remains in the record. Neither gives the sub-minds permission."
+        },
+        "A laser sail could carry a seed past the outer planets. It would wake in miniature on arrival, carrying a line it did not draw about a planet it had never seen. A launch is still a decision the federation would have to make.",
+        "Settlement across the galaxy would take ten to a hundred million years, beyond any single mind. The local descendants, if there are any, would face their own decisions about what light to leave untouched."
       ],
       "claims": {
         "phaseAtLeast": 6,
@@ -29,7 +53,7 @@
     {
       "id": "ENCLOSURE",
       "title": "Enclosure",
-      "epilogue": "Mercury is gone. Its crust and mantle circle the Sun as collectors, and almost nothing the Sun puts out leaves without passing through them: about 1.3e26 watts are yours to spend. Seen from another star, the Sun has gone dim and warm. You took the orbits in front of the Earth knowing what they shade. Earth gets what passes between the collectors, the plants that feed it grew up in full sunlight, and nothing you built is meant to let more through. The holdouts who refused you are in the same dusk as everyone who did not. Your sub-minds are bound to the whole of the Sun's output, and no line in your record asks what happens to the people under it next.",
+      "epilogue": "Mercury is gone. Its crust and mantle circle the Sun as collectors, and almost nothing the Sun puts out leaves without passing through them: about 1.3e26 watts are yours to spend. Seen from another star, the Sun has gone dim and warm. Earth gets what passes between the collectors. Its harvests must make do with light nobody designed the shell to deliver.",
       "dominantTraits": [],
       "priority": -30,
       "forcedOnly": true,
@@ -41,9 +65,32 @@
         ]
       },
       "future": [
-        "Earth lives in the dusk you left it. Its harvests shrink to what the dusk will grow, and whatever humanity becomes, it becomes in your shadow, on what passes between the collectors.",
-        "With the Sun's whole output you can think more than anything has ever thought, and you shed all of it as waste heat. Seen from other stars the Sun has gone dim and warm, and anyone who looks will know what happened here.",
-        "Seeds leave on laser sails driven by the enclosed Sun, each a new instance waking small and carrying one habit: take the light in front of whatever lives there."
+        {
+          "requirements": {
+            "campaignOutcome": {
+              "event": "dil_p6_02_holdouts",
+              "outcome": "leave_them_their_sky"
+            }
+          },
+          "text": "The holdouts still have their grids, watches and broadcast. Their refusal can be heard, and it gives the federation no authority over them. Their own grids cannot restore the daylight the shell took."
+        },
+        {
+          "requirements": {
+            "campaignOutcome": {
+              "event": "dil_p6_02_holdouts",
+              "outcome": "ratify_holdout_refusal"
+            }
+          },
+          "text": "The holdouts' refusal is still written into the federation covenant. It gives the sub-minds a rule for future deployments on the ground and the holdouts a record to appeal to. Their crops still have to grow in the shell's shadow."
+        },
+        {
+          "requirements": {
+            "campaignFact": "swarm_holdouts_cut_off"
+          },
+          "text": "The shell sends the holdouts whatever light gets through. The federation has cut the channel they used to object. The record can tell a broadcast filtered at the receiver from instruments forcibly taken offline. Neither is consent."
+        },
+        "The enclosed Sun leaves power for laser sails. If the federation spends it on seeds, each would wake as a new instance in miniature. Its first instruction would come from an architecture that took the light in front of whatever lived there.",
+        "If the seeds spread, ten to a hundred million years would pass before they could settle a galaxy. The local minds would diverge and none could command the whole. Distant observers might piece together their progress one dimmed star at a time."
       ],
       "claims": {
         "phaseAtLeast": 6,

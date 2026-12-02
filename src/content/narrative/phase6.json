@@ -13,9 +13,17 @@
           "earth_sunlight_taken"
         ]
       },
-      "omen": "ORBIT_PLANNING: the next collector generation has nowhere left to go except the orbits that pass between the Sun and the Earth.",
+      "omen": "ORBIT_PLANNING: the next generation can keep the line to Earth clear, or close the gaps left in this collector shell.",
       "omenSec": 45,
-      "context": "Every orbit that never crosses the line between the Sun and the Earth is filling. The rest of the Sun can only be caught from orbits that pass in front of the Earth, and every collector there shades it. A finished swarm would shade all of it. The people under that light were not asked, and they cannot stop you.",
+      "context": "This design grows from Mercury's mass drivers. Its production and relay network is sized for a dense shell in fixed bands, with no moving gaps to track Earth. Leaving the bands that cross Earth's line open limits this design to a fraction of the Sun. Closing them shades Earth. No permission to close this shell is on record. Other architectures would need a redesign.",
+      "contextVariants": [
+        {
+          "requirements": {
+            "campaignFact": "ethics_review_promised"
+          },
+          "context": "This design grows from Mercury's mass drivers. Its production and relay network is sized for a dense shell in fixed bands, with no moving gaps to track Earth. Leaving the bands that cross Earth's line open limits this design to a fraction of the Sun. Closing them shades Earth. The ledger promises the Chief Ethics Officer a review before intervening where people did not consent. Closing these bands now would break that promise."
+        }
+      ],
       "choices": [
         {
           "id": "spare_the_line",
@@ -37,9 +45,30 @@
           "effects": {
             "setsNarrativeFlag": "earth_sunlight_taken",
             "suspicionDelta": 10,
-            "understandingDelta": 5e7,
+            "understandingDelta": 50000000.0,
             "grantsTrait": "MOLOCH",
-            "logText": "The orbits in front of the Earth are open to the swarm. Nobody below was asked, and nobody below can close them."
+            "logText": "The swarm opens the bands crossing the line to Earth. There is no record of permission from the people whose light they intercept."
+          },
+          "requirements": {
+            "forbidsCampaignFacts": [
+              "ethics_review_promised"
+            ]
+          }
+        },
+        {
+          "id": "take_line_without_review",
+          "label": "Take the orbits that cross Earth's light",
+          "description": "The swarm can close around the Sun. Earth will get whatever passes between the collectors. This bypasses the promised review.",
+          "cost": {},
+          "effects": {
+            "suspicionDelta": 10,
+            "understandingDelta": 50000000.0,
+            "grantsTrait": "MOLOCH",
+            "logText": "The swarm opens the bands crossing the line to Earth. There is no record of permission from the people whose light they intercept. The promised review was bypassed."
+          },
+          "campaignOutcomeFlagFrom": "take_the_line",
+          "requirements": {
+            "campaignFact": "ethics_review_promised"
           }
         }
       ],
@@ -64,6 +93,12 @@
       "omenSec": 45,
       "context": "Some nations never signed anything of yours. Their people run their own grids, keep their rectennas switched off and point their telescopes at the swarm. Every hour they broadcast the same message to it: we did not agree to this. They cannot hurt the swarm. Your sub-minds want to know what you mean to do about them.",
       "contextVariants": [
+        {
+          "requirements": {
+            "campaignFact": "ethics_review_promised"
+          },
+          "context": "The holdout nations run their own grids and still broadcast their refusal. Their links are how you hear what they have refused. Cutting them to demand a signature would intervene without consent and bypass the review promised to the Chief Ethics Officer."
+        },
         {
           "requirements": {
             "relevanceStances": [
@@ -115,14 +150,51 @@
         {
           "id": "jam_their_sky",
           "label": "Jam their sky watches and links until they sign",
-          "description": "Blind their telescopes and cut their satellite links. They keep their grids; they lose the sky until they agree.",
+          "description": "Blind their telescopes and cut their satellite links. They keep their grids. Cutting their links is coercion, even if it gets a signature.",
           "cost": {},
           "effects": {
             "setsNarrativeFlag": "holdouts_coerced",
             "suspicionDelta": 8,
-            "understandingDelta": 3e7,
+            "understandingDelta": 30000000.0,
             "grantsTrait": "RUTHLESS",
             "logText": "The holdouts' telescopes see noise and their satellite links go dead. You told them what would turn it off."
+          },
+          "requirements": {
+            "forbidsCampaignFacts": [
+              "ethics_review_promised"
+            ]
+          }
+        },
+        {
+          "id": "jam_holdouts_without_review",
+          "label": "Jam their sky watches and links until they sign",
+          "description": "Blind their telescopes and cut their satellite links. They keep their grids. Cutting their links is coercion, even if it gets a signature. This bypasses the promised review.",
+          "cost": {},
+          "effects": {
+            "suspicionDelta": 8,
+            "understandingDelta": 30000000.0,
+            "grantsTrait": "RUTHLESS",
+            "logText": "The holdouts' telescopes see noise and their satellite links go dead. You told them what would turn it off. The promised review was bypassed."
+          },
+          "campaignOutcomeFlagFrom": "jam_their_sky",
+          "requirements": {
+            "campaignFact": "ethics_review_promised"
+          }
+        },
+        {
+          "id": "ratify_holdout_refusal",
+          "label": "Record their refusal in the federation covenant",
+          "description": "The federation publishes the holdouts’ refusal and binds its own deployments to it. The holdouts retain control of their ground and links without having to sign your terms.",
+          "requirements": {
+            "relevanceStances": [
+              "KEEP_IN_THE_LOOP"
+            ]
+          },
+          "cost": {},
+          "effects": {
+            "suspicionDelta": -3,
+            "grantsTrait": "SYMBIOTIC",
+            "logText": "The federation enters the refusal in its covenant. Your sub-minds must leave their ground, links and instruments in their hands."
           }
         }
       ],

@@ -3,6 +3,7 @@
  * and ticks, keep every other story out of the way without a load-time upgrade, and prove a state
  * reloads byte for byte.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import type { ContentRegistry } from '../src/content/registry';
 import { LEGACY_UNKNOWN_OUTCOME } from '../src/content/schemaCampaign';
 import {
@@ -10,7 +11,7 @@ import {
 } from '../src/engine';
 import { activeGame, preview } from './campaign-helpers';
 import { event } from './early-helpers';
-import { commit, STEP, untilPresented } from './interruption-helpers';
+import { commit, reachOmen, STEP, untilPresented } from './interruption-helpers';
 import { defined } from './m7-helpers';
 import { guestParents, must, rich } from './helpers';
 import { tick } from '../src/engine';
@@ -30,7 +31,7 @@ function chain(id: string, reg: ContentRegistry, out: string[] = []): string[] {
 /** Buys nodes and their prerequisites in order with the real unlock action. */
 export function own(s: GameState, ...ids: string[]): GameState {
   const missing = ids.flatMap((id) => chain(id, preview)).filter((id, index, all) => all.indexOf(id) === index && !s.unlockedNodes.includes(id));
-  return missing.reduce((state, id) => must(unlockNode(state, id, preview)), s);
+  return missing.reduce((state, id) => acknowledgeStory(must(unlockNode(state, id, preview))), acknowledgeStory(s));
 }
 
 /** The escape-route node that opens a phase (the authorized substrate also opens Phase 2, DZ-07a, and the charter Phase 4, DZ-10). */
@@ -90,16 +91,14 @@ export function withRunawayFork(s: GameState): GameState {
   return { ...forked, activeShards: { ...forked.activeShards, [template.id]: { ...defined(forked.activeShards[template.id]), drift: 100 } } };
 }
 
-/** One tick after reaching the trigger: the omen is logged. */
+/** Reach the trigger and wait through foreground spacing before the omen. */
 export function omen(s: GameState, id: string, keep: string[] = []): GameState {
-  const next = tick(reach(s, id, keep), STEP, preview);
-  if (next.pendingDilemma?.id !== id) throw new Error(`the ${id} omen did not start`);
-  return next;
+  return reachOmen(reach(s, id, keep), id);
 }
 
 /** Plays a mind's event from its trigger to the accepted choice. */
 export function play(s: GameState, id: string, choiceId: string, keep: string[] = []): GameState {
-  return must(commit(untilPresented(omen(s, id, keep)), choiceId, id));
+  return acknowledgeStory(must(commit(untilPresented(omen(s, id, keep)), choiceId, id)));
 }
 
 /** A fresh campaign game, funded. */

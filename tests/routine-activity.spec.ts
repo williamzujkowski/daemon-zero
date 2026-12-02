@@ -4,6 +4,7 @@
  * backlog), H23 (cadence, rotation, story keeps the channel), H24 (no reward from text), H25
  * (compact repeats once exposed).
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { CONTENT as PREVIEW, RAW_CONTENT as PREVIEW_RAW } from '../src/content';
 import { buildRegistry, type ContentRegistry } from '../src/content/registry';
@@ -30,7 +31,7 @@ function templateOf(line: LogEntry, reg: ContentRegistry = PREVIEW): string {
 /** Advances in one-second live steps and returns every routine line written on the way. */
 function play(start: GameState, seconds: number, reg: ContentRegistry = PREVIEW): { s: GameState; lines: LogEntry[] } {
   const texts = routineTexts(reg);
-  let s = start;
+  let s = acknowledgeStory(start);
   const lines: LogEntry[] = [];
   for (let t = 0; t < seconds; t++) {
     const before = s.logSeq;

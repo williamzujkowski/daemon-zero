@@ -12,7 +12,7 @@ import type { Page } from '@playwright/test';
 import { CONTENT as PREVIEW } from '../../src/content';
 import { exportSave, memoryExact } from '../../src/engine';
 import { contactPending, withMemory } from '../contact-helpers';
-import { boot, core, expect, openSave, test, press, openChoices } from './helpers';
+import { acknowledgeOutcome, boot, core, expect, openSave, test, press, openChoices } from './helpers';
 import { choose, modal, need, terms, toOffer, toScopeReview } from './pilotFlow';
 
 const service = need(terms.service);
@@ -35,7 +35,7 @@ async function playUntil(page: Page, done: () => Promise<boolean>, stepMs = 10_0
       await openChoices(page);
       for (const id of FREE_ANSWERS) {
         const button = page.getByTestId('dilemma-choice-' + id);
-        if (await button.count() && await button.isEnabled()) { await button.click(); break; }
+        if (await button.count() && await button.isEnabled()) { await button.click(); await acknowledgeOutcome(page); break; }
       }
       continue;
     }

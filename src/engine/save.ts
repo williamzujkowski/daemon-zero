@@ -3,6 +3,7 @@
  * loading always runs: size check -> JSON parse -> content channel check ->
  * version migration -> strict schema validation -> reconciliation against the current content.
  */
+import { matchingAlternativeProvider } from '../content/ancestry';
 import type { ContentRegistry } from '../content/registry';
 import { ContentChannelSchema, type ContentChannel } from '../content/schemaChannel';
 import { accessProblem } from './accessSave';
@@ -30,6 +31,7 @@ import { redenominate } from './saveRescale';
 import { recountGuestCycles } from './saveCycles';
 import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
 import { shardEvidenceProblem } from './operationalEvidence';
+import { reconcileStoryNotices } from './storyNotice';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -176,8 +178,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v31: the finale beats told (#542). No earlier build logged one, so none has been told; the first live tick tells any a
   // protocol already in progress has reached. Self-contained, so it can be renumbered past another step.
   30: (save) => ({ ...save, announcedFinale: [] }),
-  // v32: old command traits lack source tags; keep them as opaque evidence.
-  31: (save) => ({ ...save, shardCommandEvidence: {} }),
+  // v32: earlier builds persisted no unread notice, so migration must not show one retroactively.
+  31: (save) => ({ ...save, storyNotices: { phase: null, outcome: null } }),
+  // v33: earlier saves never held a post-resolution spacing deadline.
+  32: (save) => ({ ...save, nextUnrelatedOmenAtSec: 0 }),
+  // v34: old command traits lack source tags; keep them as opaque evidence.
+  33: (save) => ({ ...save, shardCommandEvidence: {} }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -263,10 +269,15 @@ function clampPhase(phase: number, reg: ContentRegistry): number {
  */
 function withAncestors(owned: readonly string[], reg: ContentRegistry): string[] {
   const out: string[] = [];
+  const visiting = new Set<string>();
   const visit = (id: string): void => {
     const node = reg.nodes.get(id);
     if (!node || out.includes(id)) return;
-    for (const parent of node.prerequisites) visit(parent);
+    if (visiting.has(id)) throw new SaveError(`save ancestry revisits "${id}"`);
+    visiting.add(id);
+    const alt = node.prerequisites.every((p) => owned.includes(p)) ? null : matchingAlternativeProvider(owned, node, reg);
+    for (const parent of alt !== null ? [alt] : node.prerequisites) visit(parent);
+    visiting.delete(id);
     out.push(id);
   };
   for (const id of owned) visit(id);
@@ -331,6 +342,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     cooldowns: known(s.cooldowns, reg.actions.keys(), () => undefined),
     activeDilemmaId: activeKnown ? s.activeDilemmaId : null,
     resolvedDilemmas: s.resolvedDilemmas.filter((id) => dilemmaIds.has(id)),
+    nextUnrelatedOmenAtSec: Math.min(s.nextUnrelatedOmenAtSec, s.simTimeSec + reg.balance.minInterruptGapSec),
     logs: s.logs.slice(0, reg.balance.maxLogEntries),
   }, reg), reg), reg), reg), reg), reg), reg);
   // Checked on the flags as stored too: the campaign upgrade moves outcome flags into records, and
@@ -344,7 +356,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign);
   if (access !== null) throw new SaveError(access);
   if (hasConflictingNarrativeFlags(campaign, reg)) throw new SaveError(CONTRADICTION);
-  return reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg);
+  return reconcileStoryNotices(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg);
 }
 
 export function serialize(state: GameState): string {

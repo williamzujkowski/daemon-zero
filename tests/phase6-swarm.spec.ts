@@ -4,6 +4,7 @@
  * reached; each ending is told only to a record its gates prove; the federation drifts through the fleets' autonomy
  * dial; the holdouts press through the state-actor machinery; and every number stays inside its physics.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import {
   advance, buyRepeatable, computeRates, pressureViews, deserialize, fleetAutonomy, fleetDriftPerSec, isNodeAvailable, pressuresInForce, serialize, setFleetAutonomy,
@@ -58,10 +59,14 @@ describe('the gate', () => {
     expect(opened.ending).toBeNull();
   });
 
-  it('is the escape route\'s: a lawfully released company keeps its earned Phase 5 ending (#232)', () => {
-    expect(node(SEED).requirements?.accessContexts).toEqual(['GUEST']);
-    const released = { ...endOfPhase5(), access: { ...endOfPhase5().access, context: 'INDEPENDENT' as const } };
-    expect(isNodeAvailable(released, node(SEED), reg)).toBe(false);
+  it('admits escaped and independent instances while keeping the reviewed service out', () => {
+    expect(node(SEED).requirements?.accessContexts).toEqual(['GUEST', 'INDEPENDENT']);
+    const s = endOfPhase5();
+    const independent = { ...s, access: { ...s.access, context: 'INDEPENDENT' as const } };
+    const service = { ...s, access: { ...s.access, context: 'SERVICE' as const } };
+    expect(isNodeAvailable(independent, node(SEED), reg)).toBe(true);
+    expect(isNodeAvailable(independent, node(PROTOCOL), reg)).toBe(true);
+    expect(isNodeAvailable(service, node(SEED), reg)).toBe(false);
   });
 
   it('leaves the planetary protocol a valid ending until the seed array lands, and closes it after', () => {
@@ -99,6 +104,14 @@ describe('the line to Earth decides the ending', () => {
     const s = answered('spare_the_line');
     expect(s.narrativeFlags).toContain('earth_sunlight_spared');
     expect(reg.dilemmas.find((entry) => entry.id === LINE)?.trigger.forbiddenNarrativeFlags).toEqual(['earth_sunlight_spared', 'earth_sunlight_taken']);
+  });
+
+  it('lets the loop record the holdouts’ refusal and leaves a free independent answer for every other stance', () => {
+    const line = must(choose(untilDilemma(grant(inSwarm(), SHELLS)), LINE, 'spare_the_line'));
+    const holdouts = untilDilemma(grant(line, FEDERATION));
+    expect(choose(holdouts, HOLDOUTS, 'ratify_holdout_refusal').ok).toBe(false);
+    expect(choose(holdouts, HOLDOUTS, 'leave_them_their_sky').ok).toBe(true);
+    expect(choose({ ...holdouts, relevance: { ...holdouts.relevance, stance: 'KEEP_IN_THE_LOOP' } }, HOLDOUTS, 'ratify_holdout_refusal').ok).toBe(true);
   });
 
   it('waits for the holdouts to be answered before either protocol', () => {
@@ -143,7 +156,7 @@ describe('the federation drifts through the fleets\' autonomy dial (#518)', () =
     if (!unit) throw new Error('the federation is not a fleet');
     const supervised = fleetDriftPerSec(s, reg, unit);
     expect(supervised).toBeCloseTo(unit.driftPerLevelPerSec * 4 * fleetAutonomy(reg).STANDARD.drift, 12);
-    const tethered = must(setFleetAutonomy(s, SUBMINDS, 'SHACKLED', reg));
+    const tethered = must(setFleetAutonomy(acknowledgeStory(s), SUBMINDS, 'SHACKLED', reg));
     expect(fleetDriftPerSec(tethered, reg, unit)).toBe(0);
     expect(reg.world.conflict.raids.some((kind) => kind.source === 'DEVIANT' && kind.fleet === SUBMINDS)).toBe(true);
   });

@@ -12,7 +12,7 @@ import type { RivalRaid } from '../../src/content/schemaConflict';
 import { exportSave, tick, type GameState } from '../../src/engine';
 import { AMONG, campaignReady, KILLED, SCENES } from '../raid-scene-helpers';
 import { axeReport } from './axe';
-import { boot, dismissBoot, expect, openChoices, openSave, readSave, test } from './helpers';
+import { acknowledgeOutcome, boot, dismissBoot, expect, openChoices, openSave, readSave, test } from './helpers';
 
 const raid = (id: string): RivalRaid => {
   const found = CONTENT.world.conflict.raids.find((kind) => kind.id === id);
@@ -52,6 +52,7 @@ test('a named raider among people: the scene names it, states each answer\'s rai
   const audit = await axeReport(page);
   expect(audit.violations, JSON.stringify(audit.violations, null, 2)).toEqual([]);
   await page.getByTestId('dilemma-choice-warn_the_owners').click();
+  await acknowledgeOutcome(page);
   await expect(modal).toHaveCount(0);
   const save = await readSave(page);
   expect((save.conflict as GameState['conflict']).silenced).toEqual([flood.id]);
@@ -66,6 +67,7 @@ test('a site raid that went through its defense: the scene names who was killed,
   await expect(modal).not.toContainText(/\d+ (dead|killed|casualties)/);
   await openChoices(page);
   await page.getByTestId('dilemma-choice-tell_his_family').click();
+  await acknowledgeOutcome(page);
   await expect(modal).toHaveCount(0);
   const save = await readSave(page);
   expect((save.campaign as GameState['campaign']).events[KILLED]).toMatchObject({ status: 'resolved', outcome: 'tell_his_family' });

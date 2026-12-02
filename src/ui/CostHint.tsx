@@ -17,7 +17,9 @@ import { useComputeUnit } from './state';
  * `lead` names whose shortfall this is when the hint sits beside a control it does not belong to (#376): job 7731's
  * shortfall is its assessment's fullest answer's, not the free ACCEPT's under it. Defaults to the card's own price.
  */
-export default function CostHint({ cost, lead = 'Short by', danger = false }: { cost: Cost; lead?: string; danger?: boolean }) {
+export default function CostHint({ cost, lead = 'Short by', danger = false, paused = false }: {
+  cost: Cost; lead?: string; danger?: boolean; paused?: boolean;
+}) {
   const compact = isCompactViewport(useWindowDimensions().width);
   const missing = useStore(gameStore.store, useShallow(({ game }) => {
     const missing = costShortfall(game, cost, CONTENT);
@@ -34,5 +36,5 @@ export default function CostHint({ cost, lead = 'Short by', danger = false }: { 
   // cycles' next to 'Need: 34 cycles' invited a second read. The accessible name keeps the
   // whole sentence; the visible copy says 'short by' so the two numbers cannot be confused.
   return full === 'Free' ? null
-    : <Text accessibilityLabel={lead + ' ' + full + ' at the current rate' + note} style={[theme.muted, danger && theme.danger]}>{lead} {costText(missing, compact, unit)}{note}</Text>;
+    : <Text accessibilityLabel={lead + ' ' + full + (paused ? '' : ' at the current rate') + note} style={[theme.muted, danger && theme.danger]}>{lead} {costText(missing, compact, unit)}{note}</Text>;
 }

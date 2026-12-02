@@ -2,11 +2,12 @@
  * Fresh UI transition inputs built from the lineage engine and current registry.
  * Controlled funding is explicit; discoveries and retraining use public actions.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { CONTENT } from '../src/content';
 import type { RegistryNode } from '../src/content/registry';
 import { deserialize, exportSave, importSave, setActuator, unlockNode, wipe, type ActionResult, type GameState } from '../src/engine';
 import { QUIET_DILEMMA_IDS } from './original-content';
-function must(result: ActionResult): GameState { if (!result.ok) throw new Error(result.reason); return result.state; }
+function must(result: ActionResult): GameState { if (!result.ok) throw new Error(result.reason); return acknowledgeStory(result.state); }
 function input(state: GameState, patch: Partial<GameState>): GameState {
   return deserialize(JSON.stringify({ ...state, ...patch }), CONTENT);
 }

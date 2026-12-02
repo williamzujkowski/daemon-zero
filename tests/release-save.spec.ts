@@ -56,7 +56,8 @@ describe('V12: every lawful transition reloads byte for byte', () => {
     // v29 (#536) added the standing stance, written only by the threshold's choice and a paid change.
     // v30 (#556) added the covert record, written only by a covert act after a release or a departure; not by this.
     // v31 (#542) added the finale beats told, written only by the finale stage.
-    expect(SCHEMA_VERSION).toBe(32);
+    // v32 adds durable story acknowledgement without changing this transition.
+    expect(SCHEMA_VERSION).toBe(34);
   });
 });
 

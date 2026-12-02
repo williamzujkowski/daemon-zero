@@ -19,8 +19,9 @@ const breach: CovertRecord = { iteration: 1, route: 'RELEASE', count: 3, firstAt
 const load = (s: GameState, acts: unknown) => () => deserialize(serialize({ ...s, campaign: { ...s.campaign, covertActs: acts as CovertRecord[] } }), CONTENT);
 
 describe('save v30 (#556)', () => {
-  it('is followed only by the finale beats told (#542, v31), and shard command evidence (#577, v32)', () => {
-    expect(SCHEMA_VERSION).toBe(32);
+  it('is followed only by the finale beats told (#542, v31)', () => {
+    // v32 adds durable story acknowledgement without changing this transition.
+    expect(SCHEMA_VERSION).toBe(34);
   });
 
   it('migrates a v29 save to an empty covert record, and keeps everything else', () => {

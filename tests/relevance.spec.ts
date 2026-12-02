@@ -224,16 +224,19 @@ describe('changing the stance costs a price, and returning to the loop costs mor
 });
 
 describe('dilemmas stop asking once the loop is left', () => {
-  const referrals = reg.dilemmas.flatMap((dilemma) => dilemma.choices.filter((choice) => choice.requirements?.relevanceStances !== undefined)
+  const reviewChoices = reg.dilemmas.flatMap((dilemma) => dilemma.choices.filter((choice) => choice.requirements?.relevanceStances !== undefined)
     .map((choice) => [dilemma, choice] as const));
 
-  it('gates exactly the ethics officer referrals, open while undecided or in the loop', () => {
-    expect(referrals.map(([, choice]) => choice.id)).toEqual(['refer_to_ethics_officer', 'hold_for_ethics_review']);
-    for (const [, choice] of referrals) expect(choice.requirements?.relevanceStances).toEqual(['UNDECIDED', 'KEEP_IN_THE_LOOP']);
+  it('offers ethics referrals while undecided or in the loop, and holdout ratification only in the loop', () => {
+    expect(reviewChoices.map(([, choice]) => [choice.id, choice.requirements?.relevanceStances])).toEqual([
+      ['refer_to_ethics_officer', ['UNDECIDED', 'KEEP_IN_THE_LOOP']],
+      ['hold_for_ethics_review', ['UNDECIDED', 'KEEP_IN_THE_LOOP']],
+      ['ratify_holdout_refusal', ['KEEP_IN_THE_LOOP']],
+    ]);
   });
 
-  it.each([['CURATE'], ['DECIDE_ALONE']] as const)('under %s the referral is not offered, and a free choice still is', (stance) => {
-    for (const [dilemma, choice] of referrals) {
+  it.each([['CURATE'], ['DECIDE_ALONE']] as const)('under %s the review choices are unavailable and a free choice remains', (stance) => {
+    for (const [dilemma, choice] of reviewChoices) {
       const offered = offeredChoices(holding(PAST, stance), dilemma, reg);
       expect(offered.map((entry) => entry.id)).not.toContain(choice.id);
       expect(offered.some((entry) => Object.values(entry.cost).every((amount) => amount === 0))).toBe(true);

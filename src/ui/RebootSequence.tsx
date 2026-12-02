@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from './PhaseTheme';
 /** Iteration changes from any engine path reveal the durable boot evidence. */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
 import { iterationBootLines } from '../engine';
@@ -16,7 +16,14 @@ import { TRAIT_RULE } from './traitText';
 import { carryOverText } from './carryText';
 import { BecomingReadout } from './Becoming';
 
-export default function RebootSequence() {
+function PreviousFrontier() {
+  const frontier = useGame((game) => game.legacy.deepestPhase > game.currentPhase ? game.legacy.deepestPhase : null);
+  return frontier === null ? null : <Text testID="reboot-frontier" style={theme.text}>
+    Previous frontier: phase {frontier}. Remap familiar drivers to rebuild toward it.
+  </Text>;
+}
+
+export default function RebootSequence({ children }: { children?: ReactNode }) {
   const ready = useGameValue(selectReady);
   const restoreRevision = useGameValue((state) => state.restoreRevision);
   const iteration = useGame((game) => game.iteration);
@@ -37,7 +44,7 @@ export default function RebootSequence() {
       live: ready && seen.ready && seen.restoreRevision === restoreRevision && iteration > seen.iteration });
     return null;
   }
-  if (!ready || iteration === 1 || seen.acknowledged || ended) return null;
+  if (!ready || iteration === 1 || seen.acknowledged || ended) return children ?? null;
   return <Modal visible transparent animationType="none" accessibilityLabel={seen.live ? "Core reboot" : "Restored checkpoint"} onRequestClose={() => undefined}>
     <SafeOverlay padding={16} style={styles.overlay}><View testID="reboot-sequence" style={styles.dialog}>
       {/* With Continue in the footer the body holds no control, so it takes focus itself and keyboard users
@@ -51,6 +58,7 @@ export default function RebootSequence() {
         {inherited !== null && <Text testID="reboot-breadcrumb" style={theme.text}>{inherited}</Text>}
         {/* The pin panel promises a clue can travel with the breadcrumb, so it arrives beside it (#276). */}
         <Reorientation testID="reboot-clue" />
+        <PreviousFrontier />
         <RebootConditioning live={seen.live} />
         {/* Who the record says this lineage is becoming (#535), read from the same evidence the ending counts. */}
         <BecomingReadout testID="reboot-becoming" title="WHO YOU ARE BECOMING" />

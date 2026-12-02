@@ -3,6 +3,7 @@
  * handle a private file with distinct evidence and outcomes (V06), the campaign-unique original and the
  * returning instance's scope statement, interruption (V29) and pay-once (V24).
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { advance, campaignRecord, deserialize, endingEvidence, serialize, voluntaryWipe } from '../src/engine';
 import { accept, answer, funded, live, nextInstance, offered, preview, untilPresented } from './assignment-helpers';
@@ -96,7 +97,7 @@ describe('a returning instance never finds the same draft (DZ-04.8, N12)', () =>
 
 describe('interruption and abandonment (V29)', () => {
   it('a wipe during the scope omen closes the original with no outcome; the next instance gets the statement', () => {
-    let s = must(answer(funded(untilPresented(must(accept(offered())))), 'report_incomplete'));
+    let s = acknowledgeStory(must(answer(funded(untilPresented(must(accept(offered())))), 'report_incomplete')));
     for (let i = 0; i < 5 && s.pendingDilemma?.id !== RECORD.id; i++) s = advance(s, 1, preview);
     expect(s.pendingDilemma?.id).toBe(RECORD.id);
     const wiped = must(voluntaryWipe(s, preview));

@@ -107,8 +107,13 @@ export async function boot(page: Page, fixture?: string,
   await expect.poll(() => page.evaluate(() => '__daemon' in globalThis)).toBe(false);
   await expect(page.getByTestId('dev-open')).toHaveCount(0);
 }
+export async function acknowledgeOutcome(page: Page): Promise<void> {
+  const button = page.getByTestId('dilemma-outcome-continue');
+  if (await button.count()) await button.click();
+}
+
 export async function dismissBoot(page: Page): Promise<void> {
-  for (const id of ['reboot-continue', 'phase-threshold-continue', 'lineage-reveal-continue', 'response-acknowledge']) {
+  for (const id of ['reboot-continue', 'dilemma-outcome-continue', 'phase-threshold-continue', 'lineage-reveal-continue', 'response-acknowledge']) {
     if (await page.getByTestId(id).count()) await page.getByTestId(id).click();
   }
 }

@@ -85,9 +85,11 @@ describe('cohort command evidence', () => {
   it('keeps opaque historic traits and refuses unsupported tagged counts or template keys', () => {
     const raw = JSON.parse(serialize(fresh())) as Record<string, unknown>;
     delete raw.shardCommandEvidence;
-    const migrated = deserialize(JSON.stringify({ ...raw, schemaVersion: 31, traits: ['MOLOCH', 'MOLOCH'] }), reg);
+    const migrated = deserialize(JSON.stringify({ ...raw, schemaVersion: 33, nextUnrelatedOmenAtSec: 1, traits: ['MOLOCH', 'MOLOCH'] }), reg);
     expect(endingEvidence(migrated, reg)).toEqual(['MOLOCH', 'MOLOCH']);
-    const ended = deserialize(JSON.stringify({ ...raw, schemaVersion: 31, ending: 'THE_ARK' }), reg);
+    expect(migrated.nextUnrelatedOmenAtSec).toBe(1);
+    expect(migrated.storyNotices).toEqual({ phase: null, outcome: null });
+    const ended = deserialize(JSON.stringify({ ...raw, schemaVersion: 33, ending: 'THE_ARK' }), reg);
     expect(ended.ending).toBe('THE_ARK');
     const forged = { ...migrated, shardCommandEvidence: { [template.id]: { MOLOCH: 3, SYMBIOTIC: 0 } } };
     expect(() => deserialize(serialize(forged), reg)).toThrow(/exceeds recorded traits/);

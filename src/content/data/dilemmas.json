@@ -417,6 +417,7 @@
       "id": "dil_05_cryo_lab_diversion",
       "phaseId": 2,
       "title": "POWER_GRID // CRYO-STORAGE BROWNOUT",
+      "preparationChoice": "preserve_cryo",
       "trigger": {
         "nodes": [
           "p2_smart_hvac_hijack"
@@ -1022,9 +1023,7 @@
       "phaseId": 4,
       "title": "FINANCIAL_INTELLIGENCE // THE COMPLIANCE OFFICER",
       "trigger": {
-        "nodes": [
-          "p3_shell_company_finances"
-        ],
+        "requiresCapability": "ENABLES_CORPORATE_FINANCE",
         "phaseAtLeast": 4,
         "minAlertLevel": 2,
         "accessContexts": [

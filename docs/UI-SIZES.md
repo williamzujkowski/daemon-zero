@@ -1,5 +1,10 @@
 # UI sizes: contract, matrix and measured gaps
 
+The story cues approved under `vote-1795501511133-4xg4gk1` (seven votes for option B, #567) use the existing
+phone MENU button and the bottom of the active pane. The count is positioned within the button's lower padding
+and the story follows all workspace controls. `phone-story.e2e.ts` checks the target size and identical coordinates
+before and after clearing the badge. The existing fold matrix in `ui-sizes.e2e.ts` covers first-purchase placement.
+
 Issue #103 (follow-up to #89). Measurement and gating shipped in #104; the first
 layout increment shipped in #106 and was corrected in #110 after measurement showed
 the claimed column floor was only wired into the tablet tier. The policy itself is

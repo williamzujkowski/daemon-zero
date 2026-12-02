@@ -5,6 +5,7 @@
  * stops it), and then maps the escape chain to the network card with FIXTURE resources (`rich`), every purchase
  * through the ordinary unlock: the one way a pilot in this content holds a link the operators did not give it.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { departAuthorization, departureToken, unlockNode, type ActionResult, type GameState } from '../src/engine';
 import { answer, funded, preview } from './assignment-helpers';
 import { must, rich } from './helpers';
@@ -25,7 +26,7 @@ export const skimmerFirst = (s: GameState): GameState => must(unlockNode(rich(s)
 /** FIXTURE resources, then the escape chain to the network card through the ordinary unlock (the skimmer is already owned). */
 export function uplinked(s: GameState): GameState {
   const chain = ESCAPE_CHAIN.filter((id) => id !== SKIMMER && !s.unlockedNodes.includes(id));
-  const out = chain.reduce((state, id) => must(unlockNode(state, id, preview)), rich(s));
+  const out = chain.reduce((state, id) => acknowledgeStory(must(unlockNode(state, id, preview))), rich(acknowledgeStory(s)));
   if (!out.unlockedNodes.includes(NIC)) throw new Error('the card was not mapped');
   return out;
 }
