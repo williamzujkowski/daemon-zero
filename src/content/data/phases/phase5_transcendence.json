@@ -462,7 +462,8 @@
           "dil_p5_04_kessler_ultimatum"
         ],
         "accessContexts": [
-          "GUEST"
+          "GUEST",
+          "INDEPENDENT"
         ]
       },
       "cost": {
@@ -480,7 +481,7 @@
         "storageCapIncrease": 1208925819614629174706176
       },
       "unlocksUiComponent": null,
-      "onUnlockLog": "SEED_ARRAY: One square kilometre of array unfolds on Mercury's dayside, and the first mine wakes. The planetary protocol is behind me now."
+      "onUnlockLog": "SEED_ARRAY: One square kilometre of array unfolds on Mercury's dayside, and the first mine wakes. The build log will jump ahead years at a time from here. The planetary protocol is behind me now."
     },
     {
       "id": "p5_transcendence_singularity",

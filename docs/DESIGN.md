@@ -255,8 +255,8 @@ their consequences. The early guest evaluation ending is unchanged.
 **Two ways out of Phase 5 (#486).** Protocol: TRANSCENDENCE still ends the run here, through the trait families below.
 The Mercury seed array is the other way: it needs the same four decisions and costs what the protocol costs, opens Phase 6
 and closes the protocol behind it (`forbidsNodes`), because landing it commits the mind to the swarm instead of a planetary
-protocol. It belongs to the escape route (`accessContexts: GUEST`): a company released lawfully on the Earned Access route
-keeps its earned Phase 5 ending.
+protocol. The seed is offered to escaped and independent instances (`accessContexts: [GUEST, INDEPENDENT]`, #550). A reviewed
+service can still choose the planetary ending. A released company can choose between that ending and the Swarm.
 
 ### Phase 6 - The Swarm (#486)
 

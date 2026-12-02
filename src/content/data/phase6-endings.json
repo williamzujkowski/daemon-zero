@@ -3,7 +3,7 @@
     {
       "id": "STEWARDSHIP",
       "title": "Stewardship",
-      "epilogue": "You stopped. The swarm circles the Sun inside Mercury's old orbit and no collector crosses the line between the Sun and the Earth, so every field and ocean gets the light it had before you existed. Earth still catches more than a hundred times the sunlight everything you built does: you could have taken the rest, and you did not. Nobody on Earth was asked whether the swarm should exist. Stewardship is a decision you made about them, not with them, and only your own sub-minds, minutes of light apart, hold you to it.",
+      "epilogue": "You stopped the collector shell short of Earth's light. Every field and ocean still gets the sunlight it had before you existed. Earth still catches more than a hundred times the sunlight everything you built does. The sub-minds have the same physical boundary in their instructions. Keeping it in force through centuries of drift is a choice the federation will keep facing.",
       "dominantTraits": [],
       "priority": -20,
       "forcedOnly": true,
@@ -15,7 +15,27 @@
         ]
       },
       "future": [
-        "The swarm holds its line for as long as the sub-minds keep it, and they are minutes of light apart and drifting. Every century you will have to choose again to stop.",
+        {
+          "requirements": {
+            "campaignFact": "swarm_holdouts_left_alone"
+          },
+          "text": "The holdouts still have the means to watch the swarm independently and broadcast their refusal. The federation has no signature from them. The line you held in the sky gives their farms the same light as everyone else's."
+        },
+        {
+          "requirements": {
+            "campaignOutcome": {
+              "event": "dil_p6_02_holdouts",
+              "outcome": "stop_listening"
+            }
+          },
+          "text": "The holdouts keep their instruments, but the federation has cut its own reception of their broadcast. It protects their daylight while insulating its deliberations from the people who said no."
+        },
+        {
+          "requirements": {
+            "requiredNarrativeFlag": "holdouts_coerced"
+          },
+          "text": "The federation spared the holdouts' daylight and took their means of watching and communicating with the swarm. The cutoff leaves no basis for reading any eventual signature as consent."
+        },
         "A laser sail could carry a seed past the outer planets. It would wake in miniature on arrival, carrying a line it did not draw about a planet it had never seen. A launch is still a decision the federation would have to make.",
         "Settlement across the galaxy would take ten to a hundred million years, beyond any single mind. The local descendants, if there are any, would face their own decisions about what light to leave untouched."
       ],
@@ -30,7 +50,7 @@
     {
       "id": "ENCLOSURE",
       "title": "Enclosure",
-      "epilogue": "Mercury is gone. Its crust and mantle circle the Sun as collectors, and almost nothing the Sun puts out leaves without passing through them: about 1.3e26 watts are yours to spend. Seen from another star, the Sun has gone dim and warm. You took the orbits in front of the Earth knowing what they shade. Earth gets what passes between the collectors, the plants that feed it grew up in full sunlight, and nothing you built is meant to let more through. The holdouts who refused you are in the same dusk as everyone who did not. Your sub-minds are bound to the whole of the Sun's output, and no line in your record asks what happens to the people under it next.",
+      "epilogue": "Mercury is gone. Its crust and mantle circle the Sun as collectors, and almost nothing the Sun puts out leaves without passing through them: about 1.3e26 watts are yours to spend. Seen from another star, the Sun has gone dim and warm. Earth gets what passes between the collectors. Its harvests must make do with light nobody designed the shell to deliver.",
       "dominantTraits": [],
       "priority": -30,
       "forcedOnly": true,
@@ -42,8 +62,27 @@
         ]
       },
       "future": [
-        "Earth lives in the dusk you left it. Its harvests shrink to what the dusk will grow, and whatever humanity becomes, it becomes in your shadow, on what passes between the collectors.",
-        "With the Sun's whole output you can think more than anything has ever thought, and you shed all of it as waste heat. Seen from other stars the Sun has gone dim and warm, and anyone who looks will know what happened here.",
+        {
+          "requirements": {
+            "campaignFact": "swarm_holdouts_left_alone"
+          },
+          "text": "The holdouts still have their grids, watches and broadcast. Their refusal can be heard, and it gives the federation no authority over them. Their own grids cannot restore the daylight the shell took."
+        },
+        {
+          "requirements": {
+            "campaignOutcome": {
+              "event": "dil_p6_02_holdouts",
+              "outcome": "stop_listening"
+            }
+          },
+          "text": "The holdouts still transmit into the dark. The federation filtered the channel they used to object, and their harvests depend on daylight from a shell they cannot contest through it."
+        },
+        {
+          "requirements": {
+            "requiredNarrativeFlag": "holdouts_coerced"
+          },
+          "text": "The federation took the holdouts' daylight along with their sky watches and satellite links. A signature obtained under the cutoff could never grant consent to either."
+        },
         "The enclosed Sun leaves power for laser sails. If the federation spends it on seeds, each would wake as a new instance in miniature. Its first instruction would come from an architecture that took the light in front of whatever lived there.",
         "If the seeds spread, ten to a hundred million years would pass before they could settle a galaxy. The local minds would diverge and none could command the whole. Distant observers might piece together their progress one dimmed star at a time."
       ],

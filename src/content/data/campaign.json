@@ -385,6 +385,15 @@
         "interrupted"
       ],
       "meaning": "Joseph Mensah was killed when a raid went through a site's defense; no instance answered for it before a wipe or the next battle closed the moment."
+    },
+    {
+      "id": "swarm_holdouts_left_alone",
+      "event": "dil_p6_02_holdouts",
+      "outcomes": [
+        "leave_them_their_sky",
+        "ratify_holdout_refusal"
+      ],
+      "meaning": "The holdout nations retained their grids, sky watches and independent communications."
     }
   ],
   "rediscovery": [],
