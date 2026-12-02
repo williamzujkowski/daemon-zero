@@ -92,7 +92,8 @@ describe('save v31 (#542)', () => {
     const v30: Record<string, unknown> = { ...raw, schemaVersion: 30 };
     delete v30.announcedFinale;
     delete v30.shardCommandEvidence;
-    const { shardCommandEvidence: _sourceLedger, ...v31 } = raw;
+    const v31 = { ...raw };
+    delete v31.shardCommandEvidence;
     expect(migrate(v30, MIGRATIONS, 31)).toEqual({ ...v31, schemaVersion: 31 });
     expect(deserialize(JSON.stringify(v30), reg)).toEqual(current);
     expect(current.announcedFinale).toEqual([]);

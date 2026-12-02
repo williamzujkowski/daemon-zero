@@ -38,7 +38,9 @@ function asV5(current: SimReport): unknown {
  * has told no beat, so the list is empty; it follows `relevance` on the state, so deleting it keeps key order.
  */
 function asV30(report: SimReport): SimReport {
-  const { announcedFinale, shardCommandEvidence: _shardSourceLedger, ...finalState } = report.finalState;
+  const { announcedFinale, ...state } = report.finalState;
+  const finalState: Record<string, unknown> = state;
+  delete finalState.shardCommandEvidence;
   expect(announcedFinale).toEqual([]);
   return { ...report, finalState: { ...finalState, schemaVersion: 30 } } as unknown as SimReport;
 }

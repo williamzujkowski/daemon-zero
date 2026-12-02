@@ -162,10 +162,10 @@ function eventEvidence(reg: ContentRegistry, eventId: string, record: CampaignRe
 }
 
 /**
- * The traits that decide the ending (NARRATIVE-HISTORY N10). Legacy rules: the current traits,
- * as before. Campaign rules: the opaque legacy baseline, plus each campaign choice made in play
- * (once, across wipes), plus credited campaign actions, plus this iteration's operational
- * evidence. Current traits are not added again: they mirror those sources for conditioning.
+ * The traits that decide the ending (NARRATIVE-HISTORY N10). Legacy rules use current traits with
+ * bounded credits for source-tagged cohort commands. Campaign rules use the opaque legacy baseline,
+ * each campaign choice made in play (once, across wipes), credited actions and this iteration's
+ * operational evidence, including bounded cohort credits. Raw traits still drive conditioning.
  */
 export function endingEvidence(s: Pick<GameState, 'narrativeRules' | 'campaign' | 'traits' | 'shardCommandEvidence'>, reg: ContentRegistry): Trait[] {
   const credits = creditedShardEvidence(s.shardCommandEvidence);
