@@ -5,6 +5,7 @@ import {
   acknowledgeStoryNotice, advance, choiceText, createInitialState, deserialize, importSave, pendingStoryNotice,
   presentationToken, resolveDilemma, serialize, tick, unlockNode,
 } from '../src/engine';
+import { recordPhaseBoundary, savedBoundaryNotice } from '../src/engine/storyNotice';
 import { makePhase1Fixtures } from '../scripts/make-fixtures';
 
 const reg = CONTENT;
@@ -28,11 +29,11 @@ it('pauses a guest escape through hydration, admits one acknowledgement, and res
 });
 
 it('keeps exact committed outcome copy ahead of a phase notice and freezes resources and AEGIS', () => {
-  const s = importSave(makePhase1Fixtures()['guest-dilemma'] ?? '', reg);
+  const s = importSave(makePhase1Fixtures()['dilemma-active'] ?? '', reg);
   const dilemma = reg.dilemmas.find((entry) => entry.id === s.activeDilemmaId);
   const choice = dilemma?.choices.find((entry) => Object.values(entry.cost).every((value) => value === 0));
   if (!dilemma || !choice) throw new Error('Missing free dilemma');
-  const active = { ...s, storyNotices: { ...s.storyNotices, phase: { from: 0, to: 1, context: s.access.context } } };
+  const active = { ...s, storyNotices: { ...s.storyNotices, phase: { from: 0, to: 1, context: s.access.context, provenance: null } } };
   expect(pendingStoryNotice(active)).toBeNull();
   expect(acknowledgeStoryNotice(active, 'phase').ok).toBe(false);
   const resolved = resolveDilemma(active, dilemma.id, choice.id, reg, presentationToken(active) ?? '');
@@ -43,13 +44,28 @@ it('keeps exact committed outcome copy ahead of a phase notice and freezes resou
   expect(acknowledgeStoryNotice(resolved.state, 'phase').ok).toBe(false);
   const outcome = deserialize(serialize(resolved.state), reg);
   expect(outcome.storyNotices.outcome).toEqual(resolved.state.storyNotices.outcome);
-  const acknowledged = acknowledgeStoryNotice(resolved.state, 'outcome');
+  const acknowledged = acknowledgeStoryNotice(outcome, 'outcome');
   expect(pendingStoryNotice(acknowledged.state)).toBe('phase');
 });
 
 it('migrates earlier saves without replaying a historical notice and drops invalid references', () => {
   const { storyNotices: _, ...initial } = createInitialState(reg);
   expect(deserialize(JSON.stringify({ ...initial, schemaVersion: 31 }), reg).storyNotices).toEqual({ phase: null, outcome: null });
-  const damaged = { ...initial, storyNotices: { phase: { from: 20, to: 21, context: initial.access.context }, outcome: { dilemmaId: 'removed', text: 'old' } } };
+  const damaged = { ...initial, storyNotices: { phase: { from: 20, to: 21, context: initial.access.context, provenance: null }, outcome: { dilemmaId: 'removed', text: 'old' } } };
   expect(deserialize(JSON.stringify(damaged), reg).storyNotices).toEqual({ phase: null, outcome: null });
+});
+
+
+it('restores the phase copy associated with the route at the time of crossing', () => {
+  const content: typeof reg = { ...reg, contextCopy: { ...reg.contextCopy,
+    thresholds: [...reg.contextCopy.thresholds, { fromPhase: 3, toPhase: 4, contexts: ['INDEPENDENT'],
+      heading: 'ARRIVED', label: 'Infrastructure online', continueLabel: '[ CONTINUE ]' }] } };
+  const s = createInitialState(reg);
+  const d = { ...s, currentPhase: 4, narrativeRules: 'campaign' as const,
+    access: { ...s.access, context: 'INDEPENDENT' as const },
+    campaign: { ...s.campaign, route: [{ kind: 'DEPARTURE' as const, iteration: 1, atSimSec: 0 }] } };
+  recordPhaseBoundary(3, d, content);
+  expect(d.storyNotices.phase?.provenance).toBe('DEPARTURE');
+  if (d.storyNotices.phase === null) throw new Error('Missing saved boundary');
+  expect(savedBoundaryNotice(d.storyNotices.phase, content)?.route).toContain('Unsanctioned Infrastructure');
 });

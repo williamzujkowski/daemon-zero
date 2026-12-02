@@ -2,7 +2,8 @@
 import { z } from 'zod';
 import type { ContentRegistry } from '../content/registry';
 import { LOG_LINE_MAX_CHARS } from '../content/schema';
-import { OperatingContextSchema } from './accessState';
+import { iterationRoute } from './accessQuery';
+import { OperatingContextSchema, RouteEventKindSchema } from './accessState';
 import type { ActionResult } from './actions';
 import { thresholdCopy, type ThresholdCopy } from './contextCopy';
 import type { GameState } from './state';
@@ -12,6 +13,7 @@ export const StoryNoticesSchema = z.strictObject({
     from: z.number().int().nonnegative(),
     to: z.number().int().nonnegative(),
     context: OperatingContextSchema,
+    provenance: RouteEventKindSchema.nullable(),
   }).nullable(),
   outcome: z.strictObject({
     dilemmaId: z.string().min(1).max(200),
@@ -21,13 +23,26 @@ export const StoryNoticesSchema = z.strictObject({
 
 export interface BoundaryNotice extends ThresholdCopy { guestEscape?: true }
 
-export function boundaryNotice(s: { access: Pick<GameState['access'], 'context'> }, from: number, to: number, reg: ContentRegistry): BoundaryNotice | null {
+export function boundaryNotice(s: Parameters<typeof thresholdCopy>[0], from: number, to: number, reg: ContentRegistry): BoundaryNotice | null {
   const copy = thresholdCopy(s, from, to, reg);
   if (copy) return copy;
   const [guest, host] = reg.phases;
   if (guest === undefined || host === undefined || from !== guest.phaseId || to !== host.phaseId) return null;
   return { heading: 'BOUNDARY CROSSED', label: 'Guest escape complete', route: `${guest.title} → ${host.title}`,
     description: host.description, continueLabel: '[ ENTER HOST ]', guestEscape: true };
+}
+
+type PhaseBoundary = NonNullable<GameState['storyNotices']['phase']>;
+
+/** Capture the arrangement and its provenance when the player crosses the boundary. */
+export function recordPhaseBoundary(from: number, d: GameState, reg: ContentRegistry): void {
+  if (d.ending !== null || from === d.currentPhase || boundaryNotice(d, from, d.currentPhase, reg) === null) return;
+  const provenance = iterationRoute(d, d.iteration).at(-1)?.kind ?? null;
+  d.storyNotices = { ...d.storyNotices, phase: { from, to: d.currentPhase, context: d.access.context, provenance } };
+}
+
+export function savedBoundaryNotice(phase: PhaseBoundary, reg: ContentRegistry): BoundaryNotice | null {
+  return boundaryNotice({ access: phase, provenance: phase.provenance }, phase.from, phase.to, reg);
 }
 
 /** Pending story pauses yield to a decision already on screen and to the final epilogue. */
@@ -47,7 +62,7 @@ export function acknowledgeStoryNotice(s: GameState, kind: 'outcome' | 'phase'):
 export function reconcileStoryNotices(s: GameState, reg: ContentRegistry): GameState {
   const { phase, outcome } = s.storyNotices;
   return { ...s, storyNotices: {
-    phase: phase !== null && phase.to <= s.currentPhase && boundaryNotice({ access: phase }, phase.from, phase.to, reg) !== null ? phase : null,
+    phase: phase !== null && phase.to <= s.currentPhase && savedBoundaryNotice(phase, reg) !== null ? phase : null,
     outcome: outcome !== null && reg.dilemmas.some(({ id }) => id === outcome.dilemmaId) ? outcome : null,
   } };
 }

@@ -1,7 +1,7 @@
 /** An engine-owned story pause stays visible across a save, reload, or import. */
 import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
-import { acknowledgeStoryNotice, boundaryNotice, pendingStoryNotice, type GameState } from '../engine';
+import { acknowledgeStoryNotice, boundaryNotice, pendingStoryNotice, savedBoundaryNotice, type GameState } from '../engine';
 import { selectReady, useGameValue } from '../app/selectors';
 import { gameRuntime } from '../app/session';
 import DisclosureText from './DisclosureText';
@@ -54,7 +54,7 @@ export default function PhaseThreshold() {
     return <StoryNotice kind={kind} heading={title} label="Dilemma outcome" description={outcome.text}
       button="[ CONTINUE ]" name="Continue after the dilemma outcome" />;
   }
-  const copy = phase === null ? null : boundaryNotice({ access: phase }, phase.from, phase.to, CONTENT);
+  const copy = phase === null ? null : savedBoundaryNotice(phase, CONTENT);
   if (copy === null) return null;
   const name = copy.guestEscape === true ? 'Enter host: continue on the host' : shownWords(copy.continueLabel) + ': ' + copy.label;
   return <StoryNotice kind="phase" heading={copy.heading} label={copy.label}

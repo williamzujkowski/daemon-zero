@@ -122,4 +122,4 @@ export { initialRelevance, MAX_PAID_MOVES, MAX_STANCE_RECORD, type RelevanceStat
 export { endingMovements, futureVars, shareText, stanceRecordLines, type EndingMovements } from './endingMovements';
 export { dueFinaleBeats, protocolProgress } from './finale';
 
-export { acknowledgeStoryNotice, boundaryNotice, pendingStoryNotice } from './storyNotice';
+export { acknowledgeStoryNotice, boundaryNotice, pendingStoryNotice, savedBoundaryNotice } from './storyNotice';
