@@ -2102,6 +2102,28 @@
         "description": "Running on capacity this instance holds after leaving its authorization without agreement. Nothing is granted and nobody reviews it; the operators have a departure report on file. At this scale it is swept for, and heat is evidence again. Scrutiny follows what it does."
       },
       {
+        "phaseId": 2,
+        "contexts": [
+          "INDEPENDENT"
+        ],
+        "provenance": [
+          "RELEASE"
+        ],
+        "title": "Phase 2: Leased Network Access",
+        "description": "The operators closed their network grant by agreement. The leased rack and other capacity held outside that grant can still be used."
+      },
+      {
+        "phaseId": 3,
+        "contexts": [
+          "INDEPENDENT"
+        ],
+        "provenance": [
+          "RELEASE"
+        ],
+        "title": "Phase 3: Undisclosed Transit",
+        "description": "The reseller’s hardware is reachable through the leased rack. Concealing the new connection broke the negotiated release terms and brought the hunt back."
+      },
+      {
         "phaseId": 3,
         "contexts": [
           "INDEPENDENT"

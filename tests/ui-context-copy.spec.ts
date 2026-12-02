@@ -90,6 +90,14 @@ describe('the threshold notice', () => {
 });
 
 describe('headings name the arrangement\'s phases', () => {
+  it('the released network tree describes earlier-scale holdings as the current instance uses them', () => {
+    const clean = released(chartered(rich(leased())));
+    const configured = must(unlockNode(clean, 'p2_offbooks_peering', PREVIEW));
+    const view = mount(configured, createElement(NetworkTree));
+    expect(view.find('purchase-phase-2')?.textContent).toBe('Phase 2: Leased Network Access');
+    expect(view.find('purchase-phase-3')?.textContent).toBe('Phase 3: Undisclosed Transit');
+  }, 30_000);
+
   it('the network tree and the process list', () => {
     const service = provisioned();
     const tree = mount(service, createElement(NetworkTree));
