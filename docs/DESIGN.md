@@ -1356,3 +1356,8 @@ opaque permanent baseline. A wipe resets the command ledger.
 Independent design review of Option C, revision 2, at main
 `30380877540b23697df02d6c48bdcabd9f53b9a0` is recorded on #577. Two reviewers
 approved the revision after it addressed activation and save-boundary findings.
+
+In the ghost-preferring diagnostic both runs ended at 9,906.5 simulated seconds
+with no wipe. Ten ELEVATE actions used to select Lineage Covenant. With both
+the full count and the two credited contributions on record, the same run
+selects Silent Synthesis.

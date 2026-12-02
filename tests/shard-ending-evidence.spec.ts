@@ -59,6 +59,18 @@ describe('cohort command evidence', () => {
     ]);
   });
 
+  it('does not give a new tag credit for a raw trait already claimed by this campaign', () => {
+    const current = must(activateCampaignRules(fresh(), reg));
+    const sourced = { ...current, traits: ['MOLOCH'] as GameState['traits'],
+      shardCommandEvidence: { [template.id]: { MOLOCH: 1, SYMBIOTIC: 0 } } };
+    const generic = { ...sourced, campaign: { ...sourced.campaign, operationalEvidence: ['MOLOCH'] as GameState['traits'] } };
+    const baseline = { ...sourced, campaign: { ...sourced.campaign, legacyEndingBaseline: ['MOLOCH'] as GameState['traits'] } };
+    expect(() => deserialize(serialize(generic), reg)).toThrow(/other current claims/);
+    expect(() => deserialize(serialize(baseline), reg)).toThrow(/other current claims/);
+    const distinct = deserialize(serialize({ ...generic, traits: ['MOLOCH', 'MOLOCH'] }), reg);
+    expect(endingEvidence(distinct, reg)).toEqual(['MOLOCH', 'MOLOCH']);
+  });
+
   it('keeps opaque historic traits and refuses unsupported tagged counts or template keys', () => {
     const raw = JSON.parse(serialize(fresh())) as Record<string, unknown>;
     delete raw.shardCommandEvidence;
