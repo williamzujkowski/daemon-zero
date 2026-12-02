@@ -374,6 +374,8 @@ export const DilemmaSchema = z.strictObject({
   omenVariants: z.array(HistoryTextVariantSchema).optional(),
   context: z.string().min(20),
   choices: z.array(DilemmaChoiceSchema).min(2),
+  /** A paid choice to disclose beside the dilemma's sole trigger node before purchase. */
+  preparationChoice: snakeId.optional(),
   /**
    * The context to show instead when established history says more (first match wins). Variants
    * only read world history, never resources or access, so the text cannot change while it is on screen.

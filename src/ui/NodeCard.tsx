@@ -11,7 +11,7 @@ import { CONTENT } from '../content';
 import { matchingAlternativeProvider } from '../content/ancestry';
 import type { RegistryNode } from '../content/registry';
 import type { Cost } from '../content/schema';
-import { couplings, isCampaignActive, isNodeAvailable, isNodeKnown, nodeBlindDescription, nodeText, probeTrace, rediscoveryCost, rediscoveryMultipliers, unlockNode, nodeUseBlocker, type Remembered } from '../engine';
+import { couplings, dilemmaPreparation, isCampaignActive, isNodeAvailable, isNodeKnown, nodeBlindDescription, nodeText, probeTrace, rediscoveryCost, rediscoveryMultipliers, unlockNode, nodeUseBlocker, type Remembered } from '../engine';
 import PurchaseButton from './PurchaseButton';
 import CardDetails from './CardDetails';
 import { costText, nodeUtilityText } from './format';
@@ -36,17 +36,19 @@ function savingText(node: RegistryNode, remembered: Remembered): string {
     : `Rediscovery saves ${String(cycles)}% of compute and ${String(understanding)}% of understanding.`;
 }
 
-/**
- * The card's purchase control. A one-way purchase is marked on the control itself, "[ WRITE DRIVER: ONE WAY ]",
- * with the full sentence right after it (#372): an exit used to look like any other [ WRITE DRIVER ]. A line
- * above the control pushed the first purchase below the measured fold (docs/UI-SIZES.md). A string selector,
- * so it changes only when the run's phase does.
- */
+/** Show optional reserves before purchase, and mark one-way purchases on the control (#372). */
 function NodePurchase({ node, cost, title }: { node: RegistryNode; cost: Cost; title: string }) {
   const oneWay = useGame((game) => oneWayText(node, game.currentPhase));
   const caption = oneWay === null ? '[ WRITE DRIVER ]' : '[ WRITE DRIVER: ONE WAY ]';
   const unit = useComputeUnit();
+  const preparation = useGame((game) => {
+    const reserve = dilemmaPreparation(game, node.id, CONTENT);
+    if (reserve === null) return '';
+    return 'This driver can trigger a decision. Keep ' + costText(reserve, false, unit)
+      + ' after purchase and stay in this phase to afford a paid response. Income pauses when the decision opens.';
+  });
   return <>
+    {preparation !== '' && <Text testID={'node-' + node.id + '-preparation'} style={theme.text}>{preparation}</Text>}
     <PurchaseButton id={'node-' + node.id + '-unlock'} label={caption + ' ' + title} text={caption} cost={cost}
       allowed={(game) => isNodeAvailable(game, node, CONTENT)} action={(game) => unlockNode(game, node.id, CONTENT)}
       {...(oneWay === null ? {} : { confirm: { title: 'Write ' + title + '?', detail: oneWay + ' Cost: ' + costText(cost, false, unit) + '.' } })} />
