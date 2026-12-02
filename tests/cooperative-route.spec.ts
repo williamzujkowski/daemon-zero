@@ -91,6 +91,11 @@ describe('the chain reads truthfully for a company that never had a shell (DZ-12
     expect(logged(staged, stage.effects.logText)).toBe(false);
     const restored = deserialize(serialize(staged), preview);
     expect(restored.storyNotices.outcome?.text).toBe(choiceText(s, scene, stage, preview).logText);
+    const outcome = defined(staged.storyNotices.outcome);
+    const wrongRoute = stage.effects.logText;
+    const logs = staged.logs.map((entry) => entry.seq === outcome.logSeq ? { ...entry, text: wrongRoute } : entry);
+    const forged = { ...staged, logs, storyNotices: { ...staged.storyNotices, outcome: { ...outcome, text: wrongRoute } } };
+    expect(deserialize(serialize(forged), preview).storyNotices.outcome).toBeNull();
     expect(staged.campaign.events[PRESS]).toMatchObject({ status: 'resolved', outcome: 'stage_acquisition' });
     expect([staged.capital, staged.suspicion]).toEqual([funded.capital - stage.cost.capital, Math.max(0, funded.suspicion + stage.effects.suspicionDelta)]);
     // The honest answer still makes the review promise NH-05 and the late scenes read.

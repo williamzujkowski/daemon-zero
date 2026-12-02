@@ -1,15 +1,15 @@
 /** Holds the read-before-resuming contract for phase boundaries and committed dilemma outcomes. */
 import { z } from 'zod';
 import type { ContentRegistry } from '../content/registry';
-import { LOG_LINE_MAX_CHARS, type Dilemma, type DilemmaChoice } from '../content/schema';
-import { tracedRival } from '../content/schemaConflict';
+import { LOG_LINE_MAX_CHARS } from '../content/schema';
 import { iterationRoute } from './accessQuery';
 import { OperatingContextSchema, RouteEventKindSchema } from './accessState';
 import type { ActionResult } from './actions';
 import { isCampaignActive } from './campaignQuery';
+import { lastRaidMatches } from './raidOutcome';
+import { choiceText } from './routeCopy';
 import { thresholdCopy, type ThresholdCopy } from './contextCopy';
 import type { GameState } from './state';
-import { fmt } from './util';
 
 export const StoryNoticesSchema = z.strictObject({
   phase: z.strictObject({
@@ -70,41 +70,29 @@ export function acknowledgeStoryNotice(s: GameState, kind: 'outcome' | 'phase'):
 
 type DilemmaOutcome = NonNullable<GameState['storyNotices']['outcome']>;
 
-/** A snapshot can match different authored arrangements. The committed log pins which wording the player read. */
-function matchesAuthoredOutcome(dilemma: Dilemma, choice: DilemmaChoice, text: string, reg: ContentRegistry): boolean {
-  const templates = [choice.effects.logText];
-  for (const variant of reg.routeCopy.dilemmas) {
-    if (variant.dilemma !== dilemma.id) continue;
-    const copy = variant.choices.find((entry) => entry.id === choice.id)?.logText;
-    if (copy !== undefined) templates.push(copy);
-  }
-  if (templates.includes(text)) return true;
-  if (dilemma.trigger.lastRaid?.named !== true) return false;
-  // The choice log already captured the actual attribution. Only authored substitutions may validate that snapshot.
-  return reg.world.conflict.raids.filter(tracedRival).some(({ attacker }) => {
-    const vars: Record<string, string> = { attacker: attacker.name };
-    if (attacker.collateral !== undefined) vars.collateral = attacker.collateral;
-    return templates.some((template) => fmt(template, vars) === text);
-  });
-}
-
 function resolutionStillRecorded(s: GameState, outcome: DilemmaOutcome, reg: ContentRegistry): boolean {
   const dilemma = reg.dilemmas.find(({ id }) => id === outcome.dilemmaId);
   const choice = dilemma?.choices.find(({ id }) => id === outcome.choiceId);
-  if (!dilemma || !choice || !matchesAuthoredOutcome(dilemma, choice, outcome.text, reg)) return false;
+  if (!dilemma || !choice) return false;
   const record = s.campaign.events[outcome.dilemmaId];
   const played = record?.status === 'resolved' && record.origin === 'play' && record.outcome === outcome.choiceId;
   if (outcome.sourceIteration === s.iteration) {
     if (s.resolvedDilemmas.at(-1) !== outcome.dilemmaId) return false;
     if (isCampaignActive(s) && dilemma.campaign?.recurrence === 'once_per_campaign' &&
       (!played || record.sourceIteration === null || record.sourceIteration > s.iteration)) return false;
+    // Authored route variants read holdings and arrangement the relevant choices leave intact. Named
+    // retaliation records the same battle after its choice, and the pause prevents the next one.
+    const battle = dilemma.trigger.lastRaid;
+    if (battle?.named === true && !lastRaidMatches(s, battle, reg)) return false;
+    if (choiceText(s, dilemma, choice, reg).logText !== outcome.text) return false;
     return s.logs.some((entry) => entry.seq === outcome.logSeq && entry.simTimeSec === s.simTimeSec &&
       entry.category === choice.effects.logCategory && entry.text === outcome.text);
   }
   // A severe recall replaces the source log. Its run record and exact campaign ruling still prove the choice.
   const run = s.legacy.runs.at(-1);
   return outcome.logSeq === null && played && record.sourceIteration === outcome.sourceIteration &&
-    run?.iteration === outcome.sourceIteration && run.kind === 'RECALL' && run.recall === choice.review?.recall;
+    run?.iteration === outcome.sourceIteration && run.kind === 'RECALL' && run.recall === choice.review?.recall &&
+    choice.effects.logText === outcome.text;
 }
 
 /** Heal references removed by an update so an old save cannot freeze behind an invisible notice. */

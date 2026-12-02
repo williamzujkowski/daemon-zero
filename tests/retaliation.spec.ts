@@ -64,6 +64,13 @@ describe('the scene that answers a named raider', () => {
     const outcome = defined(committed.storyNotices.outcome);
     expect(outcome.text).toContain(name);
     expect(deserialize(serialize(committed), preview).storyNotices.outcome).toEqual(outcome);
+    // A matching rewritten log still cannot substitute a different known raider for the battle on record.
+    const other = attackerOf('raid_p3_intrusion').name;
+    const text = outcome.text.replace(name, other);
+    expect(text).not.toBe(outcome.text);
+    const logs = committed.logs.map((entry) => entry.seq === outcome.logSeq ? { ...entry, text } : entry);
+    const forged = { ...committed, logs, storyNotices: { ...committed.storyNotices, outcome: { ...outcome, text } } };
+    expect(deserialize(serialize(forged), preview).storyNotices.outcome).toBeNull();
   });
 
   it('for a raider on its own machines: the other scene, with no collateral to state', () => {
