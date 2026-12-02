@@ -31,7 +31,7 @@ function own(s: GameState, id: string, reg: ContentRegistry): GameState {
   const node = reg.nodes.get(id);
   if (!node) throw new Error(`no node ${id}`);
   const parents = guestParents(reg, id).reduce((state, parent) => own(state, parent, reg), s);
-  return parents.unlockedNodes.includes(id) ? parents : must(unlockNode(parents, id, reg));
+  return parents.unlockedNodes.includes(id) ? parents : must(unlockNode(acknowledgeStory(parents), id, reg));
 }
 
 /**
@@ -57,7 +57,7 @@ function until(s: GameState, reg: ContentRegistry, done: (state: GameState) => b
  */
 function repeatSaves(): { pending: string; active: string } {
   const before = beforeNh05();
-  const wiped = rich(must(voluntaryWipe(deserialize(PRE_NH05, before), before)));
+  const wiped = rich(must(voluntaryWipe(acknowledgeStory(deserialize(PRE_NH05, before)), before)));
   const blockade = until(own(wiped, 'p5_protein_panacea_foundry', before), before, (s) => s.activeDilemmaId === BLOCKADE);
   const answered = must(resolveDilemma(blockade, BLOCKADE, 'proofs', before, presentationToken(blockade) ?? ''));
   const pending = until(own(answered, 'p5_programmable_matter_fog', before), before, (s) => s.pendingDilemma?.id === ORDER);

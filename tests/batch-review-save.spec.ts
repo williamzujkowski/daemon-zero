@@ -4,6 +4,7 @@
  * with absence, a wipe and the Outage Window, reloads byte for byte twice (V12), and a hand-edited finding is
  * refused whole through deserialize and importSave (V15).
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { advance, deserialize, exportSave, importSave, pilotOfferView, SCHEMA_VERSION, serialize, voluntaryWipe, type GameState } from '../src/engine';
 import { answer, preview, roundTrip } from './assignment-helpers';
@@ -33,7 +34,7 @@ describe('every #274 transition reloads unchanged (V12)', () => {
   const variants: [string, (s: GameState) => GameState][] = [
     ['as reached', (s) => s],
     ['after eight hours away', (s) => advance(s, 8 * 3600, preview)],
-    ['after a voluntary wipe', (s) => s.activeDilemmaId === null ? must(voluntaryWipe(s, preview)) : s],
+    ['after a voluntary wipe', (s) => s.activeDilemmaId === null ? must(voluntaryWipe(acknowledgeStory(s), preview)) : s],
   ];
   const cases = transitions.flatMap(([name, build]) => variants.map(([variant, then]) => [`${name}, ${variant}`, () => then(build())] as const));
 
