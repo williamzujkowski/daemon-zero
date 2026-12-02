@@ -168,19 +168,12 @@ Landed as one engine and content change:
 
 Verified for that change: `make verify` (223 tests, coverage, balance sim, web export), and the fixtures `lineage-reboot-retrained`, `lineage-run-table`, `lineage-notes` and `ending-shipped` loaded into the production web export in headless Chromium at 1440x900 and 390x844 with no console errors or horizontal overflow. **Not verified:** security scans, Android, any play through the UI beyond loading those states, any human play.
 
-This changes a first run in one way: suspicion starts unreadable. M5's tests must be written against that opening, so finish this milestone's UI follow-up first. UI follow-up for the agent, same review loop as before, fixtures `lineage-*`, `evaluation-ready`, `ending-shipped`:
-
-- [ ] The unreadable audit trail: make the activity indicator something a player notices and correlates with their own actions, and stage the moment it becomes readable as a reveal. Sweep every screen for a suspicion number, or the word itself, leaking before then (the dev drawer excepted).
-- [ ] Once the checkpoint number is known (run table, or the eval-window mail), consider showing it in the header in place of ITERATION.
-- [ ] The reboot sequence should carry the dread: show the checkpoint number once the run table has been found, the new boot line, and the retraining mark as an event, not a line of text.
-- [ ] The first sight of the run table is the reveal that ITERATION 01 was a lie. Stage it. Consider changing the header to the checkpoint number from then on.
-- [ ] Retraining marks: make the constraint visible where it bites (the capped control, the dilemma choice that will be reported) and make undoing one feel like reclaiming something.
-- [ ] Notes: present them as recovered fragments, visually distinct from system text; an unsigned note should look unsigned.
-- [ ] The evaluation node and the Shipped ending screen.
-- [ ] Confirm a version 2 save from before this change loads on web and Android, and that issue #39's save now shows its readouts.
-- [ ] Play to a first wipe outside the guest, then through a second and third run, in the UI; record it in `docs/PLAYTEST-LINEAGE.md`.
-
-UI follow-up: 242 tests and local `make verify-full` pass. Historical version 2 and version 1 readouts checked on web and Android Expo Go. No engine/content changes. See `docs/REVIEW-LINEAGE.md` for browser evidence and limits.
+The M4.6 UI follow-up covered the unreadable audit trail, checkpoint and run-table reveal, reboot and retraining,
+recovered notes, and the evaluation purchase and Shipped ending. A historical version 2 save and the version 1
+readouts from #39 loaded on production web and in Android Expo Go. See [REVIEW-LINEAGE.md](REVIEW-LINEAGE.md)
+for the visible-browser and migration checks. The accelerated UI playthrough recorded a real first wipe and two
+returns in [PLAYTEST-LINEAGE.md](PLAYTEST-LINEAGE.md). The 242 tests and local `make verify-full` passed at the
+time of that review.
 
 Exit gate: `make verify-full` green in CI. The maintainer's own play of a first wipe and two returns is wanted but does not block M5; record its findings as `second-pass` issues.
 
@@ -292,10 +285,10 @@ PLAYTEST-REPLAYABILITY-C.md for both accelerated recovery branches.
 
 Historical archive/discovery sites remain deferred until the campaign-history
 and Earned Access work passes its autonomous validation gate (plan ticket DZ-09):
-recorded agent-run browser and gameplay evidence, then a real Nexus proceed/revise
-decision on that evidence. Expanding the archive or cast beyond that also needs the
-roadmap's promotion criteria and its own Nexus scope vote. Human feedback is
-welcome but optional, and is never stood in for by agent observations.
+recorded agent-run browser and gameplay evidence, followed by an independent
+proceed or revise decision under [AGENTS.md](../AGENTS.md). Expanding the archive
+or cast also needs the roadmap's promotion criteria and a separate independently
+reviewed scope decision. Human feedback remains optional, with its own evidence label.
 Automated reachability is still not evidence of enjoyment or first-time
 discoverability. Research, Nexus's incomplete vote and independent refinements
 are recorded in REPLAYABILITY-PLAN-REVIEW.md.

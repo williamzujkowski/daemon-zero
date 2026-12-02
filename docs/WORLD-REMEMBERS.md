@@ -314,5 +314,6 @@ Issue states as of 2026-11-18.
 Every validation record says which of these it is, and never stands in for another:
 `SIM` (headless simulation), `AGENT-OBSERVATION` (an agent driving the real UI),
 `HUMAN-FEEDBACK` (a real person; optional, never fabricated; see #210) and `DEVICE-TEST`
-(physical hardware; #6). Merges need a verified Nexus `pr_review` approval on the full diff
-plus green required checks on the merged head.
+(physical hardware; #6). Current PRs need independent adversarial approval of the
+exact diff and green required checks on its current head under [AGENTS.md](../AGENTS.md).
+Earlier Nexus records document their original decisions.

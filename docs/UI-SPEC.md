@@ -262,7 +262,13 @@ visible alternative that ends the run appears only once its route and story
 requirements hold. It is marked optional when a later-phase path is also
 visible. The reference splits the driver's debit from its RAM
 and storage reservation and shows current requirement gates using the same
-rules and prices as its purchase card.
+rules and prices as its purchase card. It follows the other workspace sections and
+precedes the phone's latest story.
+
+An available driver estimates its remaining funding time from concurrent net income after upkeep, capacity and
+spendable Capital constraints. The estimate assumes rates stay steady and disappears during a pause or a blocking
+decision. A cryo reservation appears separately before the purchase control. The reboot view recalls an earlier
+frontier when it is deeper than the current one and offers recovery guidance even without a retained clue.
 
 Crossing from the guest to the host presents the host phase's authored title and
 description behind an explicit Enter Host action. The notice says that the
@@ -1046,8 +1052,10 @@ story lines, and the desktop preview showed only the newest of them.
   while its earlier request and outcome are still in the history is a repeat even while it waits for an answer (panel
   finding on #551). So a run of hires never displaces the story line before it, a mind's first request shows, and its
   fourteenth does not, pending or answered. Unmerged lines (purchase feedback, phase lines, warnings) take the preview as before.
-- **Phones.** The phone tier still has no preview, by the vote above; its history shows the merged lines. Giving phones
-  a story preview would reopen that fold budget, so it is left to a design vote.
+- **Phones (#567).** The utility menu reports unread story in its existing 44 px control. Opening the log marks the
+  current story as read, and the newest story line also appears at the end of the active phone pane. The first purchase
+  keeps its position. The session read marker also works across viewport changes and resets when a save is
+  restored; it adds no gameplay save field.
 
 Engine: `pushLog`'s `LogMerge` (`src/engine/util.ts`) and the keys in `src/engine/logMerges.ts`; queries
 `logLineText`, `isMechanicalLog` and `previewLog` (`src/engine/logQuery.ts`). Save v28 adds the optional `merge` and

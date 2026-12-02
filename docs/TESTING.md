@@ -1251,7 +1251,7 @@ Evidence record
   result:            pass | fail | defect #<n> | not reached
   artifacts:         $DAEMON_EVIDENCE_DIR/<id>/  (screenshots, traces, logs)
   limitations:       <what this cannot establish: not a human, not a device, accelerated, fixture, ...>
-  decision refs:     <nexus consensus_vote / pr_review record ids, if any>
+  decision refs:     <current independent review references and applicable historical decision IDs>
 ```
 
 ### Where evidence lives
