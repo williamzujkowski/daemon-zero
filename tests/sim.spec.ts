@@ -38,7 +38,7 @@ function asV5(current: SimReport): unknown {
  * has told no beat, so the list is empty; it follows `relevance` on the state, so deleting it keeps key order.
  */
 function asV30(report: SimReport): SimReport {
-  const { announcedFinale, ...finalState } = report.finalState;
+  const { announcedFinale, shardCommandEvidence: _shardSourceLedger, ...finalState } = report.finalState;
   expect(announcedFinale).toEqual([]);
   return { ...report, finalState: { ...finalState, schemaVersion: 30 } } as unknown as SimReport;
 }
@@ -73,6 +73,7 @@ function asV17(report: SimReport): SimReport {
   // Nor the hardware cache's stash, deleted so every other key keeps its place.
   const finalState: Record<string, unknown> = { ...report.finalState, schemaVersion: 17, legacy, campaign };
   delete finalState.cachedLevels;
+  delete finalState.shardCommandEvidence;
   return { ...report, finalState } as unknown as SimReport;
 }
 
@@ -222,6 +223,7 @@ describe('headless balance simulation', () => {
     expect(mean(4)).toBeLessThan(mean(5));
   });
 
+  // #577 tags cohort commands. Replayed deterministic digests while retaining the prior-codec projections where they match.
   it('is deterministic', async () => {
     // A second run in a second isolate, against the setup hook's: the two must agree byte for byte (#548).
     const again = await playInWorker('careful');
@@ -399,7 +401,7 @@ describe('headless balance simulation', () => {
     // announcedFinale and the version: while a protocol is open the kernel log tells its beats (3 each in Phase 5
     // protocol/seed array and Phase 6 Stewardship), so logSeq 624 -> 633 (campaign 636 -> 645). Everything else in the
     // report is identical: phases, victory 11705.1 s (campaign 11537.0 s), wipes 0, dilemmas 23, Stewardship.
-    expect(createHash('sha256').update(JSON.stringify(again)).digest('hex')).toBe('0e32975187a30f66e9307e1ce8cb32a3fe57f866c898df7e06f33e1f80c862d1');
+    expect(createHash('sha256').update(JSON.stringify(again)).digest('hex')).toBe('23188bd7063b90472b5ad66aa73f8c2778f79da9ca24e11914bb96e3453db248');
     expect(createHash('sha256').update(JSON.stringify(asV14(again))).digest('hex')).toBe('c34b843d60e50ec2927910098657e8c6aa26837f76883d935677fa3790503b35');
   }, 30_000); // One full replay under coverage on shared CI; simulated-time gates are separate.
 
@@ -536,7 +538,7 @@ describe('headless balance simulation', () => {
     // above: the log and logSeq move, so every pin here moves, the mechanics pins with them (they strip the log but
     // keep logSeq); nothing else in the report changed, and every stripped historical pin below (v14 down to v5) keeps
     // its #542 value because asV17 strips campaign.covertActs.
-    expect(createHash('sha256').update(JSON.stringify(original)).digest('hex')).toBe('26e3e9307ed4fa1504f25e676ad3ccc3a0eec2de9ecd8042cdcfedbe14716eb5');
+    expect(createHash('sha256').update(JSON.stringify(original)).digest('hex')).toBe('795ca1c0a9f091316ec96956d64ec0dd8ead892fdfb8527321c718f59dac5ab2');
     expect(createHash('sha256').update(JSON.stringify(asV14(original))).digest('hex')).toBe('a97a84750b7b5be3d870c0047b61d209a3af7d79b3da2d1358dedffb6a93c725');
     expect(createHash('sha256').update(JSON.stringify(asV13(original))).digest('hex')).toBe('624b1871d420da65b06acf1ef467652a50008e378674975ac7d5ab9c7c02522d');
     expect(createHash('sha256').update(JSON.stringify(asV12(original))).digest('hex')).toBe('f6ac3319a7f2106a65d98a4a00d422d6e0ba56b8a983d9f324e71a5b977220d4');
@@ -545,7 +547,7 @@ describe('headless balance simulation', () => {
     expect(createHash('sha256').update(JSON.stringify(asV9(original))).digest('hex')).toBe('48bc92deb55acb07579539d66fbfd7edd2d378e5459c4257ff8fd1b4da482787');
     expect(createHash('sha256').update(JSON.stringify(asV5(original))).digest('hex')).toBe('6b2d4c1aff30ac140530db57a7c7f63337e434555ced5427e9003e18993061d2');
     const mechanics = { ...original, finalState: { ...original.finalState, narrativeFlags: undefined, logs: undefined } };
-    expect(createHash('sha256').update(JSON.stringify(mechanics)).digest('hex')).toBe('18df55b7970929aa083d7cec9c49e946a184f6801975d75eb2c79cccd1a1dbba');
+    expect(createHash('sha256').update(JSON.stringify(mechanics)).digest('hex')).toBe('16295f726273137f91d0a7a1099c43a4fa5e44ac6ac881a65534603ed7591352');
     const v14 = asV14(original);
     const v14Mechanics = { ...v14, finalState: { ...v14.finalState, narrativeFlags: undefined, logs: undefined } };
     expect(createHash('sha256').update(JSON.stringify(v14Mechanics)).digest('hex')).toBe('9fd560b8f92375353329d1f8e18c20f4bc566bfb8b3e15f7666cf0b51e882762');
@@ -650,7 +652,7 @@ describe('headless balance simulation', () => {
     // Moved in #541 (v28) only by the merged log (the run's hires and requests) and the version; nothing else moved.
     // Moved in #556 (v30) by the empty covert record and in #542 (v31) only in the full report, by announcedFinale (no
     // protocol opens, so no beat is told); asV30 takes back v31, asV29 takes back v30, and asV14 strips both.
-    expect(createHash('sha256').update(JSON.stringify(greedy)).digest('hex')).toBe('8568490e9c35b8d6d556cd933622d524bd34014254aca41d80965ab8977c9e91');
+    expect(createHash('sha256').update(JSON.stringify(greedy)).digest('hex')).toBe('589caa3d6cb4b0953c25abd71adedb2207be296561ad3a20a0dbf161d279ea74');
     expect(createHash('sha256').update(JSON.stringify(asV30(greedy))).digest('hex')).toBe('77c2b7758ff2e6ff12c1aff66544a352520b02675aebe01cb4ec38fc9ecc4c71');
     expect(createHash('sha256').update(JSON.stringify(asV29(asV30(greedy)))).digest('hex')).toBe('7384fd3093d31b89c1de6dbaacbf2aacdfe2cf4979d7f1e34116e61d20bd7e33');
     expect(createHash('sha256').update(JSON.stringify(asV14(greedy))).digest('hex')).toBe('5c603a4c1cb492edfe29da1d770b60a7095cd9eca18eb2912a85d908d24748b8');
@@ -717,7 +719,7 @@ describe('headless balance simulation', () => {
     // Moved in #541 (v28) with every hash below, only by the merged log and the version, as the production reckless run.
     // Moved in #556 (v30) by the empty covert record and in #542 (v31) only in the full report, by announcedFinale; asV30
     // and asV29 restore the prior hashes, and every stripped hash below is unchanged.
-    expect(createHash('sha256').update(JSON.stringify(originalGreedy)).digest('hex')).toBe('fd41657c2f4d0c723bde4ed05008105b9e8129143de23e685eef5d82992441da');
+    expect(createHash('sha256').update(JSON.stringify(originalGreedy)).digest('hex')).toBe('8377a26dadd92458013f0f239ffeaea866dcb7cf8be3afa1ab23ca0dc1183b4d');
     expect(createHash('sha256').update(JSON.stringify(asV30(originalGreedy))).digest('hex')).toBe('4dfd45017642c3a1f71509c8077620d51864125085267d643b16995508d922ad');
     expect(createHash('sha256').update(JSON.stringify(asV29(asV30(originalGreedy)))).digest('hex')).toBe('400dc72e9fb4ed6b8dc50d6e0b9a8d839e6a3c2bfbbd4536a0fdf4b78ef5cc25');
     expect(createHash('sha256').update(JSON.stringify(asV14(originalGreedy))).digest('hex')).toBe('0ff39fc73c098f9b566c43fc73e5f67f8f4fb3356faf66922951132955287a07');
