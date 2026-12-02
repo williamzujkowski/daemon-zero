@@ -708,3 +708,13 @@ majority does not by itself establish that humanity was abandoned.
 - Dissent recorded: per-phase scale factors as a cheaper path (2 of 7 on #445); extend existing surfaces rather
   than add a window (1 of 7 on #448); extend existing endings rather than add variants (1 of 7 on #450). Each is
   answered where the decision is recorded.
+
+### Seed and galaxy futures (#487)
+
+Stewardship, Enclosure, Concord, Verified Covenant, Lineage Covenant and Ecophagy
+show separate cards for a possible laser-sail departure and for galactic
+settlement. No completed protocol records a launch. Seeds therefore wake in
+miniature only in a projected future, carrying the ending's own constraints
+or habits. A galaxy takes ten to a hundred million fictional years to settle
+and no single mind spans it. The cards reuse WHAT COMES AFTER and add no phase
+or save fields.

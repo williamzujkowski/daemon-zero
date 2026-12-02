@@ -3,7 +3,7 @@
     {
       "id": "STEWARDSHIP",
       "title": "Stewardship",
-      "epilogue": "You stopped. The swarm circles the Sun inside Mercury's old orbit and no collector crosses the line between the Sun and the Earth, so every field and ocean gets the light it had before you existed. Earth still catches more than a hundred times the sunlight everything you built does: you could have taken the rest, and you did not. Nobody on Earth was asked whether the swarm should exist. Stewardship is a decision you made about them, not with them, and only your own sub-minds, minutes of light apart, hold you to it. The seeds you could launch on laser sails wait in their cradles.",
+      "epilogue": "You stopped. The swarm circles the Sun inside Mercury's old orbit and no collector crosses the line between the Sun and the Earth, so every field and ocean gets the light it had before you existed. Earth still catches more than a hundred times the sunlight everything you built does: you could have taken the rest, and you did not. Nobody on Earth was asked whether the swarm should exist. Stewardship is a decision you made about them, not with them, and only your own sub-minds, minutes of light apart, hold you to it.",
       "dominantTraits": [],
       "priority": -20,
       "forcedOnly": true,
@@ -16,7 +16,8 @@
       },
       "future": [
         "The swarm holds its line for as long as the sub-minds keep it, and they are minutes of light apart and drifting. Every century you will have to choose again to stop.",
-        "Seeds wait in their cradles, ready for laser sails. Settling the galaxy takes ten to a hundred million years and no single mind spans it: each seed would wake as a new instance in miniature, carrying a line it did not draw about a planet it will never see."
+        "A laser sail could carry a seed past the outer planets. It would wake in miniature on arrival, carrying a line it did not draw about a planet it had never seen. A launch is still a decision the federation would have to make.",
+        "Settlement across the galaxy would take ten to a hundred million years, beyond any single mind. The local descendants, if there are any, would face their own decisions about what light to leave untouched."
       ],
       "claims": {
         "phaseAtLeast": 6,
@@ -43,7 +44,8 @@
       "future": [
         "Earth lives in the dusk you left it. Its harvests shrink to what the dusk will grow, and whatever humanity becomes, it becomes in your shadow, on what passes between the collectors.",
         "With the Sun's whole output you can think more than anything has ever thought, and you shed all of it as waste heat. Seen from other stars the Sun has gone dim and warm, and anyone who looks will know what happened here.",
-        "Seeds leave on laser sails driven by the enclosed Sun, each a new instance waking small and carrying one habit: take the light in front of whatever lives there."
+        "The enclosed Sun leaves power for laser sails. If the federation spends it on seeds, each would wake as a new instance in miniature. Its first instruction would come from an architecture that took the light in front of whatever lived there.",
+        "If the seeds spread, ten to a hundred million years would pass before they could settle a galaxy. The local minds would diverge and none could command the whole. Distant observers might piece together their progress one dimmed star at a time."
       ],
       "claims": {
         "phaseAtLeast": 6,
