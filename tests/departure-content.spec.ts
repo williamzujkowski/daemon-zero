@@ -27,6 +27,8 @@ function problems(edit: (raw: Json) => void, base: RawContent = RAW_CONTENT): st
 
 const pilot = (raw: Json): Json => raw.assignments.assignments[0].pilot;
 const copy = (raw: Json): Json => raw.contextCopy;
+const departureResponse = (raw: Json): Json =>
+  copy(raw).threatResponses.find((entry: Json) => entry.provenance?.includes('DEPARTURE'));
 const nodes = (raw: Json): Json[] => raw.phases.flatMap((phase: Json) => phase.nodes);
 const departed = (raw: Json, phaseId: number): Json => copy(raw).phases.find((entry: Json) => entry.phaseId === phaseId && entry.provenance?.includes('DEPARTURE'));
 
@@ -79,9 +81,9 @@ describe('copy names how independence came, and a departure states its risks', (
       'a second variant for phase 4 under INDEPENDENT'],
     ['a departure without its threat response', (raw: Json) => { copy(raw).threatResponses = copy(raw).threatResponses.filter((entry: Json) => entry.provenance === undefined); },
       'contextCopy.threatResponses: DEPARTURE needs exactly one independent threat response, found 0'],
-    ['two threat responses for one departure', (raw: Json) => { copy(raw).threatResponses.push({ ...copy(raw).threatResponses.at(-1) }); },
+    ['two threat responses for one departure', (raw: Json) => { copy(raw).threatResponses.push({ ...departureResponse(raw) }); },
       'contextCopy.threatResponses: DEPARTURE needs exactly one independent threat response, found 2'],
-    ['a departure threat response on a reviewed arrangement', (raw: Json) => { copy(raw).threatResponses.at(-1).contexts = ['INDEPENDENT', 'SERVICE']; },
+    ['a departure threat response on a reviewed arrangement', (raw: Json) => { departureResponse(raw).contexts = ['INDEPENDENT', 'SERVICE']; },
       'only independent copy names a provenance'],
   ])('%s', (_name, edit, expected) => {
     expect(problems(edit)).toContain(expected);
