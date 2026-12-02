@@ -394,6 +394,15 @@
         "ratify_holdout_refusal"
       ],
       "meaning": "The holdout nations retained their grids, sky watches and independent communications."
+    },
+    {
+      "id": "swarm_holdouts_cut_off",
+      "event": "dil_p6_02_holdouts",
+      "outcomes": [
+        "stop_listening",
+        "jam_their_sky"
+      ],
+      "meaning": "The federation cut the channel through which the holdouts objected, either on its own end or at the holdouts’ links and instruments."
     }
   ],
   "rediscovery": [],

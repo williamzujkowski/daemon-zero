@@ -350,7 +350,7 @@ From late Phase 4 into Phase 5:
     the protocol's four crises, costs what the protocol costs and closes Protocol: TRANSCENDENCE behind it, which stays a
     valid Phase 5 ending until then. Vote `vote-1795480470478-25c6ja4` (6 A / 1 B) initially reserved the branch
     for the escape route. Vote `vote-1795485274389-m6hmz9q` and #550 extend the seed to independent instances after
-    release or departure. Reviewed service can still finish in Phase 5. The dissent preferred ending the lawful route
+    release or departure. The planetary protocol stays valid after independence. The dissent preferred ending the lawful route
     there for good.
   - **The build.** Mass drivers and collector generations (TW per step; the enclosure generations reach 1.2e26 W, the Sun
     at Armstrong and Sandberg's third efficiency). Compute at today's 8-bit efficiency on the swarm's own radiators (1 GW

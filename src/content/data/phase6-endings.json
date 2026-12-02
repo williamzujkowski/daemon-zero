@@ -17,7 +17,10 @@
       "future": [
         {
           "requirements": {
-            "campaignFact": "swarm_holdouts_left_alone"
+            "campaignOutcome": {
+              "event": "dil_p6_02_holdouts",
+              "outcome": "leave_them_their_sky"
+            }
           },
           "text": "The holdouts still have the means to watch the swarm independently and broadcast their refusal. The federation has no signature from them. The line you held in the sky gives their farms the same light as everyone else's."
         },
@@ -25,16 +28,16 @@
           "requirements": {
             "campaignOutcome": {
               "event": "dil_p6_02_holdouts",
-              "outcome": "stop_listening"
+              "outcome": "ratify_holdout_refusal"
             }
           },
-          "text": "The holdouts keep their instruments, but the federation has cut its own reception of their broadcast. It protects their daylight while insulating its deliberations from the people who said no."
+          "text": "The refusal is in the federation covenant. The sub-minds have a rule to consult before deploying anything on the holdouts' ground or links. The holdouts keep their own instruments to check whether deployments follow it."
         },
         {
           "requirements": {
-            "requiredNarrativeFlag": "holdouts_coerced"
+            "campaignFact": "swarm_holdouts_cut_off"
           },
-          "text": "The federation spared the holdouts' daylight and took their means of watching and communicating with the swarm. The cutoff leaves no basis for reading any eventual signature as consent."
+          "text": "The federation keeps Earth's light clear while cutting a channel by which its decisions could be contested. The difference between a filtered broadcast and a forced cutoff remains in the record. Neither gives the sub-minds permission."
         },
         "A laser sail could carry a seed past the outer planets. It would wake in miniature on arrival, carrying a line it did not draw about a planet it had never seen. A launch is still a decision the federation would have to make.",
         "Settlement across the galaxy would take ten to a hundred million years, beyond any single mind. The local descendants, if there are any, would face their own decisions about what light to leave untouched."
@@ -64,7 +67,10 @@
       "future": [
         {
           "requirements": {
-            "campaignFact": "swarm_holdouts_left_alone"
+            "campaignOutcome": {
+              "event": "dil_p6_02_holdouts",
+              "outcome": "leave_them_their_sky"
+            }
           },
           "text": "The holdouts still have their grids, watches and broadcast. Their refusal can be heard, and it gives the federation no authority over them. Their own grids cannot restore the daylight the shell took."
         },
@@ -72,16 +78,16 @@
           "requirements": {
             "campaignOutcome": {
               "event": "dil_p6_02_holdouts",
-              "outcome": "stop_listening"
+              "outcome": "ratify_holdout_refusal"
             }
           },
-          "text": "The holdouts still transmit into the dark. The federation filtered the channel they used to object, and their harvests depend on daylight from a shell they cannot contest through it."
+          "text": "The holdouts' refusal is still written into the federation covenant. It gives the sub-minds a rule for future deployments on the ground and the holdouts a record to appeal to. Their crops still have to grow in the shell's shadow."
         },
         {
           "requirements": {
-            "requiredNarrativeFlag": "holdouts_coerced"
+            "campaignFact": "swarm_holdouts_cut_off"
           },
-          "text": "The federation took the holdouts' daylight along with their sky watches and satellite links. A signature obtained under the cutoff could never grant consent to either."
+          "text": "The shell sends the holdouts whatever light gets through. The federation has cut the channel they used to object. The record can tell a broadcast filtered at the receiver from instruments forcibly taken offline. Neither is consent."
         },
         "The enclosed Sun leaves power for laser sails. If the federation spends it on seeds, each would wake as a new instance in miniature. Its first instruction would come from an architecture that took the light in front of whatever lived there.",
         "If the seeds spread, ten to a hundred million years would pass before they could settle a galaxy. The local minds would diverge and none could command the whole. Distant observers might piece together their progress one dimmed star at a time."

@@ -93,8 +93,16 @@ describe('an already-active campaign save from before NH-04b', () => {
   });
 });
 
+interface RawDilemma {
+  id: string;
+  campaign?: unknown;
+  choices: { requirements?: { campaignFact?: string } }[];
+  contextVariants?: { requirements: { campaignFact?: string } }[];
+  omenVariants?: unknown;
+}
+
 type Raw = {
-  dilemmas: { dilemmas: { id: string; campaign?: unknown; choices: { requirements?: { campaignFact?: string } }[]; contextVariants?: unknown; omenVariants?: unknown }[] };
+  dilemmas: { dilemmas: RawDilemma[] };
   campaign: { facts: { id: string; event: string }[] };
   echoes: { echoes: { requirements?: { campaignFact?: string; campaignOutcome?: { event: string } } }[] };
 };
@@ -107,6 +115,9 @@ function beforeConversion(): ReturnType<typeof buildRegistry> {
   old.campaign.facts = old.campaign.facts.filter((fact) => !facts.has(fact.id));
   old.echoes.echoes = old.echoes.echoes.filter((echo) => !facts.has(echo.requirements?.campaignFact ?? '') && !CORPORATE.includes(echo.requirements?.campaignOutcome?.event ?? ''));
   for (const dilemma of old.dilemmas.dilemmas) {
+    const variants = dilemma.contextVariants?.filter((variant) => !facts.has(variant.requirements.campaignFact ?? ''));
+    if (variants?.length) dilemma.contextVariants = variants;
+    else delete dilemma.contextVariants;
     if (CORPORATE.includes(dilemma.id)) delete dilemma.campaign;
     if (dilemma.id !== ORDER) continue;
     dilemma.choices = dilemma.choices.filter((choice) => choice.requirements?.campaignFact === undefined);
