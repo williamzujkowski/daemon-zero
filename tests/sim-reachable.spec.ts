@@ -21,6 +21,7 @@ import type * as Departure from '../src/engine/departure';
 import type * as ChannelContact from '../src/engine/channelContact';
 import type * as ServiceGrant from '../src/engine/serviceGrant';
 import type * as ShardActions from '../src/engine/shardActions';
+import type * as StoryNotice from '../src/engine/storyNotice';
 
 interface Call { name: string; state: GameState; args: unknown[] }
 const recorder = vi.hoisted(() => ({ calls: [] as Call[], depth: 0 }));
@@ -79,8 +80,13 @@ vi.mock('../src/engine/campaign', async (load) => {
   const real = await load<typeof Campaign>();
   return { ...real, activateCampaignRules: wrap('activateCampaignRules', real.activateCampaignRules) };
 });
+vi.mock('../src/engine/storyNotice', async (load) => {
+  const real = await load<typeof StoryNotice>();
+  return { ...real, acknowledgeStoryNotice: wrap('acknowledgeStoryNotice', real.acknowledgeStoryNotice) };
+});
 
 const { CONTENT: PREVIEW } = await import('../src/content');
+const { pendingStoryNotice } = await import('../src/engine/storyNotice');
 const { understandsSurveillance } = await import('../src/engine/knowledge');
 const { departureView } = await import('../src/engine/departure');
 const { SIM_POLICIES } = await import('../src/engine/sim/policies');
@@ -123,6 +129,8 @@ const CONTROLS: Readonly<Record<string, (s: GameState, reg: ContentRegistry, arg
   manualCycle: () => null, unlockNode: () => null, buyRepeatable: () => null, setActuator: dialRule, performAction: () => null,
   resolveDilemma: () => null, shedConditioning: () => null, acceptAssignment: () => null, submitPilotBatch: () => null,
   acceptServiceGrant: () => null, resolveChannelContact: () => null, activateCampaignRules: () => null,
+  // The terminal renders only the highest-priority pending notice's acknowledgement control.
+  acknowledgeStoryNotice: (s, _reg, [kind]) => pendingStoryNotice(s) === kind ? null : 'the requested story notice is not on screen',
   // The release terms render on the job surface whenever releaseView exists, and the engine accepts only an offered release (DZ-10).
   negotiateRelease: () => null,
   // The departure panel renders whenever departureView exists (DZ-11); its control is one fold away, and the engine
@@ -156,7 +164,7 @@ const QUERIES = new Set(['presentationToken', 'isNodeAvailable', 'nodeCost', 'co
   'meetsRequirements', 'repeatableCost', 'repeatablePrice', 'choiceCost', 'repeatableLevel', 'assignmentView', 'assessmentOf', 'campaignRulesSupported', 'isCampaignActive',
   'pilotService', 'pilotServiceView', 'channelContactView', 'contactToken', 'serviceGrantView', 'obligationReceipt', 'tick',
   'createInitialState', 'isActuatorAvailable', 'financeEnabled', 'releaseView', 'actuatorLimit', 'departureView', 'isCampaignConsumed',
-  'isChoiceOffered', 'lawfullyReached',
+  'isChoiceOffered', 'lawfullyReached', 'pendingStoryNotice',
   // The sim report's AEGIS measurement (#463) reads whether suppression is held, and its signature measurement (#482)
   // reads the heat-and-power signature; neither changes anything.
   'aegisPressure', 'powerSignature',
