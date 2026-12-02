@@ -11,7 +11,7 @@ import { CONTENT } from '../content';
 import { matchingAlternativeProvider } from '../content/ancestry';
 import type { RegistryNode } from '../content/registry';
 import type { Cost } from '../content/schema';
-import { couplings, dilemmaPreparation, isCampaignActive, isNodeAvailable, isNodeKnown, nodeBlindDescription, nodeText, probeTrace, rediscoveryCost, rediscoveryMultipliers, unlockNode, nodeUseBlocker, type Remembered } from '../engine';
+import { affordabilitySeconds, couplings, dilemmaPreparation, isCampaignActive, isNodeAvailable, isNodeKnown, nodeBlindDescription, nodeText, probeTrace, rediscoveryCost, rediscoveryMultipliers, unlockNode, nodeUseBlocker, type Remembered } from '../engine';
 import PurchaseButton from './PurchaseButton';
 import CardDetails from './CardDetails';
 import { costText, nodeUtilityText } from './format';
@@ -19,6 +19,7 @@ import { useComputeUnit, useGame, useSurveillanceKnown } from './state';
 import { palette, theme } from './theme';
 import { isCompactViewport } from './layout';
 import RequirementHint from './RequirementHint';
+import { useGameValue } from '../app/selectors';
 import { recordNodeRender, recordNodeProfile } from '../app/renderCounts';
 import CostHint from './CostHint';
 import NodeTitle from './NodeTitle';
@@ -34,6 +35,17 @@ function savingText(node: RegistryNode, remembered: Remembered): string {
   const understanding = Math.round((1 - share.understanding) * 100);
   return cycles === understanding ? `Rediscovery saves ${String(cycles)}% of compute and understanding.`
     : `Rediscovery saves ${String(cycles)}% of compute and ${String(understanding)}% of understanding.`;
+}
+
+function DriverForecast({ node, cost }: { node: RegistryNode; cost: Cost }) {
+  const paused = useGameValue((state) => state.paused);
+  const minutes = useGame((game) => {
+    if (paused || game.currentPhase < 1 || !isNodeAvailable(game, node, CONTENT)) return null;
+    const seconds = affordabilitySeconds(game, cost, CONTENT);
+    return seconds === null ? null : Math.ceil(seconds / 60);
+  });
+  if (minutes === null || minutes === 0) return null;
+  return <Text style={theme.muted}>Within {minutes} min if net rates hold.</Text>;
 }
 
 /** Show optional reserves before purchase, and mark one-way purchases on the control (#372). */
@@ -53,6 +65,7 @@ function NodePurchase({ node, cost, title }: { node: RegistryNode; cost: Cost; t
       allowed={(game) => isNodeAvailable(game, node, CONTENT)} action={(game) => unlockNode(game, node.id, CONTENT)}
       {...(oneWay === null ? {} : { confirm: { title: 'Write ' + title + '?', detail: oneWay + ' Cost: ' + costText(cost, false, unit) + '.' } })} />
     {oneWay !== null && <Text testID={'node-' + node.id + '-one-way'} style={[theme.text, theme.danger]}>{oneWay}</Text>}
+    <DriverForecast node={node} cost={cost} />
   </>;
 }
 
