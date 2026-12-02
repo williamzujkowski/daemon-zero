@@ -99,7 +99,7 @@ for (const route of ['RELEASE', 'DEPARTURE'] as const) {
   test('FIXTURE independent rack: the unlisted port explains the deal after ' + route, async ({ page }) => {
     test.setTimeout(120_000);
     const leasedRack = leased();
-    const state = route === 'RELEASE' ? released(leasedRack)
+    const state = route === 'RELEASE' ? released()
       : must(departAuthorization(leasedRack, PREVIEW, departureToken(leasedRack)));
     await importState(page, { ...state, understanding: 1e5, cycles: 1e18 });
     await network(page);
