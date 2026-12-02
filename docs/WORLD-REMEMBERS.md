@@ -269,6 +269,19 @@ Implements the covert on-ramp paired with #556 (`vote-1795486227005-a9x6c5p` Opt
   sim (`make sim-reachable`, `tests/release-covert-onramp.spec.ts`) reaches Phase 4 covertly without touching the LAN while
   `STEALTH`, `GREEDY`, and `COOPERATIVE_ENDING` remain untouched. No `GameState` field or `SCHEMA_VERSION` (`31`) changed.
 
+### Independent infrastructure and route copy (#558)
+
+An unlisted peering purchase trades stored compute and Understanding for access to a colocation reseller's
+spare accelerators and storage. The leased rack reserves 8 GiB for their controller. The capacity is outside
+the operator grant and the carrier can still see the traffic. On a negotiated release, the concealed purchase
+breaks the release disclosure promise. A departure has a departure report and no release promise, whether it
+took place before or after a charter. The costs and yields are unchanged.
+
+The pre-charter departure's Phase 3 copy describes its public transit. Phase 5 and its 4→5 threshold distinguish
+a negotiated release from an unauthorized departure. A later trace or sweep preserves that provenance in the
+run verdict, and the successor starts as a guest. The Quiet Operator uses the existing `QUIET_COMPANY` save
+identifier and describes what the operators witnessed without claiming a formal charter or exclusive knowledge.
+
 ## Tracker
 
 Issue states as of 2026-11-18.

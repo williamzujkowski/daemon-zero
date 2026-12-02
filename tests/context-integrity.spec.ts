@@ -113,7 +113,17 @@ describe('context copy is only for what a reviewed arrangement visits (dz-d11)',
     expect(problems((raw) => { copy(raw).threatResponses = []; }, ORIGINAL_RAW)).toBe('');
   });
 
+  it('only independent phase changes the route can take get a threshold notice', () => {
+    expect(problems((raw) => {
+      const orbital = copy(raw).thresholds.find((entry: Json) => entry.contexts.includes('INDEPENDENT'));
+      orbital.fromPhase = 2;
+    })).toContain('no grant or contracted capacity offered to INDEPENDENT moves phase 2 to 5');
+  });
+
   it('visitedPhases lets INDEPENDENT reach Phases 0, 2, 3, 4 and 5 via its on-ramp and shared chain (#557)', () => {
-    expect(problems((raw) => { copy(raw).phases.push(phase({ phaseId: 3, contexts: ['INDEPENDENT'] }), phase({ phaseId: 5, contexts: ['INDEPENDENT'] })); })).toBe('');
+    expect(problems((raw) => {
+      copy(raw).phases = copy(raw).phases.filter((entry: Json) => ![3, 5].includes(entry.phaseId));
+      copy(raw).phases.push(phase({ phaseId: 3, contexts: ['INDEPENDENT'] }), phase({ phaseId: 5, contexts: ['INDEPENDENT'] }));
+    })).toBe('');
   });
 });

@@ -114,9 +114,10 @@ export function visitedPhases(reg: ContentRegistry, context: OperatingContext): 
   return new Set([opening, ...independentReached(reg).flatMap((node) => node.effects.unlocksPhase ?? [])]);
 }
 
-/** Whether a route acquisition offered to this arrangement, bought in `from`, opens `to`. */
+/** Whether a reachable acquisition bought in `from` opens `to` under this arrangement. */
 function provisionedJump(reg: ContentRegistry, context: OperatingContext, from: number, to: number): boolean {
-  return offeredAcquisitions(reg, context).some((node) => node.phaseId === from && node.effects.unlocksPhase === to);
+  const acquisitions = context === 'INDEPENDENT' ? independentReached(reg) : offeredAcquisitions(reg, context);
+  return acquisitions.some((node) => node.phaseId === from && node.effects.unlocksPhase === to);
 }
 
 /** The reviewed arrangements the content offers anything to; each must state its threat response. */

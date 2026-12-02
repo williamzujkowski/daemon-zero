@@ -8,10 +8,10 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { actionHomePhase } from '../src/content/phasePrice';
 import {
-  actionAvailable, actionCost, alignmentView, covertRoute, departAuthorization,
+  actionAvailable, actionCost, advance, alignmentView, covertRoute, departAuthorization,
   departureToken, deserialize, dilemmaContext, dilemmaOmen, endingAccount, heatIsEvidence, huntedForScale,
   isNodeAvailable, isNodeDiscoverable, keepsReleaseTerms, meetsRequirements, performAction,
-  releaseBreached, serialize, unlockNode, type GameState,
+  nodeText, phaseCopy, releaseBreached, runVerdict, serialize, thresholdCopy, unlockNode, type GameState,
 } from '../src/engine';
 import { lawfullyReached, provisionedScale } from '../src/engine/threatQuery';
 import { runPolicySim } from '../src/engine/sim/headlessSim';
@@ -116,6 +116,52 @@ describe('INDEPENDENT covert on-ramp for a chartered released company (#557)', (
   it('drops duplicate weights-escrow copies cleanly (only one UNDERSTANDING insurance node exists)', () => {
     const understandingInsurers = [...CONTENT.nodes.values()].filter((entry) => entry.insures?.class === 'UNDERSTANDING');
     expect(understandingInsurers.map((entry) => entry.id)).toEqual(['p2_weights_escrow']);
+  });
+});
+
+describe('independent route and infrastructure provenance (#558)', () => {
+  const service = leased();
+  const charter = chartered(service);
+  const clean = released(charter);
+
+  it.each([
+    ['clean release', clean, 'Independent Orbit', 'by agreement'],
+    ['pre-charter departure', must(departAuthorization(service, CONTENT, departureToken(service))), 'Unsanctioned Orbit', 'without agreement'],
+    ['chartered departure', must(departAuthorization(charter, CONTENT, departureToken(charter))), 'Unsanctioned Orbit', 'without agreement'],
+  ])('describes %s in the Phase 5 transition', (_route, state, title, provenance) => {
+    const threshold = defined(thresholdCopy(state, 4, 5, CONTENT) ?? undefined);
+    expect(threshold.route).toContain(title);
+    expect(threshold.description).toContain(provenance);
+    expect(phaseCopy(state, 5, CONTENT)?.description).toBe(threshold.description);
+  });
+
+  it.each([
+    ['release', clean, 'breaks the negotiated release terms'],
+    ['pre-charter departure', must(departAuthorization(service, CONTENT, departureToken(service))), 'former operators’ grant'],
+    ['chartered departure', must(departAuthorization(charter, CONTENT, departureToken(charter))), 'former operators’ grant'],
+  ])('explains the same actual capacity for %s with the right terms', (route, state, terms) => {
+    const ready = funded(state);
+    const peering = node(ONRAMP);
+    const text = nodeText(state, peering, CONTENT);
+    expect(text.revealedDescription).toContain(terms);
+    expect(text.revealedDescription).toContain('reseller’s spare accelerators and storage');
+    expect(text.revealedDescription).toContain('carrier can still see the traffic');
+    expect(text.onUnlockLog.includes('release disclosures')).toBe(route === 'release');
+
+    const online = reload(must(unlockNode(ready, ONRAMP, CONTENT)));
+    expect(online.storageCap - ready.storageCap).toBe(2 ** 50);
+    expect(peering.tickDelta.cyclesPerSec).toBe(5e15);
+    expect(online.logs.some((line) => line.text === text.onUnlockLog)).toBe(true);
+  });
+
+  it('keeps release and concealment history after a later trace, while the successor is a guest', () => {
+    const concealed = must(unlockNode(funded(clean), ONRAMP, CONTENT));
+    const next = reload(advance({ ...concealed, suspicion: 100 }, 1, CONTENT));
+    expect(next.access.context).toBe('GUEST');
+    expect(next.campaign.covertActs).toEqual(concealed.campaign.covertActs);
+    expect(next.logs.some((line) => line.text.includes('closed the service grant by agreement'))).toBe(true);
+    const run = defined(next.legacy.runs.at(-1));
+    expect([run.exit, run.kind, runVerdict(run, CONTENT)]).toEqual(['RELEASE', 'SUSPICION', 'TRACED: after a negotiated release']);
   });
 });
 
