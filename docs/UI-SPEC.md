@@ -243,7 +243,7 @@ and never create another panel or reveal a locked forecast.
 
 Crossing from the guest to the host presents the host phase's authored title and
 description behind an explicit Enter Host action. The notice says that the
-simulation continues; it does not pause or change engine time. Dilemmas take
+clock is paused. Continue resumes simulation unless the separate player Pause is set. Dilemmas take
 priority. Restoring a host save does not invent an escape transition.
 
 Before the cycle readout unlocks, successful manual input produces a small
