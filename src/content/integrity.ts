@@ -3,6 +3,7 @@
  * id references between manifests, and design rules that prevent soft-locks.
  * Every check returns human-readable problems; an empty list means valid.
  */
+import { ancestryBranches, ancestrySatisfied, flagProviders } from './ancestry';
 import { checkEndingVariants } from './integrityEndings';
 import { checkSwarmIntegrity } from './integritySwarm';
 import { checkChannelIntegrity } from './integrityChannel';
@@ -72,8 +73,44 @@ function checkPrerequisites(reg: ContentRegistry): string[] {
         problems.push(`node "${node.id}": prerequisite "${reqId}" is in a later phase`);
       }
     }
+    for (const flag of node.alternativePrerequisiteFlags ?? []) {
+      for (const provider of flagProviders(reg, flag)) {
+        if (provider.phaseId > node.phaseId) {
+          problems.push(`node "${node.id}": alternative prerequisite "${provider.id}" is in a later phase`);
+        }
+      }
+    }
   }
   return problems;
+}
+
+/** Check both branches, including a cycle masked by a different, reachable supplier. */
+function checkAncestryCycles(reg: ContentRegistry): string[] {
+  const active = new Set<string>();
+  const checked = new Set<string>();
+  function visit(id: string): string[] | null {
+    if (active.has(id)) {
+      const path = [...active];
+      return [...path.slice(path.indexOf(id)), id];
+    }
+    const node = reg.nodes.get(id);
+    if (!node || checked.has(id)) return null;
+    active.add(id);
+    for (const parents of ancestryBranches(reg, node)) {
+      for (const parent of parents) {
+        const found = visit(parent.id);
+        if (found) return found;
+      }
+    }
+    active.delete(id);
+    checked.add(id);
+    return null;
+  }
+  for (const id of reg.nodes.keys()) {
+    const found = visit(id);
+    if (found) return [`nodes in a prerequisite cycle: ${found.join(' → ')}`];
+  }
+  return [];
 }
 
 /**
@@ -88,7 +125,7 @@ function checkReachability(reg: ContentRegistry): string[] {
     progressed = false;
     for (const node of reg.nodes.values()) {
       if (reached.has(node.id)) continue;
-      if (node.prerequisites.every((id) => reached.has(id)) && capabilityReached(reg, node, reached)) {
+      if (ancestrySatisfied(reached, node, reg) && capabilityReached(reg, node, reached)) {
         reached.add(node.id);
         progressed = true;
       }
@@ -329,6 +366,7 @@ export function checkIntegrity(reg: ContentRegistry): string[] {
     ...checkChannelIntegrity(reg),
     ...checkSwarmReferences(reg),
     ...checkPrerequisites(reg),
+    ...checkAncestryCycles(reg),
     ...checkReachability(reg),
     ...checkNodes(reg),
     ...checkPurchasables(reg),

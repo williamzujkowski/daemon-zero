@@ -204,7 +204,7 @@ describe('DZ-11.8: release and departure at the same scale differ in history, pe
     expect(phaseCopy(freed, 4, preview)?.title).toBe('Phase 4: Independent Infrastructure');
     expect(phaseCopy(gone, 4, preview)?.title).toBe('Phase 4: Unsanctioned Infrastructure');
     expect(phaseCopy(must(depart(rack)), 2, preview)?.title).toBe('Phase 2: Departed Instance');
-    expect(threatResponse(freed, preview)).toBeNull();
+    expect(threatResponse(freed, preview)?.suspicionWipe).toContain('closed the service grant by agreement');
     expect(threatResponse(gone, preview)?.suspicionWipe).toContain('departure report');
     for (const s of [freed, gone]) expect(JSON.stringify(phaseCopy(s, 4, preview))).not.toMatch(/hostile/i);
   });

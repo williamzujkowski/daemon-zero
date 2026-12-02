@@ -410,6 +410,15 @@ draw hunts. Built as declarations in content, one record and reads of it; the en
 - **Sim.** No bot is released or departs and then acts covertly, so every sim run is unchanged: `make sim` and
   `make sim-report` print the same lines as main, and `tests/sim.spec.ts`'s full hashes moved only by the version and
   the empty record (`asV29` takes both back to the earlier hash).
+- **On-ramp (#557).** `SystemFlagSchema` adds `INTERNET_COVERT_ONRAMP`, `TechNodeSchema` adds
+  `alternativePrerequisiteFlags` (`src/content/ancestry.ts`), and `withAncestors` (`save.ts`) checks alternative providers
+  before reconciling primary prerequisites with no `SCHEMA_VERSION` bump. Integrity checks every ancestry branch
+  for cycles, even when another branch is reachable. Reconciliation also rejects a cyclic branch in an unchecked registry. `p2_offbooks_peering` (`INDEPENDENT`, covert
+  `CONCEALMENT`) unlocks Phase 3, `CONTINGENCY_VAULT_TAB`, and `p3_botnet_mesh` via that flag; `isCovertOrTainted` in
+  `lawfullyReached` (`threatQuery.ts`) rejects covert or covert-ancestry nodes so leased capacity never exempts an on-ramp
+  node from scale hunts. `act_p4_patent_biotech`, `act_p4_lobbying_blitz`, and `dil_15_compliance_officer` re-gate onto
+  `ENABLES_CORPORATE_FINANCE` (`["GUEST", "INDEPENDENT"]`). `RELEASED_COVERT` proves released on-ramp reachability while
+  `STEALTH`, `GREEDY`, and `COOPERATIVE_ENDING` remain unchanged.
 
 ## The relevance threshold and the standing stance (#536)
 
@@ -2411,8 +2420,8 @@ no equivalent was needed and `resolvedDilemmas` is never written for an event th
 recovery reviews and evidence lifetimes apply as they are.
 
 **The ending (DZ-12.3, 12.4, 12.12).** Families, trait weights and priorities are unchanged; a cooperative company gets
-whichever family its N10 evidence earns. Two overlay variants replace Silent Synthesis's "nobody can identify the
-author ... hidden from the hunters" for an instance the operators know (`accessContexts` PILOT/SERVICE/INDEPENDENT). The
+whichever family its N10 evidence earns. Two overlay variants supply formal review context for an instance the
+operators know (`accessContexts` PILOT/SERVICE/INDEPENDENT). The
 stronger `ACKNOWLEDGED_SYNTHESIS` (priority 102, "you never hid the author") needs evidence: this instance itself told
 the reporter the truth and hired her (`campaignFact` and `forbidsInheritedFacts` on `ethics_review_promised`), owns the charter, and no
 act kept quiet is on record (three overlay facts: the campus throttled in silence, the blockade broken through
