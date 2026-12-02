@@ -470,8 +470,9 @@ choices, and never invents an alias outcome.
 
 The Swarm records a precise review breach only from the choice offered while the ethics promise
 holds. The codec checks play provenance, the required promise outcome and known completion order.
-Deferred events keep their original omen iteration, so an earlier omen alone cannot disprove a
-later choice under the promise. No save fields change. [Approved independent design](https://github.com/williamzujkowski/daemon-zero/pull/586#issuecomment-7345523923)
+Outcomes first encountered this run need an entry in the ordered list of current resolutions.
+Deferred events can keep an earlier omen iteration across a wipe, so an earlier omen alone cannot
+disprove a later choice under the promise. No save fields change. [Approved independent design](https://github.com/williamzujkowski/daemon-zero/pull/586#issuecomment-7345523923)
 
 ## Endings in three movements and the finale (#466, #542)
 

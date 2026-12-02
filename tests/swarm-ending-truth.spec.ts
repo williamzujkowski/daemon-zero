@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   activateCampaignRules, alignmentView, createInitialState, deserialize, endingMovements, holdsNarrativeFlag, offeredChoices, presentationToken,
-  resolveDilemma, serialize, unlockNode, type GameState,
+  resolveDilemma, serialize, unlockNode, wipe, type GameState,
 } from '../src/engine';
 import { atThreshold, JOURNALIST, PEACE, reg } from './ending-movement-helpers';
 import { must, rich } from './helpers';
@@ -173,7 +173,15 @@ describe('Swarm review promises become evidence at the committed choice', () => 
     expect(upgraded.campaign.events[HOLDOUTS]).toMatchObject({ origin: 'legacy', outcome: JAM });
   });
 
-  it('rejects an absent same-run close record or a promise known to complete later than a closing choice', () => {
+  it('requires ordered evidence for an outcome or promise that originated in the current run', () => {
+    const exact = asBreach();
+    for (const missing of [JOURNALIST, LINE]) {
+      const resolvedDilemmas = exact.resolvedDilemmas.filter((id) => id !== missing);
+      expect(() => reload({ ...exact, resolvedDilemmas })).toThrow(/before its required earlier fact/);
+    }
+  });
+
+  it('rejects a promise known to complete later than a closing choice', () => {
     const exact = asBreach();
     const events = new Map(reg.campaign.events);
     for (const id of [LINE, JOURNALIST]) {
@@ -181,8 +189,6 @@ describe('Swarm review promises become evidence at the committed choice', () => 
       events.set(id, { ...event, campaign: { ...defined(event.campaign), interruption: 'close' } });
     }
     const nonDeferring = { ...reg, campaign: { ...reg.campaign, events } };
-    const direct = { ...exact, resolvedDilemmas: exact.resolvedDilemmas.filter((id) => id !== JOURNALIST) };
-    expect(() => deserialize(serialize(direct), nonDeferring)).toThrow(/before its required earlier fact/);
     const later = {
       ...exact, iteration: 3, resolvedDilemmas: [],
       campaign: { ...exact.campaign, events: { ...exact.campaign.events,
@@ -195,6 +201,7 @@ describe('Swarm review promises become evidence at the committed choice', () => 
     const late = phase5({ ...PEACE });
     const current = {
       ...late, iteration: 2,
+      resolvedDilemmas: [JOURNALIST],
       campaign: { ...late.campaign, route: late.campaign.route.map((event) => ({ ...event, iteration: 2 })),
         events: { ...late.campaign.events, [JOURNALIST]: { status: 'resolved' as const,
           sourceIteration: 2, origin: 'play' as const, outcome: 'hire_as_ethics_officer' } } },
@@ -203,5 +210,9 @@ describe('Swarm review promises become evidence at the committed choice', () => 
     const loaded = reload(picked);
     expect(loaded.campaign.events[LINE]).toMatchObject({ sourceIteration: 1, outcome: TAKE_BREACH });
     expect(holdsNarrativeFlag(loaded, 'earth_sunlight_taken', reg)).toBe(true);
+    const unsorted = { ...picked, resolvedDilemmas: [JOURNALIST] };
+    expect(() => reload(unsorted)).toThrow(/before its required earlier fact/);
+    expect(reload(wipe(picked, reg, 'Start another iteration')).campaign.events[LINE])
+      .toMatchObject({ sourceIteration: 1, outcome: TAKE_BREACH });
   });
 });

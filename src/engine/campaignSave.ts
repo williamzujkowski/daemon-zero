@@ -107,20 +107,23 @@ function followUpProblem(s: GameState, reg: ContentRegistry, events: CampaignSta
   return orphan === undefined ? null : `save records follow-up "${orphan}" before the original it follows closed`;
 }
 
-/** For deferred events sourceIteration is the omen, so only known completion order can disprove the alias. */
+/** A deferred source is the omen. The current run's ordered list establishes completions. */
 function aliasCompletionReversed(s: GameState, lore: {
   event: string;
   promise: string;
   eventCloses: boolean;
-  promiseCloses: boolean;
   at: number | null;
   promisedAt: number | null;
 }): boolean {
   const eventIndex = s.resolvedDilemmas.indexOf(lore.event);
   const promiseIndex = s.resolvedDilemmas.indexOf(lore.promise);
+  if (lore.at === s.iteration && eventIndex < 0) return true;
+  if (lore.promisedAt === s.iteration && promiseIndex < 0) return true;
   if (eventIndex >= 0 && promiseIndex >= 0) return promiseIndex > eventIndex;
-  if (lore.promiseCloses && lore.promisedAt === s.iteration && promiseIndex < 0) return true;
-  return lore.eventCloses && lore.promiseCloses && lore.at !== null && lore.promisedAt !== null && lore.promisedAt > lore.at;
+  const latestPossibleCompletion = eventIndex >= 0 ? s.iteration : s.iteration - 1;
+  const latestOutcome = lore.eventCloses && lore.at !== null ? lore.at : latestPossibleCompletion;
+  const earliestPromise = promiseIndex >= 0 ? s.iteration : lore.promisedAt;
+  return earliestPromise !== null && earliestPromise > latestOutcome;
 }
 
 function flagAliasProblem(s: GameState, reg: ContentRegistry): string | null {
@@ -137,7 +140,6 @@ function flagAliasProblem(s: GameState, reg: ContentRegistry): string | null {
     }
     if (aliasCompletionReversed(s, { event: id, promise: fact.event,
       eventCloses: event?.campaign?.interruption === 'close',
-      promiseCloses: reg.campaign.events.get(fact.event)?.campaign?.interruption === 'close',
       at: record.sourceIteration, promisedAt: promise.sourceIteration,
     })) return `save records precise outcome "${record.outcome}" before its required earlier fact`;
   }
