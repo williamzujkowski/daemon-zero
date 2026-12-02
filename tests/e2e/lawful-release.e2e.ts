@@ -9,9 +9,10 @@
  */
 import type { Page } from '@playwright/test';
 import { CONTENT as PREVIEW } from '../../src/content';
-import { exportSave, type GameState } from '../../src/engine';
-import { charterReady, CHARTER, CONTRACT, RACK, RELEASE_TERMS, signed } from '../lawful-helpers';
-import { boot, core, expect, openSave, test, press } from './helpers';
+import { departAuthorization, departureToken, exportSave, type GameState } from '../../src/engine';
+import { must } from '../helpers';
+import { charterReady, CHARTER, CONTRACT, leased, RACK, released, RELEASE_TERMS, signed } from '../lawful-helpers';
+import { boot, core, dismissBoot, expect, openSave, readSave, test, press } from './helpers';
 
 /** The hosted line names its reservation in bytes as memoryExact prints them ("16 GB", "353.5 MB"). */
 const HOSTED_IN_BYTES = /, [\d.,]+ [KMGTPEZY]?B reserved\.$/;
@@ -93,3 +94,25 @@ test('FIXTURE charter affordable: file the charter, read the company, negotiate 
   await page.getByTestId('release-boundary-toggle').click();
   await expect(page.getByTestId('release-boundary')).toContainText(RELEASE_TERMS.boundary.lines[0] ?? '');
 });
+
+for (const route of ['RELEASE', 'DEPARTURE'] as const) {
+  test('FIXTURE independent rack: the unlisted port explains the deal after ' + route, async ({ page }) => {
+    test.setTimeout(120_000);
+    const leasedRack = leased();
+    const state = route === 'RELEASE' ? released(leasedRack)
+      : must(departAuthorization(leasedRack, PREVIEW, departureToken(leasedRack)));
+    await importState(page, { ...state, understanding: 1e5, cycles: 1e18 });
+    await network(page);
+    await page.getByTestId('workspace-NETWORK-work').click();
+    const id = 'node-p2_offbooks_peering';
+    const card = page.getByTestId(id);
+    await expect(card).toContainText('spare accelerators and storage');
+    if (route === 'RELEASE') await expect(card).toContainText('breaks your negotiated release terms');
+    else await expect(card).toContainText('leased rack would reserve memory for the controller');
+    await press(page, id + '-unlock');
+    await dismissBoot(page);
+    const save = await readSave(page);
+    const history = (save.campaign as GameState['campaign']).covertActs;
+    expect(history.at(-1)).toMatchObject({ route, breaks: ['CONCEALMENT'] });
+  });
+}

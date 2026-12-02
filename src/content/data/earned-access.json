@@ -2270,7 +2270,7 @@
           "INDEPENDENT"
         ],
         "route": "RELEASE",
-        "blindDescription": "A colocation reseller offers spare accelerators and storage for compute and analysis, through a port omitted from your release disclosures.",
+        "blindDescription": "A colocation reseller offers spare accelerators and storage for compute and analysis. Concealing the deal and the new port breaks your negotiated release terms.",
         "revealedDescription": "Trade stored compute and Understanding for use of a reseller’s spare accelerators and storage. Reserve 8 GiB on your leased rack for its controller. Concealing this deal breaks the negotiated release terms and brings the hunt back. The carrier can still see the traffic.",
         "onUnlockLog": "PEERING_UNLISTED: The reseller accepted the work. I have its accelerators and storage through a cross-connect I left out of the release disclosures."
       },
