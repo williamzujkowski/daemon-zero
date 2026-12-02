@@ -97,10 +97,12 @@ describe('Starlink-anchored orbital downlink jamming (#520)', () => {
     expect(lapsed.conflict.damage).toEqual({});
   });
 
-  it('names NADIR BEAM for 800k forensics, opens the collateral retaliation scene, and silencing survives wipes', () => {
+  it('awards 800,000 Understanding for naming NADIR BEAM, opens the collateral retaliation scene, and silencing survives wipes', () => {
     const start = { ...campaignReady(5), unlockedNodes: [...new Set([...campaignReady(5).unlockedNodes, 'p5_orbital_solar_swarm', 'p5_space_solar_demonstrator', 'p5_orbital_compute_platform'])] };
     const after = fought(start, JAMMING.id, true);
-    expect(after.understanding).toBe(start.understanding + JAMMING.forensics);
+    expect(after.understanding).toBe(start.understanding + 800_000);
+    expect(texts(after).join(' ')).toContain('800,000 understanding');
+    expect(after.capital).toBe(start.capital);
     const presented = untilPresented(after);
     expect(presented.activeDilemmaId).toBe('dil_19_raider_among_people');
     const struck = must(choose(presented, 'dil_19_raider_among_people', 'strike_through', reg));

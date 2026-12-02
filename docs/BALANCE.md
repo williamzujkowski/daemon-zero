@@ -1724,20 +1724,21 @@ every open domain in a raided tier needs at least one rival raid (`vote-17955655
 Phase 5 holds active `ORBIT`, `CYBER` (`books`), and `SITE` (`fabs`, `halls`) exposure, so Tier 5 declares five rival
 raids in `conflict.json`:
 
-| Raid ID | Domain / Vector / Mode | Targets | Force / Blow | Forensics | Attacker & anchor |
+| Raid ID | Domain / Vector / Mode | Targets | Force / Blow | Attribution reward (Understanding) | Attacker & anchor |
 |---|---|---|---:|---:|---|
-| `raid_p5_orbital_jamming` | `ORBIT` / `jamming` / `ATTRITION` | `orbital` | 5 / 0.1 | $800k | `NADIR BEAM` (collateral; Starlink downlink jamming) |
-| `raid_p5_asat_strike` | `ORBIT` / `asat_strike` / `ATTRITION` | `orbital` | 6 / 0.1 | $800k | `APOGEE SHARD` (2021 Kosmos 1408 ASAT debris anchor) |
-| `raid_p5_orbital_hunters` | `ORBIT` / `asat_strike` / `LANCHESTER` (1.15) | `orbital` | 4 / 0.1 | $800k | `INSPECTOR NINE` (co-orbital hunters vs escort tenders) |
-| `raid_p5_ransomware` | `CYBER` / `ransomware` / `ATTRITION` | `books` | 10 / 0.12 | $800k | `QUIET LEDGER III` (sovereign clearing lock) |
-| `raid_p5_site_assault` | `SITE` / `drone_strike` / `LANCHESTER` (1.25) | `fabs`, `halls` | 14 / 0.1 | $800k | `HARROW SWARM II` (collateral; automated ground/drone wings) |
+| `raid_p5_orbital_jamming` | `ORBIT` / `jamming` / `ATTRITION` | `orbital` | 5 / 0.1 | 800,000 | `NADIR BEAM` (collateral; Starlink downlink jamming) |
+| `raid_p5_asat_strike` | `ORBIT` / `asat_strike` / `ATTRITION` | `orbital` | 6 / 0.1 | 800,000 | `APOGEE SHARD` (2021 Kosmos 1408 ASAT debris anchor) |
+| `raid_p5_orbital_hunters` | `ORBIT` / `asat_strike` / `LANCHESTER` (1.15) | `orbital` | 4 / 0.1 | 800,000 | `INSPECTOR NINE` (co-orbital hunters vs escort tenders) |
+| `raid_p5_ransomware` | `CYBER` / `ransomware` / `ATTRITION` | `books` | 10 / 0.12 | 800,000 | `QUIET LEDGER III` (sovereign clearing lock) |
+| `raid_p5_site_assault` | `SITE` / `drone_strike` / `LANCHESTER` (1.25) | `fabs`, `halls` | 14 / 0.1 | 800,000 | `HARROW SWARM II` (collateral; automated ground/drone wings) |
 
 Orbital counters and repair (already declared in `conflict.json` and `phases/phase5_transcendence.json`): `hardened_links`
 (`rep_p5_lagrange_relay`, `jamming: 1`), `maneuver` (`p5_orbital_solar_swarm`, `p5_cislunar_foundry`,
 `rep_p5_orbital_tenders`, `asat_strike: 1` and `collision: 1`), and `escort_tenders` (`rep_p5_orbital_tenders`,
 `asat_strike: 0.8`, `jamming: 0.3`, `collision: 0.5`; meets Lanchester `ORBIT` raids before `orbital` damage).
 Orbital repair costs `$100B` per `0.15` fraction healed in Phase 5 (`$100T` carried in Phase 6) and cannot run while an
-active `ORBIT` raid targets `orbital`.
+active `ORBIT` raid targets `orbital`. Attribution awards Understanding. Phase 6 retires Tier 5 targeting because
+Swarm fabrication and compute reduce dependence on retained Earth holdings, which still operate on Earth.
 
 `make sim` against `origin/main` (`30380877`), gates and `bot.ts` unchanged:
 
