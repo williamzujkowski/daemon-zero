@@ -63,7 +63,9 @@ describe('an unchartered departure reads the authored text (panel round 2 on #29
     const quiet = { ...atFive, campaign: { ...atFive.campaign, operationalEvidence: Array.from({ length: 40 }, () => 'GHOST' as const),
       events: { ...atFive.campaign.events, [PRESS]: { status: 'resolved' as const, outcome: 'hire_as_ethics_officer', sourceIteration: atFive.iteration, origin: 'play' as const } } },
     resolvedDilemmas: [...atFive.resolvedDilemmas, PRESS] };
-    expect(chooseEnding(quiet, preview).id).toBe('QUIET_COMPANY');
+    const ending = chooseEnding(quiet, preview);
+    expect(ending.id).toBe('QUIET_COMPANY');
+    expect(ending.title).toBe('The Quiet Operator');
     const account = endingAccount(quiet, preview);
     expect(account.some((line) => line.startsWith('ROUTE: This instance left its authorization without agreement'))).toBe(true);
     expect(account.join(' ')).not.toMatch(/negotiated release|charter/);

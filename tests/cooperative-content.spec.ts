@@ -72,7 +72,7 @@ describe('route copy (DZ-12.2, D11)', () => {
     ['an unknown node', (raw: Json) => { copy(raw).nodes[0].node = 'p4_missing'; }, 'routeCopy.nodes[0]: unknown node "p4_missing"'],
     ['copy for the guest job', (raw: Json) => { copy(raw).nodes[0].contexts = ['GUEST']; }, 'route copy is only for an arrangement the content offers, not GUEST'],
     ['copy for an arrangement the scene excludes', (raw: Json) => { copy(raw).dilemmas[0].contexts = ['SERVICE']; }, 'routeCopy.dilemmas[0]: SERVICE can never meet it, so it needs no copy'],
-    ['two variants for one item', (raw: Json) => { copy(raw).nodes.push(structuredClone(copy(raw).nodes[0])); }, `a second variant for "${COUNSEL}" under INDEPENDENT`],
+    ['two variants for one item', (raw: Json) => { copy(raw).nodes.push(structuredClone(copy(raw).nodes.find((entry: Json) => entry.node === COUNSEL))); }, `a second variant for "${COUNSEL}" under INDEPENDENT`],
     ['an arrangement listed twice', (raw: Json) => { copy(raw).nodes[0].contexts = ['INDEPENDENT', 'INDEPENDENT']; }, 'routeCopy.nodes[0]: lists an arrangement twice'],
     ['a variant that changes nothing', (raw: Json) => { copy(raw).nodes[0] = { node: COUNSEL, contexts: ['INDEPENDENT'] }; }, 'routeCopy.nodes[0]: changes nothing'],
     ['a scene variant that changes nothing', (raw: Json) => { copy(raw).dilemmas[0] = { dilemma: PRESS, contexts: ['INDEPENDENT'], choices: [] }; }, 'routeCopy.dilemmas[0]: changes nothing'],
