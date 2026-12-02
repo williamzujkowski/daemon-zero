@@ -75,7 +75,7 @@ describe('ending claims (#466)', () => {
     const noMoves = (raw: Json) => { raw.alignment.stanceChanges = []; };
     expect(corrupt((raw) => { noMoves(raw); ending(raw, 'CONCORD').future[4] = kept; }))
       .toThrow(/CONCORD future card 4: keeps "ethics_review_promised" but does not forbid its breach "loop_left_at_threshold"/);
-    expect(corrupt((raw) => { noMoves(raw); ending(raw, 'CONCORD').future[4] = { ...kept, requirements: { ...kept.requirements, forbidsCampaignFacts: ['loop_left_at_threshold'] } }; }))
+    expect(corrupt((raw) => { noMoves(raw); ending(raw, 'CONCORD').future[4] = { ...kept, requirements: { ...kept.requirements, forbidsCampaignFacts: ['loop_left_at_threshold', 'swarm_line_review_breached', 'swarm_holdouts_review_breached'] } }; }))
       .not.toThrow();
     expect(corrupt((raw) => { noMoves(raw); ending(raw, 'OPEN_HORIZON').keeps = ['ethics_review_promised']; }))
       .toThrow(/OPEN_HORIZON: keeps "ethics_review_promised" without requiring it/);

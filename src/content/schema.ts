@@ -324,6 +324,8 @@ export const DilemmaChoiceSchema = z.strictObject({
   description: z.string().min(10),
   cost: CostSchema,
   effects: EffectPayloadSchema,
+  /** A gated campaign outcome may project the flag set by a canonical choice of the same event. */
+  campaignOutcomeFlagFrom: snakeId.optional(),
   /** 'none': a free honest answer that grants no trait. Only review, receipt and requalification events. */
   evidence: ChoiceEvidenceSchema.optional(),
   /**

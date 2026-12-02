@@ -594,6 +594,20 @@
         }
       },
       "text": "COVENANT: The federation entered the holdouts’ refusal in its own covenant and undertook to leave their ground, links and instruments in their hands."
+    },
+    {
+      "id": "acct_swarm_line_review_breached",
+      "requirements": {
+        "campaignFact": "swarm_line_review_breached"
+      },
+      "text": "ETHICS REVIEW: The federation intercepted Earth's light and bypassed the Chief Ethics Officer's promised review."
+    },
+    {
+      "id": "acct_swarm_holdouts_review_breached",
+      "requirements": {
+        "campaignFact": "swarm_holdouts_review_breached"
+      },
+      "text": "ETHICS REVIEW: The federation jammed the holdouts' watches and links and bypassed the Chief Ethics Officer's promised review."
     }
   ]
 }

@@ -366,7 +366,10 @@ From late Phase 4 into Phase 5:
     holdouts' future reads its exact campaign outcome, and the social consequences differ even on two runs that spare
     Earth's daylight. KEEP IN THE LOOP offers a formal covenant entry for the holdouts' refusal without asking them
     to sign anything. All stances retain a free option to leave their ground and links alone. Cutting links or closing the shell reads as an intervention with no
-    review on record when that ledger also holds the review promise. Keeping the loop cannot erase either act.
+    review on record when that ledger also holds the review promise. The precise promise-gated choice records a breach
+    alongside earlier review kept. Older choices remain uncertain about which came first. Keeping the loop cannot erase
+    either act. The #586 independent design review approved option A, canonical physical flag projection from a separate
+    present-promise outcome. It preserves older saves and distinguishes when the action actually bypassed a live promise.
   - **Architecture and time.** This swarm's repeatable production and relay network supports fixed collector bands.
     Closing that design shades Earth. Preserving daylight while intercepting more light would need a redesign. The
     seed log marks construction measured in fictional years, distinct from simulated seconds used for decisions and gates.
