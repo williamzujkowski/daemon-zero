@@ -1,8 +1,9 @@
 /** Spacing uses foreground time and never shortens the existing warning. */
 import { describe, expect, it } from 'vitest';
+import type { ContentRegistry } from '../src/content/registry';
 import { CONTENT } from '../src/content';
-import { deserialize, presentationToken, resolveDilemma, serialize, tick } from '../src/engine';
-import { fresh, must } from './helpers';
+import { activateCampaignRules, deserialize, presentationToken, resolveDilemma, serialize, tick } from '../src/engine';
+import { fresh, grant, must, rich } from './helpers';
 import { defined } from './m7-helpers';
 
 const first = defined(CONTENT.dilemmas.find((d) => d.id === 'dil_00_night_shift'));
@@ -12,9 +13,10 @@ const reg = { ...CONTENT, dilemmas: [first, next] };
 const gap = reg.balance.minInterruptGapSec;
 const step = 1 / reg.balance.tickHz;
 
-function resolve() {
-  const presented = { ...fresh(), activeDilemmaId: first.id, presentationSeq: 1 };
-  return must(resolveDilemma(presented, first.id, selected.id, reg, presentationToken(presented) ?? ''));
+function resolve(registry: ContentRegistry = reg, campaign = false) {
+  const initial = campaign ? must(activateCampaignRules(grant(rich(), 'p0_proc_self', 'p0_job_manifest', 'p0_quota_skimmer', 'p0_syscall_probe'), registry)) : fresh();
+  const presented = { ...initial, activeDilemmaId: first.id, presentationSeq: 1 };
+  return must(resolveDilemma(presented, first.id, selected.id, registry, presentationToken(presented) ?? ''));
 }
 
 describe('unrelated omen spacing', () => {
@@ -27,6 +29,16 @@ describe('unrelated omen spacing', () => {
     const ready = tick(early, step, reg);
     expect(ready.pendingDilemma?.id).toBe(next.id);
     expect(ready.pendingDilemma?.firesAtSimSec).toBeCloseTo(ready.simTimeSec + (next.omenSec ?? reg.balance.dilemmaOmenSec));
+  });
+
+  it('lets a reachable directly linked follow-up keep its authored warning', () => {
+    const linked = { ...next, followUp: { event: first.id, outcomes: [selected.id],
+      access: [{ id: 'observed', requirements: {}, statement: 'This instance can reach the prior decision.' }] } };
+    const registry = { ...reg, dilemmas: [first, linked] };
+    const linkedReady = tick(resolve(registry, true), step, registry);
+    expect(linkedReady.nextUnrelatedOmenAtSec).toBeGreaterThan(linkedReady.simTimeSec);
+    expect(linkedReady.pendingDilemma?.id).toBe(linked.id);
+    expect(linkedReady.pendingDilemma?.firesAtSimSec).toBeCloseTo(linkedReady.simTimeSec + (linked.omenSec ?? reg.balance.dilemmaOmenSec));
   });
 
   it('leaves a warning already in progress unchanged', () => {
