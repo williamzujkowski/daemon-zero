@@ -66,7 +66,7 @@ timeout 8m "$manager" --sdk_root="$ANDROID_HOME" \
 
 emulator="$ANDROID_HOME/emulator/emulator"
 timeout 15s "$emulator" -accel-check | tee "$ANDROID_EVIDENCE_DIR/kvm.txt"
-grep -qi 'KVM.*usable' "$ANDROID_EVIDENCE_DIR/kvm.txt"
+grep -qi 'KVM.*is installed and usable' "$ANDROID_EVIDENCE_DIR/kvm.txt"
 {
   printf 'source=%s\nworkflow=%s\nattempt=%s\nrunner=%s\narchitecture=%s\n' \
     "$ANDROID_SOURCE_SHA" "${GITHUB_RUN_ID:-local}" "${GITHUB_RUN_ATTEMPT:-0}" "${RUNNER_OS:-Linux}" "$(uname -m)"
@@ -111,7 +111,7 @@ grep -Fq "package: name='$app'" "$ANDROID_EVIDENCE_DIR/apk-badging.txt"
 if grep -Fq application-debuggable "$ANDROID_EVIDENCE_DIR/apk-badging.txt"; then exit 1; fi
 unzip -Z1 "$apk" > "$scratch/apk-entries.txt"
 grep -Fxq assets/index.android.bundle "$scratch/apk-entries.txt"
-grep -Fxq lib/x86_64/libhermes.so "$scratch/apk-entries.txt"
+grep -Fxq lib/x86_64/libhermesvm.so "$scratch/apk-entries.txt"
 unzip -p "$apk" assets/index.android.bundle > "$scratch/index.android.bundle"
 python3 -c 'import sys; assert open(sys.argv[1], "rb").read(8).hex() == "c61fbc03c103191f", "Expected Hermes bytecode"' "$scratch/index.android.bundle"
 printf '%s\n' 'Hermes bytecode and x86_64 native library present' > "$ANDROID_EVIDENCE_DIR/bundled-js.txt"
