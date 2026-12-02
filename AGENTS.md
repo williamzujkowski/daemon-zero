@@ -114,10 +114,11 @@ continue to govern the design decisions they recorded. Use the following workflo
   review contexts. Give one reviewer a behavior lens such as correctness, economy, story, or saves.
   Give the other a lens such as architecture, security, supply chain, UI, or testing. Both assess
   overall readiness and actively look for counterexamples and regressions.
-- For a change to a reviewed design rule, get both reviews on the concrete proposal **before**
-  implementing it. Include the affected artifact, existing constraint, alternatives and tradeoffs,
-  acceptance tests, and actual baseline SHA. Record the approved option and any dissent in the
-  affected design document. Design review never substitutes for review of the implementation diff.
+- For a change to a reviewed design rule, secure at least two independent approvals of the same
+  concrete option and resolve any outstanding design `REQUEST_CHANGES` **before** implementing it.
+  Include the affected artifact, existing constraint, alternatives and tradeoffs, acceptance tests,
+  and actual baseline SHA. Record the approved option and any dissent in the affected design
+  document. Design review never substitutes for review of the implementation diff.
 - Review the actual current PR diff and relevant code, requirements and tests. Record each reviewer
   agent's identity, explicit `APPROVE` or `REQUEST_CHANGES`, repository, affected artifact, exact
   head SHA, target branch and target SHA, actual merge-base, findings, and evidence. Bind proposals
