@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { View } from './PhaseTheme';
 import DisclosureText from './DisclosureText';
 /**
@@ -8,6 +9,7 @@ import { FlatList, StyleSheet } from 'react-native';
 import { logLineText, type LogEntry } from '../engine';
 import { CONTENT } from '../content';
 import { useGame } from './state';
+import { useStoryReadCursor } from './PhoneStory';
 import { palette, theme } from './theme';
 
 function LogLine({ item }: { item: LogEntry }) {
@@ -16,6 +18,8 @@ function LogLine({ item }: { item: LogEntry }) {
 
 export default function KernelLog() {
   const logs = useGame((game) => game.logs);
+  const { markRead } = useStoryReadCursor();
+  useEffect(markRead, [markRead]);
   return (
     <View style={styles.log}>
       <FlatList testID="kernel-log" data={logs} keyExtractor={(item) => String(item.seq)}

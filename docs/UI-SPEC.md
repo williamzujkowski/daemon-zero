@@ -11,6 +11,13 @@ The earlier draft's components in `reference/gemini/ui/` are useful for layout, 
 ## Layout
 
 - **Under 768 px wide, or a viewport shorter than 600 px (phones, and landscape phones whose height is what they lack):** active pane and a bottom tab bar. This tier has no kernel preview: the band was dropped to buy back the 57 px above the first purchase (`menu-route-drops-the-band`, UI-SIZES.md), and the history opens from the utility menu's Kernel log page. On hydration and phase changes, open the current phase’s unlocked registry slot; manual tab choices persist until the next phase. A tab appears only when its slot has at least one unlocked widget. CORE is always accessible; omit the redundant tab bar while it is the only pane, preserving the single-control opening observed in browser review.
+  Under the recorded seven-seat vote (option B, `vote-1795501511133-4xg4gk1`, #567), MENU shows the unread story
+  count within its lower padding. The accessible name includes the count and a visually hidden polite status announces
+  it. Opening MENU alone leaves it unread. Opening the full Kernel log in either layout marks the retained story
+  entries as read for this view of the run. The cursor survives rotations and resizes across layout tiers.
+  Restoring or starting a run shows the retained story count for that run. The newest retained story
+  line sits at the end of the active pane's scroll after the controls, with the same disclosure as the history.
+  Tallied mechanical repeats and categories outside the kernel's configured story categories do not enter either cue.
 - **768–1079 px (tablets and narrow desktops):** two columns: CORE | one tabbed supporting column carrying every unlocked non-CORE slot (SENSORS, CONTINGENCY, NETWORK, CORP), so no destination is lost at a width that cannot host three. Both columns hold a 340 px floor; the core column takes the rest.
 - **1080 px and wider:** three columns: CORE (manual button, tech nodes, repeatables) | unlocked SENSORS + CONTINGENCY | NETWORK + CORP. The kernel preview sits beside resources in the top HUD. Omit empty columns before they unlock. Give current CORE or NETWORK/CORP work twice the width of supporting columns, and hold every column — core included — to a 340 px floor; three columns start at 1080 because that is where 340+340+400 actually fits. Cap every reading column at 760 px — at 14 px monospace that is about 87 characters, inside the 45–90 measure — and centre it in the space it is given.
 
