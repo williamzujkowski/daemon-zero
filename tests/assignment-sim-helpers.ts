@@ -19,6 +19,7 @@ const independent = (item: unknown): boolean => JSON.stringify(item).includes('"
 /** Preview content without the assignment: the scenes gated on it, their follow-ups and the facts they declare. */
 export function withoutAssignment(): ContentRegistry {
   const copy = { ...EARNED_ACCESS_PACK.contextCopy, phases: EARNED_ACCESS_PACK.contextCopy.phases.filter((item) => !independent(item)),
+    thresholds: EARNED_ACCESS_PACK.contextCopy.thresholds.filter((item) => !independent(item)),
     threatResponses: EARNED_ACCESS_PACK.contextCopy.threatResponses.filter((item) => !independent(item)) };
   return buildRegistry({
     ...applyPack(ORIGINAL_RAW, { ...EARNED_ACCESS_PACK, assignments: [], contextCopy: copy,

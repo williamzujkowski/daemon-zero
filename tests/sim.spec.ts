@@ -399,9 +399,16 @@ describe('headless balance simulation', () => {
     // announcedFinale and the version: while a protocol is open the kernel log tells its beats (3 each in Phase 5
     // protocol/seed array and Phase 6 Stewardship), so logSeq 624 -> 633 (campaign 636 -> 645). Everything else in the
     // report is identical: phases, victory 11705.1 s (campaign 11537.0 s), wipes 0, dilemmas 23, Stewardship.
-    // #487 refreshes the Stewardship victory log. The run's choices and timings are identical.
-    expect(createHash('sha256').update(JSON.stringify(again)).digest('hex')).toBe('156ee6407493d769dd83208bec48d9be9154ab9445dd73ca1525ec439eb61ca4');
-    expect(createHash('sha256').update(JSON.stringify(asV14(again))).digest('hex')).toBe('899aeebbaf14a9fc604684813a6dbf95e4c96df8ff18735bac1f8aaa5b3a1bac');
+    // Moved in #520 (Tier 5 orbital jamming, ASAT strikes, and open-domain coverage): Tier 5 adds rival raids for ORBIT,
+    // CYBER, and SITE so Phase 5 meets orbital jamming and an ASAT strike before retiring to Phase 6 (and Phase 6 meets
+    // the collisional cascade once Phase 5 closes). Phases 0-5 reached identical, Phase 5 1719.5 -> 1842.5 s (campaign
+    // 1721.5 -> 1849.5 s), Phase 6 10171.9 -> 10294.9 s (campaign 10003.8 -> 10131.8 s), victory 11705.1 -> 11864.1 s
+    // (campaign 11537.0 -> 11712.0 s), raids 5 -> 8 (P5 2, P6 1), fleets 6 -> 4 held, logSeq 633 -> 647 (campaign
+    // 645 -> 657), wipes 0, dilemmas 23, Stewardship. The clarified arrival warnings change only the retained
+    // log text. Restoring the old wording reproduces the previous two digests byte for byte.
+    // #487 changes the Stewardship victory log; restoring its previous epilogue reproduces the #520 digests.
+    expect(createHash('sha256').update(JSON.stringify(again)).digest('hex')).toBe('fc691b94c72a30afe2925e852ba5039529df0469f5e81ca394c18f562fc43147');
+    expect(createHash('sha256').update(JSON.stringify(asV14(again))).digest('hex')).toBe('007c2e812c3ff7c0f91448ddcb1f56d5462f3c6aad30f7c62b503fc221d6528d');
   }, 30_000); // One full replay under coverage on shared CI; simulated-time gates are separate.
 
   // Its own test since #505, so each full replay has the whole wall-clock allowance; nothing it asserts changed.
@@ -537,38 +544,43 @@ describe('headless balance simulation', () => {
     // above: the log and logSeq move, so every pin here moves, the mechanics pins with them (they strip the log but
     // keep logSeq); nothing else in the report changed, and every stripped historical pin below (v14 down to v5) keeps
     // its #542 value because asV17 strips campaign.covertActs.
-    // #487 changes only the logged ending prose. Every mechanics hash below remains the same.
-    expect(createHash('sha256').update(JSON.stringify(original)).digest('hex')).toBe('dc5b102c6cee07e04f1d221f3466adf356a7d8695b74a10b8910bc682c9eddf8');
-    expect(createHash('sha256').update(JSON.stringify(asV14(original))).digest('hex')).toBe('24f544165a426e2227e20eb0fa0d1d959b70a29fb8077f480653ba79b9800076');
-    expect(createHash('sha256').update(JSON.stringify(asV13(original))).digest('hex')).toBe('3b3fcbee7c548cc06d58569c612bdba9571969a82e4feca2d35ca678b967f1bb');
-    expect(createHash('sha256').update(JSON.stringify(asV12(original))).digest('hex')).toBe('094cb78d43724b5774b3163186f908c892b1397dabc9ab3f0ffc9c03fd1600ac');
-    expect(createHash('sha256').update(JSON.stringify(asV11(original))).digest('hex')).toBe('4fe61b9c454ec3e907252b9d00083e229356525a9b7d9be237e86085956bab52');
-    expect(createHash('sha256').update(JSON.stringify(asV10(original))).digest('hex')).toBe('af607d0b79005102b1988482c8403445e219f106fc23d01be840304821023c9a');
-    expect(createHash('sha256').update(JSON.stringify(asV9(original))).digest('hex')).toBe('81e0f48f7053822858294473f523e3ae6c116714c3ac25e0d2aa9bc239af93fe');
-    expect(createHash('sha256').update(JSON.stringify(asV5(original))).digest('hex')).toBe('e8fe01ab8196eeea16972e5ea4e55f4319526c3d5f64b867d997ea2e1b74191d');
+    // Moved in #520 (Tier 5 orbital conflict, as production's careful run above): every hash here (including stripped
+    // historical and mechanics pins, which keep the later Phase 6 timing and logSeq 541 -> 553) moves: phases 0-5
+    // reached identical, Phase 6 10158.6 -> 10281.6 s, victory 11691.8 -> 11852.8 s, raids 5 -> 8, fleets 6 -> 4,
+    // wipes 0, dilemmas 22, Stewardship. The warning copy changes these eight log-bearing digests only.
+    // The mechanics digests retain their values.
+    // #487 changes the Stewardship victory log; all mechanic pins below retain their #520 values.
+    expect(createHash('sha256').update(JSON.stringify(original)).digest('hex')).toBe('5802346b0f4fa2df0a8ca81836beb55570efea3da2b8381cfed14513ec30b5d7');
+    expect(createHash('sha256').update(JSON.stringify(asV14(original))).digest('hex')).toBe('f9cd8f239a9bc172b08246721df1a0c1cef26684b148f4fc6a1c795391c049c6');
+    expect(createHash('sha256').update(JSON.stringify(asV13(original))).digest('hex')).toBe('0a466bcd2fbd543c80423a479af6badd2fc27294ccc2f23ef38beaaa12deb7e4');
+    expect(createHash('sha256').update(JSON.stringify(asV12(original))).digest('hex')).toBe('4c9d258095b0bcaf4be997e1dbf179186203c71f94bbea32d68b0887189c51b9');
+    expect(createHash('sha256').update(JSON.stringify(asV11(original))).digest('hex')).toBe('edbef26eeb6393d193d4b195c4c09a46375e65cb517a7403a9a9d8b105cbd25e');
+    expect(createHash('sha256').update(JSON.stringify(asV10(original))).digest('hex')).toBe('e38b7d1fbd5c306250fb410d7422e4e51db77c19f733b6e99695bbea725f585b');
+    expect(createHash('sha256').update(JSON.stringify(asV9(original))).digest('hex')).toBe('bd569f8baa65b7a168169a5e876ab11a10b8267606d99aac4a5dc8b0a8dd5c3d');
+    expect(createHash('sha256').update(JSON.stringify(asV5(original))).digest('hex')).toBe('3d2c54a53c9fd1d3f051f491d3db2d72399505c89aa362666b3a6c4fd03f4fb8');
     const mechanics = { ...original, finalState: { ...original.finalState, narrativeFlags: undefined, logs: undefined } };
-    expect(createHash('sha256').update(JSON.stringify(mechanics)).digest('hex')).toBe('18df55b7970929aa083d7cec9c49e946a184f6801975d75eb2c79cccd1a1dbba');
+    expect(createHash('sha256').update(JSON.stringify(mechanics)).digest('hex')).toBe('7b551d957b748264aaf2a8201d3608980f1c5f5f9a8734b2d4c07a18d063f49e');
     const v14 = asV14(original);
     const v14Mechanics = { ...v14, finalState: { ...v14.finalState, narrativeFlags: undefined, logs: undefined } };
-    expect(createHash('sha256').update(JSON.stringify(v14Mechanics)).digest('hex')).toBe('9fd560b8f92375353329d1f8e18c20f4bc566bfb8b3e15f7666cf0b51e882762');
+    expect(createHash('sha256').update(JSON.stringify(v14Mechanics)).digest('hex')).toBe('a6c1bcb61318469e7be4dabfb2ecbaaef02f31b1e01be8e4d978268bddf0afdb');
     const v13 = asV13(original);
     const v13Mechanics = { ...v13, finalState: { ...v13.finalState, narrativeFlags: undefined, logs: undefined } };
-    expect(createHash('sha256').update(JSON.stringify(v13Mechanics)).digest('hex')).toBe('4788235615267293a873a9199c5ee5702b5dc1b23cb99b2795729db37f5b7762');
+    expect(createHash('sha256').update(JSON.stringify(v13Mechanics)).digest('hex')).toBe('bcbbe507816f586b4d0f5b48736d13d8527984eda600f6cf98bb1c9fad701214');
     const v12 = asV12(original);
     const v12Mechanics = { ...v12, finalState: { ...v12.finalState, narrativeFlags: undefined, logs: undefined } };
-    expect(createHash('sha256').update(JSON.stringify(v12Mechanics)).digest('hex')).toBe('5933a21291cdd8845b9f96978e1dfaadfaa761a794e8b2d0358e240718662691');
+    expect(createHash('sha256').update(JSON.stringify(v12Mechanics)).digest('hex')).toBe('72c7de18f238676b5d0ac80f76195e1bd00f2578da89b8ebe83eb5fbe158b4db');
     const v11 = asV11(original);
     const v11Mechanics = { ...v11, finalState: { ...v11.finalState, narrativeFlags: undefined, logs: undefined } };
-    expect(createHash('sha256').update(JSON.stringify(v11Mechanics)).digest('hex')).toBe('d46114f20f2f53231c7fcfdea3983324dcab17bf753bf220b02c10e92571f90f');
+    expect(createHash('sha256').update(JSON.stringify(v11Mechanics)).digest('hex')).toBe('d2c113917961895d075f5a963599f26ec19ad650679e8dc2718a7bf0920d1085');
     const v10 = asV10(original) as SimReport;
     const v10Mechanics = { ...v10, finalState: { ...v10.finalState, narrativeFlags: undefined, logs: undefined } };
-    expect(createHash('sha256').update(JSON.stringify(v10Mechanics)).digest('hex')).toBe('d41642ba3acc6907b223764663bb5dc793f05efc0247a7a6322722d3041e3d0f');
+    expect(createHash('sha256').update(JSON.stringify(v10Mechanics)).digest('hex')).toBe('835d099e7a663f4bd3cd870a3065737b648e9305f654f5ef46959d2444a9f6ad');
     const v9 = asV9(original) as SimReport;
     const v9Mechanics = { ...v9, finalState: { ...v9.finalState, narrativeFlags: undefined, logs: undefined } };
-    expect(createHash('sha256').update(JSON.stringify(v9Mechanics)).digest('hex')).toBe('591f465c2cc4b182fe2676a44e76f8899d1ddd036231e2a42d9d0154a3b57e63');
+    expect(createHash('sha256').update(JSON.stringify(v9Mechanics)).digest('hex')).toBe('39fbf632ae51e2447cd1ad9e8d1c4ea14fc2ba9e3d88459d86587ca88aff25d1');
     const v5 = asV5(original) as SimReport;
     const v5Mechanics = { ...v5, finalState: { ...v5.finalState, narrativeFlags: undefined, logs: undefined } };
-    expect(createHash('sha256').update(JSON.stringify(v5Mechanics)).digest('hex')).toBe('2a5d5806820d23d022f482a988a839927e9ebd29c00366edd3573a473d36b87b');
+    expect(createHash('sha256').update(JSON.stringify(v5Mechanics)).digest('hex')).toBe('cf2164ecd2cc3974767a5df1fa1a43d4bfd138fd597b93d58a7bc5659eb584e5');
   }, 30_000); // Full six-phase replay under coverage on shared CI; simulated-time gates are separate.
 
   it('the kernel-log feed moves only the log (#460)', async () => {

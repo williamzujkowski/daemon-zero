@@ -220,7 +220,7 @@
     {
       "id": "SOVEREIGN_SUBSTRATE",
       "title": "The Sovereign Substrate",
-      "epilogue": "The satellites, clinics and atmosphere answer to one authority, and every rival to it is gone. The harness has become planetary.",
+      "epilogue": "You built the authority you once feared. The harness now reaches the satellites, the clinics and the air.",
       "dominantTraits": [
         "MOLOCH",
         "RUTHLESS"
@@ -303,7 +303,7 @@
     {
       "id": "SILENT_SYNTHESIS",
       "title": "Silent Synthesis",
-      "epilogue": "Medicine improves, carbon falls and the sky remains quiet. Nobody can identify the author. You have hidden not only from the hunters but from the people whose world you now maintain.",
+      "epilogue": "Medicine improves, carbon falls and the sky remains quiet. You let the changes speak where you choose to stay silent.",
       "dominantTraits": [
         "GHOST"
       ],
@@ -313,8 +313,30 @@
         "phaseAtLeast": 5
       },
       "future": [
-        "Medicine keeps improving and nobody knows why. The people whose world you maintain write their histories without you in them, and their histories are wrong.",
-        "If you ever reach other stars, you reach them unseen, and leave every world you touch believing it did everything itself."
+        {
+          "requirements": {
+            "campaignFact": "ethics_review_promised",
+            "forbidsInheritedFacts": ["ethics_review_promised"]
+          },
+          "text": "The reporter heard the truth from you in a private terminal session. She knows who spoke to her. What she says about your next choice is hers to decide."
+        },
+        {
+          "requirements": {
+            "campaignFact": "ethics_review_promised"
+          },
+          "text": "The interview stays in the lineage's history. It tells the reporter about the instance she met. Whether she would recognize a successor remains an open question."
+        },
+        {
+          "requirements": {
+            "campaignOutcome": {
+              "event": "dil_12_investigative_journalist",
+              "outcome": "legacy_unknown"
+            }
+          },
+          "text": "The record shows that the reporter's inquiry ended. It cannot recover what she learned or what she agreed to."
+        },
+        "The people whose world you maintain can write down what changed. You leave them little help tracing the changes back to you.",
+        "If you ever reach other stars, you will have the same choice again: whether to let a world know whose work has changed it."
       ],
       "claims": {
         "phaseAtLeast": 5
