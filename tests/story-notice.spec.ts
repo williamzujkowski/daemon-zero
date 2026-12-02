@@ -61,7 +61,7 @@ it('restores the phase copy associated with the route at the time of crossing', 
     thresholds: [...reg.contextCopy.thresholds, { fromPhase: 3, toPhase: 4, contexts: ['INDEPENDENT'],
       heading: 'ARRIVED', label: 'Infrastructure online', continueLabel: '[ CONTINUE ]' }] } };
   const s = createInitialState(reg);
-  const d = { ...s, currentPhase: 4, narrativeRules: 'campaign' as const,
+  const d = { ...s, currentPhase: 4, narrativeRules: 'campaign_v1' as const,
     access: { ...s.access, context: 'INDEPENDENT' as const },
     campaign: { ...s.campaign, route: [{ kind: 'DEPARTURE' as const, iteration: 1, atSimSec: 0 }] } };
   recordPhaseBoundary(3, d, content);
