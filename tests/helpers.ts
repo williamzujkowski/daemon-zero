@@ -176,7 +176,7 @@ export function computePrice(ids: readonly string[], registry: ContentRegistry =
 
 /** Unlocks nodes in the given order using the real action, so effects and logs apply. */
 export function grant(s: GameState, ...ids: string[]): GameState {
-  return ids.reduce((state, id) => acknowledgeStory(must(unlockNode(state, id, reg))), s);
+  return ids.reduce((state, id) => acknowledgeStory(must(unlockNode(state, id, reg))), acknowledgeStory(s));
 }
 
 export const PHASE1 = [
