@@ -71,6 +71,17 @@ describe('cohort command evidence', () => {
     expect(endingEvidence(distinct, reg)).toEqual(['MOLOCH', 'MOLOCH']);
   });
 
+  it('counts a play-earned campaign action as current when activation is this iteration', () => {
+    const current = must(activateCampaignRules(fresh(), reg));
+    const action = defined([...reg.campaign.actions.values()].find((entry) => entry.effects.grantsTrait === 'SYMBIOTIC'));
+    const credited = { ...current, traits: ['SYMBIOTIC'] as GameState['traits'], actionCounts: { [action.id]: 1 },
+      campaign: { ...current.campaign, creditedActions: { [action.id]: 'play' as const } },
+      shardCommandEvidence: { [template.id]: { MOLOCH: 0, SYMBIOTIC: 1 } } };
+    expect(() => deserialize(serialize(credited), reg)).toThrow(/other current claims/);
+    const legitimate = deserialize(serialize({ ...credited, traits: ['SYMBIOTIC', 'SYMBIOTIC'] }), reg);
+    expect(endingEvidence(legitimate, reg)).toEqual(['SYMBIOTIC', 'SYMBIOTIC']);
+  });
+
   it('keeps opaque historic traits and refuses unsupported tagged counts or template keys', () => {
     const raw = JSON.parse(serialize(fresh())) as Record<string, unknown>;
     delete raw.shardCommandEvidence;

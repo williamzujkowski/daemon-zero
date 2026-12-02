@@ -49,7 +49,7 @@ export function withoutShardCommands(traits: readonly Trait[], ledger: Ledger): 
 /** Only claims this codec can locate in the current raw history can compete with its new tags. */
 function claimedCurrentTraits(s: GameState, reg: ContentRegistry): Trait[] {
   if (s.narrativeRules === 'legacy') return [];
-  const { activatedAtIteration, legacyEndingBaseline, events, operationalEvidence } = s.campaign;
+  const { activatedAtIteration, legacyEndingBaseline, events, creditedActions, operationalEvidence } = s.campaign;
   const baseline = activatedAtIteration === s.iteration ? legacyEndingBaseline ?? [] : [];
   const resolutions = Object.entries(events).flatMap(([id, occurrence]) => {
     if (occurrence.status !== 'resolved' || occurrence.origin !== 'play' ||
@@ -57,8 +57,12 @@ function claimedCurrentTraits(s: GameState, reg: ContentRegistry): Trait[] {
     const trait = reg.campaign.events.get(id)?.choices.find((choice) => choice.id === occurrence.outcome)?.effects.grantsTrait;
     return trait === undefined ? [] : [trait];
   });
-  // Credited action records have no iteration; the same action may have been credited before this run.
-  return [...baseline, ...resolutions, ...operationalEvidence];
+  // First-iteration credits recorded as play were earned after activation. Later credits do not identify a source run.
+  const actions = activatedAtIteration !== s.iteration ? [] : Object.entries(creditedActions).flatMap(([id, origin]) => {
+    const trait = reg.campaign.actions.get(id)?.effects.grantsTrait;
+    return origin === 'play' && trait !== undefined ? [trait] : [];
+  });
+  return [...baseline, ...resolutions, ...actions, ...operationalEvidence];
 }
 
 export function shardEvidenceProblem(s: GameState, reg: ContentRegistry): string | null {
