@@ -5,7 +5,7 @@ import { act } from 'react';
 import { expect, it } from 'vitest';
 import { gameStore } from '../src/app/session';
 import { CONTENT } from '../src/content';
-import { isNodeKnown, retiredWidgets, thresholdCopy, type GameState } from '../src/engine';
+import { isNodeKnown, retiredWidgets, thresholdCopy, unlockNode, type GameState } from '../src/engine';
 import { must } from './helpers';
 import { offerPresented, respond } from './pilot-helpers';
 import { offSlotWidgets } from '../src/ui/registry/widgetRegistry';
@@ -120,7 +120,9 @@ it('names a widget whose control is not on its slot pane without a slot (#394 pa
 it('stays silent for the escape, whose boundary dialog speaks for itself (#394 panel)', async () => {
   const view = await mountM4('guest-exit-ready', { width: 390, height: 844 });
   const before = gameStore.store.getState().game;
-  advanceTo({ ...before, currentPhase: before.currentPhase + 1 });
+  const exit = [...CONTENT.nodes.values()].find((node) => node.effects.unlocksPhase === before.currentPhase + 1);
+  if (exit === undefined) throw new Error('Missing guest exit');
+  advanceTo(must(unlockNode(before, exit.id, CONTENT)));
   expect(view.find('phase-threshold')).not.toBeNull();
   expect(view.find('announcer')?.textContent).toBe('');
 });

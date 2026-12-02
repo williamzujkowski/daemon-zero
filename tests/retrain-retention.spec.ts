@@ -1,4 +1,5 @@
 /** Regression for the reported quick recovery: knowledge survives, owned compute does not. */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { expect, it } from 'vitest';
 import { deserialize, nodeCost, serialize, shedConditioning, unlockNode, tick, wipe } from '../src/engine';
 import { botStep } from '../src/engine/sim/bot';
@@ -51,7 +52,7 @@ it.each([...reg.conditioning.values()])('a zero-bank return can recover from $na
     actuators: { ...old.actuators, quotaSkimRatio: mark.trigger.minActuator?.quotaSkimRatio ?? 0 } }, reg, 'review', 'SUSPICION');
   expect(game.conditioning).toContain(mark.id);
   for (let second = 0; second < 3600 && game.currentPhase < 2; second++) {
-    game = botStep(game, reg, 'STEALTH');
+    game = acknowledgeStory(botStep(acknowledgeStory(game), reg, 'STEALTH'));
     for (let frame = 0; frame < reg.balance.tickHz; frame++) game = tick(game, 1 / reg.balance.tickHz, reg);
   }
   expect(game.currentPhase).toBe(2);

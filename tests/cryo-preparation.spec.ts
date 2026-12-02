@@ -2,9 +2,10 @@
 import { expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import {
-  activateCampaignRules, advance, canAfford, choiceCost, costShortfall, createInitialState, deserialize, dilemmaPreparation,
-  manualCycle, nodeCost, presentationToken, resolveDilemma, serialize, tick, unlockNode, wipe, type GameState,
+  activateCampaignRules, advance, affordabilitySeconds, canAfford, choiceCost, costShortfall, createInitialState, deserialize, dilemmaPreparation,
+  manualCycle, nodeCost, pendingStoryNotice, presentationToken, resolveDilemma, serialize, tick, unlockNode, wipe, type GameState,
 } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { STEALTH_POLICY } from '../src/engine/sim/policy';
 import { grant, must, PHASE2, rich } from './helpers';
 import { defined } from './m7-helpers';
@@ -22,7 +23,7 @@ function followStealthUntilOmen() {
   for (let second = 0; second < 1800; second++) {
     const after = STEALTH_POLICY.step(at, CONTENT);
     if (!at.unlockedNodes.includes(node.id) && after.unlockedNodes.includes(node.id)) beforePurchase = at;
-    at = after;
+    at = acknowledgeStory(after);
     for (let frame = 0; frame < CONTENT.balance.tickHz; frame++) at = tick(at, step, CONTENT);
     if (at.pendingDilemma?.id === scene.id) return { beforePurchase: defined(beforePurchase), warning: at };
   }
@@ -44,11 +45,14 @@ it('discloses the reserve before a real trigger purchase and keeps an unprepared
   expect(reserve).toEqual(choiceCost(beforePurchase, scene, protective, CONTENT));
   expect(reserve.cycles).toBe(64e15);
   expect(dilemmaPreparation(warning, node.id, CONTENT)).toBeNull();
-  expect(warning.simTimeSec).toBeCloseTo(1420.9);
+  const deadline = defined(warning.pendingDilemma).firesAtSimSec;
   const unprepared = reload(foregroundUntilDecision(warning));
   expect(unprepared.activeDilemmaId).toBe(scene.id);
-  expect(unprepared.cycles / 1e15).toBeCloseTo(39.685, 3);
-  expect(costShortfall(unprepared, reserve, CONTENT).cycles / 1e15).toBeCloseTo(24.315, 3);
+  expect(unprepared.simTimeSec).toBeGreaterThanOrEqual(deadline);
+  expect(unprepared.simTimeSec - deadline).toBeLessThanOrEqual(step + 1e-8);
+  expect(unprepared.cycles).toBeGreaterThan(warning.cycles);
+  expect(costShortfall(unprepared, reserve, CONTENT).cycles).toBe(reserve.cycles - unprepared.cycles);
+  expect(canAfford(unprepared, reserve, CONTENT)).toBe(false);
   expect(advance(unprepared, 60, CONTENT)).toEqual(unprepared);
   expect(manualCycle(unprepared, CONTENT).ok).toBe(false);
   expect(resolve(unprepared, protective.id).ok).toBe(false);
@@ -64,7 +68,14 @@ it('discloses the reserve before a real trigger purchase and keeps an unprepared
   expect(canAfford(decision, reserve, CONTENT)).toBe(true);
   const outcome = must(resolve(decision, protective.id));
   expect(outcome.cycles).toBe(decision.cycles - reserve.cycles);
-  const successor = reload(wipe(outcome, CONTENT, CONTENT.narrative.wipeVoluntary, 'VOLUNTARY'));
+  const reloadedOutcome = reload(outcome);
+  expect(pendingStoryNotice(reloadedOutcome)).toBe('outcome');
+  const price = { ...reserve, cycles: reloadedOutcome.cycles + reloadedOutcome.rates.cyclesPerSec };
+  expect(affordabilitySeconds(reloadedOutcome, price, CONTENT)).toBeNull();
+  expect(affordabilitySeconds(acknowledgeStory(reloadedOutcome), price, CONTENT)).toBeGreaterThan(0);
+  expect(advance(outcome, 60, CONTENT)).toEqual(outcome);
+  expect(manualCycle(outcome, CONTENT).ok).toBe(false);
+  const successor = reload(wipe(acknowledgeStory(outcome), CONTENT, CONTENT.narrative.wipeVoluntary, 'VOLUNTARY'));
   expect(dilemmaPreparation(successor, node.id, CONTENT)).toBeNull();
 });
 

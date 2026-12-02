@@ -30,6 +30,7 @@ import { computeRates } from './rates';
 import { redenominate } from './saveRescale';
 import { recountGuestCycles } from './saveCycles';
 import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
+import { reconcileStoryNotices } from './storyNotice';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -176,6 +177,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v31: the finale beats told (#542). No earlier build logged one, so none has been told; the first live tick tells any a
   // protocol already in progress has reached. Self-contained, so it can be renumbered past another step.
   30: (save) => ({ ...save, announcedFinale: [] }),
+  // Earlier builds persisted no unread notice, so migration must not show one retroactively.
+  31: (save) => ({ ...save, storyNotices: { phase: null, outcome: null } }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -345,7 +348,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign);
   if (access !== null) throw new SaveError(access);
   if (hasConflictingNarrativeFlags(campaign, reg)) throw new SaveError(CONTRADICTION);
-  return reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg);
+  return reconcileStoryNotices(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg);
 }
 
 export function serialize(state: GameState): string {

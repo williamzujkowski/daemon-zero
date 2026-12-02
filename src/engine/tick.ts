@@ -7,6 +7,7 @@
 import type { ContentRegistry } from '../content/registry';
 import { computeRates } from './rates';
 import type { GameState } from './state';
+import { pendingStoryNotice } from './storyNotice';
 import { applySwarmTickDeltas, evaluateShardMutationsAndEncounters } from './systems/evaluateSwarmAndEpistemic';
 import { evaluateDilemmas } from './systems/dilemmas';
 import { scheduleRoutineActivity } from './systems/routine';
@@ -71,7 +72,7 @@ export const TICK_PIPELINE: readonly TickSystem[] = [
 ];
 
 function isPaused(s: GameState): boolean {
-  return s.ending !== null || s.activeDilemmaId !== null;
+  return s.ending !== null || s.activeDilemmaId !== null || pendingStoryNotice(s) !== null;
 }
 
 /** Advances exactly one step of `dt` simulated seconds. Pure. No-op while paused. */

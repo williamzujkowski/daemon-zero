@@ -44,6 +44,7 @@ describe('M4 development drawer', () => {
     expect(view.find('dilemma-modal')).not.toBeNull();
     openChoices();
     view.click('dilemma-choice-' + free.id);
+    view.click('dilemma-outcome-continue');
     view.click('dev-open'); view.click('dev-phase-4');
     expect(view.find('dev-jump-dialog')?.textContent).toContain('Erase current');
     view.click('dev-jump-cancel');

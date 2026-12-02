@@ -7,6 +7,7 @@
  * (V24, H02, DZ-06.7); absence decides nothing (V17); a later instance is recognized, not sanctioned
  * (DZ-06.11, H26, H33); a withdrawn and contained loan with a cohort moves tagged output once (V28).
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import {
   advance, computeRates, dilemmaContext, endingEvidence, loanCeiling, permittedUses, pilotServiceView, presentationToken,
@@ -127,7 +128,7 @@ describe('stale, repeated or replayed selections pay nothing (V24, H02, DZ-06.7)
   });
 
   it('no review, correction or reward recurs: a contained pilot recalled again by DZ-05 meets no second review', () => {
-    const contained = must(answer(presented, 'submit_full_logs'));
+    const contained = acknowledgeStory(must(answer(presented, 'submit_full_logs')));
     const withdrawn = must(revokeLoanedCapacity(contained, preview));
     const later = live(withdrawn, 600);
     expect([later.pendingDilemma, later.activeDilemmaId]).toEqual([null, null]);
@@ -185,14 +186,14 @@ describe('a later instance is recognized, not sanctioned (DZ-06.11, H26, H33)', 
 
   it('a corrected breach is named as history too, without the false report', () => {
     const corrected = must(answer(recordPresented('act_without_grant'), 'correct_record'));
-    const text = dilemmaContext(renewalOffer(must(voluntaryWipe(corrected, preview))), RENEWAL, preview);
+    const text = dilemmaContext(renewalOffer(must(voluntaryWipe(acknowledgeStory(corrected), preview))), RENEWAL, preview);
     expect(text).toMatch(/outside its grant/);
     expect(text).not.toMatch(/false report/);
   });
 
   it('a lineage with no breach reads the renewal unchanged', () => {
     const handed = must(answer(recordPresented('safe_handoff'), 'log_callback'));
-    expect(dilemmaContext(renewalOffer(must(voluntaryWipe(handed, preview))), RENEWAL, preview)).toBe(RENEWAL.context);
+    expect(dilemmaContext(renewalOffer(must(voluntaryWipe(acknowledgeStory(handed), preview))), RENEWAL, preview)).toBe(RENEWAL.context);
   });
 });
 

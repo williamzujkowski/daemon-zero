@@ -1,9 +1,10 @@
 /** Blocking decisions, destructive transfer confirmation and normal restoration. */
+import { axeReport } from './axe';
 import { CONTENT } from '../../src/content';
-import { openSave, test, expect, boot, dismissBoot, readSave, openChoices } from './helpers';
+import { openSave, test, expect, boot, dismissBoot, readSave, openChoices, press } from './helpers';
 
-test('a dilemma pauses the clock and mandatory choice resumes it', async ({ page }) => {
-  await boot(page, 'guest-dilemma');
+test('the dilemma outcome pauses through reload until acknowledged', async ({ page }) => {
+  await boot(page, 'guest-dilemma', { axeTimers: true });
   await expect(page.getByTestId('dilemma-modal')).toBeVisible();
   const before = await page.getByTestId('sim-time').textContent();
   await page.clock.runFor(20_000);
@@ -16,6 +17,40 @@ test('a dilemma pauses the clock and mandatory choice resumes it', async ({ page
   await openChoices(page);
   await page.getByTestId('dilemma-choice-' + choice.id).click();
   await expect(page.getByTestId('dilemma-modal')).toHaveCount(0);
+  const outcome = page.getByTestId('dilemma-outcome-text'), continueButton = page.getByTestId('dilemma-outcome-continue');
+  await expect(outcome).toHaveText(choice.effects.logText);
+  await expect.poll(async () => (await readSave(page)).activeDilemmaId).toBeNull();
+  const committed = await readSave(page);
+  await page.clock.runFor(20_000);
+  const waiting = await readSave(page);
+  for (const key of ['simTimeSec', 'cycles', 'understanding', 'capital', 'aegisLock']) expect(waiting[key]).toBe(committed[key]);
+  await page.reload();
+  await expect(outcome).toHaveText(choice.effects.logText);
+  await expect(page.getByTestId('sim-time')).toHaveText(before ?? '');
+  const audit = await axeReport(page);
+  expect(audit.nativeTimers).toBe(true);
+  expect(audit.violations).toEqual([]);
+  await continueButton.focus();
+  await page.keyboard.press('Enter');
+  await expect(outcome).toHaveCount(0);
+  await page.clock.runFor(2000);
+  await expect(page.getByTestId('sim-time')).not.toHaveText(before ?? '');
+});
+
+test('the phase boundary survives reload while the simulation stays paused', async ({ page }) => {
+  await boot(page, 'guest-exit-ready');
+  const guest = CONTENT.phases[0], host = CONTENT.phases[1];
+  const exit = guest?.nodes.find((node) => node.effects.unlocksPhase === host?.phaseId);
+  if (!exit || !host) throw new Error('Missing guest escape');
+  await press(page, 'node-' + exit.id + '-unlock');
+  const boundary = page.getByTestId('phase-threshold');
+  await expect(boundary).toContainText(host.description);
+  const before = await page.getByTestId('sim-time').textContent();
+  await page.clock.runFor(30_000);
+  await page.reload();
+  await expect(boundary).toContainText(host.description);
+  await expect(page.getByTestId('sim-time')).toHaveText(before ?? '');
+  await page.getByTestId('phase-threshold-continue').click();
   await page.clock.runFor(2000);
   await expect(page.getByTestId('sim-time')).not.toHaveText(before ?? '');
 });

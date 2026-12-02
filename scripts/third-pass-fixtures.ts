@@ -2,6 +2,7 @@
  * Review saves for the lineage pass: later iterations, retraining marks and the
  * evaluation ending. Every state is produced by real wipes and unlocks.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { CONTENT } from '../src/content';
 import type { RegistryNode } from '../src/content/registry';
 import { computeRates, deserialize, exportSave, importSave, setActuator, tick, unlockNode, wipe,
@@ -14,7 +15,7 @@ function input(state: GameState, patch: Partial<GameState>): GameState {
 }
 function must(result: ActionResult): GameState {
   if (!result.ok) throw new Error(result.reason);
-  return result.state;
+  return acknowledgeStory(result.state);
 }
 function nodeWhere(test: (node: RegistryNode) => boolean): RegistryNode {
   const node = [...CONTENT.nodes.values()].find(test);

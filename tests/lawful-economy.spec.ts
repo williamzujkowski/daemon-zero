@@ -3,6 +3,7 @@
  * DZ-08 hosting finding). Everything is public play from a fresh preview game (lawful-helpers) unless a step
  * says FIXTURE. The release itself is negotiated-release.spec.ts.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { CONTENT as PRODUCTION } from '../src/content';
 import { setReviewStanding } from '../src/engine/access';
@@ -35,7 +36,7 @@ function escapedShell(): GameState {
     if (!out.includes(id)) out.push(id);
     return out;
   };
-  const owned = chain(SHELL).reduce((state, id) => must(unlockNode(state, id, PRODUCTION)), rich());
+  const owned = chain(SHELL).reduce((state, id) => acknowledgeStory(must(unlockNode(state, id, PRODUCTION))), rich());
   return must(setActuator(owned, 'computeProfitAllocationRatio', 0.5, PRODUCTION));
 }
 

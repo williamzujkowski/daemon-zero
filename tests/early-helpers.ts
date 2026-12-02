@@ -2,6 +2,7 @@
  * NH-03 setup on the preview registry: reach one early event's trigger with the real unlock
  * action, keep every other dilemma out of the way, and cross wipes the way play does.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import type { ContentRegistry } from '../src/content/registry';
 import type { Dilemma } from '../src/content/schema';
 import { campaignRecord, tick, unlockNode, wipe, type GameState } from '../src/engine';
@@ -27,7 +28,7 @@ function chain(id: string, reg: ContentRegistry, out: string[] = []): string[] {
 export function near(s: GameState, id: string, reg: ContentRegistry = preview): GameState {
   const trigger = event(id, reg).trigger;
   const nodes = (trigger.nodes ?? []).flatMap((node) => chain(node, reg)).filter((node) => !s.unlockedNodes.includes(node));
-  const owned = nodes.reduce((state, node) => must(unlockNode(state, node, reg)), s);
+  const owned = nodes.reduce((state, node) => acknowledgeStory(must(unlockNode(state, node, reg))), acknowledgeStory(s));
   return { ...owned, suspicion: (trigger.minSuspicion ?? 0) + 5, thermal: trigger.minThermal === undefined ? owned.thermal : trigger.minThermal + 10,
     resolvedDilemmas: outOfTheWay(reg, id) };
 }
@@ -41,7 +42,7 @@ export function omenOf(s: GameState, id: string, reg: ContentRegistry = preview)
 
 /** Plays an event from its trigger to the accepted choice. */
 export function resolveEvent(s: GameState, id: string, choiceId: string): GameState {
-  return must(commit(untilPresented(omenOf(s, id)), choiceId, id));
+  return acknowledgeStory(must(commit(untilPresented(omenOf(s, id)), choiceId, id)));
 }
 
 /** A voluntary wipe into a funded next iteration. */

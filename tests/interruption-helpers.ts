@@ -3,6 +3,7 @@
  * artifact and cryo the closing incident; everything goes through public actions, ticks, wipes and
  * the save codec.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import type { ContentRegistry } from '../src/content/registry';
 import {
   campaignRecord, deserialize, presentationToken, resolveDilemma, serialize, tick, wipe, type ActionResult, type CampaignRecord, type GameState,
@@ -38,7 +39,7 @@ export function ticks(s: GameState, seconds: number): GameState {
 
 /** Ticks until the clock stops for a decision, or fails the test. */
 export function untilPresented(s: GameState): GameState {
-  let state = s;
+  let state = acknowledgeStory(s);
   for (let i = 0; i < 20_000 && state.activeDilemmaId === null; i++) state = tick(state, STEP, preview);
   if (state.activeDilemmaId === null) throw new Error('nothing was presented');
   return state;

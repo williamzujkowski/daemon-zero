@@ -71,6 +71,7 @@ it('does not expose maintenance before ownership and yields its modal to a manda
   if (!choice) throw new Error('Missing affordable choice');
   openChoices();
   view.click('dilemma-choice-' + choice.id);
+  view.click('dilemma-outcome-continue');
   expect(view.find('processes-dialog')).not.toBeNull();
   act(() => { gameStore.dispatch((game) => ({ ok: true, state: wipe(game, CONTENT, 'test') })); });
   expect(view.find('reboot-recovery-explanation')?.textContent).toContain('compute and purchases were reset');

@@ -4,6 +4,7 @@
  * allocation dial set, a batch filled and submitted.
  */
 import { batchToken, setActuator, submitPilotBatch, unlockNode, type ActionResult, type GameState } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { batchComplete } from '../src/engine/pilotService';
 import { live, preview } from './assignment-helpers';
 import { must } from './helpers';
@@ -18,7 +19,7 @@ const same = (s: GameState): GameState => s;
 
 /** Iteration one with the pilot accepted on `task` evidence (incomplete gives the narrow allocation). */
 export function piloted(task = 'report_incomplete', prepare = same): GameState {
-  return must(respond(offerPresented(task, 'exclude_report', prepare), 'accept_pilot'));
+  return acknowledgeStory(must(respond(offerPresented(task, 'exclude_report', prepare), 'accept_pilot')));
 }
 
 /** An accepted pilot with the loaned queue attached through the ordinary unlock. */

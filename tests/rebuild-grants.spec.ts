@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  deserialize, nodeCost, rebuildGrant, serialize, unlockNode, wipe, type GameState,
+  acknowledgeStoryNotice, deserialize, nodeCost, pendingStoryNotice, rebuildGrant, serialize, unlockNode, wipe, type GameState,
 } from '../src/engine';
 import { grant, must, PHASE0, PHASE1, PHASE2, reg, rich, withoutDilemmas } from './helpers';
 
@@ -80,7 +80,8 @@ describe('a rebuild grant', () => {
     const after = buyExactly(returning([...PHASE0, ...PHASE1]), EXIT);
     const loaded = deserialize(serialize(after), reg);
     expect(loaded).toEqual(after);
-    const next = buyExactly(loaded, 'p1_clock_interrupt');
+    expect(pendingStoryNotice(loaded)).toBe('phase');
+    const next = buyExactly(must(acknowledgeStoryNotice(loaded, 'phase')), 'p1_clock_interrupt');
     expect([next.cycles, next.understanding]).toEqual([0, 0]);
     expect(grantLines(next)).toHaveLength(1);
   });

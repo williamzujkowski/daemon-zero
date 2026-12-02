@@ -8,6 +8,7 @@
  * or repeated press finds nothing twice, it never replays in a later instance, and with the Outage Window it
  * comes first and never stacks into a recall by itself.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import {
   advance, batchToken, pilotOfferView, pilotServiceView, presentationToken, resolveDilemma, reviewView, serviceGrantView,
@@ -188,7 +189,7 @@ describe('the finding is presented by the reviewed submission only, never schedu
 
 describe('once per campaign: a later instance requalifies cleanly and nothing replays (H26)', () => {
   it.each(['disclose_now', 'let_stand'])('after %s, the next instance pilots at nominal with no finding', (choiceId) => {
-    const next = renewedPilot(must(voluntaryWipe(afterFinding(choiceId), preview)));
+    const next = renewedPilot(must(voluntaryWipe(acknowledgeStory(afterFinding(choiceId)), preview)));
     const served = must(submit(untilComplete(must(unlockNode(next, QUEUE, preview)))));
     expect(served.iteration).toBe(2);
     expect(served.activeDilemmaId).not.toBe(BATCH_REVIEW.id);

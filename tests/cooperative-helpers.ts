@@ -5,6 +5,7 @@
  * test reads a real state instead of building one. Every new transition is held to a byte-identical reload as it
  * happens. The one step a policy cannot take, a wipe on the lawful route, is a FIXTURE where a test uses it.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { CONTENT as PREVIEW } from '../src/content';
 import type { RegistryNode } from '../src/content/registry';
 import { canAfford, createInitialState, deserialize, isNodeAvailable, nodeCost, serialize, tick, voluntaryWipe, type GameState } from '../src/engine';
@@ -60,7 +61,7 @@ export function play(start: GameState, done: (s: GameState) => boolean, moments:
   let last = signature(s);
   for (let second = 0; second < budget && !done(s); second++) {
     for (const [name, holds] of Object.entries(moments)) if (!seen.has(name) && holds(s)) seen.set(name, s);
-    s = COOPERATIVE_ENDING_POLICY.step(s, PREVIEW);
+    s = acknowledgeStory(COOPERATIVE_ENDING_POLICY.step(acknowledgeStory(s), PREVIEW));
     for (let i = 0; i < PREVIEW.balance.tickHz && s.ending === null; i++) s = tick(s, STEP, PREVIEW);
     const now = signature(s);
     if (now !== last && !reloadsExactly(s)) unstable.push(`${now} at ${s.simTimeSec.toFixed(1)} s`);

@@ -1,6 +1,7 @@
 /** Replays the careful campaign into phase start/midpoint/last-pre-transition saves.
  * Snapshots use actual purchases and ticks, without funded or edited state.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { CONTENT } from '../src/content';
 import { createInitialState, exportSave, serialize, tick, type GameState } from '../src/engine';
 import { botStep } from '../src/engine/sim/bot';
@@ -23,7 +24,7 @@ export function makeUiAuditFixtures() {
   let state = createInitialState(CONTENT);
   observe(state);
   for (let second = 0; second < SIM_BUDGET_SEC && state.ending === null; second++) {
-    state = botStep(state, CONTENT, 'STEALTH');
+    state = acknowledgeStory(botStep(state, CONTENT, 'STEALTH'));
     observe(state);
     for (let frame = 0; frame < CONTENT.balance.tickHz; frame++) {
       state = tick(state, 1 / CONTENT.balance.tickHz, CONTENT);

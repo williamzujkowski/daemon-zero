@@ -143,10 +143,9 @@ function Terminal() {
             allowed={['SENSORS', 'CONTINGENCY', 'NETWORK', 'CORP']} flex={1} minWidth={SIDE_COLUMN_MIN_WIDTH} />}
       </View></>}
     <DilemmaModal />
-    <PhaseThreshold />
     <Announcer />
     <LineageReveal />
-    <RebootSequence />
+    <RebootSequence><PhaseThreshold /></RebootSequence>
     <EndingScreen />
   </View>;
 }
