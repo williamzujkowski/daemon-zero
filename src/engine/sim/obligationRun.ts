@@ -4,6 +4,7 @@
  * is complete, so a report can wipe at that moment and measure the return. It reports; it never
  * gates, and the bot is unchanged.
  */
+import { acknowledgeStory } from './acknowledgeStory';
 import type { ContentRegistry } from '../../content/registry';
 import { obligationReceipt } from '../obligations';
 import type { GameState } from '../state';
@@ -23,11 +24,11 @@ function victoryObligations(reg: ContentRegistry): string[] {
  */
 export function untilObligationsComplete(start: GameState, reg: ContentRegistry, maxSimSec: number): GameState | null {
   const obligations = victoryObligations(reg);
-  let s = start;
+  let s = acknowledgeStory(start);
   for (let second = 0; second < maxSimSec && s.ending === null; second++) {
     const settled = s.activeDilemmaId === null && s.pendingDilemma === null;
     if (settled && obligations.length > 0 && obligations.every((id) => obligationReceipt(s, id, reg) !== null)) return s;
-    s = STEALTH_POLICY.step(s, reg);
+    s = acknowledgeStory(STEALTH_POLICY.step(s, reg));
     for (let i = 0; i < reg.balance.tickHz; i++) s = tick(s, 1 / reg.balance.tickHz, reg);
   }
   return null;

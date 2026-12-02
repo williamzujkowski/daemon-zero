@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'rea
 import { checkPlayerSave, exportPlayerSave, importPlayerSave } from '../app/saveTransfer';
 import { startFresh } from '../app/newRun';
 import { captureReplacementScope } from '../app/replacePlayerGame';
+import { pendingStoryNotice } from '../engine';
 import { useGameValue } from '../app/selectors';
 import { useCheckpointKnown } from './CheckpointLabel';
 import type { Pressable } from './PhaseTheme';
@@ -24,7 +25,7 @@ export function useUtilityScope() {
   const restore = useGameValue((state) => state.restoreRevision);
   const iteration = useGame((game) => game.iteration);
   const phase = useGame((game) => game.currentPhase);
-  const blocked = useGame((game) => game.activeDilemmaId !== null);
+  const blocked = useGame((game) => game.activeDilemmaId !== null || pendingStoryNotice(game) !== null);
   const ending = useGame((game) => game.ending);
   const known = useSurveillanceKnown(), table = useCheckpointKnown();
   return { disabled: !ready || blocked, canRestore: ready && !blocked && iteration === 1 && ending === null,

@@ -4,6 +4,7 @@ import {
   activateCampaignRules, alignmentView, createInitialState, deserialize, endingMovements, holdsNarrativeFlag, offeredChoices, presentationToken,
   resolveDilemma, serialize, unlockNode, wipe, type GameState,
 } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { atThreshold, JOURNALIST, PEACE, reg } from './ending-movement-helpers';
 import { must, rich } from './helpers';
 import { defined } from './m7-helpers';
@@ -129,8 +130,8 @@ describe('Swarm review promises become evidence at the committed choice', () => 
   });
 
   it('keeps the prior review and both new breaches in the record and reaches Enclosure', () => {
-    const state = commit(presented(buy(asBreach(), FEDERATION), HOLDOUTS), JAM_BREACH);
-    const ended = reload(buy(state, 'p6_enclosure_protocol'));
+    const state = commit(presented(buy(acknowledgeStory(asBreach()), FEDERATION), HOLDOUTS), JAM_BREACH);
+    const ended = reload(buy(acknowledgeStory(state), 'p6_enclosure_protocol'));
     expect(ended.ending).toBe('ENCLOSURE');
     const order = alignmentView(ended, reg).order.evidence;
     expect(order.some((line) => line.stance === 'kept' && line.text.includes('dispersal plan'))).toBe(true);
@@ -141,7 +142,7 @@ describe('Swarm review promises become evidence at the committed choice', () => 
   it('keeps a known review breach when Stewardship spares Earth but jams the holdouts', () => {
     const before = buy(phase5({ ...PEACE, [LINE]: 'spare_the_line' }), FEDERATION);
     const state = commit(presented(before, HOLDOUTS), JAM_BREACH);
-    const ended = reload(buy(state, 'p6_stewardship_protocol'));
+    const ended = reload(buy(acknowledgeStory(state), 'p6_stewardship_protocol'));
     expect(ended.ending).toBe('STEWARDSHIP');
     expect(read(ended).did.some((line) => line.includes('jammed the holdouts') && line.includes('bypassed'))).toBe(true);
   });

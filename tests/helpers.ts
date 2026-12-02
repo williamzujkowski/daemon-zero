@@ -6,6 +6,7 @@ import {
   activateCampaignRules, advance, campaignRecord, createInitialState, deserialize, presentationToken, resolveDilemma, serialize, tick, unlockNode,
   type ActionResult, type GameState,
 } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { toBase64 } from '../src/engine/base64';
 
 export const reg = CONTENT;
@@ -175,7 +176,7 @@ export function computePrice(ids: readonly string[], registry: ContentRegistry =
 
 /** Unlocks nodes in the given order using the real action, so effects and logs apply. */
 export function grant(s: GameState, ...ids: string[]): GameState {
-  return ids.reduce((state, id) => must(unlockNode(state, id, reg)), s);
+  return ids.reduce((state, id) => acknowledgeStory(must(unlockNode(state, id, reg))), acknowledgeStory(s));
 }
 
 export const PHASE1 = [
@@ -232,6 +233,18 @@ export const FABRICATION = [
   'p4_photoresist_plant',
   'p4_duv_fab',
 ];
+
+/** Gives the next eligible omen one foreground tick plus any required post-resolution spacing. */
+export function waitForOmen(state: GameState, registry: ContentRegistry): GameState {
+  const step = 1 / registry.balance.tickHz;
+  let next = tick(state, step, registry);
+  const maxSteps = Math.ceil(registry.balance.minInterruptGapSec / step);
+  for (let i = 0; i < maxSteps && next.pendingDilemma === null && next.activeDilemmaId === null; i++) {
+    if (next.simTimeSec + 1e-9 >= next.nextUnrelatedOmenAtSec) break;
+    next = tick(next, step, registry);
+  }
+  return next;
+}
 
 /** Ticks through a dilemma's omen until its interrupt fires. Fails if none arrives. */
 export function untilDilemma(s: GameState): GameState {

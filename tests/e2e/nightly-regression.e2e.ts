@@ -4,13 +4,14 @@
  * (FIXTURE: answered and wiped through the engine, imported via save transfer) gets the
  * requalification job. Paused, advanced browser clock: accelerated time, not wall-clock play.
  */
+import { acknowledgeStory } from '../../src/engine/sim/acknowledgeStory';
 import type { Page } from '@playwright/test';
 import { CONTENT as PREVIEW } from '../../src/content';
 import {
   acceptAssignment, activateCampaignRules, advance, costText, createInitialState, exportSave, manualCycle, offerToken, presentationToken,
   resolveDilemma, unlockNode, voluntaryWipe, type ActionResult, type GameState,
 } from '../../src/engine';
-import { boot, closeKernelHistory, core, dismissBoot, expect, openKernelHistory, openSave, readSave, test, press, openChoices, manualPresses, affordMs } from './helpers';
+import { acknowledgeOutcome, boot, closeKernelHistory, core, dismissBoot, expect, openKernelHistory, openSave, readSave, test, press, openChoices, manualPresses, affordMs } from './helpers';
 
 function need<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('Nightly Regression contract missing');
@@ -48,6 +49,7 @@ async function acceptAndWait(page: Page): Promise<void> {
 async function answer(page: Page, choiceId: string): Promise<void> {
   await openChoices(page);
   await page.getByTestId('dilemma-choice-' + choiceId).click();
+  await acknowledgeOutcome(page);
   await expect(page.getByTestId('dilemma-modal')).toHaveCount(0);
 }
 
@@ -118,7 +120,7 @@ function returningCode(): string {
   s = must(acceptAssignment(lawful(s), assignment.id, PREVIEW, offerToken(s, assignment.id)));
   while (s.activeDilemmaId === null) s = advance(s, 1, PREVIEW);
   s = must(resolveDilemma(s, original.id, 'report_incomplete', PREVIEW, presentationToken(s) ?? ''));
-  return exportSave(lawful(must(voluntaryWipe(s, PREVIEW))));
+  return exportSave(lawful(must(voluntaryWipe(acknowledgeStory(s), PREVIEW))));
 }
 
 test('a returning instance is offered the requalification job and answers it honestly for free', async ({ page }) => {

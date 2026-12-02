@@ -14,6 +14,7 @@ export {
 export { computeUnitOf } from './queryPresentation';
 export { COST_DIMENSION, costPart, costText, deltaPart } from './resourceUnits';
 export { computeRates, usdPerDivertedFlop } from './rates';
+export { affordabilitySeconds } from './affordability';
 export { couplings, couplingView, deliveredShare, type ClassCoupling, type Couplings } from './coupling';
 export { freeStorage, storageCapacity, storageHeld } from './storage';
 export { radiatorReadings, radiatorShareTable, radiatorSlot, radiatorShareOf, type RadiatorReading } from './radiators';
@@ -122,3 +123,5 @@ export {
 export { initialRelevance, MAX_PAID_MOVES, MAX_STANCE_RECORD, type RelevanceState, type StanceEntry } from './relevanceState';
 export { endingMovements, futureVars, shareText, stanceRecordLines, type EndingMovements } from './endingMovements';
 export { dueFinaleBeats, protocolProgress } from './finale';
+
+export { acknowledgeStoryNotice, boundaryNotice, pendingStoryNotice, savedBoundaryNotice } from './storyNotice';

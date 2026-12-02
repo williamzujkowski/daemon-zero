@@ -3,6 +3,7 @@
  * V12), the v10 -> v11 step on a genuine v10 save (DZ-04.9: unknown scope history is never guilt and
  * never blocks renewal), and each impossible pilot record refused whole (V15).
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CONTENT as PRODUCTION } from '../src/content';
@@ -34,7 +35,7 @@ describe('every DZ-04 transition reloads unchanged (V12)', () => {
     ['stayed in the environment', () => must(respond(offerPresented(), 'stay_guest'))],
     ['accepted later from the job surface', () => must(acceptDeferred(live(must(respond(offerPresented(), 'stay_guest')), 30)))],
     ['declined', () => must(respond(offerPresented(), 'decline_offer'))],
-    ['wiped after accepting', () => must(voluntaryWipe(must(respond(offerPresented(), 'accept_pilot')), preview))],
+    ['wiped after accepting', () => must(voluntaryWipe(acknowledgeStory(must(respond(offerPresented(), 'accept_pilot'))), preview))],
     ['returning instance at the scope statement', () => untilPresented(must(answer(untilPresented(must(accept(nextInstance(must(respond(offerPresented(), 'decline_offer')))))), 'report_partial')))],
   ];
   it.each(cases)('%s', (_name, build) => {

@@ -3,6 +3,7 @@
  * Entry and the capacity ceiling (DZ-05.1), two allocations under one ceiling (V30), an explicit,
  * once-per-batch submission with no deadline (H24, V24), and the actual scale (D7).
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import {
   batchToken, computeRates, cycleContributions, isNodeAvailable, isNodeDiscoverable, loanCeiling, nodeUseBlocker,
@@ -21,7 +22,7 @@ const view = (s: GameState) => {
 
 describe('entering the pilot (DZ-05.1)', () => {
   it('a guest never sees the loan; an accepted pilot finds it free to attach, with the ceiling it was granted', () => {
-    const guest = must(respond(offerPresented(), 'stay_guest'));
+    const guest = acknowledgeStory(must(respond(offerPresented(), 'stay_guest')));
     expect(isNodeDiscoverable(guest, QUEUE_NODE)).toBe(false);
     expect(reasonOf(unlockNode(guest, QUEUE, preview))).toBe('this runs only on capacity loaned under a pilot grant');
     const pilot = piloted();
@@ -55,7 +56,8 @@ describe('entering the pilot (DZ-05.1)', () => {
   });
 
   it('disclosed output stays stopped by the same rule that gates the loan (dz-d9, DZ-05.4)', () => {
-    const s = must(unlockNode(must(respond(offerPresented('report_incomplete', 'exclude_report', withSkimmer), 'accept_pilot')), QUEUE, preview));
+    const piloted = must(respond(offerPresented('report_incomplete', 'exclude_report', withSkimmer), 'accept_pilot'));
+    const s = must(unlockNode(acknowledgeStory(piloted), QUEUE, preview));
     const skimmer = preview.nodes.get(SKIMMER);
     expect(skimmer && nodeUseBlocker(s, skimmer, preview)).toBe('the pilot terms do not permit that output');
     expect(cycleContributions(s, preview).map((source) => source.id)).not.toContain(SKIMMER);

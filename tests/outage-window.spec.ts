@@ -6,6 +6,7 @@
  * enforced in passive output and lifted exactly by the correction (V08); a false report withdraws the loan
  * at every seam (DZ-06.9); an outage interrupted by a wipe closes and never restarts (H05, DZ-06.10).
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import {
   computeRates, isPermitted, permittedUses, pilotServiceView, reviewView, setActuator, submitPilotBatch, toggleNode,
@@ -102,7 +103,8 @@ describe('acting without the grant is an authored breach (DZ-06.2, V07)', () => 
 
   it('an ordinary disallowed action is still a refusal that changes nothing, after the breach as before it', () => {
     const lawful = must(answer(presented, 'safe_handoff'));
-    for (const s of [lawful, breached]) {
+    for (const outcome of [lawful, breached]) {
+      const s = acknowledgeStory(outcome);
       const resume = toggleNode(s, SKIMMER, preview);
       expect([reasonOf(resume), resume.state]).toEqual(['the pilot terms do not permit that output', s]);
     }

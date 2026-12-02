@@ -4,6 +4,7 @@
  * records SERVICE_GRANT (PILOT to SERVICE, still Phase 0). Provisioning the segment is a separate,
  * paid step (DZ-07a). Ignoring the offer changes nothing; the terms are readable before and after.
  */
+import { storyNoticeBlocker } from './storyNotice';
 import type { ContentRegistry } from '../content/registry';
 import type { ServiceGrantTerms } from '../content/schemaPilot';
 import type { ActionResult } from './actions';
@@ -65,6 +66,8 @@ export function serviceGrantToken(s: Pick<GameState, 'iteration' | 'campaign'>):
 export function acceptServiceGrant(s: GameState, reg: ContentRegistry, shownAs: string): ActionResult {
   if (s.ending !== null) return refuse(s, 'the run has ended');
   if (s.activeDilemmaId !== null) return refuse(s, 'a dilemma is awaiting a decision');
+  const notice = storyNoticeBlocker(s);
+  if (notice !== null) return refuse(s, notice);
   const terms = serviceGrantTerms(s, reg);
   if (terms === null || s.access.context !== 'PILOT') return refuse(s, 'there is no service grant to accept');
   if (shownAs !== serviceGrantToken(s)) return refuse(s, 'that offer is no longer current');

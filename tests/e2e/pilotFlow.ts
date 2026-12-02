@@ -6,7 +6,7 @@
 import type { Page } from '@playwright/test';
 import { CONTENT as PREVIEW } from '../../src/content';
 import { quantityExact, quantityReadout } from '../../src/engine';
-import { boot, core, expect, openChoices, manualPresses, affordMs } from './helpers';
+import { acknowledgeOutcome, boot, core, expect, openChoices, manualPresses, affordMs } from './helpers';
 
 export function need<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('DZ-04 contract missing');
@@ -31,6 +31,7 @@ export async function modal(page: Page, title: string, after: typeof OFFER): Pro
 export async function choose(page: Page, choiceId: string): Promise<void> {
   await openChoices(page);
   await page.getByTestId('dilemma-choice-' + choiceId).click();
+  await acknowledgeOutcome(page);
   await expect(page.getByTestId('dilemma-modal')).toHaveCount(0);
 }
 

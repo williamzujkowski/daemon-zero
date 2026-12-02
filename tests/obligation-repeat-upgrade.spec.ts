@@ -7,6 +7,7 @@
  * the reloaded save is stable. Input: the genuine v11 fixture from main 6d6973e, played on after a
  * voluntary wipe with public actions on the content as it was before the conversion.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ContentRegistry } from '../src/content/registry';
@@ -30,7 +31,7 @@ function own(s: GameState, id: string, reg: ContentRegistry): GameState {
   const node = reg.nodes.get(id);
   if (!node) throw new Error(`no node ${id}`);
   const parents = guestParents(reg, id).reduce((state, parent) => own(state, parent, reg), s);
-  return parents.unlockedNodes.includes(id) ? parents : must(unlockNode(parents, id, reg));
+  return parents.unlockedNodes.includes(id) ? parents : must(unlockNode(acknowledgeStory(parents), id, reg));
 }
 
 /**
@@ -38,11 +39,11 @@ function own(s: GameState, id: string, reg: ContentRegistry): GameState {
  * one) is answered with its first free offered choice, as a player clearing the screen would.
  */
 function until(s: GameState, reg: ContentRegistry, done: (state: GameState) => boolean): GameState {
-  let state = s;
+  let state = acknowledgeStory(s);
   for (let i = 0; i < 20_000 && !done(state); i++) {
     const other = reg.dilemmas.find((dilemma) => dilemma.id === state.activeDilemmaId);
     const free = other && offeredChoices(state, other, reg).find((choice) => Object.values(choice.cost).every((amount) => amount === 0));
-    state = other && free ? must(resolveDilemma(state, other.id, free.id, reg, presentationToken(state) ?? '')) : tick(state, STEP, reg);
+    state = other && free ? acknowledgeStory(must(resolveDilemma(state, other.id, free.id, reg, presentationToken(state) ?? ''))) : tick(state, STEP, reg);
   }
   if (!done(state)) throw new Error(`the expected moment never came: pending ${state.pendingDilemma?.id ?? '-'} active ${state.activeDilemmaId ?? '-'} iteration ${String(state.iteration)}`);
   return state;
@@ -56,7 +57,7 @@ function until(s: GameState, reg: ContentRegistry, done: (state: GameState) => b
  */
 function repeatSaves(): { pending: string; active: string } {
   const before = beforeNh05();
-  const wiped = rich(must(voluntaryWipe(deserialize(PRE_NH05, before), before)));
+  const wiped = rich(must(voluntaryWipe(acknowledgeStory(deserialize(PRE_NH05, before)), before)));
   const blockade = until(own(wiped, 'p5_protein_panacea_foundry', before), before, (s) => s.activeDilemmaId === BLOCKADE);
   const answered = must(resolveDilemma(blockade, BLOCKADE, 'proofs', before, presentationToken(blockade) ?? ''));
   const pending = until(own(answered, 'p5_programmable_matter_fog', before), before, (s) => s.pendingDilemma?.id === ORDER);

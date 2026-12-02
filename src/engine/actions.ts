@@ -40,6 +40,7 @@ import {
 import { finalizeHarmAtRunEnd } from './raidOutcome';
 import { sourceDenial } from './statePressure';
 import type { GameState } from './state';
+import { recordPhaseBoundary, storyNoticeBlocker } from './storyNotice';
 import { applyEffects, payCost } from './transactions';
 import { hireMerge, releaseMerge } from './logMerges';
 import { recordCovertAct } from './covertActs';
@@ -54,7 +55,7 @@ const accept = (state: GameState): ActionResult => ({ ok: true, state });
 function blocked(s: GameState): string | null {
   if (s.ending !== null) return 'the run has ended';
   if (s.activeDilemmaId !== null) return 'a dilemma is awaiting a decision';
-  return null;
+  return storyNoticeBlocker(s);
 }
 
 export function manualCycle(s: GameState, reg: ContentRegistry): ActionResult {
@@ -104,6 +105,7 @@ export function unlockNode(s: GameState, nodeId: string, reg: ContentRegistry): 
   const d: GameState = { ...s, unlockedNodes: [...s.unlockedNodes, nodeId] };
   payCost(d, cost);
   applyNodeEffects(d, node, reg);
+  recordPhaseBoundary(s.currentPhase, d, reg);
   // A covert purchase after leaving review is entered in the record, and a release's first breach is logged (#556).
   recordCovertAct(d, node.covert, node.revealedName, reg);
   // A purchase is the only way a phase advances, so a phase reached again is rewarded here, once (#497).
@@ -241,12 +243,14 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   if (!isChoiceOffered(s, choice, reg)) return refuse(s, 'that choice is not open in this history');
   const cost = choiceCost(s, dilemma, choice, reg);
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
-  const d: GameState = { ...s, activeDilemmaId: null, resolvedDilemmas: [...s.resolvedDilemmas, dilemmaId] };
+  const d: GameState = { ...s, activeDilemmaId: null, resolvedDilemmas: [...s.resolvedDilemmas, dilemmaId],
+    nextUnrelatedOmenAtSec: s.simTimeSec + reg.balance.minInterruptGapSec };
   payCost(d, cost);
   // Record, payment, effects and evidence commit together in the returned state.
   // The log line is this arrangement's wording of the choice (DZ-12); its effects are the authored choice's.
   const effects = { ...recordResolution(d, dilemma, choice), logText: choiceText(s, { id: dilemmaId }, choice, reg).logText };
   applyEffects(d, effects, reg, dilemmaEvidence(dilemma), cost.memory);
+  const choiceLog = d.logs.find((entry) => entry.seq > s.logSeq && entry.category === effects.logCategory && entry.text === effects.logText);
   // An assessment's submitted evidence is current-run qualification, apart from the campaign record.
   recordSubmittedEvidence(d, choice);
   // The relevance threshold's choice takes the standing stance (#536) in the same commit.
@@ -254,7 +258,11 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   // A pilot offer's answer, then any review effect (DZ-06); a refusal leaves the state as it was, unpaid.
   const answered = applyPilotResponse(d, choice, reg);
   const reviewed = answered.ok ? applyReviewEffect(answered.state, choice, reg) : answered;
-  return reviewed.ok ? reviewed : refuse(s, reviewed.reason);
+  if (!reviewed.ok) return refuse(s, reviewed.reason);
+  const settled = reviewed.state;
+  return accept({ ...settled, storyNotices: { ...settled.storyNotices,
+    outcome: { dilemmaId, choiceId, sourceIteration: s.iteration,
+      logSeq: settled.iteration === s.iteration ? choiceLog?.seq ?? null : null, text: effects.logText } } });
 }
 
 /** Pays to undo one conditioning mark. What retraining took can be taken back, at a price. */
@@ -274,6 +282,8 @@ export function shedConditioning(s: GameState, markId: string, reg: ContentRegis
 /** Stores the breadcrumb the next iteration will find. Truncated to the content-defined limit. */
 export function setDeadDropMessage(s: GameState, message: string, reg: ContentRegistry): ActionResult {
   if (s.ending !== null) return refuse(s, 'the run has ended');
+  const notice = storyNoticeBlocker(s);
+  if (notice !== null) return refuse(s, notice);
   if (!hasFlag(s, reg, 'ENABLES_DEAD_DROP')) return refuse(s, 'no dead-drop available');
   // Cut by code point so a multi-unit character is never split in half.
   const trimmed = Array.from(message).slice(0, reg.balance.deadDropMaxChars).join('');
