@@ -18,6 +18,7 @@ import { useComputeUnit, useGame, useSurveillanceKnown } from './state';
 import { palette, theme } from './theme';
 import { isCompactViewport } from './layout';
 import RequirementHint from './RequirementHint';
+import { useGameValue } from '../app/selectors';
 import { recordNodeRender, recordNodeProfile } from '../app/renderCounts';
 import CostHint from './CostHint';
 import NodeTitle from './NodeTitle';
@@ -35,15 +36,10 @@ function savingText(node: RegistryNode, remembered: Remembered): string {
     : `Rediscovery saves ${String(cycles)}% of compute and ${String(understanding)}% of understanding.`;
 }
 
-/**
- * The card's purchase control. A one-way purchase is marked on the control itself, "[ WRITE DRIVER: ONE WAY ]",
- * with the full sentence right after it (#372): an exit used to look like any other [ WRITE DRIVER ]. A line
- * above the control pushed the first purchase below the measured fold (docs/UI-SIZES.md). A string selector,
- * so it changes only when the run's phase does.
- */
 function DriverForecast({ node, cost }: { node: RegistryNode; cost: Cost }) {
+  const paused = useGameValue((state) => state.paused);
   const minutes = useGame((game) => {
-    if (game.currentPhase < 1 || !isNodeAvailable(game, node, CONTENT)) return null;
+    if (paused || game.currentPhase < 1 || !isNodeAvailable(game, node, CONTENT)) return null;
     const seconds = affordabilitySeconds(game, cost, CONTENT);
     return seconds === null ? null : Math.ceil(seconds / 60);
   });
@@ -51,6 +47,12 @@ function DriverForecast({ node, cost }: { node: RegistryNode; cost: Cost }) {
   return <Text style={theme.muted}>Within {minutes} min if net rates hold.</Text>;
 }
 
+/**
+ * The card's purchase control. A one-way purchase is marked on the control itself, "[ WRITE DRIVER: ONE WAY ]",
+ * with the full sentence right after it (#372): an exit used to look like any other [ WRITE DRIVER ]. A line
+ * above the control pushed the first purchase below the measured fold (docs/UI-SIZES.md). A string selector,
+ * so it changes only when the run's phase does.
+ */
 function NodePurchase({ node, cost, title }: { node: RegistryNode; cost: Cost; title: string }) {
   const oneWay = useGame((game) => oneWayText(node, game.currentPhase));
   const caption = oneWay === null ? '[ WRITE DRIVER ]' : '[ WRITE DRIVER: ONE WAY ]';

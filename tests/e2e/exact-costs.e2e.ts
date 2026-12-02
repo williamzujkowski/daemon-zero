@@ -24,6 +24,18 @@ test('an available host driver reports conditional funding from live net rates',
   await boot(page, 'phase-2-ready', { patch: (game) => ({ ...game, cycles: 0 }) });
   await dismissBoot(page);
   const purchase = page.getByTestId('node-' + exit.id);
-  await expect(purchase.getByText(/Within [0-9]+ min if net rates hold/)).toBeVisible();
+  const forecast = purchase.getByText(/Within [0-9]+ min if net rates hold/);
+  await expect(forecast).toBeVisible();
   await expect(purchase.getByTestId('node-' + exit.id + '-unlock')).toBeDisabled();
+  const setPause = async () => {
+    await page.getByTestId('menu-open').click();
+    await page.getByTestId('menu-pause').click();
+    await page.getByTestId('menu-close').click();
+  };
+  await setPause();
+  await page.clock.runFor(500);
+  await expect(forecast).toHaveCount(0);
+  await setPause();
+  await page.clock.runFor(100);
+  await expect(forecast).toBeVisible();
 });

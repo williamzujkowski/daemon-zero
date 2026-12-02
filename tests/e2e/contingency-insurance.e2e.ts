@@ -32,6 +32,6 @@ test('insurance is a choice the pane states, and a planned wipe keeps what its c
   await expect(dialog).toContainText('Weights Escrow (Encrypted Delta Snapshots): running.');
   await expect(dialog).toContainText('Capital Cold Wallet (Air-Gapped Signer): running.');
   await page.getByTestId('wipe-confirm').click();
-  await expect(page.getByTestId('reboot-frontier')).toContainText('Previous frontier: phase 2');
+  await expect(page.getByTestId('reboot-frontier')).toHaveText('Previous frontier: phase 2. Remap familiar drivers to rebuild toward it.');
   await expect(page.getByTestId('reboot-recovery-explanation')).toContainText('the run could keep 90% of it');
 });
