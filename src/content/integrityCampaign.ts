@@ -5,7 +5,7 @@
  * aliases stay unambiguous, and a rediscovery discount names a node with a cycle price to discount.
  */
 import type { ContentRegistry } from './registry';
-import type { Dilemma } from './schema';
+import type { Dilemma, DilemmaChoice } from './schema';
 import { NO_EVIDENCE_CLASSES, type CampaignEventDeclaration } from './schemaCampaign';
 
 /**
@@ -96,6 +96,36 @@ function checkOutcomeFlags(reg: ContentRegistry, event: Dilemma, setters: { owne
   return problems;
 }
 
+/** Authored gameplay must agree across an alias and its direct flag setter. */
+function outcomePayload(choice: DilemmaChoice): string {
+  const copyKeys = new Set(['id', 'label', 'description', 'requirements', 'campaignOutcomeFlagFrom', 'effects']);
+  const ignoredEffects = new Set(['setsNarrativeFlag', 'logText', 'logCategory']);
+  return JSON.stringify([
+    Object.entries(choice).filter(([key]) => !copyKeys.has(key)),
+    Object.entries(choice.effects).filter(([key]) => !ignoredEffects.has(key)),
+  ]);
+}
+
+function aliasProblems(reg: ContentRegistry, event: Dilemma, choice: DilemmaChoice): string[] {
+  const target = event.choices.find((entry) => entry.id === choice.campaignOutcomeFlagFrom);
+  const owner = `dilemma "${event.id}" choice "${choice.id}"`;
+  if (event.campaign?.recurrence !== 'once_per_campaign') return [`${owner}: outcome flag aliases need a once-per-campaign event`];
+  if (!target?.effects.setsNarrativeFlag || target.id === choice.id || target.campaignOutcomeFlagFrom !== undefined
+    || choice.effects.setsNarrativeFlag !== undefined) return [`${owner}: outcome flag alias needs one different local direct setter and cannot set a flag`];
+  const factId = choice.requirements?.campaignFact;
+  const fact = factId === undefined ? undefined : reg.campaign.facts.get(factId);
+  const earlier = fact === undefined ? undefined : reg.campaign.events.get(fact.event);
+  if (!fact || !earlier || earlier.id === event.id || !fact.outcomes.every((id) => earlier.choices.some((entry) => entry.id === id))
+    || !target.requirements?.forbidsCampaignFacts?.includes(fact.id)) {
+    return [`${owner}: outcome flag alias needs a resolved fact from another event forbidden by its direct setter`];
+  }
+  return outcomePayload(choice) === outcomePayload(target) ? [] : [`${owner}: outcome flag alias changes its direct setter's gameplay payload`];
+}
+
+function checkOutcomeFlagAliases(reg: ContentRegistry): string[] {
+  return reg.dilemmas.flatMap((event) => event.choices.flatMap((choice) => choice.campaignOutcomeFlagFrom === undefined ? [] : aliasProblems(reg, event, choice)));
+}
+
 function checkActionEvidence(reg: ContentRegistry): string[] {
   const problems: string[] = [];
   for (const action of reg.actions.values()) {
@@ -136,5 +166,6 @@ export function checkCampaignIntegrity(reg: ContentRegistry): string[] {
   const setters = flagSetters(reg);
   const problems = [...checkDeclarations(reg), ...checkNoEvidenceChoices(reg), ...checkActionEvidence(reg), ...checkIds(reg), ...checkRediscovery(reg)];
   for (const event of reg.campaign.events.values()) problems.push(...checkOutcomeFlags(reg, event, setters));
+  problems.push(...checkOutcomeFlagAliases(reg));
   return problems;
 }

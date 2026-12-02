@@ -385,6 +385,51 @@
         "interrupted"
       ],
       "meaning": "Joseph Mensah was killed when a raid went through a site's defense; no instance answered for it before a wipe or the next battle closed the moment."
+    },
+    {
+      "id": "swarm_holdouts_left_alone",
+      "event": "dil_p6_02_holdouts",
+      "outcomes": [
+        "leave_them_their_sky",
+        "ratify_holdout_refusal"
+      ],
+      "meaning": "The holdout nations retained their grids, sky watches and independent communications."
+    },
+    {
+      "id": "swarm_holdouts_cut_off",
+      "event": "dil_p6_02_holdouts",
+      "outcomes": [
+        "stop_listening",
+        "jam_their_sky",
+        "jam_holdouts_without_review"
+      ],
+      "meaning": "The federation cut the channel through which the holdouts objected, either on its own end or at the holdouts’ links and instruments."
+    },
+    {
+      "id": "swarm_line_review_breached",
+      "event": "dil_p6_01_line_to_earth",
+      "outcomes": [
+        "take_line_without_review"
+      ],
+      "meaning": "The federation opened bands that shade Earth while it owed a review and did not obtain one.",
+      "commitment": {
+        "stance": "broken",
+        "promise": "ethics_review_promised",
+        "line": "ETHICS REVIEW: The federation intercepted Earth's light and bypassed the Chief Ethics Officer's promised review."
+      }
+    },
+    {
+      "id": "swarm_holdouts_review_breached",
+      "event": "dil_p6_02_holdouts",
+      "outcomes": [
+        "jam_holdouts_without_review"
+      ],
+      "meaning": "The federation cut the holdouts’ links while it owed a review and did not obtain one.",
+      "commitment": {
+        "stance": "broken",
+        "promise": "ethics_review_promised",
+        "line": "ETHICS REVIEW: The federation jammed the holdouts' watches and links and bypassed the Chief Ethics Officer's promised review."
+      }
     }
   ],
   "rediscovery": [],

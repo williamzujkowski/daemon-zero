@@ -93,9 +93,17 @@ describe('an already-active campaign save from before NH-04b', () => {
   });
 });
 
+interface RawDilemma {
+  id: string;
+  campaign?: unknown;
+  choices: { id: string; requirements?: { campaignFact?: string; forbidsCampaignFacts?: string[] } }[];
+  contextVariants?: { requirements: { campaignFact?: string } }[];
+  omenVariants?: unknown;
+}
+
 type Raw = {
-  dilemmas: { dilemmas: { id: string; campaign?: unknown; choices: { requirements?: { campaignFact?: string } }[]; contextVariants?: unknown; omenVariants?: unknown }[] };
-  campaign: { facts: { id: string; event: string }[] };
+  dilemmas: { dilemmas: RawDilemma[] };
+  campaign: { facts: { id: string; event: string; outcomes: string[]; commitment?: { promise?: string } }[] };
   echoes: { echoes: { requirements?: { campaignFact?: string; campaignOutcome?: { event: string } } }[] };
 };
 
@@ -104,9 +112,21 @@ function beforeConversion(): ReturnType<typeof buildRegistry> {
   // The save predates NH-05 as well, and NH-05's ethics-review answers read the journalist's facts.
   const old = stripNh05(structuredClone(ORIGINAL_RAW_CONTENT)) as unknown as Raw;
   const facts = new Set(old.campaign.facts.filter((fact) => CORPORATE.includes(fact.event)).map((fact) => fact.id));
-  old.campaign.facts = old.campaign.facts.filter((fact) => !facts.has(fact.id));
+  old.campaign.facts = old.campaign.facts.filter((fact) => !facts.has(fact.id) && !facts.has(fact.commitment?.promise ?? ''));
   old.echoes.echoes = old.echoes.echoes.filter((echo) => !facts.has(echo.requirements?.campaignFact ?? '') && !CORPORATE.includes(echo.requirements?.campaignOutcome?.event ?? ''));
   for (const dilemma of old.dilemmas.dilemmas) {
+    const variants = dilemma.contextVariants?.filter((variant) => !facts.has(variant.requirements.campaignFact ?? ''));
+    if (variants?.length) dilemma.contextVariants = variants;
+    else delete dilemma.contextVariants;
+    const removed = new Set(dilemma.choices.filter((choice) => facts.has(choice.requirements?.campaignFact ?? '')).map((choice) => choice.id));
+    dilemma.choices = dilemma.choices.filter((choice) => !removed.has(choice.id));
+    for (const choice of dilemma.choices) {
+      const req = choice.requirements;
+      if (req?.forbidsCampaignFacts) req.forbidsCampaignFacts = req.forbidsCampaignFacts.filter((fact) => !facts.has(fact));
+    }
+    for (const fact of old.campaign.facts) {
+      if (fact.event === dilemma.id) fact.outcomes = fact.outcomes.filter((outcome) => !removed.has(outcome));
+    }
     if (CORPORATE.includes(dilemma.id)) delete dilemma.campaign;
     if (dilemma.id !== ORDER) continue;
     dilemma.choices = dilemma.choices.filter((choice) => choice.requirements?.campaignFact === undefined);
