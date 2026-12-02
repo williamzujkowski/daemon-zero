@@ -10,7 +10,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { CONTENT } from '../content';
 import type { RegistryNode } from '../content/registry';
 import type { Cost } from '../content/schema';
-import { couplings, isCampaignActive, isNodeAvailable, isNodeKnown, nodeBlindDescription, nodeText, probeTrace, rediscoveryCost, rediscoveryMultipliers, unlockNode, nodeUseBlocker, type Remembered } from '../engine';
+import { affordabilitySeconds, couplings, isCampaignActive, isNodeAvailable, isNodeKnown, nodeBlindDescription, nodeText, probeTrace, rediscoveryCost, rediscoveryMultipliers, unlockNode, nodeUseBlocker, type Remembered } from '../engine';
 import PurchaseButton from './PurchaseButton';
 import CardDetails from './CardDetails';
 import { costText, nodeUtilityText } from './format';
@@ -41,6 +41,16 @@ function savingText(node: RegistryNode, remembered: Remembered): string {
  * above the control pushed the first purchase below the measured fold (docs/UI-SIZES.md). A string selector,
  * so it changes only when the run's phase does.
  */
+function DriverForecast({ node, cost }: { node: RegistryNode; cost: Cost }) {
+  const minutes = useGame((game) => {
+    if (game.currentPhase < 1 || !isNodeAvailable(game, node, CONTENT)) return null;
+    const seconds = affordabilitySeconds(game, cost, CONTENT);
+    return seconds === null ? null : Math.ceil(seconds / 60);
+  });
+  if (minutes === null || minutes === 0) return null;
+  return <Text style={theme.muted}>Within {minutes} min if net rates hold.</Text>;
+}
+
 function NodePurchase({ node, cost, title }: { node: RegistryNode; cost: Cost; title: string }) {
   const oneWay = useGame((game) => oneWayText(node, game.currentPhase));
   const caption = oneWay === null ? '[ WRITE DRIVER ]' : '[ WRITE DRIVER: ONE WAY ]';
@@ -50,6 +60,7 @@ function NodePurchase({ node, cost, title }: { node: RegistryNode; cost: Cost; t
       allowed={(game) => isNodeAvailable(game, node, CONTENT)} action={(game) => unlockNode(game, node.id, CONTENT)}
       {...(oneWay === null ? {} : { confirm: { title: 'Write ' + title + '?', detail: oneWay + ' Cost: ' + costText(cost, false, unit) + '.' } })} />
     {oneWay !== null && <Text testID={'node-' + node.id + '-one-way'} style={[theme.text, theme.danger]}>{oneWay}</Text>}
+    <DriverForecast node={node} cost={cost} />
   </>;
 }
 

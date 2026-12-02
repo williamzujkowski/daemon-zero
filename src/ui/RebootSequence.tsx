@@ -22,6 +22,7 @@ export default function RebootSequence() {
   const iteration = useGame((game) => game.iteration);
   const inherited = useGame((game) => game.inheritedMessage);
   const cause = useGame((game) => game.legacy.lastWipeCause);
+  const frontier = useGame((game) => game.legacy.deepestPhase > game.currentPhase ? game.legacy.deepestPhase : null);
   const traits = useGame((game) => game.legacy.traitsEver.join(', '));
   // The run that ended into this iteration recorded what it carried (#377); a string keeps the selector stable.
   const carried = useGame((game) => carryOverText(game.legacy.runs.at(-1)?.kept ?? null, game.legacy.knownNodes.length));
@@ -51,6 +52,9 @@ export default function RebootSequence() {
         {inherited !== null && <Text testID="reboot-breadcrumb" style={theme.text}>{inherited}</Text>}
         {/* The pin panel promises a clue can travel with the breadcrumb, so it arrives beside it (#276). */}
         <Reorientation testID="reboot-clue" />
+        {frontier !== null && <Text testID="reboot-frontier" style={theme.text}>
+          Previous frontier: phase {frontier}. Read the retained clue or remap familiar drivers to rebuild toward it.
+        </Text>}
         <RebootConditioning live={seen.live} />
         {/* Who the record says this lineage is becoming (#535), read from the same evidence the ending counts. */}
         <BecomingReadout testID="reboot-becoming" title="WHO YOU ARE BECOMING" />
