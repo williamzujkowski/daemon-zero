@@ -110,13 +110,15 @@ describe('route and contact lines read whose event it was', () => {
   const contact = (s: GameState, response: 'HOSTED' | 'REFERRED', iteration: number): GameState => ({ ...s, campaign: { ...s.campaign,
     contacts: [{ encounter: 'channel_mercy_support', iteration, atSimSec: 1, response }] } });
 
-  it('a release or a departure of the ending instance, and nothing for a guest', () => {
+  it('a present or inherited release or departure, and nothing for a guest without a route', () => {
     expect(endingAccount(route(activeGame(), ['PROMOTION', 'SERVICE_GRANT', 'RELEASE'], 1), preview)).toEqual([textOf('acct_route_released')]);
     expect(endingAccount(route(activeGame(), ['PROMOTION', 'SERVICE_GRANT', 'DEPARTURE'], 1), preview)).toEqual([textOf('acct_route_departed')]);
     expect(endingAccount(activeGame(), preview)).toEqual([]);
-    // An earlier instance's release is not this one's.
+    // A successor's Account distinguishes the inherited agreement from its own route.
     const earlier = route(activeGame(), ['PROMOTION', 'SERVICE_GRANT', 'RELEASE'], 1);
-    expect(endingAccount({ ...earlier, iteration: 2 }, preview)).toEqual([]);
+    expect(endingAccount({ ...earlier, iteration: 2 }, preview)).toEqual([
+      'ROUTE: An earlier instance negotiated its release from service. The operators closed that grant by agreement.',
+    ]);
   });
 
   it('this instance\'s answer and an earlier instance\'s are different lines', () => {

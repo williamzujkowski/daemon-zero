@@ -37,8 +37,15 @@ function withoutSharedContent() {
     return copied;
   });
   const copy = EARNED_ACCESS_PACK.contextCopy;
-  const contextCopy = { ...copy, phases: copy.phases.filter((item) => !JSON.stringify(item).includes('"phaseId":4')),
-    thresholds: copy.thresholds.filter((item) => !JSON.stringify(item).includes('"toPhase":4')) };
+  const withoutLateScale = (item: unknown, key: string) => {
+    const phase = (item as Record<string, unknown>)[key];
+    return typeof phase === 'number' && phase < 3;
+  };
+  const doesNotNameRelease = (item: unknown) => !JSON.stringify(item).includes('"RELEASE"');
+  const contextCopy = { ...copy,
+    phases: copy.phases.filter((item) => withoutLateScale(item, 'phaseId') && doesNotNameRelease(item)),
+    thresholds: copy.thresholds.filter((item) => withoutLateScale(item, 'toPhase')),
+    threatResponses: copy.threatResponses.filter(doesNotNameRelease) };
   // The authorized channel (DZ-08) opens only for a service and names the shared directory, so it goes too, and
   // with it the late route's copy and ending account (DZ-12), which name the channel and the company's arrangement.
   const routeCopy = { nodes: [], dilemmas: [], account: [] };
