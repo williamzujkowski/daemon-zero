@@ -10,7 +10,7 @@ import {
 } from '../src/engine';
 import { activeGame, preview } from './campaign-helpers';
 import { event } from './early-helpers';
-import { commit, STEP, untilPresented } from './interruption-helpers';
+import { commit, reachOmen, STEP, untilPresented } from './interruption-helpers';
 import { defined } from './m7-helpers';
 import { guestParents, must, rich } from './helpers';
 import { tick } from '../src/engine';
@@ -90,11 +90,9 @@ export function withRunawayFork(s: GameState): GameState {
   return { ...forked, activeShards: { ...forked.activeShards, [template.id]: { ...defined(forked.activeShards[template.id]), drift: 100 } } };
 }
 
-/** One tick after reaching the trigger: the omen is logged. */
+/** Reach the trigger and wait through foreground spacing before the omen. */
 export function omen(s: GameState, id: string, keep: string[] = []): GameState {
-  const next = tick(reach(s, id, keep), STEP, preview);
-  if (next.pendingDilemma?.id !== id) throw new Error(`the ${id} omen did not start`);
-  return next;
+  return reachOmen(reach(s, id, keep), id);
 }
 
 /** Plays a mind's event from its trigger to the accepted choice. */

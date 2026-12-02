@@ -51,7 +51,11 @@ export function ownAccess(s: GameState): GameState {
 
 /** Owns the follow-up's access means, with every other dilemma out of the way, as a save would load it. */
 export function atAccess(s: GameState): GameState {
-  return settled({ ...ownAccess(s), suspicion: 0, resolvedDilemmas: outOfTheWay(preview, FOLLOW) });
+  const suppressed = outOfTheWay(preview, FOLLOW);
+  const last = s.resolvedDilemmas.at(-1);
+  // Synthetic completions must not replace the last real resolution used by the spacing rule.
+  const resolvedDilemmas = last === undefined || !suppressed.includes(last) ? suppressed : [...suppressed.filter((id) => id !== last), last];
+  return settled({ ...ownAccess(s), suspicion: 0, resolvedDilemmas });
 }
 
 /** Iteration 1 of an active campaign in which Elena's incident resolved with `choice` by play. */
