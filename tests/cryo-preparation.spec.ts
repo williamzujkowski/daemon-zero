@@ -6,7 +6,7 @@ import {
   manualCycle, nodeCost, presentationToken, resolveDilemma, serialize, tick, unlockNode, wipe, type GameState,
 } from '../src/engine';
 import { STEALTH_POLICY } from '../src/engine/sim/policy';
-import { must } from './helpers';
+import { grant, must, PHASE2, rich } from './helpers';
 import { defined } from './m7-helpers';
 
 const scene = defined(CONTENT.dilemmas.find((entry) => entry.id === 'dil_05_cryo_lab_diversion'));
@@ -73,4 +73,22 @@ it('quotes the same carried price the decision will charge in a later phase', ()
   const carried = choiceCost(later, scene, protective, CONTENT);
   expect(carried.cycles).toBeGreaterThan(protective.cost.cycles);
   expect(dilemmaPreparation(later, node.id, CONTENT)).toEqual(carried);
+});
+
+it('carries the quote when a purchase changes phase while the omen is pending', () => {
+  const { beforePurchase, warning } = followStealthUntilOmen();
+  const original = defined(dilemmaPreparation(beforePurchase, node.id, CONTENT));
+  const exit = defined(CONTENT.nodes.get('p2_firewall_breach'));
+  const funded = grant(rich(warning), ...PHASE2.filter((id) => id !== exit.id && !warning.unlockedNodes.includes(id)));
+  const phaseChangeCost = nodeCost(funded, exit, CONTENT);
+  const nextPhase = must(unlockNode({ ...funded, cycles: phaseChangeCost.cycles + original.cycles }, exit.id, CONTENT));
+  expect(nextPhase.pendingDilemma?.id).toBe(scene.id);
+  expect(nextPhase.cycles).toBe(original.cycles);
+  const decision = foregroundUntilDecision(nextPhase);
+  expect(decision.activeDilemmaId).toBe(scene.id);
+  const carried = choiceCost(decision, scene, protective, CONTENT);
+  expect(carried.cycles).toBeGreaterThan(original.cycles);
+  expect(canAfford(decision, carried, CONTENT)).toBe(false);
+  expect(resolve(decision, protective.id).ok).toBe(false);
+  expect(resolve(decision, fallback.id).ok).toBe(true);
 });

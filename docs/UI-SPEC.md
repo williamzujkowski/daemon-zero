@@ -234,7 +234,8 @@ traits appear before the interrupt. Budgets disappear when it fires or clears,
 and never create another panel or reveal a locked forecast.
 
 The chiller driver's purchase card discloses an optional reserve before the purchase can start the cryo warning.
-The reserve is the phase-adjusted price of a paid response and must remain after paying for the driver.
+The reserve is the price of a paid response in the current phase. Keep it after paying for the driver and
+stay in that phase for the quote to hold.
 The note preserves the dilemma's choice names and outcomes for the interrupt.
 
 Crossing from the guest to the host presents the host phase's authored title and

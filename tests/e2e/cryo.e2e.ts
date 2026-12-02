@@ -22,7 +22,7 @@ test('the chiller warns of the optional reserve before purchase', async ({ page 
   const purchase = page.getByTestId('node-p2_smart_hvac_hijack-unlock');
   if (await page.getByTestId('tab-NETWORK').count()) await page.getByTestId('tab-NETWORK').click();
   await warning.scrollIntoViewIfNeeded();
-  await expect(warning).toContainText('Keep 64 PFLOP after purchase to afford a paid response');
+  await expect(warning).toContainText('Keep 64 PFLOP after purchase and stay in this phase to afford a paid response');
   await expect(warning).toContainText('Income pauses when the decision opens.');
   expect((await warning.boundingBox())?.y).toBeLessThan((await purchase.boundingBox())?.y ?? 0);
 });

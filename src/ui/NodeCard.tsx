@@ -44,7 +44,7 @@ function NodePurchase({ node, cost, title }: { node: RegistryNode; cost: Cost; t
     const reserve = dilemmaPreparation(game, node.id, CONTENT);
     if (reserve === null) return '';
     return 'This driver can trigger a decision. Keep ' + costText(reserve, false, unit)
-      + ' after purchase to afford a paid response. Income pauses when the decision opens.';
+      + ' after purchase and stay in this phase to afford a paid response. Income pauses when the decision opens.';
   });
   return <>
     {preparation !== '' && <Text testID={'node-' + node.id + '-preparation'} style={theme.text}>{preparation}</Text>}
