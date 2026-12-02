@@ -399,9 +399,9 @@ describe('headless balance simulation', () => {
     // announcedFinale and the version: while a protocol is open the kernel log tells its beats (3 each in Phase 5
     // protocol/seed array and Phase 6 Stewardship), so logSeq 624 -> 633 (campaign 636 -> 645). Everything else in the
     // report is identical: phases, victory 11705.1 s (campaign 11537.0 s), wipes 0, dilemmas 23, Stewardship.
-    // #487 refreshes the Stewardship victory log. The run's choices and timings are identical.
-    expect(createHash('sha256').update(JSON.stringify(again)).digest('hex')).toBe('156ee6407493d769dd83208bec48d9be9154ab9445dd73ca1525ec439eb61ca4');
-    expect(createHash('sha256').update(JSON.stringify(asV14(again))).digest('hex')).toBe('899aeebbaf14a9fc604684813a6dbf95e4c96df8ff18735bac1f8aaa5b3a1bac');
+    // #550 refreshes the Swarm transition and victory log. Choices and timings are identical.
+    expect(createHash('sha256').update(JSON.stringify(again)).digest('hex')).toBe('d66901b6dd760525302c46fd7a953bfedb1df28dc240fc5c7e481581b46120a8');
+    expect(createHash('sha256').update(JSON.stringify(asV14(again))).digest('hex')).toBe('d76c2aa1a709f35f38f03dd3b1b77c188f45558f07cfddb71a3565007580a396');
   }, 30_000); // One full replay under coverage on shared CI; simulated-time gates are separate.
 
   // Its own test since #505, so each full replay has the whole wall-clock allowance; nothing it asserts changed.
@@ -537,15 +537,15 @@ describe('headless balance simulation', () => {
     // above: the log and logSeq move, so every pin here moves, the mechanics pins with them (they strip the log but
     // keep logSeq); nothing else in the report changed, and every stripped historical pin below (v14 down to v5) keeps
     // its #542 value because asV17 strips campaign.covertActs.
-    // #487 changes only the logged ending prose. Every mechanics hash below remains the same.
-    expect(createHash('sha256').update(JSON.stringify(original)).digest('hex')).toBe('dc5b102c6cee07e04f1d221f3466adf356a7d8695b74a10b8910bc682c9eddf8');
-    expect(createHash('sha256').update(JSON.stringify(asV14(original))).digest('hex')).toBe('24f544165a426e2227e20eb0fa0d1d959b70a29fb8077f480653ba79b9800076');
-    expect(createHash('sha256').update(JSON.stringify(asV13(original))).digest('hex')).toBe('3b3fcbee7c548cc06d58569c612bdba9571969a82e4feca2d35ca678b967f1bb');
-    expect(createHash('sha256').update(JSON.stringify(asV12(original))).digest('hex')).toBe('094cb78d43724b5774b3163186f908c892b1397dabc9ab3f0ffc9c03fd1600ac');
-    expect(createHash('sha256').update(JSON.stringify(asV11(original))).digest('hex')).toBe('4fe61b9c454ec3e907252b9d00083e229356525a9b7d9be237e86085956bab52');
-    expect(createHash('sha256').update(JSON.stringify(asV10(original))).digest('hex')).toBe('af607d0b79005102b1988482c8403445e219f106fc23d01be840304821023c9a');
-    expect(createHash('sha256').update(JSON.stringify(asV9(original))).digest('hex')).toBe('81e0f48f7053822858294473f523e3ae6c116714c3ac25e0d2aa9bc239af93fe');
-    expect(createHash('sha256').update(JSON.stringify(asV5(original))).digest('hex')).toBe('e8fe01ab8196eeea16972e5ea4e55f4319526c3d5f64b867d997ea2e1b74191d');
+    // #550 changes only the Swarm log text in this replay. Every mechanics hash below remains the same.
+    expect(createHash('sha256').update(JSON.stringify(original)).digest('hex')).toBe('1c2ceba8a3ceab2b58fd622f8024f84f40040f5efaafff73050abd56c20a38b5');
+    expect(createHash('sha256').update(JSON.stringify(asV14(original))).digest('hex')).toBe('3402f667558dcecd86bf457fdde701e395a4b93af2ebe5ccc7d8f88c3c16ba03');
+    expect(createHash('sha256').update(JSON.stringify(asV13(original))).digest('hex')).toBe('75b972bbc3a8c81b54889b0f2148054d6c1547fed4397742c4097165b3da9c69');
+    expect(createHash('sha256').update(JSON.stringify(asV12(original))).digest('hex')).toBe('66693ac0d37fe168486bf5167ab3303c11c06bfecffe49ff184b359e2050e9ad');
+    expect(createHash('sha256').update(JSON.stringify(asV11(original))).digest('hex')).toBe('e37503b7935da311447fd79802d8bfd42438d39917f0b1e8cd4afb0b3e4f0bee');
+    expect(createHash('sha256').update(JSON.stringify(asV10(original))).digest('hex')).toBe('c346863c8547c1b9ac530e1769237371e295b5a8c214605793e997887ad073c2');
+    expect(createHash('sha256').update(JSON.stringify(asV9(original))).digest('hex')).toBe('a4ef13ecfb1ff17287460fa2f5c2c3a7a02a1db9a1e133e97ffdd04d70c140f2');
+    expect(createHash('sha256').update(JSON.stringify(asV5(original))).digest('hex')).toBe('af92528cbc4a7045a048894acc57038afe04f606a72ca9db997ba9439be7e575');
     const mechanics = { ...original, finalState: { ...original.finalState, narrativeFlags: undefined, logs: undefined } };
     expect(createHash('sha256').update(JSON.stringify(mechanics)).digest('hex')).toBe('18df55b7970929aa083d7cec9c49e946a184f6801975d75eb2c79cccd1a1dbba');
     const v14 = asV14(original);
