@@ -14,9 +14,8 @@ const SEED = 'p5_mercury_seed_array';
 
 /** Fixture with the released arrangement and the published Phase 5 holdings. Every Swarm purchase uses the action. */
 function finish(line: string, holdouts: string, withReview = true): GameState {
-  const outcomes: Record<string, string> = { ...PEACE, [LINE]: line, [HOLDOUTS]: holdouts };
-  if (!withReview) delete outcomes[JOURNALIST];
-  const before = atThreshold(outcomes, 'KEEP_IN_THE_LOOP');
+  const history = withReview ? PEACE : Object.fromEntries(Object.entries(PEACE).filter(([id]) => id !== JOURNALIST));
+  const before = atThreshold({ ...history, [LINE]: line, [HOLDOUTS]: holdouts }, 'KEEP_IN_THE_LOOP');
   const released = hostedThen('RELEASE');
   const start: GameState = {
     ...before,
