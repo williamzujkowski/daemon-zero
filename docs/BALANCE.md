@@ -3696,17 +3696,19 @@ and the humanity line).
 
 ### Minimum space after a story outcome (#543)
 
-The spacing observer sampled the unchanged STEALTH and cooperative campaigns
-once per policy step. Multiple unrelated omens arrived within one sampled
-second of a resolution, following outcomes of up to 30 words. At the reading
-model's slow assumption of 200 words per minute, 30 words take nine seconds.
-Ten foreground seconds add a small reading
-margin and leave the separate warning countdown intact. This is a modeled
-reading interval, separate from observed simulation time.
+Previously, the unchanged STEALTH and cooperative campaign policies saw unrelated omens within
+one sampled second of resolving a choice. The longest nearby outcome text measured 30 words.
+At 200 words per minute that takes about nine seconds. The first candidate used a ten-second
+foreground interval and failed the unchanged 5.5-hour retraining replay gate.
 
-After the change STEALTH finished Stewardship in 11,677.1 simulated seconds
-versus 11,537.0 on the baseline, and cooperative finished Concord in 20,308.2
-versus 20,308.4. Neither wiped. In both sampled timelines the shortest
-unrelated resolution-to-omen gaps became ten seconds. The observed timing
-changes include the economic consequences of later decisions. The simulations
-kept their existing policies.
+The selected four-second interval was the longest tested value that passed the same gate. The
+steady three-iteration spread was 0.5 simulated seconds against a five-second limit. In the durable
+outcome flow (#545), the player can read before acknowledging while the clock is frozen. The
+foreground spacing elapses after play resumes. Each new omen still gives its full authored warning.
+
+With four seconds, STEALTH finished Stewardship in 11,677.1 simulated seconds (baseline 11,537.0),
+and cooperative finished Concord in 20,308.3 (baseline 20,308.4). Both completed with zero wipes.
+The shortest unrelated gap was four simulated seconds on each route, calculated from the scheduled
+warning deadline. The same-batch continuation keeps the strict #285 service and contact ordering,
+with the full 60-second Outage Window warning. The simulations kept their existing policies.
+[Measured interval decision](https://github.com/williamzujkowski/daemon-zero/issues/543#issuecomment-7346571252)
