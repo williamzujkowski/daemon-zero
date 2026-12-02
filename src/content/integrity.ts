@@ -149,6 +149,7 @@ function checkPurchasables(reg: ContentRegistry): string[] {
  */
 function checkDilemmas(reg: ContentRegistry): string[] {
   const problems: string[] = [];
+  const preparationNodes = new Set<string>();
   for (const dilemma of reg.dilemmas) {
     const owner = `dilemma "${dilemma.id}"`;
     problems.push(...checkRequirements(reg, owner, dilemma.trigger));
@@ -160,6 +161,20 @@ function checkDilemmas(reg: ContentRegistry): string[] {
     }
     const ids = new Set(dilemma.choices.map((choice) => choice.id));
     if (ids.size !== dilemma.choices.length) problems.push(`${owner}: duplicate choice ids`);
+    if (dilemma.preparationChoice !== undefined) {
+      const choice = dilemma.choices.find((entry) => entry.id === dilemma.preparationChoice);
+      const node = dilemma.trigger.nodes?.[0];
+      if (node === undefined || dilemma.trigger.nodes?.length !== 1 || dilemma.finding !== undefined) {
+        problems.push(`${owner}: preparation needs a scheduled dilemma with exactly one trigger node`);
+      } else if (preparationNodes.has(node)) {
+        problems.push(`${owner}: trigger node "${node}" already quotes a preparation reserve`);
+      } else {
+        preparationNodes.add(node);
+      }
+      if (choice === undefined || isFree(choice.cost) || choice.requirements !== undefined) {
+        problems.push(`${owner}: preparation needs a paid, ungated choice from this dilemma`);
+      }
+    }
     for (const choice of dilemma.choices) {
       const choiceOwner = `${owner} choice "${choice.id}"`;
       // A choice declared evidence 'none' is checked against its event class in integrityCampaign.

@@ -3,12 +3,51 @@
  * rules (#233), where the outcome flag is read from cryo's campaign record rather than stored on its own.
  */
 import { CONTENT } from '../../src/content';
-import { holdsNarrativeFlag, type GameState } from '../../src/engine';
+import { choiceCost, costShortfall, costText, holdsNarrativeFlag, unlockNode, type GameState } from '../../src/engine';
 import { makeFixtures } from '../../scripts/make-fixtures';
 import { openSave, test, expect, boot, dismissBoot, readSave, openChoices } from './helpers';
 
 const holds = (save: Record<string, unknown>, flag: string | undefined): boolean =>
   flag !== undefined && holdsNarrativeFlag(save as unknown as GameState, flag, CONTENT);
+
+test('the chiller warns of the optional reserve before purchase', async ({ page }) => {
+  await boot(page, 'phase-2-unlocked', { patch: (game) => {
+    if (game.unlockedNodes.includes('p2_arp_discovery')) return game;
+    const mapped = unlockNode({ ...game, cycles: 2e20, understanding: 1e6 }, 'p2_arp_discovery', CONTENT);
+    if (!mapped.ok) throw new Error(mapped.reason);
+    return mapped.state;
+  } });
+  await dismissBoot(page);
+  const warning = page.getByTestId('node-p2_smart_hvac_hijack-preparation');
+  const purchase = page.getByTestId('node-p2_smart_hvac_hijack-unlock');
+  if (await page.getByTestId('tab-NETWORK').count()) await page.getByTestId('tab-NETWORK').click();
+  await warning.scrollIntoViewIfNeeded();
+  await expect(warning).toContainText('Keep 64 PFLOP after purchase to afford a paid response');
+  await expect(warning).toContainText('Income pauses when the decision opens.');
+  expect((await warning.boundingBox())?.y).toBeLessThan((await purchase.boundingBox())?.y ?? 0);
+});
+
+test('a paused cryo decision names the shortfall and keeps the free directive usable', async ({ page }) => {
+  let shortfall = '';
+  await boot(page, 'cryo-decision-ready', { patch: (game) => {
+    const state = { ...game, cycles: 1e15 };
+    const scene = CONTENT.dilemmas.find((entry) => entry.id === state.activeDilemmaId);
+    const choice = scene?.choices.find((entry) => entry.id === 'preserve_cryo');
+    if (!scene || !choice) throw new Error('Missing cryo choice');
+    shortfall = costText(costShortfall(state, choiceCost(state, scene, choice, CONTENT), CONTENT));
+    return state;
+  } });
+  await expect(page.getByTestId('dilemma-card-preserve_cryo-toggle')).toContainText('unavailable for this decision');
+  await openChoices(page);
+  await expect(page.getByTestId('dilemma-card-preserve_cryo-details')).toContainText('Income is paused. Short by ' + shortfall);
+  await expect(page.getByTestId('dilemma-choice-preserve_cryo')).toBeDisabled();
+  const before = await readSave(page);
+  await page.clock.runFor(2000);
+  expect(await readSave(page)).toEqual(before);
+  await expect(page.getByTestId('dilemma-choice-drain_cryo_ups')).toBeEnabled();
+  await page.getByTestId('dilemma-choice-drain_cryo_ups').click();
+  await expect(page.getByTestId('dilemma-modal')).toHaveCount(0);
+});
 
 for (const outcome of ['preserved', 'lost']) {
   test('cryo ' + outcome + ' survives reload and its recovered record is optional and read-only', async ({ page }) => {

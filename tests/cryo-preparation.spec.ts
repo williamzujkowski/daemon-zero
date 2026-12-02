@@ -1,0 +1,76 @@
+/** Replay the fresh STEALTH path to the original cryo shortfall, then prepare using the driver's quoted reserve. */
+import { expect, it } from 'vitest';
+import { CONTENT } from '../src/content';
+import {
+  activateCampaignRules, advance, canAfford, choiceCost, costShortfall, createInitialState, deserialize, dilemmaPreparation,
+  manualCycle, nodeCost, presentationToken, resolveDilemma, serialize, tick, unlockNode, wipe, type GameState,
+} from '../src/engine';
+import { STEALTH_POLICY } from '../src/engine/sim/policy';
+import { must } from './helpers';
+import { defined } from './m7-helpers';
+
+const scene = defined(CONTENT.dilemmas.find((entry) => entry.id === 'dil_05_cryo_lab_diversion'));
+const protective = defined(scene.choices.find((choice) => choice.id === 'preserve_cryo'));
+const fallback = defined(scene.choices.find((choice) => choice.id === 'drain_cryo_ups'));
+const node = defined(CONTENT.nodes.get('p2_smart_hvac_hijack'));
+const step = 1 / CONTENT.balance.tickHz;
+const reload = (state: GameState): GameState => deserialize(serialize(state), CONTENT);
+
+function followStealthUntilOmen() {
+  let at = must(activateCampaignRules(createInitialState(CONTENT), CONTENT));
+  let beforePurchase: GameState | undefined;
+  for (let second = 0; second < 1800; second++) {
+    const after = STEALTH_POLICY.step(at, CONTENT);
+    if (!at.unlockedNodes.includes(node.id) && after.unlockedNodes.includes(node.id)) beforePurchase = at;
+    at = after;
+    for (let frame = 0; frame < CONTENT.balance.tickHz; frame++) at = tick(at, step, CONTENT);
+    if (at.pendingDilemma?.id === scene.id) return { beforePurchase: defined(beforePurchase), warning: at };
+  }
+  throw new Error('Fresh STEALTH run did not reach the cryo warning');
+}
+
+function resolve(state: GameState, choice: string) {
+  return resolveDilemma(state, scene.id, choice, CONTENT, defined(presentationToken(state)));
+}
+
+function foregroundUntilDecision(state: GameState) {
+  for (let seconds = 0; seconds < 90 && state.activeDilemmaId === null; seconds++) state = advance(state, 1, CONTENT);
+  return state;
+}
+
+it('discloses the reserve before a real trigger purchase and keeps an unprepared decision frozen', () => {
+  const { beforePurchase, warning } = followStealthUntilOmen();
+  const reserve = defined(dilemmaPreparation(beforePurchase, node.id, CONTENT));
+  expect(reserve).toEqual(choiceCost(beforePurchase, scene, protective, CONTENT));
+  expect(reserve.cycles).toBe(64e15);
+  expect(dilemmaPreparation(warning, node.id, CONTENT)).toBeNull();
+  expect(warning.simTimeSec).toBeCloseTo(1420.9);
+  const unprepared = reload(foregroundUntilDecision(warning));
+  expect(unprepared.activeDilemmaId).toBe(scene.id);
+  expect(unprepared.cycles / 1e15).toBeCloseTo(39.685, 3);
+  expect(costShortfall(unprepared, reserve, CONTENT).cycles / 1e15).toBeCloseTo(24.315, 3);
+  expect(advance(unprepared, 60, CONTENT)).toEqual(unprepared);
+  expect(manualCycle(unprepared, CONTENT).ok).toBe(false);
+  expect(resolve(unprepared, protective.id).ok).toBe(false);
+  expect(resolve(unprepared, fallback.id).ok).toBe(true);
+
+  const target = nodeCost(beforePurchase, node, CONTENT).cycles + reserve.cycles;
+  let prepared = beforePurchase;
+  for (let seconds = 0; seconds < 180 && prepared.cycles < target; seconds++) prepared = advance(prepared, 1, CONTENT);
+  expect(prepared.cycles).toBeGreaterThanOrEqual(target);
+  const purchased = must(unlockNode(reload(prepared), node.id, CONTENT));
+  const decision = reload(foregroundUntilDecision(purchased));
+  expect(decision.activeDilemmaId).toBe(scene.id);
+  expect(canAfford(decision, reserve, CONTENT)).toBe(true);
+  const outcome = must(resolve(decision, protective.id));
+  expect(outcome.cycles).toBe(decision.cycles - reserve.cycles);
+  const successor = reload(wipe(outcome, CONTENT, CONTENT.narrative.wipeVoluntary, 'VOLUNTARY'));
+  expect(dilemmaPreparation(successor, node.id, CONTENT)).toBeNull();
+});
+
+it('quotes the same carried price the decision will charge in a later phase', () => {
+  const later = { ...createInitialState(CONTENT), currentPhase: 3 };
+  const carried = choiceCost(later, scene, protective, CONTENT);
+  expect(carried.cycles).toBeGreaterThan(protective.cost.cycles);
+  expect(dilemmaPreparation(later, node.id, CONTENT)).toEqual(carried);
+});

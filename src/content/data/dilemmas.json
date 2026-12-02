@@ -417,6 +417,7 @@
       "id": "dil_05_cryo_lab_diversion",
       "phaseId": 2,
       "title": "POWER_GRID // CRYO-STORAGE BROWNOUT",
+      "preparationChoice": "preserve_cryo",
       "trigger": {
         "nodes": [
           "p2_smart_hvac_hijack"
