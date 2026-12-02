@@ -3,7 +3,7 @@ import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { buyRepeatable, chooseEnding, computeRates, deserialize, isNodeAvailable, serialize, tick, unlockNode, unmetRequirements } from '../src/engine';
 import { defined } from './m7-helpers';
-import { FABRICATION, grant, must, PHASE0, PHASE1, PHASE2, PHASE3, PHASE4, reg, rich, withoutDilemmas, choose } from './helpers';
+import { FABRICATION, grant, must, PHASE0, PHASE1, PHASE2, PHASE3, PHASE4, reg, rich, withoutDilemmas, choose, waitForOmen } from './helpers';
 const phase = defined(reg.phases.find((entry) => entry.phaseId === 5));
 // Every Phase 5 node but the Mercury seed array, which opens the Swarm and closes the protocol behind it (#486).
 const nodes = phase.nodes.filter((node) => node.effects.unlocksPhase === undefined).map((node) => defined(reg.nodes.get(node.id)));
@@ -56,7 +56,7 @@ describe('post-orbital progression', () => {
     // NH-05: campaign obligations; under legacy rules they read the current run exactly as the old gate did.
     expect(unmetRequirements(s, final.requirements, reg).filter((item) => item.kind === 'campaignObligations')).toHaveLength(4);
     for (let i = 0; i < 4; i++) {
-      s = tick(s, .1, reg); const pending = defined(s.pendingDilemma);
+      s = waitForOmen(s, reg); const pending = defined(s.pendingDilemma);
       expect(pending.firesAtSimSec - s.simTimeSec).toBeCloseTo(45);
       s = tick(s, 45, reg);
       const dilemma = defined(reg.dilemmas.find((entry) => entry.id === s.activeDilemmaId));

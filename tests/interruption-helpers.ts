@@ -10,9 +10,17 @@ import {
 } from '../src/engine';
 import { activeGame, cryo, nearCryo, pgrant, preview } from './campaign-helpers';
 import { defined } from './m7-helpers';
-import { outOfTheWay, rich } from './helpers';
+import { outOfTheWay, rich, waitForOmen } from './helpers';
 
 export const STEP = 1 / preview.balance.tickHz;
+
+/** Advance through any foreground spacing and require the expected omen to be reserved. */
+export function reachOmen(ready: GameState, id: string): GameState {
+  const next = waitForOmen(ready, preview);
+  if (next.pendingDilemma?.id !== id) throw new Error(`the ${id} omen did not start`);
+  return next;
+}
+
 export const note = defined(preview.dilemmas.find((dilemma) => dilemma.id === 'dil_note_bait'));
 export const leaveIt = defined(note.choices.find((choice) => choice.id === 'leave_it'));
 /** The hardware that reads the share, with nothing that triggers another phase 0 dilemma. */

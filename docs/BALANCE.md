@@ -3771,3 +3771,27 @@ together at the same price, so the escape route hears both protocols' beats in p
 wait before an ending, so it is left as measured. The ending's words are the title, the epilogue and all three
 movements (the account, the BUILT lines, the stance record, the stance line, the alignment reading, the future cards
 and the humanity line).
+
+### Minimum space after a story outcome (#543)
+
+Previously, the unchanged STEALTH and cooperative campaign policies saw unrelated omens within
+one sampled second of resolving a choice. The longest nearby outcome text measured 30 words.
+At 200 words per minute that takes about nine seconds. The first candidate used a ten-second
+foreground interval and failed the unchanged 5.5-hour retraining replay gate.
+
+The selected four-second interval was the longest tested value that passed the same gate. The
+steady three-iteration spread was 0.5 simulated seconds against a five-second limit. In the durable
+outcome flow (#545), the player can read before acknowledging while the clock is frozen. The
+foreground spacing elapses after play resumes. Each new omen still gives its full authored warning.
+
+In the original interval experiment, before the route and ending changes were integrated, four seconds
+put STEALTH at Stewardship in 11,677.1 simulated seconds (baseline 11,537.0) and the cooperative
+policy at Concord in 20,308.3 (baseline 20,308.4). Both completed with zero wipes.
+
+The integrated comparison used the same campaign policies on `2cffa275` and on that revision with
+the spacing change. STEALTH reached Stewardship in 11,712.0 seconds before and 11,849.2 after.
+The cooperative policy reached Concord in 20,561.4 seconds before and 20,561.3 after. All four
+runs had zero wipes. The shortest observed unrelated gap moved from 0.1 to 4.0 simulated seconds
+on both routes, measured from the scheduled warning deadline. The same-batch continuation still
+keeps the strict #285 service and contact ordering and the full 60-second Outage Window warning.
+[Measured interval decision](https://github.com/williamzujkowski/daemon-zero/issues/543#issuecomment-7346571252)

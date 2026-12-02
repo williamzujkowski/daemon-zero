@@ -77,6 +77,8 @@ export const BalanceSchema = z.strictObject({
   defaultServiceAllocationRatio: z.number().min(0).max(1),
   /** Seconds between a dilemma's omen and its interrupt. */
   dilemmaOmenSec: amount,
+  /** Foreground seconds between a committed outcome and a new, unrelated omen. */
+  minInterruptGapSec: amount,
   /**
    * Rewards for depth (#497, vote-1795413517519-sf4ojsr): the share of its first price a remembered node or level costs
    * in cycles and understanding, by the deepest phase any earlier iteration reached. The entry with the greatest

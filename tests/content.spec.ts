@@ -56,6 +56,19 @@ describe('shipped content', () => {
 });
 
 describe('content validation catches authoring mistakes', () => {
+  it.each([
+    [['dil_missing'], /invalid omen spacing predecessor "dil_missing"/],
+    [['dil_ow_outage_window'], /invalid omen spacing predecessor "dil_ow_outage_window"/],
+    [['dil_nr_batch_review', 'dil_nr_batch_review'], /duplicate omen spacing predecessor/],
+    [['dil_p5_02_origin_facility_fate'], /invalid omen spacing predecessor "dil_p5_02_origin_facility_fate"/],
+  ] as const)('rejects invalid omen spacing predecessors %j', (predecessors, expected) => {
+    const owner = 'dil_ow_outage_window';
+    expect(problemsAfter((raw) => {
+      const outage = raw.dilemmas.dilemmas.find((dilemma: Json) => dilemma.id === owner) as Json;
+      outage.omenSpacingPredecessors = predecessors;
+    })).toMatch(expected);
+  });
+
   it('rejects unknown keys (strict schemas)', () => {
     expect(problemsAfter((raw) => (firstNode(raw, 1, 0).cots = { cycles: 1 }))).toMatch(/cots|Unrecognized/i);
   });
