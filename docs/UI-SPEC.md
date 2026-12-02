@@ -245,6 +245,14 @@ The reserve is the price of a paid response in the current phase. Keep it after 
 stay in that phase for the quote to hold.
 The note preserves the dilemma's choice names and outcomes for the interrupt.
 
+The current phase's work pane can show a folded Current Objective reference
+once a route driver is visible. One driver is required for the path it opens. A
+visible alternative that ends the run appears only once its route and story
+requirements hold. It is marked optional when a later-phase path is also
+visible. The reference splits the driver's debit from its RAM
+and storage reservation and shows current requirement gates using the same
+rules and prices as its purchase card.
+
 Crossing from the guest to the host presents the host phase's authored title and
 description behind an explicit Enter Host action. The notice says that the
 simulation continues; it does not pause or change engine time. Dilemmas take
@@ -1237,3 +1245,17 @@ function of the engine's `stanceView` or `pressureViews` (`src/ui/relevanceText.
   is more than one: `BROKEN // STANCE: The lineage paid to leave the loop ... (20 times)`.
 - **Voice.** The treaty office's posture, the WORLD feed lines and the Phase 5 scene contexts follow the stance
   (DESIGN.md). A stance gate that blocks something reads "Not open to the stance you hold (<NAME>)" in a requirement hint.
+
+### Driver affordability
+
+After leaving the guest, an available driver with a resource shortfall can
+show a minute estimate. It assumes uninterrupted live play, unchanged net
+production and upkeep, and no intervening spending. The estimate uses
+spendable capital and its current rate under a freeze. A RAM or storage
+reservation that cannot fit, a manual pause, a suspended decision, or a rate that cannot
+cover the price suppresses the estimate. The purchase still rechecks all
+requirements when pressed.
+
+A reboot below the known frontier states the furthest phase already reached
+and points to rediscovery. A retained clue still appears when available. This uses the saved frontier,
+so it never discloses an unvisited phase.

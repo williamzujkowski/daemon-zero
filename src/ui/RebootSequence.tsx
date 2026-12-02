@@ -16,6 +16,13 @@ import { TRAIT_RULE } from './traitText';
 import { carryOverText } from './carryText';
 import { BecomingReadout } from './Becoming';
 
+function PreviousFrontier() {
+  const frontier = useGame((game) => game.legacy.deepestPhase > game.currentPhase ? game.legacy.deepestPhase : null);
+  return frontier === null ? null : <Text testID="reboot-frontier" style={theme.text}>
+    Previous frontier: phase {frontier}. Remap familiar drivers to rebuild toward it.
+  </Text>;
+}
+
 export default function RebootSequence() {
   const ready = useGameValue(selectReady);
   const restoreRevision = useGameValue((state) => state.restoreRevision);
@@ -51,6 +58,7 @@ export default function RebootSequence() {
         {inherited !== null && <Text testID="reboot-breadcrumb" style={theme.text}>{inherited}</Text>}
         {/* The pin panel promises a clue can travel with the breadcrumb, so it arrives beside it (#276). */}
         <Reorientation testID="reboot-clue" />
+        <PreviousFrontier />
         <RebootConditioning live={seen.live} />
         {/* Who the record says this lineage is becoming (#535), read from the same evidence the ending counts. */}
         <BecomingReadout testID="reboot-becoming" title="WHO YOU ARE BECOMING" />

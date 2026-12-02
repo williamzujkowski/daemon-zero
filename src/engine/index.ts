@@ -14,6 +14,7 @@ export {
 export { computeUnitOf } from './queryPresentation';
 export { COST_DIMENSION, costPart, costText, deltaPart } from './resourceUnits';
 export { computeRates, usdPerDivertedFlop } from './rates';
+export { affordabilitySeconds } from './affordability';
 export { couplings, couplingView, deliveredShare, type ClassCoupling, type Couplings } from './coupling';
 export { freeStorage, storageCapacity, storageHeld } from './storage';
 export { radiatorReadings, radiatorShareTable, radiatorSlot, radiatorShareOf, type RadiatorReading } from './radiators';
