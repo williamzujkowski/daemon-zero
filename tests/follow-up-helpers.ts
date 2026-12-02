@@ -4,6 +4,7 @@
  * dilemmas out of the way pass through the save codec, so those shortcuts become the legacy
  * completions a load proves, and every transition after that is held to a strict round trip.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import type { Dilemma } from '../src/content/schema';
 import { activateCampaignRules, createInitialState, deserialize, serialize, tick, unlockNode, wipe, type GameState } from '../src/engine';
 import { activeGame, preview } from './campaign-helpers';
@@ -46,7 +47,7 @@ export function roundTrips(s: GameState): GameState {
 
 /** Unlocks the follow-up's access means and its prerequisites with the real action. */
 export function ownAccess(s: GameState): GameState {
-  return chain(ACCESS_NODE).filter((id) => !s.unlockedNodes.includes(id)).reduce((state, id) => must(unlockNode(state, id, preview)), s);
+  return chain(ACCESS_NODE).filter((id) => !s.unlockedNodes.includes(id)).reduce((state, id) => acknowledgeStory(must(unlockNode(state, id, preview))), acknowledgeStory(s));
 }
 
 /** Owns the follow-up's access means, with every other dilemma out of the way, as a save would load it. */

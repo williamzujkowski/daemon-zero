@@ -5,7 +5,7 @@
 import { CONTENT } from '../content';
 import {
   createInitialState, deserialize, exportSave, importSave, isNodeAvailable, serialize,
-  unlockNode, wipe, type ActionResult, type GameState, type RawSave,
+  acknowledgeStoryNotice, pendingStoryNotice, unlockNode, wipe, type ActionResult, type GameState, type RawSave,
 } from '../engine';
 import type { GameRuntime } from './runtime';
 import { gameRuntime, gameStore } from './session';
@@ -52,6 +52,8 @@ export class DevelopmentActions {
         const result = unlockNode(state, node.id, CONTENT);
         if (!result.ok) throw new Error(result.reason);
         state = result.state;
+        const notice = pendingStoryNotice(state);
+        if (notice?.kind === 'phase' && state.currentPhase < phase) state = acknowledgeStoryNotice(state, notice).state;
       }
       if (state.currentPhase !== phase) throw new Error('Could not construct the requested review phase.');
       return state;

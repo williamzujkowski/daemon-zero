@@ -5,6 +5,7 @@
  * support channel. Interrupts on the way get their first free answer, as a cautious player gives it.
  * Anything else is labelled FIXTURE where it is built.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import {
   acceptServiceGrant, contactToken, presentationToken, resolveChannelContact, resolveDilemma, serviceGrantToken,
   submitPilotBatch, batchToken, type ActionResult, type ContactMode, type GameState,
@@ -73,7 +74,7 @@ export function directoryMapped(service: GameState = lawfulService()): GameState
 export function laterContact(first: GameState): GameState {
   const requalified = untilPresented(must(choose(returningPresented(first), 'report_partial')));
   const renewed = untilPresented(must(choose(requalified, 'acknowledge_scope')));
-  const pilot = must(unlockNode(must(choose(renewed, 'accept_pilot')), QUEUE, preview));
+  const pilot = must(unlockNode(acknowledgeStory(must(choose(renewed, 'accept_pilot'))), QUEUE, preview));
   return contactPending(directoryMapped(must(acceptService(delivered(GRANT_TERMS.minBatches, split(pilot, 0.8))))));
 }
 
