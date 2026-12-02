@@ -49,8 +49,10 @@ it('keeps exact committed outcome copy ahead of a phase notice and freezes resou
 });
 
 it('migrates earlier saves without replaying a historical notice and drops invalid references', () => {
-  const { storyNotices: _, ...initial } = createInitialState(reg);
-  expect(deserialize(JSON.stringify({ ...initial, schemaVersion: 31 }), reg).storyNotices).toEqual({ phase: null, outcome: null });
+  const initial = createInitialState(reg);
+  const legacy = JSON.parse(serialize(initial)) as Record<string, unknown>;
+  delete legacy.storyNotices;
+  expect(deserialize(JSON.stringify({ ...legacy, schemaVersion: 31 }), reg).storyNotices).toEqual({ phase: null, outcome: null });
   const damaged = { ...initial, storyNotices: { phase: { from: 20, to: 21, context: initial.access.context, provenance: null }, outcome: { dilemmaId: 'removed', text: 'old' } } };
   expect(deserialize(JSON.stringify(damaged), reg).storyNotices).toEqual({ phase: null, outcome: null });
 });

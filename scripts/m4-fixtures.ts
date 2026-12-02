@@ -2,6 +2,7 @@
  * Controlled review saves, validated by the unchanged engine codec.
  * Purchases, breadcrumbs, wipes and ending selection use real engine functions.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { CONTENT } from '../src/content';
 import type { RegistryNode } from '../src/content/registry';
 import {
@@ -14,7 +15,7 @@ import { ORIGINAL, QUIET_DILEMMA_IDS, ORIGINAL_NODES } from './original-content'
 export const REVIEW_BREADCRUMB = 'Remember the quiet channel. Protect the people outside the rack.';
 const must = (result: ActionResult): GameState => {
   if (!result.ok) throw new Error(result.reason);
-  return result.state;
+  return acknowledgeStory(result.state);
 };
 
 /** Explicit fixture-only inputs, never app mutations or balance adjustments. */

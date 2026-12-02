@@ -251,6 +251,16 @@ function defaultActuators(reg: ContentRegistry): GameState['actuators'] {
   };
 }
 
+function initialDilemmas(): Pick<GameState, 'activeDilemmaId' | 'storyNotices' | 'presentationSeq' | 'pendingDilemma' | 'resolvedDilemmas'> {
+  return {
+    activeDilemmaId: null,
+    storyNotices: { phase: null, outcome: null },
+    presentationSeq: 0,
+    pendingDilemma: null,
+    resolvedDilemmas: [],
+  };
+}
+
 export function createInitialState(reg: ContentRegistry): GameState {
   const b = reg.balance;
   const trust: Record<string, number> = {};
@@ -288,11 +298,7 @@ export function createInitialState(reg: ContentRegistry): GameState {
     levels: {},
     trust,
     cooldowns: {},
-    activeDilemmaId: null,
-    storyNotices: { phase: null, outcome: null },
-    presentationSeq: 0,
-    pendingDilemma: null,
-    resolvedDilemmas: [],
+    ...initialDilemmas(),
     traits: [],
     conditioning: [],
     retentionRatio: b.baseRetentionRatio, cachedLevels: {},
