@@ -27,7 +27,7 @@ export const OVERHEAT = CONTENT.balance.thermalThresholdForSuspicion;
 
 export const CHROME: readonly ContractItem[] = [
   item('chrome.status', 'region', role('region', /^(Run status|Terminal status)$/), 90),
-  item('chrome.menu', 'primary', role('button', /Game menu(?:\. \d+ unread story lines?)?$/), 95),
+  item('chrome.menu', 'primary', role('button', /(?:Game menu|Game menu\. \d+ unread story lines?)$/), 95),
 ];
 
 export const WIDGET_ITEMS: Readonly<Record<string, SurfaceItems>> = {
