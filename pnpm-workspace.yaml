@@ -31,8 +31,10 @@ overrides:
   cross-spawn@>=7 <7.1.0: 7.1.0
   ws@>=7 <7.5.14: 7.5.14
   ws@>=8 <8.23.0: 8.23.0
-  # GHSA-6jpm-p5cq-9q44 also affects the lockfile scan.
+  # Resolve the remaining GHSA-6jpm-p5cq-9q44 and GHSA-w73w-hhm4-q25p
+  # advisories before the lockfile scan, which checks every severity.
   terser@>=5 <5.51.3: 5.51.3
+  node-forge@>=1 <1.4.4: 1.4.4
 
 # Dated, maintainer-approved audit exceptions (2026-11-17). Each id here is also in
 # osv-scanner.toml with the same expiry; tests/security-exceptions.spec.ts fails once the
