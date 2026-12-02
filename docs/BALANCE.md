@@ -1755,6 +1755,23 @@ The careful run meets `raid_p5_orbital_jamming` (sec 8,830 legacy / 8,652 campai
 `raid_p5_asat_strike` (sec 10,210 legacy / 10,032 campaign, retired cleanly on Phase 6 entry), then meets Phase 6's
 `raid_p6_collisional_cascade` once Phase 5 closes. `GREEDY` never reaches Phase 4.
 
+Campaign diagnostic runs sampled the complete game from a fresh campaign. The two defense-aware variants try
+one Lagrange relay, two escort tender levels and a paid repair at 25% orbital damage whenever requirements and
+resources allow, then take their base policy's normal step. Times are simulated seconds.
+
+| Policy | Ending | Time | Tier 5 rival raids | Peak orbital damage | Wipes |
+|---|---|---:|---:|---:|---:|
+| STEALTH | Stewardship | 11,712.0 | 2 | 39.99% | 0 |
+| Defense-aware STEALTH | Stewardship | 11,621.0 | 2 | 39.99% | 0 |
+| COOPERATIVE_ENDING | Concord | 20,561.4 | 6 | 39.99% | 0 |
+| Defense-aware COOPERATIVE_ENDING | Concord | 20,790.4 | 6 | 18.45% | 0 |
+
+The first orbital raid in each base policy precedes either defensive purchase. STEALTH's first downlink jamming
+arrives with the panacea omen pending. The warning and readout state the inbound countdown, the match-up and
+the visible-power target for going dark. The focused jamming test establishes that suspending orbital compute
+can meet the target where it removes enough visible draw. By the later raids both defense-aware variants have
+bought their relay and tenders.
+
 ## The relevance threshold and the standing stance (#536)
 
 Implements Scale 27 ([SCALE.md](SCALE.md), "The relevance threshold", vote-1795462099945-kgfo20a, 6 approve / 1
