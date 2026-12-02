@@ -1765,3 +1765,14 @@ a journey report. The signing file is destroyed and excluded from the artifact.
 This automated emulator smoke test does not exercise physical phone behavior
 (#6). The real native save import and ending in #467 and #442 have separate
 acceptance coverage. A green workflow records the exact scenarios above.
+
+The native build uses the Android command-line tools checksum from the existing
+bootstrap. The APK job pins Expo's SDK 58 native template from npm, verifies the
+generated wrapper against that archive, and enforces Gradle's published checksum
+for the 9.4.1 binary distribution. SDK packages come from Google's official SDK
+manager. Their installed revisions are recorded with the build, and the job
+uses no SDK or Gradle cache. The artifact expires after one day.
+
+[Expo native template](https://registry.npmjs.org/expo-template-bare-minimum/58.0.36) ·
+[Gradle binary distribution checksum](https://services.gradle.org/distributions/gradle-9.4.1-bin.zip.sha256) ·
+[Android command-line tools](https://developer.android.com/studio#command-tools)

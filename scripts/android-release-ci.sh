@@ -14,20 +14,28 @@ sudo chown "$(id -u):$(id -g)" /dev/kvm
 scratch="$(mktemp -d "$RUNNER_TEMP/daemon-android-XXXXXX")"
 umask 077
 export ANDROID_AVD_HOME="$scratch/avd" ANDROID_USER_HOME="$scratch/user"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
 mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
 export ANDROID_SERIAL=emulator-5580
 app=com.daemonzero.app
 emulator_pid=
+signing_password=
 adb="$ANDROID_HOME/platform-tools/adb"
 
 cleanup() {
   local result=$?
   trap - EXIT
+  if [[ -f "$scratch/build.private.log" ]]; then
+    # Redact before truncating or printing. The unfiltered log stays in the private run directory.
+    sed -e "s/$signing_password/[redacted]/g" -e 's|[^[:space:]]*/emulator-test\.p12|[test keystore]|g' \
+      "$scratch/build.private.log" | tail -c 1048576 > "$ANDROID_EVIDENCE_DIR/build.log" || result=1
+    rm -f -- "$scratch/build.private.log"
+  fi
   if (( result != 0 )); then
     for log in sdk-licenses sdk-install build avd-create emulator android-errors; do
       if [[ -s "$ANDROID_EVIDENCE_DIR/$log.log" ]]; then
         printf '\n--- %s ---\n' "$log"
-        tail -50 "$ANDROID_EVIDENCE_DIR/$log.log"
+        tail -c 16384 "$ANDROID_EVIDENCE_DIR/$log.log"
       fi
     done
   fi
@@ -38,6 +46,15 @@ cleanup() {
     timeout 12s "$adb" -s "$ANDROID_SERIAL" emu kill || :
     kill "$emulator_pid" 2>/dev/null || :
   fi
+  # Diagnostics are individual bounded files, with the APK separately bounded before copying.
+  for evidence in "$ANDROID_EVIDENCE_DIR"/*; do
+    [[ -f "$evidence" && "$evidence" != *.apk ]] || continue
+    if [[ "$(stat -c %s "$evidence")" -gt 4194304 ]]; then
+      rm -f -- "$evidence"
+      printf 'Evidence exceeded 4 MiB: %s\n' "${evidence##*/}" >&2
+      result=1
+    fi
+  done
   rm -rf -- "$scratch"
   exit "$result"
 }
@@ -53,7 +70,10 @@ curl --fail --silent --show-error --location --retry 3 --retry-max-time 120 --ma
   -o "$scratch/tools.zip"
 printf '%s  %s\n' "$tools_sha" "$scratch/tools.zip" | sha256sum --check
 unzip -q "$scratch/tools.zip" -d "$scratch/tools"
-manager="$scratch/tools/cmdline-tools/bin/sdkmanager"
+tools_dir="$ANDROID_HOME/cmdline-tools/daemon-ci-$tools_build"
+test ! -e "$tools_dir"
+mv "$scratch/tools/cmdline-tools" "$tools_dir"
+manager="$tools_dir/bin/sdkmanager"
 image='system-images;android-36;google_apis;x86_64'
 platform=platforms/android-37.0
 build_tools=build-tools/37.0.0
@@ -63,6 +83,9 @@ timeout 8m "$manager" --sdk_root="$ANDROID_HOME" --licenses < <(yes) > "$ANDROID
 timeout 8m "$manager" --sdk_root="$ANDROID_HOME" \
   platform-tools emulator "${platform/\//;}" "${build_tools/\//;}" "$image" \
   > "$ANDROID_EVIDENCE_DIR/sdk-install.log" 2>&1
+test -f "$ANDROID_HOME/${image//;/\/}/package.xml"
+timeout 60s "$manager" --sdk_root="$ANDROID_HOME" --list_installed >> "$ANDROID_EVIDENCE_DIR/sdk-install.log" 2>&1
+grep -Fq "$image" "$ANDROID_EVIDENCE_DIR/sdk-install.log"
 
 emulator="$ANDROID_HOME/emulator/emulator"
 timeout 15s "$emulator" -accel-check | tee "$ANDROID_EVIDENCE_DIR/kvm.txt"
@@ -81,21 +104,42 @@ grep -qi 'KVM.*is installed and usable' "$ANDROID_EVIDENCE_DIR/kvm.txt"
   done
 } > "$ANDROID_EVIDENCE_DIR/build-metadata.txt" 2>&1
 
-# Keep the disposable credential in a subshell and delete its keystore immediately after building.
+# The SDK-matched Expo template pins the generated shell script and wrapper JAR by archive checksum.
+# Gradle's own official 9.4.1 distribution checksum is independently enforced on download.
+template_version=58.0.36
+template_sha=de19f677e97fcac7d9b1f9d9459fc5533ad0501882f5276aca10814c50019100
+export DAEMON_ANDROID_TEMPLATE_ARCHIVE="$scratch/expo-template.tgz"
+export DAEMON_ANDROID_GRADLE_VERSION=9.4.1
+export DAEMON_ANDROID_GRADLE_SHA256=2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb
+export DAEMON_ANDROID_GRADLE_WRAPPER_SHA256=b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13
+curl --fail --silent --show-error --location --retry 3 --retry-max-time 30 --max-time 30 \
+  "https://registry.npmjs.org/expo-template-bare-minimum/-/expo-template-bare-minimum-$template_version.tgz" \
+  -o "$DAEMON_ANDROID_TEMPLATE_ARCHIVE"
+printf '%s  %s\n' "$template_sha" "$DAEMON_ANDROID_TEMPLATE_ARCHIVE" | sha256sum --check
+printf '\nexpo_template=%s\nexpo_template_sha256=%s\ngradle=%s\ngradle_sha256=%s\n' \
+  "$template_version" "$template_sha" "$DAEMON_ANDROID_GRADLE_VERSION" "$DAEMON_ANDROID_GRADLE_SHA256" \
+  >> "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
+
+# The disposable credential reaches only this build. Nothing with private output is uploaded directly.
+signing_password="$(openssl rand -hex 24)"
+printf '::add-mask::%s\n' "$signing_password"
 (
   export DAEMON_ANDROID_KEYSTORE="$scratch/emulator-test.p12"
-  export DAEMON_ANDROID_STORE_PASSWORD="$(openssl rand -hex 24)"
+  export DAEMON_ANDROID_STORE_PASSWORD="$signing_password"
   export DAEMON_ANDROID_KEY_PASSWORD="$DAEMON_ANDROID_STORE_PASSWORD"
   export DAEMON_ANDROID_KEY_ALIAS=disposable
   keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$DAEMON_ANDROID_KEYSTORE" \
     -storepass:env DAEMON_ANDROID_STORE_PASSWORD -keypass:env DAEMON_ANDROID_KEY_PASSWORD \
     -alias "$DAEMON_ANDROID_KEY_ALIAS" -dname 'CN=DAEMON ZERO TEST ONLY' -keyalg RSA -keysize 2048 -validity 7
+  export DAEMON_ANDROID_EMULATOR_APK_ONLY=1
   timeout 22m make android-release
-) > "$ANDROID_EVIDENCE_DIR/build.log" 2>&1
+) > "$scratch/build.private.log" 2>&1
 rm -f -- "$scratch/emulator-test.p12"
 
 apk="$ANDROID_EVIDENCE_DIR/daemon-zero-test-release.apk"
-cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+built_apk=android/app/build/outputs/apk/release/app-release.apk
+[[ "$(stat -c %s "$built_apk")" -le 367001600 ]]
+cp "$built_apk" "$apk"
 (cd "$ANDROID_EVIDENCE_DIR" && sha256sum daemon-zero-test-release.apk > apk.sha256)
 "$ANDROID_HOME/$build_tools/apksigner" verify --verbose --print-certs "$apk" > "$ANDROID_EVIDENCE_DIR/apk-signing.txt"
 grep -Fq 'CN=DAEMON ZERO TEST ONLY' "$ANDROID_EVIDENCE_DIR/apk-signing.txt"
@@ -103,8 +147,16 @@ grep -Fq 'CN=DAEMON ZERO TEST ONLY' "$ANDROID_EVIDENCE_DIR/apk-signing.txt"
 expected_permissions="$scratch/expected-permissions.txt"
 printf '%s\n' android.permission.ACCESS_NETWORK_STATE android.permission.MODIFY_AUDIO_SETTINGS \
   android.permission.VIBRATE "$app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" | sort > "$expected_permissions"
-sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" "$ANDROID_EVIDENCE_DIR/apk-permissions.txt" \
-  | sort -u > "$scratch/actual-permissions.txt"
+# Reject any unrecognized uses-permission row before extracting the name.
+awk -v quote="'" '
+  /^[[:space:]]*uses-permission/ {
+    expression = "^uses-permission(-sdk-[0-9]+)?: name=" quote "[A-Za-z0-9_.]+" quote "$"
+    if ($0 !~ expression) { invalid = 1; next }
+    split($0, fields, quote)
+    print fields[2]
+  }
+  END { if (invalid) exit 1 }
+' "$ANDROID_EVIDENCE_DIR/apk-permissions.txt" | sort -u > "$scratch/actual-permissions.txt"
 diff -u "$expected_permissions" "$scratch/actual-permissions.txt"
 "$ANDROID_HOME/$build_tools/aapt2" dump badging "$apk" > "$ANDROID_EVIDENCE_DIR/apk-badging.txt"
 grep -Fq "package: name='$app'" "$ANDROID_EVIDENCE_DIR/apk-badging.txt"
@@ -120,7 +172,7 @@ python3 -m venv "$scratch/driver"
 timeout 2m "$scratch/driver/bin/python" -m pip --disable-pip-version-check install \
   --only-binary=:all: --require-hashes -r scripts/android-release-journey.requirements.txt
 name=daemon-zero-release-ci
-printf 'no\n' | timeout 90s "$scratch/tools/cmdline-tools/bin/avdmanager" create avd \
+printf 'no\n' | timeout 90s "$tools_dir/bin/avdmanager" create avd \
   --name "$name" --package "$image" --device pixel_7 > "$ANDROID_EVIDENCE_DIR/avd-create.log" 2>&1
 "$emulator" -avd "$name" -port 5580 -accel on -no-window -no-snapshot -no-audio \
   -gpu swiftshader_indirect > "$ANDROID_EVIDENCE_DIR/emulator.log" 2>&1 &

@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/android-release-emulator.yml'
       - 'scripts/android-release-ci.sh'
+      - 'scripts/build-android-release.sh'
       - 'scripts/android-release-journey.py'
       - 'scripts/android-release-journey.requirements.txt'
   workflow_dispatch:
@@ -54,6 +55,19 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-release-emulator-${{ env.ANDROID_SOURCE_SHA }}-attempt-${{ github.run_attempt }}
-          path: ${{ env.ANDROID_EVIDENCE_DIR }}/
+          path: |
+            ${{ env.ANDROID_EVIDENCE_DIR }}/source-sha.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/build-metadata.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/apk*.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/apk.sha256
+            ${{ env.ANDROID_EVIDENCE_DIR }}/bundled-js.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/kvm.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/adb-install.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/*-launch.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/*.log
+            ${{ env.ANDROID_EVIDENCE_DIR }}/*.png
+            ${{ env.ANDROID_EVIDENCE_DIR }}/*.xml
+            ${{ env.ANDROID_EVIDENCE_DIR }}/journey.json
+            ${{ env.ANDROID_EVIDENCE_DIR }}/daemon-zero-test-release.apk
           if-no-files-found: warn
-          retention-days: 5
+          retention-days: 1
