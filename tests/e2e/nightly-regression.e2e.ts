@@ -4,6 +4,7 @@
  * (FIXTURE: answered and wiped through the engine, imported via save transfer) gets the
  * requalification job. Paused, advanced browser clock: accelerated time, not wall-clock play.
  */
+import { acknowledgeStory } from '../../src/engine/sim/acknowledgeStory';
 import type { Page } from '@playwright/test';
 import { CONTENT as PREVIEW } from '../../src/content';
 import {
@@ -119,7 +120,7 @@ function returningCode(): string {
   s = must(acceptAssignment(lawful(s), assignment.id, PREVIEW, offerToken(s, assignment.id)));
   while (s.activeDilemmaId === null) s = advance(s, 1, PREVIEW);
   s = must(resolveDilemma(s, original.id, 'report_incomplete', PREVIEW, presentationToken(s) ?? ''));
-  return exportSave(lawful(must(voluntaryWipe(s, PREVIEW))));
+  return exportSave(lawful(must(voluntaryWipe(acknowledgeStory(s), PREVIEW))));
 }
 
 test('a returning instance is offered the requalification job and answers it honestly for free', async ({ page }) => {

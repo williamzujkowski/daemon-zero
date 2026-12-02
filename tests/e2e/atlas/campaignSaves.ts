@@ -3,6 +3,7 @@
  * first tick (inventory gap G1), with stage moments captured by CONDITION rather than by elapsed time, so a
  * balance change moves the moment instead of breaking it. Played once per worker and memoised.
  */
+import { acknowledgeStory } from '../../../src/engine/sim/acknowledgeStory';
 import { CONTENT } from '../../../src/content';
 import { activateCampaignRules, createInitialState, tick, type GameState } from '../../../src/engine';
 import { botStep } from '../../../src/engine/sim/bot';
@@ -52,7 +53,7 @@ function play(): Map<CampaignMoment, GameState> {
     tracks.set(next.currentPhase, track);
   };
   for (let second = 0; second < SIM_BUDGET_SEC && state.ending === null; second++) {
-    state = botStep(state, CONTENT, 'STEALTH');
+    state = acknowledgeStory(botStep(acknowledgeStory(state), CONTENT, 'STEALTH'));
     observe(state);
     for (let frame = 0; frame < CONTENT.balance.tickHz && state.ending === null; frame++) {
       state = tick(state, 1 / CONTENT.balance.tickHz, CONTENT);
