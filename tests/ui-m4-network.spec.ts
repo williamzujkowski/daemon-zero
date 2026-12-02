@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFixtures } from '../scripts/make-fixtures';
 import { REVIEW_BREADCRUMB } from '../scripts/m4-fixtures';
 import { CONTENT } from '../src/content';
-import { importSave, unlockNode } from '../src/engine';
+import { acknowledgeStoryNotice, importSave, pendingStoryNotice, unlockNode } from '../src/engine';
 import { gameRuntime, gameStore } from '../src/app/session';
 import TerminalScreen from '../src/ui/TerminalScreen';
 import { rich } from './helpers';
@@ -108,7 +108,15 @@ describe('M4 network and reboot', () => {
     if (!target) throw new Error('Missing echo node');
     act(() => { gameStore.initialize(rich(gameStore.store.getState().game), 0, null); });
     const chain = (id: string): string[] => [...(CONTENT.nodes.get(id)?.prerequisites ?? []).flatMap(chain), id];
-    for (const id of [...new Set(chain(target.id))]) act(() => { gameRuntime.dispatch((game) => unlockNode(game, id, CONTENT)); });
+    for (const id of [...new Set(chain(target.id))]) {
+      if (gameStore.store.getState().game.unlockedNodes.includes(id)) continue;
+      act(() => {
+        const result = gameRuntime.dispatch((game) => unlockNode(game, id, CONTENT));
+        expect(result.ok, result.ok ? id : id + ': ' + result.reason).toBe(true);
+      });
+      const notice = pendingStoryNotice(gameStore.store.getState().game);
+      if (notice !== null) act(() => { expect(gameRuntime.dispatch((game) => acknowledgeStoryNotice(game, notice)).ok).toBe(true); });
+    }
     expect(view.container.textContent).toContain(echo.text);
     view.close();
   });

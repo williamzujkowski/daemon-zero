@@ -4,6 +4,7 @@
  * purchase is funded "by saving at any horizon": each resource its price needs is banked up to the price wherever the
  * state's own income would get there.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { readFileSync } from 'node:fs';
 import { CONTENT } from '../src/content';
 import type { Cost } from '../src/content/schema';
@@ -27,7 +28,7 @@ function freshSnapshots(): GameState[] {
   const out: GameState[] = [];
   let arrived = -Infinity; let phase = s.currentPhase;
   for (let second = 0; second < 12000 && s.ending === null && out.length < CONTENT.phases.length; second++) {
-    s = botStep(s, CONTENT, 'STEALTH');
+    s = acknowledgeStory(botStep(acknowledgeStory(s), CONTENT, 'STEALTH'));
     for (let i = 0; i < CONTENT.balance.tickHz; i++) s = tick(s, 1 / CONTENT.balance.tickHz, CONTENT);
     if (s.currentPhase !== phase) { phase = s.currentPhase; arrived = second; }
     if (second - arrived === 120 || second === 120) out.push(s);

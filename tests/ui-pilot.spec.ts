@@ -4,6 +4,7 @@
  * scope line, the offer modal's terms before any answer (DZ-04.3), and the job surface's record of the
  * answer with the deferred offer's accept control.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import type { HTMLElement, Window } from 'happy-dom';
 import { act, createElement, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -97,7 +98,7 @@ describe('the offer modal shows every term before any answer (DZ-04.3)', () => {
 
 describe('the job surface after an answer', () => {
   it('keeps a deferred offer open with its terms and accepts it from there', async () => {
-    const view = await mount(must(respond(offerPresented(), 'stay_guest')), createElement('div', null, jobSurface(), createElement(AssignmentPanel, { placement: 'offer' })));
+    const view = await mount(acknowledgeStory(must(respond(offerPresented(), 'stay_guest'))), createElement('div', null, jobSurface(), createElement(AssignmentPanel, { placement: 'offer' })));
     expect(view.find('assignment-scope')?.textContent).toContain('kept to the task\'s scope');
     expect(view.find('pilot-status')?.textContent).toContain('still open');
     expect(view.find('pilot-terms')?.textContent).toContain(TERMS.title);

@@ -13,7 +13,7 @@ import { openChoices } from '../helpers';
 
 const SAVE_KEY = 'daemon-zero.save.v1';
 /** Acknowledged with one press. The response notice is a band in the page; the rest cover the window. */
-const NOTICES = ['reboot-continue', 'phase-threshold-continue', 'lineage-reveal-continue', 'response-acknowledge'];
+const NOTICES = ['reboot-continue', 'dilemma-outcome-continue', 'phase-threshold-continue', 'lineage-reveal-continue', 'response-acknowledge'];
 /**
  * Every full-window layer the game raises by itself (src/ui: DilemmaModal, RebootSequence,
  * PhaseThreshold, LineageReveal, EndingScreen). Nothing under one takes a press until it is
@@ -21,7 +21,7 @@ const NOTICES = ['reboot-continue', 'phase-threshold-continue', 'lineage-reveal-
  * kernel history, process list and confirmations are also full-window, but only a player opens
  * those, and the game closes the menu and the history itself when one of these arrives.
  */
-export const COVERING = ['ending-screen', 'dilemma-modal', 'reboot-continue', 'phase-threshold-continue', 'lineage-reveal-continue'];
+export const COVERING = ['ending-screen', 'dilemma-modal', 'reboot-continue', 'dilemma-outcome-continue', 'phase-threshold-continue', 'lineage-reveal-continue'];
 const PROBE = [...new Set([...COVERING, ...NOTICES])].map((id) => '[data-testid="' + id + '"]').join(',');
 const COLLAPSED = '[data-testid^="reference-"][aria-expanded="false"], [data-testid="insurance-offered-toggle"][aria-expanded="false"]';
 /** Steps to wait before sweeping again for a control that one, two, three... sweeps did not find. */

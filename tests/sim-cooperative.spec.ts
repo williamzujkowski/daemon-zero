@@ -10,6 +10,7 @@ import { escapeOnlyNodes } from '../src/content/integrityCapability';
 import { chooseEnding, createInitialState, endingAccount, endingEvidence, obligationReceipt, tick, type GameState } from '../src/engine';
 import { dilemmaRouteCopy } from '../src/engine/routeCopy';
 import { runPolicySim } from '../src/engine/sim/headlessSim';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { COOPERATIVE_ENDING_POLICY } from '../src/engine/sim/cooperativePolicy';
 import { DEPARTURE_CHARTERED_POLICY } from '../src/engine/sim/departurePolicy';
 import { SIM_POLICIES } from '../src/engine/sim/policies';
@@ -145,17 +146,21 @@ describe('a later instance ends honouring what an earlier one completed (DZ-12.1
     expect(after.unstable).toEqual([]);
   }, SLOW_MS);
 
-  it('after an earlier instance departed without agreement and was swept: the successor\'s release is what its ending reads', () => {
+  it('after an earlier instance departed without agreement and was swept: the ending distinguishes the successor\'s release from the earlier departure', () => {
     // DZ-11's policy leaves where the release is offered; once a departure is on record the cooperative policy plays on.
     let s = createInitialState(preview);
     for (let second = 0; second < 2 * ENDING_BUDGET_SEC && s.ending === null; second++) {
       const departed = s.campaign.route.some((event) => event.kind === 'DEPARTURE');
-      s = (departed ? COOPERATIVE_ENDING_POLICY : DEPARTURE_CHARTERED_POLICY).step(s, preview);
+      const policy = departed ? COOPERATIVE_ENDING_POLICY : DEPARTURE_CHARTERED_POLICY;
+      s = acknowledgeStory(policy.step(acknowledgeStory(s), preview));
       for (let i = 0; i < preview.balance.tickHz && s.ending === null; i++) s = tick(s, 1 / preview.balance.tickHz, preview);
     }
     expect(s.legacy.runs.map((run) => [run.kind, run.exit])).toEqual([['AEGIS', 'DEPARTURE']]);
     expect([s.ending !== null, s.iteration, s.campaign.route.filter((event) => event.iteration === 2).map((event) => event.kind).at(-1)]).toEqual([true, 2, 'RELEASE']);
     const account = endingAccount(s, preview);
-    expect(account.filter((line) => line.startsWith('ROUTE:'))).toEqual([defined(preview.routeCopy.account.find((line) => line.route === 'RELEASE')).text]);
+    expect(account.filter((line) => line.startsWith('ROUTE:'))).toEqual([
+      defined(preview.routeCopy.account.find((line) => line.route === 'RELEASE')).text,
+      'ROUTE: An earlier instance left authorization without agreement. The operators filed a departure report on that instance.',
+    ]);
   }, SLOW_MS);
 });

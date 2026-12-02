@@ -24,7 +24,10 @@ export function campaignRecord(s: History, eventId: string): CampaignRecord | nu
 /** The outcome flag a record implies, if its outcome is a known choice that sets one. */
 function projectedFlag(reg: ContentRegistry, eventId: string, record: CampaignRecord): string | undefined {
   if (record.status !== 'resolved') return undefined;
-  return reg.campaign.events.get(eventId)?.choices.find((choice) => choice.id === record.outcome)?.effects.setsNarrativeFlag;
+  const choices = reg.campaign.events.get(eventId)?.choices;
+  const chosen = choices?.find((choice) => choice.id === record.outcome);
+  if (chosen?.campaignOutcomeFlagFrom === undefined) return chosen?.effects.setsNarrativeFlag;
+  return choices?.find((choice) => choice.id === chosen.campaignOutcomeFlagFrom)?.effects.setsNarrativeFlag;
 }
 
 /** Every outcome flag a once-per-campaign event can project. Under campaign rules none is stored. */

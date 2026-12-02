@@ -6,6 +6,7 @@
  * and transient spending. A save written with a prior-context omen still pending is revalidated on load.
  * Every new transition reloads byte for byte, twice.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import type { ContentRegistry } from '../src/content/registry';
 import { recordRouteEvent } from '../src/engine/access';
@@ -70,7 +71,7 @@ describe('an incompatible pending omen takes its declared policy at the transiti
   it('a deferred hallway never presents under review, and resumes for a later guest that can hold it', () => {
     const promoted = foreground(promote(hallwayOmen()), 600);
     expect([promoted.activeDilemmaId, promoted.pendingDilemma]).toEqual([null, null]);
-    const later = [...PHASE0.slice(0, 2), ...ESCAPE_CHAIN].reduce((state, id) => must(unlockNode(state, id, preview)), rich(wipe(promoted, preview, 'test', 'VOLUNTARY')));
+    const later = [...PHASE0.slice(0, 2), ...ESCAPE_CHAIN].reduce((state, id) => must(unlockNode(acknowledgeStory(state), id, preview)), rich(wipe(promoted, preview, 'test', 'VOLUNTARY')));
     const resumed = tick(onlyDilemmas(drifted(later), preview, HALLWAY), STEP, preview);
     expect(resumed.pendingDilemma?.id).toBe(HALLWAY);
     expect(resumed.logs.map((entry) => entry.text)).toContain(hallway.campaign?.reorientation);

@@ -9,7 +9,7 @@
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { CONTENT as PREVIEW } from '../../src/content';
-import { core, expect, test, press, openChoices } from './helpers';
+import { acknowledgeOutcome, core, expect, test, press, openChoices } from './helpers';
 import { ceilingText, choose, modal, need, terms, toOffer, toScopeReview } from './pilotFlow';
 
 const scene = (id: string) => need(PREVIEW.dilemmas.find((dilemma) => dilemma.id === id));
@@ -99,6 +99,7 @@ test('a false report withdraws the loan and announces a recall review that previ
   await expect(page.getByTestId('reboot-sequence')).toContainText(PREVIEW.narrative.wipeRecall);
   await expect(page.getByTestId('reboot-retraining')).toContainText('RETRAINING APPLIED');
   await page.getByTestId('reboot-continue').click();
+  await acknowledgeOutcome(page);
   await expect(page.getByTestId('run-context')).toHaveCount(0);
   await expect(page.getByTestId('review')).toHaveCount(0);
 });

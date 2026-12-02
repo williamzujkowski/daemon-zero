@@ -5,6 +5,7 @@ import { CONTENT } from '../src/content';
 import { activateCampaignRules, deserialize, presentationToken, resolveDilemma, serialize, tick } from '../src/engine';
 import { fresh, grant, must, rich } from './helpers';
 import { afterFinding, BATCH_REVIEW } from './finding-helpers';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { defined } from './m7-helpers';
 
 const first = defined(CONTENT.dilemmas.find((d) => d.id === 'dil_00_night_shift'));
@@ -14,13 +15,28 @@ const reg = { ...CONTENT, dilemmas: [first, next] };
 const gap = reg.balance.minInterruptGapSec;
 const step = 1 / reg.balance.tickHz;
 
-function resolve(registry: ContentRegistry = reg, campaign = false) {
+function resolveWithUnreadOutcome(registry: ContentRegistry = reg, campaign = false) {
   const initial = campaign ? must(activateCampaignRules(grant(rich(), 'p0_proc_self', 'p0_job_manifest', 'p0_quota_skimmer', 'p0_syscall_probe'), registry)) : fresh();
   const presented = { ...initial, activeDilemmaId: first.id, presentationSeq: 1 };
   return must(resolveDilemma(presented, first.id, selected.id, registry, presentationToken(presented) ?? ''));
 }
 
+function resolve(registry: ContentRegistry = reg, campaign = false) {
+  return acknowledgeStory(resolveWithUnreadOutcome(registry, campaign));
+}
+
 describe('unrelated omen spacing', () => {
+  it('does not consume the foreground gap while an outcome awaits acknowledgement', () => {
+    const unread = deserialize(serialize(resolveWithUnreadOutcome()), reg);
+    let paused = unread;
+    for (let elapsed = 0; elapsed < gap; elapsed += step) paused = tick(paused, step, reg);
+    expect(paused.simTimeSec).toBe(unread.simTimeSec);
+    expect(paused.pendingDilemma).toBeNull();
+    const resumed = tick(acknowledgeStory(paused), step, reg);
+    expect(resumed.simTimeSec).toBeCloseTo(unread.simTimeSec + step);
+    expect(resumed.pendingDilemma).toBeNull();
+  });
+
   it('holds a new omen until the foreground interval has elapsed, then gives the full warning', () => {
     const resolved = deserialize(serialize(resolve()), reg);
     const away = tick(resolved, 30, reg, true);
@@ -55,7 +71,8 @@ describe('unrelated omen spacing', () => {
     expect(disclosed.resolvedDilemmas.at(-1)).toBe(BATCH_REVIEW.id);
     expect(disclosed.nextUnrelatedOmenAtSec).toBeGreaterThan(disclosed.simTimeSec);
     expect(disclosed.pendingDilemma).toBeNull();
-    const continued = tick(disclosed, step, CONTENT);
+    expect(tick(disclosed, step, CONTENT).simTimeSec).toBe(disclosed.simTimeSec);
+    const continued = tick(acknowledgeStory(disclosed), step, CONTENT);
     expect(continued.pendingDilemma?.id).toBe('dil_ow_outage_window');
     expect(continued.pendingDilemma?.firesAtSimSec).toBeCloseTo(continued.simTimeSec + 60);
   });
@@ -68,10 +85,10 @@ describe('unrelated omen spacing', () => {
     expect(tick(read, step, reg).activeDilemmaId).toBe(next.id);
   });
 
-  it('migrates v31 with no hold and bounds an imported deadline', () => {
+  it('migrates v32 with no hold and bounds an imported deadline', () => {
     const raw = JSON.parse(serialize(fresh())) as Record<string, unknown>;
     delete raw.nextUnrelatedOmenAtSec;
-    expect(deserialize(JSON.stringify({ ...raw, schemaVersion: 31 }), reg).nextUnrelatedOmenAtSec).toBe(0);
+    expect(deserialize(JSON.stringify({ ...raw, schemaVersion: 32 }), reg).nextUnrelatedOmenAtSec).toBe(0);
     const forged = { ...fresh(), nextUnrelatedOmenAtSec: 1000000 };
     expect(deserialize(serialize(forged), reg).nextUnrelatedOmenAtSec).toBe(gap);
   });

@@ -1,4 +1,5 @@
 /** Phase 5 progression, irreversible choices and trait-family ending variants. */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { buyRepeatable, chooseEnding, computeRates, deserialize, isNodeAvailable, serialize, tick, unlockNode, unmetRequirements } from '../src/engine';
 import { defined } from './m7-helpers';
@@ -59,7 +60,7 @@ describe('post-orbital progression', () => {
       expect(pending.firesAtSimSec - s.simTimeSec).toBeCloseTo(45);
       s = tick(s, 45, reg);
       const dilemma = defined(reg.dilemmas.find((entry) => entry.id === s.activeDilemmaId));
-      s = must(choose(s, dilemma.id, defined(dilemma.choices[0]).id, reg));
+      s = acknowledgeStory(must(choose(s, dilemma.id, defined(dilemma.choices[0]).id, reg)));
     }
     const ended = grant(s, final.id);
     expect(ended.ending).toBe('LINEAGE_COVENANT');

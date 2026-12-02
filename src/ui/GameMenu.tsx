@@ -8,13 +8,24 @@ import UtilityPages, { MenuButton } from './UtilityPages';
 import UtilityStatus from './UtilityStatus';
 import { useUtilityMenu, type UtilityMenu } from './useUtilityMenu';
 import { useGameValue } from '../app/selectors';
+import { useUnreadStory } from './PhoneStory';
 
 const titles = { root: 'GAME MENU', save: 'SAVE CODE', help: 'HELP // ABOUT', audio: 'AUDIO', log: 'KERNEL LOG', import: 'REPLACE RUN', reset: 'START FRESH' };
 
-export function MenuLauncher({ menu: { setTrigger, route, disabled, open } }: { menu: UtilityMenu }) {
-  return <Pressable ref={setTrigger} testID="menu-open" accessibilityRole="button" accessibilityLabel="[ MENU ] Game menu"
-    accessibilityState={{ expanded: route !== null, disabled }} aria-expanded={route !== null}
-    disabled={disabled} style={theme.button} onPress={open}><Text style={theme.text}>[ MENU ]</Text></Pressable>;
+export function MenuLauncher({ menu: { setTrigger, route, disabled, open }, unread = 0 }: { menu: UtilityMenu; unread?: number }) {
+  const status = unread > 0 ? `${String(unread)} unread story ${unread === 1 ? 'line' : 'lines'}` : '';
+  return <>
+    <Pressable ref={setTrigger} testID="menu-open" accessibilityRole="button"
+      accessibilityLabel={status === '' ? '[ MENU ] Game menu' : `[ MENU ] Game menu. ${status}`}
+      accessibilityState={{ expanded: route !== null, disabled }} aria-expanded={route !== null}
+      disabled={disabled} style={theme.button} onPress={open}>
+      <Text style={theme.text}>[ MENU ]</Text>
+      {unread > 0 && <Text testID="menu-story-count" aria-hidden style={[theme.muted, styles.count]}>{unread}</Text>}
+    </Pressable>
+    <View testID="menu-story-status" role="status" accessibilityLiveRegion="polite" style={styles.hidden}>
+      {status === '' ? null : <Text>{status}</Text>}
+    </View>
+  </>;
 }
 
 export function UtilityPanel({ menu, ending = false }: { menu: UtilityMenu; ending?: boolean }) {
@@ -37,9 +48,10 @@ export function UtilityPanel({ menu, ending = false }: { menu: UtilityMenu; endi
   </View>;
 }
 
-export default function GameMenu() {
+export default function GameMenu({ phone = false }: { phone?: boolean }) {
   const menu = useUtilityMenu();
-  return <><MenuLauncher menu={menu} />
+  const unread = useUnreadStory(phone);
+  return <><MenuLauncher menu={menu} unread={unread} />
     {menu.route !== null && <Modal visible transparent animationType="none" accessibilityLabel="Game menu" onRequestClose={menu.back}>
       <SafeOverlay padding={12} style={styles.overlay}><UtilityPanel menu={menu} /></SafeOverlay>
     </Modal>}
@@ -47,6 +59,9 @@ export default function GameMenu() {
 }
 
 const styles = StyleSheet.create({
+  // The count occupies the existing lower padding of MENU, keeping its geometry fixed.
+  count: { position: 'absolute', bottom: 0, left: 0, right: 0, textAlign: 'center', fontSize: 10, lineHeight: 12 },
+  hidden: { position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden' },
   overlay: { flex: 1, backgroundColor: '#000e', alignItems: 'center', justifyContent: 'center' },
   panel: { width: '100%', maxWidth: 680, maxHeight: '100%', flexShrink: 1, backgroundColor: palette.background, borderWidth: 1, borderColor: palette.border },
   navigation: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12, alignItems: 'center', borderBottomWidth: 1, borderColor: palette.border },

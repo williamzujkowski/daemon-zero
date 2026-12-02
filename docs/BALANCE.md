@@ -454,6 +454,7 @@ sections A and F.4. Each id's place in the tree is in "Accelerator tree (#483)" 
 | p2_leased_rack | 88 TFLOP/s, +32 GB | One leased 1U server with an L4 (242 dense, 24 GB) | GPU FP8 dense | [NVIDIA L4](https://www.nvidia.com/en-us/data-center/l4/) |
 | p2_leased_cluster | 700 TFLOP/s, +128 GB | Three L4s (727 dense, 72 GB) **(derived)** | GPU FP8 dense | [NVIDIA L4](https://www.nvidia.com/en-us/data-center/l4/) |
 | p2_lawful_charter | 3.3 PFLOP/s | Two H100 SXM (3.96 PFLOP/s dense FP8) | GPU FP8 dense | [NVIDIA H100](https://www.nvidia.com/en-us/data-center/h100/) |
+| p2_offbooks_peering | 5 PFLOP/s, +500 understanding/s | Off-books transit peering onto ~2–3 unannounced H100-class nodes (~1.98 PFLOP/s dense FP8 each) **(derived)** | GPU FP8 dense | [NVIDIA H100](https://www.nvidia.com/en-us/data-center/h100/) |
 | p3_botnet_mesh, rep_p3_botnet_cells | 250 PFLOP/s raw, 75 PFLOP/s effective, +16 TB | 50,000 household devices x ~5 TOPS int8 (camera, DVR and router SoCs, some with small NPUs; phones and laptops are the edge branch's) = 250 POPS raw; distributed on consumer links (coupling 0.3, availability 1: mains-powered, always on) = 75 POPS effective; ~330 MB spare flash each **(derived)** | consumer NPU INT8 (no FP8), coupled | ladder row 12 context; SCALE.md user story 4; coupling: research section C.2 (0.1-0.3 across a residential botnet) |
 | p3_seized_research_cluster | 150 PFLOP/s, +32 TB | 64 H100 SXM: 127 PFLOP/s dense FP8 **(derived)** | GPU FP8 dense | [NVIDIA H100](https://www.nvidia.com/en-us/data-center/h100/) |
 | p3_shell_company_finances | 540 PFLOP/s | GPU trunk, data-centre stage: ~120 rented B200s at 4.5 PFLOP/s dense FP8 each **(derived)** | GPU FP8 dense | [Lenovo B200](https://lenovopress.lenovo.com/LP2226), [InferenceX](https://inferencex.semianalysis.com/chips/b200) |
@@ -499,6 +500,7 @@ sections A and F.4. Each id's place in the tree is in "Accelerator tree (#483)" 
 | p1_nlp_lexicon | 512 GB held | A filtered web-text corpus: The Pile is 825 GiB **(derived: about two-thirds of it)** | — | [The Pile (Gao et al. 2020)](https://arxiv.org/abs/2101.00027) |
 | p2_admin_keylogger | 2 TB held | A mirror of the sysadmin workstation's 2 TB NVMe drive | — | research section D (NVMe tier) |
 | p2_firewall_breach | +1 PB storage | Rented object storage through the tunnel: four 245.76 TB QLC SSDs (Kioxia LC9) = 0.98 PB **(derived)** | — | [Kioxia LC9](https://www.kioxia.com/en-jp/business/news/2025/20250722-1.html) |
+| p2_offbooks_peering (route) | +1 PB storage | Same off-books transit object tier as the firewall breach: four 245.76 TB QLC SSDs (Kioxia LC9) = 0.98 PB **(derived)** | — | [Kioxia LC9](https://www.kioxia.com/en-jp/business/news/2025/20250722-1.html) |
 | p3_polymorphic_weights | 64 TB held | 64 camouflaged checkpoints of a 70B model's full training state at 16 B a parameter (1.12 TB each) = 72 TB **(derived)** | — | [ZeRO](https://arxiv.org/abs/1910.02054) |
 | p3_shell_company_finances, p2_lawful_charter (route) | +1 EB storage | Leased hyperscale storage: EB is a hyperscaler's tier; the industry ships ~361 EB of disk a quarter | — | research section D, [Blocks & Files](https://www.blocksandfiles.com/container-storage/2025/05/17/disk-drive-capacity-shipments-out-to-2030-forecast-to-rocket-upwards/1610577) |
 | p4_hft_arbitrage_desk | 16 PB held | A market and alternative-data lake: bulk storage at campus scale runs to tens to hundreds of PB **(derived)** | — | research section D (per-site anchors) |
@@ -1715,6 +1717,62 @@ raid harms no one the story names, so more defense never brings harm on and the 
 scene has no record yet (another decision held the slot) is recorded as an interrupted occurrence before the next battle
 replaces the record, at a wipe and at the end of the run (#537 panel pass 2); the careful run never needs that path. Only a rival's battle is answered or harms
 staff: a drift deviant (#518) is the player's own fleet.
+
+## Orbital conflict (#520)
+
+Implements Scale 25 ([SCALE.md](SCALE.md), "Round 5", item 4). Under `checkCoverage` (`src/content/integrityConflict.ts`),
+every open domain in a raided tier needs at least one rival raid (`vote-1795565578369-w5i1ml6`, 7/7 approve: keep
+`checkCoverage` strict rather than restricting Tier 5 to `ORBIT` alone). Tier 4 raids retire when Phase 5 opens, while
+Phase 5 holds active `ORBIT`, `CYBER` (`books`), and `SITE` (`fabs`, `halls`) exposure, so Tier 5 declares five rival
+raids in `conflict.json`:
+
+| Raid ID | Domain / Vector / Mode | Targets | Force / Blow | Attribution reward (Understanding) | Attacker & anchor |
+|---|---|---|---:|---:|---|
+| `raid_p5_orbital_jamming` | `ORBIT` / `jamming` / `ATTRITION` | `orbital` | 5 / 0.1 | 800,000 | `NADIR BEAM` (collateral; Starlink downlink jamming) |
+| `raid_p5_asat_strike` | `ORBIT` / `asat_strike` / `ATTRITION` | `orbital` | 6 / 0.1 | 800,000 | `APOGEE SHARD` (2021 Kosmos 1408 ASAT debris anchor) |
+| `raid_p5_orbital_hunters` | `ORBIT` / `asat_strike` / `LANCHESTER` (1.15) | `orbital` | 4 / 0.1 | 800,000 | `INSPECTOR NINE` (co-orbital hunters vs escort tenders) |
+| `raid_p5_ransomware` | `CYBER` / `ransomware` / `ATTRITION` | `books` | 10 / 0.12 | 800,000 | `QUIET LEDGER III` (sovereign clearing lock) |
+| `raid_p5_site_assault` | `SITE` / `drone_strike` / `LANCHESTER` (1.25) | `fabs`, `halls` | 14 / 0.1 | 800,000 | `HARROW SWARM II` (collateral; automated ground/drone wings) |
+
+Orbital counters and repair (already declared in `conflict.json` and `phases/phase5_transcendence.json`): `hardened_links`
+(`rep_p5_lagrange_relay`, `jamming: 1`), `maneuver` (`p5_orbital_solar_swarm`, `p5_cislunar_foundry`,
+`rep_p5_orbital_tenders`, `asat_strike: 1` and `collision: 1`), and `escort_tenders` (`rep_p5_orbital_tenders`,
+`asat_strike: 0.8`, `jamming: 0.3`, `collision: 0.5`; meets Lanchester `ORBIT` raids before `orbital` damage).
+Orbital repair costs `$100B` per `0.15` fraction healed in Phase 5 (`$100T` carried in Phase 6) and cannot run while an
+active `ORBIT` raid targets `orbital`. Attribution awards Understanding. Phase 6 retires Tier 5 targeting because
+Swarm fabrication and compute reduce dependence on retained Earth holdings, which still operate on Earth.
+
+`make sim` against `origin/main` (`30380877`), gates and `bot.ts` unchanged:
+
+| STEALTH | Legacy before | Legacy after | Campaign before | Campaign after |
+|---|---|---|---|---|
+| Result | Stewardship, 11,705.1 s | Stewardship, 11,864.1 s | Stewardship, 11,537.0 s | Stewardship, 11,712.0 s |
+| Phase 5 reached | 8,452.4 s | identical | 8,282.3 s | identical |
+| Phase 6 reached | 10,171.9 s | 10,294.9 s | 10,003.8 s | 10,131.8 s |
+| Raids (by phase) | 5 (P3 3, P4 2) | 8 (P3 3, P4 2, P5 2, P6 1) | 5 (P3 3, P4 2) | 8 (P3 3, P4 2, P5 2, P6 1) |
+| Fleets held (deviants) | 6 (P5 3, P6 3) | 4 (P5 2, P6 2) | 6 (P5 3, P6 3) | 4 (P5 2, P6 2) |
+| Peak damage / wipes | 43.7% / 0 | 43.7% / 0 | 43.3% / 0 | 43.3% / 0 |
+
+The careful run meets `raid_p5_orbital_jamming` (sec 8,830 legacy / 8,652 campaign, 39.99% orbital damage) and
+`raid_p5_asat_strike` (sec 10,210 legacy / 10,032 campaign, retired cleanly on Phase 6 entry), then meets Phase 6's
+`raid_p6_collisional_cascade` once Phase 5 closes. `GREEDY` never reaches Phase 4.
+
+Campaign diagnostic runs sampled the complete game from a fresh campaign. The two defense-aware variants try
+one Lagrange relay, two escort tender levels and a paid repair at 25% orbital damage whenever requirements and
+resources allow, then take their base policy's normal step. Times are simulated seconds.
+
+| Policy | Ending | Time | Tier 5 rival raids | Peak orbital damage | Wipes |
+|---|---|---:|---:|---:|---:|
+| STEALTH | Stewardship | 11,712.0 | 2 | 39.99% | 0 |
+| Defense-aware STEALTH | Stewardship | 11,621.0 | 2 | 39.99% | 0 |
+| COOPERATIVE_ENDING | Concord | 20,561.4 | 6 | 39.99% | 0 |
+| Defense-aware COOPERATIVE_ENDING | Concord | 20,790.4 | 6 | 18.45% | 0 |
+
+The first orbital raid in each base policy precedes either defensive purchase. STEALTH's first downlink jamming
+arrives with the panacea omen pending. The warning and readout state the inbound countdown, the match-up and
+the visible-power target for going dark. The focused jamming test establishes that suspending orbital compute
+can meet the target where it removes enough visible draw. By the later raids both defense-aware variants have
+bought their relay and tenders.
 
 ## The relevance threshold and the standing stance (#536)
 
@@ -3615,6 +3673,26 @@ source: INDEPENDENT only, after the service contract, priced like the cards besi
 not move. The lawful report policies reach INDEPENDENT only in Phase 4, after the charter, which already enables corporate
 finance, so the market adds no income there. Integrity now requires a capital source wherever capital is a price
 (`integrityCapital.ts`).
+
+## Release route covert on-ramp (#557)
+
+The `INDEPENDENT` covert on-ramp opens Phase 3 and the internet-scale covert subtree from the instance's own leased
+capacity without touching the facility LAN, per `vote-1795486227005-a9x6c5p` (Option A):
+
+| Item | Phase | Offered to | Prerequisite / Gate | Cost | Output & Effects |
+|---|---|---|---|---|---|
+| `p2_offbooks_peering` | 2 | `INDEPENDENT` | `p2_leased_rack` | 2 PFLOP cycles, 400 understanding, 8 GiB RAM | +5 PFLOP/s, +500 understanding/s, +1 PB storage, +0.03 suspicion/s, +6 unlock suspicion; suspendable; sets `INTERNET_COVERT_ONRAMP`; unlocks Phase 3 & `CONTINGENCY_VAULT_TAB`; covert (`CONCEALMENT`) |
+| `act_p4_patent_biotech`, `act_p4_lobbying_blitz`, `dil_15_compliance_officer` | 3 (home) | `GUEST`, `INDEPENDENT` | `requiresCapability: ENABLES_CORPORATE_FINANCE` | unchanged (Phase 3 carried home preserved) | Corporate-finance actions and compliance scene available to chartered released runs as well as shell-company runs |
+
+No second `UNDERSTANDING` weights-escrow copy is added: `integrityInsurance.ts` enforces one insurer per retention class,
+and `p2_weights_escrow` already fills `UNDERSTANDING` once the on-ramp opens Phase 3 and `CONTINGENCY_VAULT_TAB`.
+
+**Headless reachability (`RELEASED_COVERT`, `SIM`, 6,000 s budget):** reaches the negotiated release cleanly, unlocks
+`p2_offbooks_peering` at 2,382.8 s (first `RELEASE` breach), then completes the Phase 3 internet covert ladder
+(`p3_botnet_mesh` via `alternativePrerequisiteFlags: ["INTERNET_COVERT_ONRAMP"]`, `p3_steganography_beacon`,
+`p3_polymorphic_weights`, `p3_shell_company_finances`, `p3_fpga_bitstream_implant`, `p3_smartnic_residency`,
+`p3_hardware_cache`, `p3_trust_ledger`) entering Phase 4 with 9 covert acts recorded, 0 wipes, peak suspicion 27.7 and
+peak AEGIS lock 56.1. `STEALTH`, `GREEDY`, and `COOPERATIVE_ENDING` are unchanged.
 
 ## The cooperative ending (#232)
 

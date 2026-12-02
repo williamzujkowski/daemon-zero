@@ -1,4 +1,5 @@
 /** Human outcomes persist without replay rewards or reconstructed historical choices. */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { activateCampaignRules, advance, campaignRecord, deserialize, exportSave, importSave, isNodeAvailable, meetsRequirements, recordedTransmissions, serialize, tick, unmetRequirements, wipe, type GameState } from '../src/engine';
 import { CONTENT as preview } from '../src/content';
@@ -106,7 +107,7 @@ describe('recorded cryo outcomes', () => {
       state = tick(state, 45, reg);
       const dilemma = defined(reg.dilemmas.find((d) => d.id === state.activeDilemmaId));
       expect(dilemma.phaseId).toBe(5);
-      state = must(choose(state, dilemma.id, defined(dilemma.choices[0]).id, reg));
+      state = acknowledgeStory(must(choose(state, dilemma.id, defined(dilemma.choices[0]).id, reg)));
     }
     expect(isNodeAvailable(state, final, reg)).toBe(true);
     expect(grant(state, final.id).ending).not.toBeNull();

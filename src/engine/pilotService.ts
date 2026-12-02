@@ -5,6 +5,7 @@
  * split (rates.ts). Submitting a completed batch is an explicit, idempotent choice; nothing here has a
  * deadline, and completed work waits without consequence. The view derives the completion forecast.
  */
+import { storyNoticeBlocker } from './storyNotice';
 import type { ContentRegistry } from '../content/registry';
 import type { PilotService } from '../content/schemaGrant';
 import type { ActionResult } from './actions';
@@ -60,6 +61,8 @@ export function batchToken(s: Pick<GameState, 'iteration' | 'access'>): string {
 export function handBackBatch(s: GameState, reg: ContentRegistry, shownAs: string): ActionResult {
   if (s.ending !== null) return refuse(s, 'the run has ended');
   if (s.activeDilemmaId !== null) return refuse(s, 'a dilemma is awaiting a decision');
+  const notice = storyNoticeBlocker(s);
+  if (notice !== null) return refuse(s, notice);
   if (!isCampaignActive(s)) return refuse(s, 'pilots need campaign rules');
   const service = pilotService(s, reg);
   const node = service ? reg.nodes.get(service.node) : undefined;

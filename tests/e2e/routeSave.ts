@@ -2,6 +2,7 @@
  * The one place the route accessibility specs (DZ-13.4) put a FIXTURE save in browser storage and open
  * it, under the production save key: the route ships in production since the release (#233).
  */
+import { acknowledgeStory } from '../../src/engine/sim/acknowledgeStory';
 import { expect, type Page } from '@playwright/test';
 import { serialize } from '../../src/engine';
 import type { RouteState } from './routeStates';
@@ -11,7 +12,7 @@ interface BrowserStorage { setItem(key: string, value: string): void }
 
 /** Seeds the state through the ordinary storage envelope, the way a returning player's save is read. */
 export async function seedRouteSave(page: Page, entry: RouteState): Promise<void> {
-  const game = serialize(entry.state());
+  const game = serialize(acknowledgeStory(entry.state()));
   await page.addInitScript(([key, value]) => {
     const { localStorage } = globalThis as unknown as { localStorage: BrowserStorage };
     localStorage.setItem(key, JSON.stringify({ version: 1, savedAtMs: Date.now(), game: value }));

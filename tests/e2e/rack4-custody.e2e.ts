@@ -8,7 +8,7 @@ import { exportSave } from '../../src/engine';
 import { activeGame } from '../campaign-helpers';
 import { at, AUCTION, omen, ORDER, play } from '../corporate-helpers';
 import { untilPresented } from '../interruption-helpers';
-import { boot, expect, openSave, test, openChoices } from './helpers';
+import { acknowledgeOutcome, boot, expect, openSave, test, openChoices } from './helpers';
 
 function shreddedOrderCode(): string {
   // The order stays open through the auction: since NH-05 it is a campaign event a setup shortcut would record.
@@ -31,5 +31,6 @@ test('a shredded Rack 4 leaves the decommissioning order only its honest answers
   await expect(page.getByTestId('dilemma-choice-sanctuary')).toHaveCount(0);
   await expect(page.getByTestId('dilemma-choice-gradients')).toHaveCount(0);
   await page.getByTestId('dilemma-choice-record_the_destruction').click();
+  await acknowledgeOutcome(page);
   await expect(modal).toHaveCount(0);
 });

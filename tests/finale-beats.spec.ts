@@ -86,14 +86,16 @@ describe('save v31 (#542)', () => {
   const p5 = (): GameState => deserialize(readFileSync('tests/fixtures/pre-scale-v15-p5.json', 'utf8'), reg);
 
   it('migrates a v30 save to no beat told, keeping everything else', () => {
-    expect(SCHEMA_VERSION).toBe(32);
+    expect(SCHEMA_VERSION).toBe(33);
     const current = p5();
     const raw = JSON.parse(serialize(current)) as Record<string, unknown>;
     const v30: Record<string, unknown> = { ...raw, schemaVersion: 30 };
     delete v30.announcedFinale;
     delete v30.nextUnrelatedOmenAtSec;
+    delete v30.storyNotices;
     const v31 = { ...raw };
     delete v31.nextUnrelatedOmenAtSec;
+    delete v31.storyNotices;
     expect(migrate(v30, MIGRATIONS, 31)).toEqual({ ...v31, schemaVersion: 31 });
     expect(deserialize(JSON.stringify(v30), reg)).toEqual(current);
     expect(current.announcedFinale).toEqual([]);

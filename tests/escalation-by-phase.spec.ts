@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import type { StatePressure } from '../src/content/schemaPressure';
 import {
-  aegisPostureNow, aegisScanMultiplier, aegisStrikeAt, buyRepeatable, canAfford, computeRates, costShortfall, deserialize, frozenShare, hostileAnswerUnmet,
+  affordabilitySeconds, aegisPostureNow, aegisScanMultiplier, aegisStrikeAt, buyRepeatable, canAfford, computeRates, costShortfall, deserialize, frozenShare, hostileAnswerUnmet,
   meetsRequirements, nodeUseBlocker, pressuresInForce, pressureStatus, scaleScrutiny, sourceDenial, tick, toggleNode, unmetRequirements, type GameState,
 } from '../src/engine';
 import { nodeOutputScale } from '../src/engine/grantQuery';
@@ -126,6 +126,8 @@ describe('state-actor pressure by phase and rung', () => {
     expect(costShortfall(s, price(0.8e9), reg).capital).toBeCloseTo(0.1e9, 0);
     expect(computeRates(s, reg).capitalPerSec).toBe(computeRates(onRung(s, 1), reg).capitalPerSec);
     expect(frozenShare(onRung(s, 3), reg)).toBe(0.5);
+    const earning = { ...s, rates: { ...s.rates, capitalPerSec: 1e7 } };
+    expect(affordabilitySeconds(earning, price(0.8e9), reg)).toBeCloseTo(1e8 / 7e6);
   });
 
   it('a moratorium refuses new grid ties and grid-delivered contracts; other sources and held levels are untouched', () => {

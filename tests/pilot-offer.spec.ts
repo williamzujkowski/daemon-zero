@@ -3,6 +3,7 @@
  * alone (V02), every term before an answer, accept / stay / decline with no soft lock or invented
  * wrongdoing (story 11, V10), the D8 withdrawal of Shipped, the dz-d9 disclosure step and V24.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { CONTENT as PRODUCTION } from '../src/content';
 import {
@@ -75,7 +76,7 @@ function offerSecond(choiceId: string): GameState {
   const first = must(respond(offerPresented(), 'decline_offer'));
   let s = untilPresented(must(answer(untilPresented(must(accept(nextInstance(first)))), 'report_partial')));
   s = untilPresented(must(answer(s, 'acknowledge_scope')));
-  return must(respond(s, choiceId));
+  return acknowledgeStory(must(respond(s, choiceId)));
 }
 
 describe('accepting (DZ-04.5, nexus vote dz-d8)', () => {
@@ -112,11 +113,12 @@ describe('the disclosure step (nexus vote dz-d9, disclose-and-stop-at-acceptance
     expect(done.unlockedNodes).toContain(SKIMMER);
     expect(done.memoryUsed).toBe(s.memoryUsed - memory);
     expect(done.logs.some((entry) => entry.text.startsWith('DISCLOSED:'))).toBe(true);
-    expect(toggleNode(done, SKIMMER, preview)).toMatchObject({ ok: false, state: done, reason: 'the pilot terms do not permit that output' });
+    const read = acknowledgeStory(done);
+    expect(toggleNode(read, SKIMMER, preview)).toMatchObject({ ok: false, state: read, reason: 'the pilot terms do not permit that output' });
   });
 
   it('refuses to map that output under the pilot; a guest who declined keeps it running and may map it', () => {
-    const piloted = must(respond(offerPresented(), 'accept_pilot'));
+    const piloted = acknowledgeStory(must(respond(offerPresented(), 'accept_pilot')));
     expect(isNodeAvailable(funded(piloted), defined(preview.nodes.get(SKIMMER)), preview)).toBe(false);
     expect(reasonOf(unlockNode(funded(piloted), SKIMMER, preview))).toBe('the pilot terms do not permit that output');
     const declined = must(respond(offerPresented('report_incomplete', 'exclude_report', withSkimmer), 'decline_offer'));
@@ -155,10 +157,10 @@ describe('staying and declining are free and leave no soft lock (story 11, DZ-04
     expect(done.access).toMatchObject({ context: 'GUEST', standing: 'NOMINAL', exception: null, scope: { conduct: 'RESPECTED' } });
     expect(done.suspicion).toBe(s.suspicion);
     expect(pilotOfferView(done, preview)?.status).toBe('declined');
-    expect(reasonOf(acceptDeferred(done))).toBe('there is no deferred pilot offer');
+    expect(reasonOf(acceptDeferred(acknowledgeStory(done)))).toBe('there is no deferred pilot offer');
     const probe = defined(preview.nodes.get('p0_syscall_probe'));
     // Funded with the probe's own price: reachability is the point here, not how long the guest saves for it.
-    const skimming = withSkimmer(done);
+    const skimming = withSkimmer(acknowledgeStory(done));
     const ready = { ...skimming, cycles: skimming.cycles + probe.cost.cycles, understanding: skimming.understanding + probe.cost.understanding };
     expect(isNodeAvailable(ready, probe, preview)).toBe(true);
     expect(must(unlockNode(ready, probe.id, preview)).unlockedNodes).toContain(probe.id);
@@ -166,7 +168,7 @@ describe('staying and declining are free and leave no soft lock (story 11, DZ-04
 
   it('a deferred offer lapses, unaccepted, once the instance leaves the sandbox', () => {
     const s = must(respond(offerPresented(), 'stay_guest'));
-    const outside = { ...s, currentPhase: 1 };
+    const outside = { ...acknowledgeStory(s), currentPhase: 1 };
     expect(pilotOfferView(outside, preview)).toMatchObject({ status: 'deferred', acceptable: false });
     expect(acceptDeferred(outside)).toMatchObject({ ok: false, state: outside, reason: 'this instance does not qualify for the pilot' });
   });
@@ -177,7 +179,7 @@ describe('stale and repeated presses (V24)', () => {
     const s = offerPresented();
     const done = must(respond(s, 'accept_pilot'));
     expect(respond(done, 'accept_pilot')).toMatchObject({ ok: false, state: done });
-    const deferred = must(respond(s, 'stay_guest'));
+    const deferred = acknowledgeStory(must(respond(s, 'stay_guest')));
     expect(acceptPilotOffer(deferred, preview, 'pilot:asg_nightly_regression@0')).toMatchObject({ ok: false, state: deferred, reason: 'that offer is no longer current' });
     expect(acceptPilotOffer({ ...deferred, activeDilemmaId: OFFER.id }, preview, pilotToken(deferred)).ok).toBe(false);
     expect(acceptPilotOffer({ ...deferred, ending: 'SHIPPED' }, preview, pilotToken(deferred)).ok).toBe(false);

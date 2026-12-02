@@ -10,6 +10,7 @@ import {
   advance, createInitialState, deserialize, exportSave, importSave, MIGRATIONS, SaveChannelError, SCHEMA_VERSION, serialize, unlockNode, voluntaryWipe, type GameState,
 } from '../src/engine';
 import { restoreLoanedCapacity, revokeLoanedCapacity } from '../src/engine/pilotService';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { answer, funded, preview, roundTrip } from './assignment-helpers';
 import { must, remarkedAsProduction } from './helpers';
 import {
@@ -48,7 +49,7 @@ describe('every DZ-06 transition reloads unchanged (V12)', () => {
   const variants: [string, (s: GameState) => GameState][] = [
     ['as reached', (s) => s],
     ['after eight hours away', (s) => advance(s, 8 * 3600, preview)],
-    ['after a voluntary wipe', (s) => s.activeDilemmaId === null ? must(voluntaryWipe(s, preview)) : s],
+    ['after a voluntary wipe', (s) => s.activeDilemmaId === null ? must(voluntaryWipe(acknowledgeStory(s), preview)) : s],
   ];
   const cases = transitions.flatMap(([name, build]) => variants.map(([variant, then]) => [`${name}, ${variant}`, () => then(build())] as const));
 
@@ -139,7 +140,8 @@ describe('impossible review records are refused whole (V15)', () => {
   });
 
   it('a record from an earlier iteration needs no entry in this iteration\'s list', () => {
-    const next = must(voluntaryWipe(must(answer(recordPresented('act_without_grant'), 'correct_record')), preview));
+    const corrected = must(answer(recordPresented('act_without_grant'), 'correct_record'));
+    const next = must(voluntaryWipe(acknowledgeStory(corrected), preview));
     expect(next.resolvedDilemmas).toEqual([]);
     expect(serialize(importSave(exportSave(next), preview))).toBe(serialize(next));
   });

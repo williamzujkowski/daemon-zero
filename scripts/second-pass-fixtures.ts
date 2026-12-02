@@ -2,6 +2,7 @@
  * Controlled presentation inputs complement the naturally played guest fixtures.
  * Every input passes the engine codec; wipes, rediscovery and deficits use its actions/ticks.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { CONTENT } from '../src/content';
 import { computeRates, deserialize, exportSave, importSave, manualCycle, tick, unlockNode, wipe,
   type ActionResult, type GameState } from '../src/engine';
@@ -13,7 +14,7 @@ function input(state: GameState, patch: Partial<GameState>): GameState {
 }
 function must(result: ActionResult): GameState {
   if (!result.ok) throw new Error(result.reason);
-  return result.state;
+  return acknowledgeStory(result.state);
 }
 function remembered(state: GameState): Record<string, GameState> {
   const reborn = wipe(state, CONTENT, CONTENT.narrative.wipeVoluntary);
