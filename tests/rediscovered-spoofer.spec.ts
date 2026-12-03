@@ -12,6 +12,7 @@ import {
   activateCampaignRules, createInitialState, deserialize, exportSave, importSave, nodeCost, serialize, unlockNode, wipe, type GameState,
   rediscoveryShare,
 } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { must, PHASE0, PHASE1, rich, ORIGINAL_GAME } from './helpers';
 import { defined } from './m7-helpers';
 
@@ -22,7 +23,8 @@ const route = [...PHASE0, ...PHASE1, 'p2_arp_discovery', SPOOFER];
 function returning(reg: ContentRegistry, campaign: boolean): GameState {
   const start = rich(createInitialState(reg));
   const first = campaign ? must(activateCampaignRules(start, reg)) : start;
-  return rich(wipe(route.reduce((s, id) => must(unlockNode(s, id, reg)), first), reg, 'test', 'VOLUNTARY'));
+  const mapped = route.reduce((s, id) => acknowledgeStory(must(unlockNode(s, id, reg))), first);
+  return rich(wipe(mapped, reg, 'test', 'VOLUNTARY'));
 }
 const spoofer = (reg: ContentRegistry) => defined(reg.nodes.get(SPOOFER));
 const FULL = spoofer(PREVIEW).cost;

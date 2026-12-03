@@ -178,6 +178,7 @@ describe('utility interruption and endings', () => {
     expect(view.find('dilemma-modal')).not.toBeNull();
     openChoices();
     view.click('dilemma-choice-' + free.id);
+    view.click('dilemma-outcome-continue');
     expect(view.find('menu-dialog')).toBeNull();
     view.click('menu-open');
     expect(view.find('menu-root')).not.toBeNull();

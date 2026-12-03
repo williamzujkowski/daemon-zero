@@ -47,6 +47,13 @@ test('a paused cryo decision names the shortfall and keeps the free directive us
   await expect(page.getByTestId('dilemma-choice-drain_cryo_ups')).toBeEnabled();
   await page.getByTestId('dilemma-choice-drain_cryo_ups').click();
   await expect(page.getByTestId('dilemma-modal')).toHaveCount(0);
+  const outcome = page.getByTestId('dilemma-outcome-continue');
+  await expect(outcome).toBeVisible();
+  const savedOutcome = await readSave(page);
+  await page.clock.runFor(2000);
+  expect(await readSave(page)).toEqual(savedOutcome);
+  await outcome.click();
+  await expect(outcome).toHaveCount(0);
 });
 
 for (const outcome of ['preserved', 'lost']) {

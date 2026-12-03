@@ -6,6 +6,7 @@
 import { RAW_CONTENT } from '../src/content';
 import { buildRegistry, type ContentRegistry, type RawContent } from '../src/content/registry';
 import { advance, deserialize, serialize, tick, type GameState } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { preview } from './assignment-helpers';
 import { escapedTo } from './network-helpers';
 import { outOfTheWay } from './helpers';
@@ -19,7 +20,7 @@ export const RUN_TABLE = 'p0_run_table';
 /** Foreground seconds in live steps (advance treats a longer gap as dormancy), until `stop` holds. */
 export function foreground(s: GameState, seconds: number, reg: ContentRegistry = preview, stop: (state: GameState) => boolean = () => false): GameState {
   const step = reg.balance.liveCatchUpThresholdSec;
-  let state = s;
+  let state = acknowledgeStory(s);
   for (let elapsed = 0; elapsed < seconds && !stop(state); elapsed += step) state = advance(state, step, reg);
   return state;
 }

@@ -3,6 +3,7 @@
  * from a fresh game or from a saved campaign state, and measures each iteration on its
  * own clock. It reports; it never gates. Campaign tickets supply the saved states.
  */
+import { acknowledgeStory } from './acknowledgeStory';
 import type { ContentRegistry } from '../../content/registry';
 import { createInitialState, type GameState } from '../state';
 import { tick } from '../tick';
@@ -127,7 +128,7 @@ function playSecond(seq: Sequence, reg: ContentRegistry, policy: SimPolicy): voi
   const decided = policy.step(seq.s, reg);
   seq.deadRun = recordDecision(seq.current, seq.deadRun, seq.s, decided);
   crossWipe(seq, reg, decided);
-  seq.s = decided;
+  seq.s = acknowledgeStory(decided);
   for (let i = 0; i < reg.balance.tickHz; i++) {
     const next = tick(seq.s, 1 / reg.balance.tickHz, reg);
     crossWipe(seq, reg, next);
@@ -145,7 +146,7 @@ function playSecond(seq: Sequence, reg: ContentRegistry, policy: SimPolicy): voi
  */
 export function runWipeSequence(reg: ContentRegistry, policy: SimPolicy, options: WipeSequenceOptions): WipeSequenceReport {
   validate(options);
-  const start = options.initialState ?? createInitialState(reg);
+  const start = acknowledgeStory(options.initialState ?? createInitialState(reg));
   const seq: Sequence = { s: start, current: openIteration(start, reg, options.initialState !== undefined), done: [], wipes: 0, deadRun: 0 };
   // Bounded by iteration count, not sim time, so a frozen clock can never hang the run.
   for (let second = 0; second < options.maxSimSec && seq.s.ending === null && seq.wipes <= options.wipeTransitions; second++) {

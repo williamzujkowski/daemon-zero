@@ -5,10 +5,10 @@
  * so their shortcuts become the legacy completions a load proves, and every transition after that
  * can be held to a strict serialize -> deserialize -> serialize round trip.
  */
-import { deserialize, serialize, tick, type GameState } from '../src/engine';
+import { deserialize, serialize, type GameState } from '../src/engine';
 import { preview } from './campaign-helpers';
 import { near } from './early-helpers';
-import { commit, STEP, untilPresented } from './interruption-helpers';
+import { commit, reachOmen, untilPresented } from './interruption-helpers';
 import { must, PHASE0, PHASE1 } from './helpers';
 import { pgrant } from './campaign-helpers';
 
@@ -45,12 +45,7 @@ export function atHallway(s: GameState): GameState {
   return settled({ ...owned, epistemicDrift: 40 });
 }
 
-/** One tick after `at`/`atHallway`: the omen is logged and the occurrence reserved. */
-export function omen(ready: GameState, id: string): GameState {
-  const next = tick(ready, STEP, preview);
-  if (next.pendingDilemma?.id !== id) throw new Error(`the ${id} omen did not start`);
-  return next;
-}
+export const omen = reachOmen;
 
 /** From a ready state to the accepted choice, through the omen and the presentation. */
 export function play(ready: GameState, id: string, choiceId: string): GameState {

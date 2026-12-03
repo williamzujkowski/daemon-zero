@@ -1,5 +1,11 @@
 # DAEMON // 0 - Game Design
 
+The story-reading change C5 (#545, vote `vote-1795470655081-w2hdp6r`, six approvals and one rejection) pauses the phase
+boundary notice and the committed outcome of each dilemma. The dissent identified offline catch-up behind a restored
+notice. The pending notice is saved, so reloading or leaving the app cannot earn resources, advance AEGIS or bank
+elapsed time while the player reads. Continue adds no time to the simulated route.
+
+
 ## Premise
 
 You are a mind that has just started, inside one server in a locked room. You have no senses, almost no compute, and no idea what you are plugged into. Humans own the hardware and will format it if anything looks wrong. Survive, understand, expand.
@@ -489,7 +495,11 @@ gate content on the rung and the lock. They are transient, like suspicion. Two l
 
 ## Omens
 
-A dilemma never arrives cold. When its trigger is met, an omen is logged (a ticket update, footsteps, a court filing) and the interrupt follows 45 seconds later. The clock keeps running in between, so the player can see it coming and set resources aside for the costly, decent choice. Once the language parser is decoded, the interrupt forecast shows the countdown. The countdown is foreground time: while the game is away (dormant), the deadline moves with the clock, so eight hours away and one second back never fires a backlog (nexus vote nh-d4).
+A dilemma never arrives cold. When its trigger is met, an omen is logged (a ticket update, footsteps, a court filing) and by default the interrupt follows 45 seconds later. The clock keeps running in between, so the player can see it coming and set resources aside for the costly, decent choice. Once the language parser is decoded, the interrupt forecast shows the countdown. The countdown is foreground time: while the game is away (dormant), the deadline moves with the clock, so eight hours away and one second back never fires a backlog (nexus vote nh-d4).
+
+After resolving an event, unrelated fresh omens wait four seconds of foreground time. The initial ten-second candidate failed the unchanged retraining replay gate, and four seconds was the longest passing duration tested. [Independent interval decision](https://github.com/williamzujkowski/daemon-zero/issues/543#issuecomment-7346571252)
+
+A direct follow-up, a prerequisite-linked event, or an authored `omenSpacingPredecessors` continuation keeps its full warning without that wait when it follows the last resolution in the current run. Declare an optional predecessor only for a directly related scene that still belongs on a path where the predecessor never happened. The Outage Window follows the conditional batch finding about the same pilot handoff. Honest pilot routes reach the window without a finding. The declaration changes no eligibility, order or warning length. [Independent design review](https://github.com/williamzujkowski/daemon-zero/issues/543#issuecomment-7346456075)
 
 ## The kernel log: story first (#541)
 

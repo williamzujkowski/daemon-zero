@@ -1,4 +1,5 @@
 /** Public player intents for forked and encountered cohorts; all spending is transactional. */
+import { storyNoticeBlocker } from './storyNotice';
 import type { ContentRegistry } from '../content/registry';
 import { CostSchema, EffectPayloadSchema, type Cost } from '../content/schema';
 import type { ShardTemplate } from '../content/schemaSwarm';
@@ -14,7 +15,9 @@ import { outcomeMerge } from './logMerges';
 import { fmt, pushLog } from './util';
 import { heldHosting, referredOnward, withoutMember } from './hostedReferral';
 
-function unavailable(s: GameState): boolean { return s.ending !== null || s.activeDilemmaId !== null; }
+function unavailable(s: GameState): boolean {
+  return s.ending !== null || s.activeDilemmaId !== null || storyNoticeBlocker(s) !== null;
+}
 function refuse(state: GameState, reason: string): ActionResult { return { ok: false, state, reason }; }
 
 /** Why one more member cannot join this cohort, or null. Shared with the channel contact (DZ-08). */
@@ -25,6 +28,8 @@ export function cohortBlocker(s: GameState, template: ShardTemplate): string | n
 
 /** Adds one member to a template's cohort and reserves `cost`, transactionally. Shared with the channel contact. */
 export function bindCohort(s: GameState, template: ShardTemplate, cost: Cost, reg: ContentRegistry): ActionResult {
+  const notice = storyNoticeBlocker(s);
+  if (notice !== null) return refuse(s, notice);
   const old = s.activeShards[template.id];
   if (cohortBlocker(s, template) !== null) return refuse(s, 'cohort is capped or stabilized');
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
