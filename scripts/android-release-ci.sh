@@ -2,6 +2,7 @@
 # Build and exercise a test-signed release on an isolated, standard GitHub-hosted x86_64 runner.
 set -euo pipefail
 source scripts/android-emulator-lifecycle.sh
+source scripts/android-emulator-shutdown.sh
 : "${RUNNER_TEMP:?Run on a fresh hosted runner}"
 : "${ANDROID_HOME:?Runner Android SDK location is required}"
 : "${ANDROID_EVIDENCE_DIR:?Evidence directory is required}"
@@ -29,21 +30,14 @@ timing_file="$ANDROID_EVIDENCE_DIR/timings.tsv"
 printf 'phase\tstart_ms\tend_ms\tduration_ms\n' > "$timing_file"
 
 cleanup() {
-  local result=$?
+  local result=$? can_remove_scratch=true
   trap - EXIT
   android_stop_boot_monitor
-  android_timing total "$timing_origin" || result=1
-  {
-    printf '### Android timings (milliseconds)\n\n'
-    printf '```text\n'
-    cat "$timing_file"
-    printf '```\n'
-  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}" || result=1
   if [[ -f "$scratch/build.private.log" ]]; then
     # Redact before truncating or printing. The unfiltered log stays in the private run directory.
     sed -e "s/$signing_password/[redacted]/g" -e 's|[^[:space:]]*/emulator-test\.p12|[test keystore]|g' \
-      "$scratch/build.private.log" | tail -c 1048576 > "$ANDROID_EVIDENCE_DIR/build.log" || result=1
-    rm -f -- "$scratch/build.private.log"
+      "$scratch/build.private.log" | tail -c 1048576 > "$ANDROID_EVIDENCE_DIR/build.log" || { if (( result == 0 )); then result=1; fi; }
+    rm -f -- "$scratch/build.private.log" || { if (( result == 0 )); then result=1; fi; }
   fi
   if (( result != 0 )); then
     for log in sdk-licenses sdk-install build avd-create emulator android-errors; do
@@ -57,8 +51,11 @@ cleanup() {
     if (( result != 0 )); then
       timeout 12s "$adb" -s "$ANDROID_SERIAL" exec-out screencap -p > "$ANDROID_EVIDENCE_DIR/failure.png" || :
     fi
-    timeout 12s "$adb" -s "$ANDROID_SERIAL" emu kill || :
-    kill "$emulator_pid" 2>/dev/null || :
+    if ! android_shutdown_emulator "$emulator_pid" "$adb" "$ANDROID_SERIAL"; then
+      echo 'Android emulator did not stop; leaving its isolated AVD for runner disposal.' >&2
+      can_remove_scratch=false
+      if (( result == 0 )); then result=1; fi
+    fi
   fi
   # Diagnostics are individual bounded files, with the APK separately bounded before copying.
   for evidence in "$ANDROID_EVIDENCE_DIR"/*; do
@@ -66,10 +63,20 @@ cleanup() {
     if [[ "$(stat -c %s "$evidence")" -gt 4194304 ]]; then
       rm -f -- "$evidence"
       printf 'Evidence exceeded 4 MiB: %s\n' "${evidence##*/}" >&2
-      result=1
+      if (( result == 0 )); then result=1; fi
     fi
   done
-  rm -rf -- "$scratch"
+  if [[ "$can_remove_scratch" == true ]] && ! rm -rf -- "$scratch"; then
+    echo 'Failed to remove isolated Android test files.' >&2
+    if (( result == 0 )); then result=1; fi
+  fi
+  android_timing total "$timing_origin" || { if (( result == 0 )); then result=1; fi; }
+  {
+    printf '### Android timings (milliseconds)\n\n'
+    printf '```text\n'
+    cat "$timing_file"
+    printf '```\n'
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}" || { if (( result == 0 )); then result=1; fi; }
   exit "$result"
 }
 trap cleanup EXIT
@@ -149,7 +156,7 @@ start_avd() {
   name=daemon-zero-release-ci
   printf 'no\n' | timeout 90s "$tools_dir/bin/avdmanager" create avd \
     --name "$name" --package "$image" --device pixel_7 > "$ANDROID_EVIDENCE_DIR/avd-create.log" 2>&1
-  "$emulator" -avd "$name" -port 5580 -accel on -no-window -no-snapshot -no-audio \
+  setsid "$emulator" -avd "$name" -port 5580 -accel on -no-window -no-snapshot -no-audio \
     -gpu swiftshader_indirect > "$ANDROID_EVIDENCE_DIR/emulator.log" 2>&1 &
   emulator_pid=$!
   android_timing avd_create "$phase_started"
