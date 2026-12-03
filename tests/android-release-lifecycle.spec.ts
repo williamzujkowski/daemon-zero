@@ -37,7 +37,9 @@ describe('Android release emulator lifecycle', () => {
       emulator_pid=$$
       ANDROID_SERIAL=emulator-5580
       adb=mock_adb
-      timeout() { shift; "$@"; }
+      boot_probe_file=$(mktemp)
+      trap 'rm -f "$boot_probe_file"' EXIT
+      timeout() { shift 3; "$@"; }
       sleep() { :; }
       mock_adb() {
         [[ "$1" == -s && "$2" == emulator-5580 ]] || return 3
@@ -55,36 +57,39 @@ describe('Android release emulator lifecycle', () => {
     `);
   });
 
-  it('stops the boot monitor and skips install if compilation fails', () => {
+  it.each(['get-state', 'shell'])('stops a real blocking %s helper when compilation fails', (probe) => {
     checkBash(`
-      set +e
-      bash -c '
-        set -euo pipefail
-        source scripts/android-emulator-lifecycle.sh
-        cleanup() {
-          status=$?
-          android_stop_boot_monitor
-          if kill -0 "$boot_monitor_pid" 2>/dev/null; then exit 1; fi
-          exit "$status"
-        }
-        trap cleanup EXIT
-        sleep 30 &
-        boot_monitor_pid=$!
-        (exit 42)
-        echo "unexpected install"
-      '
-      status=$?
-      set -e
-      test "$status" -eq 42
-    `);
-  });
-
-  it('terminates and reaps the boot monitor in cleanup', () => {
-    checkBash(`
-      sleep 30 &
-      boot_monitor_pid=$!
+      scratch=$(mktemp -d)
+      trap 'rm -rf "$scratch"' EXIT
+      export PROBE_PID="$scratch/probe.pid"
+      export BLOCK_PROBE=${probe}
+      adb="$scratch/adb"
+      cat > "$adb" <<'MOCK'
+#!/bin/bash
+if [[ "$3" == "$BLOCK_PROBE" ]]; then
+  trap '' TERM
+  printf '%s\n' "$BASHPID" > "$PROBE_PID"
+  while :; do :; done
+fi
+echo device
+MOCK
+      chmod +x "$adb"
+      timing_origin=$(android_clock_ms)
+      timing_file="$scratch/timings"
+      emulator_pid=$$
+      ANDROID_SERIAL=emulator-5580
+      android_start_boot_monitor
+      for ((attempt = 0; attempt < 100; attempt++)); do
+        [[ -s "$PROBE_PID" ]] && break
+        sleep 0.01
+      done
+      read -r probe_pid < "$PROBE_PID"
+      if (exit 42); then exit 1; else status=$?; fi
       android_stop_boot_monitor
-      if kill -0 "$boot_monitor_pid" 2>/dev/null; then exit 1; fi
+      if kill -0 "$probe_pid" 2>/dev/null || kill -0 -- "-$boot_monitor_pid" 2>/dev/null; then
+        exit 1
+      fi
+      test "$status" -eq 42
     `);
   });
 });

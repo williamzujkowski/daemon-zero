@@ -153,14 +153,7 @@ start_avd() {
     -gpu swiftshader_indirect > "$ANDROID_EVIDENCE_DIR/emulator.log" 2>&1 &
   emulator_pid=$!
   android_timing avd_create "$phase_started"
-  (
-    started=$(android_clock_ms)
-    boot_status=0
-    android_wait_for_boot || boot_status=$?
-    android_timing avd_boot "$started"
-    exit "$boot_status"
-  ) &
-  boot_monitor_pid=$!
+  android_start_boot_monitor
 }
 
 if [[ "${ANDROID_AVD_BOOT_MODE:-overlap}" == overlap ]]; then start_avd; fi
