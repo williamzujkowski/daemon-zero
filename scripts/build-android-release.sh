@@ -18,7 +18,28 @@ unset NO_COLOR
 package_backup="$(mktemp)"
 cp package.json "$package_backup"
 trap 'cp "$package_backup" "$repo_dir/package.json"; rm -f "$package_backup"' EXIT
-pnpm exec expo prebuild --platform android --no-install
+prebuild_args=()
+if [[ -n "${DAEMON_ANDROID_TEMPLATE_ARCHIVE:-}" ]]; then
+  prebuild_args+=(--template "$DAEMON_ANDROID_TEMPLATE_ARCHIVE")
+fi
+pnpm exec expo prebuild --platform android --no-install "${prebuild_args[@]}"
 cp "$package_backup" package.json
 cd android
-./gradlew --no-daemon --max-workers=2 -I ../scripts/android-signing.gradle :app:bundleRelease :app:assembleRelease
+if [[ -n "${DAEMON_ANDROID_GRADLE_SHA256:-}" ]]; then
+  : "${DAEMON_ANDROID_GRADLE_VERSION:?Set the pinned Gradle distribution version}"
+  : "${DAEMON_ANDROID_GRADLE_WRAPPER_SHA256:?Set the pinned template wrapper checksum}"
+  printf '%s  %s\n' "$DAEMON_ANDROID_GRADLE_WRAPPER_SHA256" gradle/wrapper/gradle-wrapper.jar | sha256sum --check
+  props=gradle/wrapper/gradle-wrapper.properties
+  expected_url="https\\://services.gradle.org/distributions/gradle-${DAEMON_ANDROID_GRADLE_VERSION}-bin.zip"
+  test "$(grep '^distributionUrl=' "$props")" = "distributionUrl=$expected_url"
+  if grep -q '^distributionSha256Sum=' "$props"; then
+    test "$(grep '^distributionSha256Sum=' "$props")" = "distributionSha256Sum=$DAEMON_ANDROID_GRADLE_SHA256"
+  else
+    printf '\ndistributionSha256Sum=%s\n' "$DAEMON_ANDROID_GRADLE_SHA256" >> "$props"
+  fi
+fi
+tasks=(:app:bundleRelease :app:assembleRelease)
+if [[ "${DAEMON_ANDROID_EMULATOR_APK_ONLY:-}" == 1 ]]; then
+  tasks=(-PreactNativeArchitectures=x86_64 :app:assembleRelease)
+fi
+./gradlew --no-daemon --max-workers=2 -I ../scripts/android-signing.gradle "${tasks[@]}"
