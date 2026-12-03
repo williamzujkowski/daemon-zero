@@ -191,6 +191,11 @@ Verification at M5 completion: local `make verify-full` (251 tests then) and `ma
 
 Exit gate: `make verify-full` and `make e2e` green in CI.
 
+The later scale and progression integration added the full live root and Pages journeys,
+visible production checks across all phases, and a hosted native release round trip. See
+[the progression integration review](REVIEW-PROGRESSION-2026-12-03.md) for the exact revisions and results.
+Physical-device qualification remains tracked in #6.
+
 ---
 
 ## M6 - Release hardening

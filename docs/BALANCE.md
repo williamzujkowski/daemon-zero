@@ -3795,3 +3795,31 @@ runs had zero wipes. The shortest observed unrelated gap moved from 0.1 to 4.0 s
 on both routes, measured from the scheduled warning deadline. The same-batch continuation still
 keeps the strict #285 service and contact ordering and the full 60-second Outage Window warning.
 [Measured interval decision](https://github.com/williamzujkowski/daemon-zero/issues/543#issuecomment-7346571252)
+
+## Integrated route comparison after the progression review
+
+The integration review records the exact tested revision, probes, observed times and full
+browser and Android evidence. Times in the table are game-clock seconds. Reading time
+and browser wall time are separate measurements.
+[Progression integration review](REVIEW-PROGRESSION-2026-12-03.md)
+
+| Policy | Escaped route | Cooperative route |
+| --- | --- | --- |
+| Ordinary | 11,849.2 s to Stewardship | 20,561.3 s to Concord |
+| Objective-first | — | 14,272.9 s to Concord |
+| Defense-aware | 11,758.1 s to Stewardship | 20,790.3 s to Concord |
+| Delayed response | 11,827.2 s, 134 withheld steps | — |
+| Low reserve | — | 22,071.6 s, 43 lawful unreserved purchases |
+
+All listed runs avoided wipes. On the cooperative route, defensive infrastructure reduced the
+peak orbital hit from 39.990% to 18.458%. The authorized Swarm run used the actual promotion,
+grant and release actions, ratified the holdout refusal and retained its commitment through
+a save round trip. The deliberate wipe series reached Phase 5 in 140.14 minutes on its first
+iteration and in 23.77, 23.55 and 24.70 minutes on its next three. Each return recorded
+distinct consequences.
+
+The ordinary quiet interval lasted 37 minutes and included 43 infrastructure decisions. The
+objective-first interval lasted 21.98 minutes without a qualifying purchase. The disclosed
+objective and funding estimate support these intervals. A separate scheduler test confirmed
+that unrelated omens wait at least four foreground seconds after a resolved dilemma, while
+authored continuations retain their full warnings.
