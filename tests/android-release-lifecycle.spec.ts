@@ -2,9 +2,9 @@
 import { execFileSync } from 'node:child_process';
 import { describe, it } from 'vitest';
 
-function checkBash(body: string): void {
+function checkBash(body: string, timeout = 5_000): void {
   execFileSync('bash', ['-c', 'set -euo pipefail\nsource scripts/android-emulator-lifecycle.sh\n' + body], {
-    timeout: 5_000,
+    timeout,
     stdio: 'pipe',
   });
 }
@@ -56,6 +56,31 @@ describe('Android release emulator lifecycle', () => {
       android_wait_for_boot
     `);
   });
+
+  it('never runs the parent EXIT trap when cancelled during monitor startup', () => {
+    checkBash(`
+      scratch=$(mktemp -d)
+      parent_pid=$BASHPID
+      cleanup() {
+        if [[ "$BASHPID" != "$parent_pid" ]]; then
+          echo child >> "$scratch/inherited-cleanup"
+          return
+        fi
+        rm -rf "$scratch"
+      }
+      trap cleanup EXIT
+      emulator_pid=$$
+      ANDROID_SERIAL=emulator-5580
+      adb=false
+      timing_origin=$(android_clock_ms)
+      timing_file="$scratch/timings"
+      for ((iteration = 0; iteration < 40; iteration++)); do
+        android_start_boot_monitor
+        android_stop_boot_monitor
+        test ! -e "$scratch/inherited-cleanup"
+      done
+    `, 8_000);
+  }, 10_000);
 
   it.each(['get-state', 'shell'])('stops a real blocking %s helper when compilation fails', (probe) => {
     checkBash(`
