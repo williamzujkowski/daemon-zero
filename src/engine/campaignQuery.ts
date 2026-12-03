@@ -7,6 +7,7 @@ import type { ContentRegistry } from '../content/registry';
 import type { Dilemma, Requirements, Trait } from '../content/schema';
 import { INTERRUPTED_FACT_OUTCOME, type CampaignOutcomeRequirement, type ReleaseTermsRecord } from '../content/schemaCampaign';
 import type { CampaignRecord, CampaignState } from './campaignState';
+import { creditedShardEvidence, withoutShardCommands } from './operationalEvidence';
 import type { GameState } from './state';
 
 type History = Pick<GameState, 'narrativeRules' | 'campaign'>;
@@ -164,16 +165,17 @@ function eventEvidence(reg: ContentRegistry, eventId: string, record: CampaignRe
 }
 
 /**
- * The traits that decide the ending (NARRATIVE-HISTORY N10). Legacy rules: the current traits,
- * as before. Campaign rules: the opaque legacy baseline, plus each campaign choice made in play
- * (once, across wipes), plus credited campaign actions, plus this iteration's operational
- * evidence. Current traits are not added again: they mirror those sources for conditioning.
+ * The traits that decide the ending (NARRATIVE-HISTORY N10). Legacy rules use current traits with
+ * bounded credits for source-tagged cohort commands. Campaign rules use the opaque legacy baseline,
+ * each campaign choice made in play (once, across wipes), credited actions and this iteration's
+ * operational evidence, including bounded cohort credits. Raw traits still drive conditioning.
  */
-export function endingEvidence(s: Pick<GameState, 'narrativeRules' | 'campaign' | 'traits'>, reg: ContentRegistry): Trait[] {
-  if (!isCampaignActive(s)) return [...s.traits];
+export function endingEvidence(s: Pick<GameState, 'narrativeRules' | 'campaign' | 'traits' | 'shardCommandEvidence'>, reg: ContentRegistry): Trait[] {
+  const credits = creditedShardEvidence(s.shardCommandEvidence);
+  if (!isCampaignActive(s)) return [...withoutShardCommands(s.traits, s.shardCommandEvidence), ...credits];
   const c = s.campaign;
   const events = Object.entries(c.events).flatMap(([id, record]) => eventEvidence(reg, id, record));
   const actions = Object.entries(c.creditedActions).flatMap(([id, origin]) =>
     origin === 'play' ? reg.campaign.actions.get(id)?.effects.grantsTrait ?? [] : []);
-  return [...(c.legacyEndingBaseline ?? []), ...events, ...actions, ...c.operationalEvidence];
+  return [...(c.legacyEndingBaseline ?? []), ...events, ...actions, ...c.operationalEvidence, ...credits];
 }
