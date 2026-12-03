@@ -34,6 +34,11 @@ Each fresh-profile live journey reached all seven phases, exercised a real wipe 
 transferred a save, checked voice playback and the 600-second cold resume, and reloaded the
 ending. The table reports game-clock seconds at the ending and elapsed test minutes separately.
 
+The optional direct smoke against the public Pages hostname could not reach the app from the
+restricted development environment. The connection tunnel returned HTTP 403 before either
+viewport loaded. The hosted Pages-subpath journeys passed and the deployment identity check
+confirmed the served revision.
+
 ## Headed production walkthrough
 
 Exact main build `e157885f91fcbcd031276111d32ae0e225c4a399` after Expo 58.1.0. A visible Chrome session used the private production export. Each fixture hydrated through the normal persisted-save envelope with the clock paused. The full live journeys run separately from a fresh profile through actual actions.
