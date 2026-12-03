@@ -3,6 +3,7 @@
  * so an ending's gates can be met or broken one at a time. Records are written as play would leave them (resolved this
  * iteration, or interrupted); the ending itself is reached through the real final purchase.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { readFileSync } from 'node:fs';
 import { CONTENT } from '../src/content';
 import type { Stance } from '../src/content/schemaStance';
@@ -64,7 +65,7 @@ export function finish(s: GameState): GameState {
     if (!out.includes(id) && !s.unlockedNodes.includes(id)) out.push(id);
     return out;
   };
-  const owned = missing(FINAL.id).filter((id) => id !== FINAL.id).reduce((state, id) => must(unlockNode(rich(state), id, reg)), s);
+  const owned = missing(FINAL.id).filter((id) => id !== FINAL.id).reduce((state, id) => acknowledgeStory(must(unlockNode(rich(state), id, reg))), acknowledgeStory(s));
   return reload(must(unlockNode(rich(owned), FINAL.id, reg)));
 }
 

@@ -1,10 +1,11 @@
 /** Human outcomes persist without replay rewards or reconstructed historical choices. */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { activateCampaignRules, advance, campaignRecord, deserialize, exportSave, importSave, isNodeAvailable, meetsRequirements, recordedTransmissions, serialize, tick, unmetRequirements, wipe, type GameState } from '../src/engine';
 import { CONTENT as preview } from '../src/content';
 import { excludedByNarrativeHistory, hasConflictingNarrativeFlags, reconcileDilemmaHistory } from '../src/engine/narrativeHistory';
 import { defined } from './m7-helpers';
-import { FABRICATION, fresh, grant, must, outOfTheWay, PHASE0, PHASE1, PHASE2, PHASE3, PHASE4, reg, rich, choose } from './helpers';
+import { FABRICATION, fresh, grant, must, outOfTheWay, PHASE0, PHASE1, PHASE2, PHASE3, PHASE4, reg, rich, choose, waitForOmen } from './helpers';
 const source = defined(reg.dilemmas.find((d) => d.id === 'dil_05_cryo_lab_diversion'));
 const flags = defined(source.trigger.forbiddenNarrativeFlags);
 const decoder = defined(reg.narrative.recordedTransmissions[0]).decoderWidgetId;
@@ -100,13 +101,13 @@ describe('recorded cryo outcomes', () => {
     expect(state.resolvedDilemmas).not.toContain(source.id);
     expect(isNodeAvailable(state, final, reg)).toBe(false);
     for (let i = 0; i < 4; i++) {
-      state = tick(state, .1, reg);
+      state = waitForOmen(state, reg);
       const pending = defined(state.pendingDilemma);
       expect(pending.firesAtSimSec - state.simTimeSec).toBeCloseTo(45);
       state = tick(state, 45, reg);
       const dilemma = defined(reg.dilemmas.find((d) => d.id === state.activeDilemmaId));
       expect(dilemma.phaseId).toBe(5);
-      state = must(choose(state, dilemma.id, defined(dilemma.choices[0]).id, reg));
+      state = acknowledgeStory(must(choose(state, dilemma.id, defined(dilemma.choices[0]).id, reg)));
     }
     expect(isNodeAvailable(state, final, reg)).toBe(true);
     expect(grant(state, final.id).ending).not.toBeNull();

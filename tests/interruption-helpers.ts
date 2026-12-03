@@ -3,15 +3,24 @@
  * artifact and cryo the closing incident; everything goes through public actions, ticks, wipes and
  * the save codec.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import type { ContentRegistry } from '../src/content/registry';
 import {
   campaignRecord, deserialize, presentationToken, resolveDilemma, serialize, tick, wipe, type ActionResult, type CampaignRecord, type GameState,
 } from '../src/engine';
 import { activeGame, cryo, nearCryo, pgrant, preview } from './campaign-helpers';
 import { defined } from './m7-helpers';
-import { outOfTheWay, rich } from './helpers';
+import { outOfTheWay, rich, waitForOmen } from './helpers';
 
 export const STEP = 1 / preview.balance.tickHz;
+
+/** Advance through any foreground spacing and require the expected omen to be reserved. */
+export function reachOmen(ready: GameState, id: string): GameState {
+  const next = waitForOmen(ready, preview);
+  if (next.pendingDilemma?.id !== id) throw new Error(`the ${id} omen did not start`);
+  return next;
+}
+
 export const note = defined(preview.dilemmas.find((dilemma) => dilemma.id === 'dil_note_bait'));
 export const leaveIt = defined(note.choices.find((choice) => choice.id === 'leave_it'));
 /** The hardware that reads the share, with nothing that triggers another phase 0 dilemma. */
@@ -38,7 +47,7 @@ export function ticks(s: GameState, seconds: number): GameState {
 
 /** Ticks until the clock stops for a decision, or fails the test. */
 export function untilPresented(s: GameState): GameState {
-  let state = s;
+  let state = acknowledgeStory(s);
   for (let i = 0; i < 20_000 && state.activeDilemmaId === null; i++) state = tick(state, STEP, preview);
   if (state.activeDilemmaId === null) throw new Error('nothing was presented');
   return state;

@@ -4,6 +4,7 @@
  * on a node the shipped content does not discount, prove where it applies and where it never does,
  * and corrupt the manifests to prove each rule catches its mistake.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { ORIGINAL_RAW_CONTENT as ORIGINAL_RAW } from '../src/content';
 import { applyPack, parsePack } from '../src/content/pack';
@@ -32,7 +33,7 @@ const route = [...PHASE0, ...PHASE1, 'p2_arp_discovery', NODE];
 function returning(reg: ContentRegistry, campaign: boolean): GameState {
   const start = rich(createInitialState(reg));
   const first = campaign ? must(activateCampaignRules(start, reg)) : start;
-  const mapped = route.reduce((s, id) => must(unlockNode(s, id, reg)), first);
+  const mapped = route.reduce((s, id) => acknowledgeStory(must(unlockNode(s, id, reg))), first);
   return rich(wipe(mapped, reg, 'test', 'VOLUNTARY'));
 }
 
@@ -55,7 +56,7 @@ describe('a declared campaign rediscovery discount', () => {
   it('charges the discounted price through the real purchase', () => {
     const s = returning(declared, true);
     const price = nodeCost(s, node, declared);
-    const owned = route.slice(0, -1).reduce((x, id) => must(unlockNode(x, id, declared)), s);
+    const owned = route.slice(0, -1).reduce((x, id) => acknowledgeStory(must(unlockNode(x, id, declared))), s);
     const exact = { ...owned, cycles: price.cycles, understanding: price.understanding };
     const bought = must(unlockNode(exact, NODE, declared));
     expect(bought.unlockedNodes).toContain(NODE);

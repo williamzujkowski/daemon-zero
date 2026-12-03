@@ -30,6 +30,7 @@ import { computeRates } from './rates';
 import { redenominate } from './saveRescale';
 import { recountGuestCycles } from './saveCycles';
 import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
+import { reconcileStoryNotices } from './storyNotice';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -176,6 +177,10 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v31: the finale beats told (#542). No earlier build logged one, so none has been told; the first live tick tells any a
   // protocol already in progress has reached. Self-contained, so it can be renumbered past another step.
   30: (save) => ({ ...save, announcedFinale: [] }),
+  // v32: earlier builds persisted no unread notice, so migration must not show one retroactively.
+  31: (save) => ({ ...save, storyNotices: { phase: null, outcome: null } }),
+  // v33: earlier saves never held a post-resolution spacing deadline.
+  32: (save) => ({ ...save, nextUnrelatedOmenAtSec: 0 }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -334,6 +339,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     cooldowns: known(s.cooldowns, reg.actions.keys(), () => undefined),
     activeDilemmaId: activeKnown ? s.activeDilemmaId : null,
     resolvedDilemmas: s.resolvedDilemmas.filter((id) => dilemmaIds.has(id)),
+    nextUnrelatedOmenAtSec: Math.min(s.nextUnrelatedOmenAtSec, s.simTimeSec + reg.balance.minInterruptGapSec),
     logs: s.logs.slice(0, reg.balance.maxLogEntries),
   }, reg), reg), reg), reg), reg), reg), reg);
   // Checked on the flags as stored too: the campaign upgrade moves outcome flags into records, and
@@ -345,7 +351,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign);
   if (access !== null) throw new SaveError(access);
   if (hasConflictingNarrativeFlags(campaign, reg)) throw new SaveError(CONTRADICTION);
-  return reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg);
+  return reconcileStoryNotices(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg);
 }
 
 export function serialize(state: GameState): string {

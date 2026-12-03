@@ -372,6 +372,8 @@ export const DilemmaSchema = z.strictObject({
   omen: z.string().min(10),
   /** Overrides balance.dilemmaOmenSec for this dilemma. */
   omenSec: amount.optional(),
+  /** Optional earlier events that start this warning without a spacing hold. They do not grant access. */
+  omenSpacingPredecessors: z.array(snakeId).min(1).optional(),
   /** The omen to log instead when established history says more (first match wins), like contextVariants. */
   omenVariants: z.array(HistoryTextVariantSchema).optional(),
   context: z.string().min(20),

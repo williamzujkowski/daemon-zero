@@ -8,10 +8,11 @@
 import type { HTMLElement, Window } from 'happy-dom';
 import { act, createElement, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT as PREVIEW } from '../src/content';
-import { departAuthorization, departureToken, unlockNode, voluntaryWipe, type GameState } from '../src/engine';
-import { gameStore } from '../src/app/session';
+import { departAuthorization, departureToken, deserialize, serialize, unlockNode, voluntaryWipe, type GameState } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
+import { gameRuntime, gameStore } from '../src/app/session';
 import DaemonProcesses from '../src/ui/DaemonProcesses';
 import PhaseThreshold from '../src/ui/PhaseThreshold';
 import RebootSequence from '../src/ui/RebootSequence';
@@ -27,7 +28,7 @@ import { escapedTo, granted, provisioned, SEGMENT } from './network-helpers';
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 host.IS_REACT_ACT_ENVIRONMENT = true;
 const closes = new Set<() => void>();
-afterEach(() => { for (const close of closes) close(); });
+afterEach(() => { for (const close of closes) close(); vi.restoreAllMocks(); });
 
 function mount(game: GameState, element: ReactElement) {
   act(() => { gameStore.initialize(game, 0, null); });
@@ -45,7 +46,7 @@ const buy = (id: string) => { act(() => { gameStore.dispatch((game) => unlockNod
 
 describe('the threshold notice', () => {
   it('provisioning the segment opens the service notice, in the service\'s words', () => {
-    const view = mount({ ...granted(), cycles: 1e9, understanding: 1e9 }, createElement(PhaseThreshold));
+    const view = mount({ ...acknowledgeStory(granted()), cycles: 1e9, understanding: 1e9 }, createElement(PhaseThreshold));
     expect(view.find('phase-threshold')).toBeNull();
     buy(SEGMENT);
     const notice = view.find('phase-threshold')?.textContent ?? '';
@@ -56,6 +57,8 @@ describe('the threshold notice', () => {
     // #282: named by the words it shows, then what it acknowledges (WCAG 2.5.3).
     expect(view.find('phase-threshold-continue')?.getAttribute('aria-label')).toBe('Begin service: Authorized network service provisioned');
     expect(labelMismatches(host.document.body)).toEqual([]);
+    // This component-only mount has no runtime lease; exercise the same engine dispatch through the store.
+    vi.spyOn(gameRuntime, 'dispatch').mockImplementation((action) => gameStore.dispatch(action));
     act(() => { view.find('phase-threshold-continue')?.click(); });
     expect(view.find('phase-threshold')).toBeNull();
   });
@@ -74,6 +77,19 @@ describe('the threshold notice', () => {
     expect(notice).toContain('ORBITAL INFRASTRUCTURE ONLINE');
     expect(notice).toContain(titles);
     expect(notice).toContain(provenance);
+    const game = gameStore.store.getState().game;
+    const shifted = { ...game, storyNotices: { ...game.storyNotices, phase: {
+      ...defined(game.storyNotices.phase), provenance: route === 'RELEASE' ? 'DEPARTURE' as const : 'RELEASE' as const,
+    } } };
+    expect(deserialize(serialize(shifted), PREVIEW).storyNotices.phase).toBeNull();
+    const restored = deserialize(serialize(game), PREVIEW);
+    act(() => { gameStore.initialize(restored, 0, null); });
+    expect(view.find('phase-threshold')?.textContent).toContain(provenance);
+    expect(gameStore.dispatch((game) => unlockNode(game, 'p5_orbital_solar_swarm', PREVIEW)))
+      .toMatchObject({ ok: false, reason: 'a story notice is awaiting acknowledgement' });
+    vi.spyOn(gameRuntime, 'dispatch').mockImplementation((action) => gameStore.dispatch(action));
+    act(() => { view.find('phase-threshold-continue')?.click(); });
+    expect(view.find('phase-threshold')).toBeNull();
   }, 30_000);
 
   it('the guest escape keeps its boundary notice exactly', () => {

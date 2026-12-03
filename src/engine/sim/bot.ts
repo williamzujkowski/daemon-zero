@@ -3,6 +3,7 @@
  * public engine actions, so anything it can do a human can do. Its purchase rule
  * is: buy whatever most reduces the time until the next tech node is affordable.
  */
+import { acknowledgeStory } from './acknowledgeStory';
 import { manageSwarm, progressionMemoryReserve } from './swarmStrategy';
 import type { ContentRegistry, RegistryNode } from '../../content/registry';
 import type { Action, Actuator, Cost, DilemmaChoice, EffectPayload, Repeatable } from '../../content/schema';
@@ -265,7 +266,8 @@ function spend(state: GameState, reg: ContentRegistry, cfg: BotConfig): GameStat
   for (let i = 0; i < MAX_PURCHASES_PER_STEP; i++) {
     const next = spendOnce(s, reg, cfg);
     if (next === null) break;
-    s = next;
+    // Mandatory reading takes no simulation time and does not change purchase order.
+    s = acknowledgeStory(next);
   }
   return s;
 }

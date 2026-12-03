@@ -131,6 +131,7 @@ describe('M3 widgets', () => {
     const view = await mount({ ...game, cycles: held });
     openChoices();
     act(() => { view.find('dilemma-choice-' + choice.id)?.click(); });
+    act(() => { view.find('dilemma-outcome-continue')?.click(); });
     expect(gameStore.store.getState().game.cycles).toBe(held - choice.cost.cycles + choice.effects.cyclesDelta);
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(gameStore.store.getState().game.simTimeSec).toBeGreaterThan(game.simTimeSec);

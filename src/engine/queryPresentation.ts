@@ -1,4 +1,5 @@
 /** Pure labels for prices, outputs and requirement diagnostics shared by M7 views. */
+import { storyNoticeBlocker } from './storyNotice';
 import type { Cost, TickDelta, Requirements } from '../content/schema';
 import type { ContentRegistry } from '../content/registry';
 import type { GameState } from './state';
@@ -36,5 +37,6 @@ export function requirementLabels(s: GameState, req: Requirements, reg: ContentR
   });
 }
 export function pausedReason(s: GameState): string[] {
-  return s.ending !== null || s.activeDilemmaId !== null ? ['Resolve the current decision or start a new run.'] : [];
+  if (s.ending !== null || s.activeDilemmaId !== null) return ['Resolve the current decision or start a new run.'];
+  return storyNoticeBlocker(s) === null ? [] : ['Acknowledge the current story notice.'];
 }

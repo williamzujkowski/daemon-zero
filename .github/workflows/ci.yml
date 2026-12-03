@@ -228,6 +228,10 @@ jobs:
     name: dependency review
     uses: ./.github/workflows/dependency-review.yml
 
+  android-release-emulator:
+    name: Android release emulator
+    uses: ./.github/workflows/android-release-emulator.yml
+
   # The required status check. Its name is unchanged, so branch protection and the deploy gate keep working;
   # it fails unless every leg succeeded (a skipped, failed, cancelled or timed-out leg is not a pass). It runs even
   # when the run is cancelled, so a cancelled run leaves a failed `verify`, never a skipped one: GitHub can treat a
@@ -235,7 +239,7 @@ jobs:
   verify:
     name: verify
     if: ${{ always() }}
-    needs: [checks, unit, unit-coverage, e2e, pages, dependency-review]
+    needs: [checks, unit, unit-coverage, e2e, pages, dependency-review, android-release-emulator]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -243,9 +247,14 @@ jobs:
         env:
           RESULTS: ${{ needs.checks.result }} ${{ needs.unit.result }} ${{ needs['unit-coverage'].result }} ${{ needs.e2e.result }} ${{ needs.pages.result }}
           DEPENDENCY_REVIEW: ${{ needs['dependency-review'].result }}
+          ANDROID_RELEASE: ${{ needs['android-release-emulator'].result }}
         run: |
           if [[ "$DEPENDENCY_REVIEW" != success ]]; then
             echo "::error::dependency and Forge license verification did not succeed ($DEPENDENCY_REVIEW)"
+            exit 1
+          fi
+          if [[ "$ANDROID_RELEASE" != success ]]; then
+            echo "::error::Android release emulator verification did not succeed ($ANDROID_RELEASE)"
             exit 1
           fi
           echo "checks unit unit-coverage e2e pages: $RESULTS"

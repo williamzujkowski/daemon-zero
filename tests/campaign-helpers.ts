@@ -2,6 +2,7 @@
  * Campaign-record test setup on the preview registry, the only channel that may activate
  * campaign rules before release. Everything goes through public actions and the save codec.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { buildRegistry, CONTENT as PREVIEW, RAW_CONTENT as PREVIEW_RAW, type RawContent } from '../src/content';
 import type { ContentRegistry } from '../src/content/registry';
 import {
@@ -17,7 +18,7 @@ export const choiceOf = (index: number) => defined(cryo.choices[index]);
 
 /** Unlocks nodes with the real action on the preview registry. */
 export function pgrant(s: GameState, ...ids: string[]): GameState {
-  return ids.reduce((state, id) => must(unlockNode(state, id, PREVIEW)), s);
+  return ids.reduce((state, id) => acknowledgeStory(must(unlockNode(state, id, PREVIEW))), acknowledgeStory(s));
 }
 
 /** A funded preview game that has entered campaign rules through the public transition. */

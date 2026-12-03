@@ -4,6 +4,7 @@
  * campaign whose authored frontier is exhausted keeps playing, carefully to an ending or recklessly across
  * three wipes or an ending (#497), without replaying a completed story. Everything goes through public actions, ticks, wipes and the save codec.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   activateCampaignRules, createInitialState, obligationReceipt, offeredChoices, voluntaryWipe, type GameState,
@@ -73,7 +74,7 @@ describe('an exhausted authored frontier (H25)', () => {
   let done: Set<string>;
   beforeAll(() => {
     const start = must(activateCampaignRules(createInitialState(preview), preview));
-    left = exactReload(must(voluntaryWipe(defined(untilObligationsComplete(start, preview, SIM_SEC)), preview)));
+    left = exactReload(must(voluntaryWipe(acknowledgeStory(defined(untilObligationsComplete(start, preview, SIM_SEC))), preview)));
     done = new Set(Object.entries(left.campaign.events).filter(([, record]) => record.status === 'resolved').map(([id]) => id));
   }, SLOW_MS);
 

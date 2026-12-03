@@ -4,6 +4,7 @@
  * submits and the load check that keeps an assessment tied to an acceptance. Ignoring an offer
  * changes nothing; accepting it lets the declared assessment schedule like any other dilemma.
  */
+import { storyNoticeBlocker } from './storyNotice';
 import type { ContentRegistry } from '../content/registry';
 import type { Cost, Dilemma, DilemmaChoice } from '../content/schema';
 import type { AssessmentStage } from '../content/schemaAssessment';
@@ -32,7 +33,7 @@ function blocked(s: GameState): string | null {
   if (s.ending !== null) return 'the run has ended';
   if (s.activeDilemmaId !== null) return 'a dilemma is awaiting a decision';
   if (!isCampaignActive(s)) return 'assignments need campaign rules';
-  return null;
+  return storyNoticeBlocker(s);
 }
 
 /**

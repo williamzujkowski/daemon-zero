@@ -3,6 +3,7 @@
  * with no UI and no real time. Used by `make sim`, `make sim-report` and tests to prove
  * the content can be finished and to report pacing after any balance change.
  */
+import { acknowledgeStory } from './acknowledgeStory';
 import { emptyActivity, observeActions, observeWipe, type SimActivity } from './activity';
 import type { ContentRegistry } from '../../content/registry';
 import { aegisPressure } from '../aegisAdaptation';
@@ -145,7 +146,7 @@ function createReport<Id extends string>(strategy: Id, s: GameState): SimReport<
 /** Plays `initialState` (a fresh game by default) with `policy` for at most `maxSimSec` simulated seconds. */
 export function runPolicySim<Id extends string>(reg: ContentRegistry, policy: SimPolicy<Id>, options: PolicySimOptions): SimReport<Id> {
   const step = 1 / reg.balance.tickHz;
-  let s = options.initialState ?? createInitialState(reg);
+  let s = acknowledgeStory(options.initialState ?? createInitialState(reg));
   const report = createReport(policy.id, s);
 
   let pressing: string[] = [];
@@ -154,6 +155,7 @@ export function runPolicySim<Id extends string>(reg: ContentRegistry, policy: Si
     const before = s;
     s = policy.step(s, reg);
     observeActions(before, s, reg, report.activity);
+    s = acknowledgeStory(s);
     for (let i = 0; i < reg.balance.tickHz; i++) {
       const previous = s;
       s = tick(s, step, reg);

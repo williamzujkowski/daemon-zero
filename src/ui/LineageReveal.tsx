@@ -4,6 +4,7 @@ import { Pressable, Text, View } from './PhaseTheme';
  * Cold saves establish a baseline; restores do not fabricate a new discovery.
  */
 import { useState } from 'react';
+import { pendingStoryNotice } from '../engine';
 import { Modal, ScrollView } from 'react-native';
 import { selectReady, useGameValue } from '../app/selectors';
 import { useGame, useSurveillanceKnown } from './state';
@@ -15,7 +16,7 @@ import { SafeOverlay } from './safeArea';
 export default function LineageReveal() {
   const ready = useGameValue(selectReady), known = useSurveillanceKnown(), table = useCheckpointKnown();
   const iteration = useGame((game) => game.iteration);
-  const blocked = useGame((game) => game.activeDilemmaId !== null || game.ending !== null);
+  const blocked = useGame((game) => game.activeDilemmaId !== null || game.ending !== null || pendingStoryNotice(game) !== null);
   const [seen, setSeen] = useState({ ready, known, table, iteration, open: '' });
   if (!ready || !seen.ready || iteration !== seen.iteration) {
     if (ready !== seen.ready || known !== seen.known || table !== seen.table || iteration !== seen.iteration) {

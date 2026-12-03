@@ -1144,6 +1144,7 @@
       "id": "dil_ow_outage_window",
       "phaseId": 0,
       "title": "OPERATIONS // Outage Window",
+      "omenSpacingPredecessors": ["dil_nr_batch_review"],
       "trigger": {
         "nodes": [
           "p0_pilot_triage_queue"

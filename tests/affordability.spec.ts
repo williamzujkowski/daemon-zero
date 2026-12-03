@@ -1,8 +1,8 @@
 /** Forecasts use the live net balance and report when waiting cannot fund a purchase. */
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
-import { affordabilitySeconds } from '../src/engine';
-import { fresh } from './helpers';
+import { acknowledgeStoryNotice, affordabilitySeconds, type GameState } from '../src/engine';
+import { fresh, must } from './helpers';
 
 const price = { cycles: 20, understanding: 30, capital: 40, memory: 0, storage: 0 };
 const start = fresh();
@@ -19,6 +19,13 @@ describe('live affordability forecast', () => {
     expect(affordabilitySeconds({ ...producing, activeDilemmaId: 'example' }, price, CONTENT)).toBeNull();
     expect(affordabilitySeconds(producing, { ...price, memory: start.memoryCap + 1 }, CONTENT)).toBeNull();
     expect(affordabilitySeconds(producing, { ...price, storage: start.storageCap + 1 }, CONTENT)).toBeNull();
+  });
+
+  it('withholds a forecast until the player acknowledges the outcome', () => {
+    const waiting: GameState = { ...producing, storyNotices: { phase: null,
+      outcome: { dilemmaId: 'resolved', choiceId: 'chosen', sourceIteration: 1, logSeq: 1, text: 'Read this outcome.' } } };
+    expect(affordabilitySeconds(waiting, price, CONTENT)).toBeNull();
+    expect(affordabilitySeconds(must(acknowledgeStoryNotice(waiting, 'outcome')), price, CONTENT)).toBe(10);
   });
 
   it('rules out a negative margin and a balance that will be spent on upkeep first', () => {

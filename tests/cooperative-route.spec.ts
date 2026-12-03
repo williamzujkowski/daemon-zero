@@ -7,8 +7,8 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  choiceText, createInitialState, dilemmaContext, dilemmaOmen, isNodeAvailable, isNodeDiscoverable, nodeText, presentationToken,
-  resolveDilemma, unlockNode, type GameState,
+  choiceText, createInitialState, deserialize, dilemmaContext, dilemmaOmen, isNodeAvailable, isNodeDiscoverable, nodeText, presentationToken,
+  resolveDilemma, serialize, unlockNode, type GameState,
 } from '../src/engine';
 import { recordRouteEvent } from '../src/engine/access';
 import { huntedForScale, provisionedScale } from '../src/engine/threatQuery';
@@ -89,6 +89,13 @@ describe('the chain reads truthfully for a company that never had a shell (DZ-12
     const staged = must(resolveDilemma(funded, PRESS, stage.id, preview, defined(presentationToken(funded))));
     expect(logged(staged, choiceText(s, scene, stage, preview).logText)).toBe(true);
     expect(logged(staged, stage.effects.logText)).toBe(false);
+    const restored = deserialize(serialize(staged), preview);
+    expect(restored.storyNotices.outcome?.text).toBe(choiceText(s, scene, stage, preview).logText);
+    const outcome = defined(staged.storyNotices.outcome);
+    const wrongRoute = stage.effects.logText;
+    const logs = staged.logs.map((entry) => entry.seq === outcome.logSeq ? { ...entry, text: wrongRoute } : entry);
+    const forged = { ...staged, logs, storyNotices: { ...staged.storyNotices, outcome: { ...outcome, text: wrongRoute } } };
+    expect(deserialize(serialize(forged), preview).storyNotices.outcome).toBeNull();
     expect(staged.campaign.events[PRESS]).toMatchObject({ status: 'resolved', outcome: 'stage_acquisition' });
     expect([staged.capital, staged.suspicion]).toEqual([funded.capital - stage.cost.capital, Math.max(0, funded.suspicion + stage.effects.suspicionDelta)]);
     // The honest answer still makes the review promise NH-05 and the late scenes read.

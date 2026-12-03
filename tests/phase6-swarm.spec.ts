@@ -4,6 +4,7 @@
  * reached; each ending is told only to a record its gates prove; the federation drifts through the fleets' autonomy
  * dial; the holdouts press through the state-actor machinery; and every number stays inside its physics.
  */
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import {
   advance, buyRepeatable, computeRates, pressureViews, deserialize, fleetAutonomy, fleetDriftPerSec, isNodeAvailable, pressuresInForce, serialize, setFleetAutonomy,
@@ -155,7 +156,7 @@ describe('the federation drifts through the fleets\' autonomy dial (#518)', () =
     if (!unit) throw new Error('the federation is not a fleet');
     const supervised = fleetDriftPerSec(s, reg, unit);
     expect(supervised).toBeCloseTo(unit.driftPerLevelPerSec * 4 * fleetAutonomy(reg).STANDARD.drift, 12);
-    const tethered = must(setFleetAutonomy(s, SUBMINDS, 'SHACKLED', reg));
+    const tethered = must(setFleetAutonomy(acknowledgeStory(s), SUBMINDS, 'SHACKLED', reg));
     expect(fleetDriftPerSec(tethered, reg, unit)).toBe(0);
     expect(reg.world.conflict.raids.some((kind) => kind.source === 'DEVIANT' && kind.fleet === SUBMINDS)).toBe(true);
   });

@@ -16,6 +16,14 @@ const eventOf = (item: unknown): string => String((item as { event?: unknown }).
 // Without an assignment nothing offers a release (DZ-10) or a departure (DZ-11), so the independent instance's copy goes too.
 const independent = (item: unknown): boolean => JSON.stringify(item).includes('"INDEPENDENT"');
 
+/** Remove links to the assignment scenes from the retained original-route fixtures. */
+function withoutDroppedLinks(item: unknown): unknown {
+  const { omenSpacingPredecessors, ...scene } = item as { omenSpacingPredecessors?: string[] };
+  if (omenSpacingPredecessors === undefined) return item;
+  const kept = omenSpacingPredecessors.filter((id) => !dropped.has(id));
+  return kept.length === 0 ? scene : { ...scene, omenSpacingPredecessors: kept };
+}
+
 /** Preview content without the assignment: the scenes gated on it, their follow-ups and the facts they declare. */
 export function withoutAssignment(): ContentRegistry {
   const copy = { ...EARNED_ACCESS_PACK.contextCopy, phases: EARNED_ACCESS_PACK.contextCopy.phases.filter((item) => !independent(item)),
@@ -23,7 +31,7 @@ export function withoutAssignment(): ContentRegistry {
     threatResponses: EARNED_ACCESS_PACK.contextCopy.threatResponses.filter((item) => !independent(item)) };
   return buildRegistry({
     ...applyPack(ORIGINAL_RAW, { ...EARNED_ACCESS_PACK, assignments: [], contextCopy: copy,
-      dilemmas: EARNED_ACCESS_PACK.dilemmas.filter((item) => !dropped.has(idOf(item))),
+      dilemmas: EARNED_ACCESS_PACK.dilemmas.filter((item) => !dropped.has(idOf(item))).map(withoutDroppedLinks),
       campaignFacts: EARNED_ACCESS_PACK.campaignFacts.filter((fact) => !dropped.has(eventOf(fact))) }),
   });
 }

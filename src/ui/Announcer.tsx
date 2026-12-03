@@ -60,9 +60,9 @@ function grantLines(before: string, now: string): string[] {
   });
 }
 
-function eventLines(seen: Seen, now: Omit<Seen, 'lines' | 'seq'>, access: GameState['access'], title: string): string[] {
+function eventLines(seen: Seen, now: Omit<Seen, 'lines' | 'seq'>, game: GameState, title: string): string[] {
   const lines: string[] = [];
-  if (now.phase > seen.phase && !opensBoundaryDialog(access, seen.phase, now.phase)) {
+  if (now.phase > seen.phase && !opensBoundaryDialog(game, seen.phase, now.phase)) {
     // The arrangement's own title (a pilot or service instance has its own phases, #394), which already leads with
     // its number ("Phase 2: Authorized Network Service"); spoken as written.
     lines.push(/^phase\b/i.test(title) ? `${title}.` : `Phase ${String(now.phase)}: ${title}.`);
@@ -96,7 +96,6 @@ export default function Announcer() {
   const iteration = useGame((game) => game.iteration);
   const phase = useGame((game) => game.currentPhase);
   const title = usePhaseTitle(phase);
-  const access = useGame((game) => game.access);
   const widgets = useGame((game) => game.unlockedWidgets.join(' '));
   const retired = useGame((game) => retiredWidgets(game, CONTENT).join(' '));
   const grants = useGame(availableGrants);
@@ -114,8 +113,9 @@ export default function Announcer() {
     // A baseline, never an event: loading, restoring or rebooting must not replay what the save already holds.
     if (seen.ready !== ready || seen.revision !== revision || seen.iteration !== iteration) setSeen({ ...now, lines: [], seq: seen.seq });
   } else if (seen.phase !== phase || seen.widgets !== widgets || seen.retired !== retired || seen.grants !== grants || seen.aegis !== aegis || seen.signal !== signal || seen.omen !== now.omen || seen.batch !== batch) {
-    const at = gameStore.store.getState().game.simTimeSec;
-    const said = eventLines(seen, now, access, title).map((text, index) => ({ seq: seen.seq + index + 1, text, at }));
+    const game = gameStore.store.getState().game;
+    const at = game.simTimeSec;
+    const said = eventLines(seen, now, game, title).map((text, index) => ({ seq: seen.seq + index + 1, text, at }));
     // A change with nothing to say (the lock falling back, say) clears the region, so a virtual cursor never
     // reads a warning that no longer holds; earlier lines are kept only within the burst window.
     const kept = seen.lines.filter((line) => at - line.at <= BURST_SEC);
