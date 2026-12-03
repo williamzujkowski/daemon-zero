@@ -88,6 +88,11 @@ export class LivePlayer {
 
   /** The game as the app last autosaved it, through the engine's own untrusted-input path. */
   async read(): Promise<GameState> {
+    return (await this.readCheckpoint()).game;
+  }
+
+  /** The saved game and the wall clock from the same autosave. */
+  async readCheckpoint(): Promise<{ game: GameState; savedAtMs: number }> {
     const stored = () => this.page.evaluate((key) => (globalThis as unknown as { localStorage: Storage }).localStorage.getItem(key), SAVE_KEY);
     await expect.poll(stored, 'the app writes its autosave').not.toBeNull();
     const envelope = JSON.parse(await stored() ?? '{}') as { version: number; savedAtMs: number; paused?: boolean; game: string };
@@ -96,7 +101,7 @@ export class LivePlayer {
     expect(envelope.paused).toBe(false);
     const state = deserialize(envelope.game, CONTENT);
     this.where = describe(state);
-    return state;
+    return { game: state, savedAtMs: envelope.savedAtMs };
   }
 
   private async lag(): Promise<void> {

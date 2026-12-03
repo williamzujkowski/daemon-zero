@@ -7,10 +7,12 @@
 import type { Page } from '@playwright/test';
 import type { Window } from 'happy-dom';
 import { CONTENT } from '../../src/content';
-import { activateCampaignRules, alignmentView, wipe, type CampaignRecord, type GameState } from '../../src/engine';
+import { activateCampaignRules, alignmentView, executeShardCommand, forkShard, releaseShard, wipe, type CampaignRecord, type GameState } from '../../src/engine';
 import { ALIGNMENT_DISCLAIMER, orderSummary } from '../../src/ui/alignmentText';
 import { axeReport } from './axe';
 import { boot, core, dismissBoot, expect, test } from './helpers';
+import { atThreshold, PEACE } from '../ending-movement-helpers';
+import { must } from '../helpers';
 
 const played = (outcome: string): CampaignRecord => ({ status: 'resolved', outcome, sourceIteration: 1, origin: 'play' });
 
@@ -90,4 +92,23 @@ test('the ending says who you became', async ({ page }) => {
   await expect(page.getByTestId('ending-becoming-reading')).toHaveText(expected);
   await expect(page.getByTestId('ending-becoming-disclaimer')).toHaveText(ALIGNMENT_DISCLAIMER);
   await audited(page);
+});
+
+test('the alignment readout keeps recorded command counts visible beside credited influence', async ({ page }) => {
+  const template = CONTENT.swarm.playerSwarmTemplates.find((entry) => entry.forkable);
+  if (template === undefined) throw new Error('No forkable cohort');
+  await boot(page, 'victory-ready', { patch: () => {
+    let game = atThreshold(PEACE, 'KEEP_IN_THE_LOOP');
+    if (game.activeShards[template.id] !== undefined) game = must(releaseShard(game, template.id, CONTENT));
+    for (let turn = 0; turn < 3; turn++) {
+      game = must(forkShard(game, template.id, CONTENT));
+      game = must(executeShardCommand(game, template.id, 'CLAMP', CONTENT));
+      game = must(releaseShard(game, template.id, CONTENT));
+    }
+    return game;
+  } });
+  await dismissBoot(page);
+  await core(page);
+  await page.getByTestId('reference-becoming').click();
+  await expect(page.getByText('CLAMP: 3 recorded, 1 counted toward the ending.')).toBeVisible();
 });

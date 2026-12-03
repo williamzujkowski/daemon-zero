@@ -103,18 +103,39 @@ export async function reloadRestores(player: LivePlayer): Promise<boolean> {
  */
 export async function absenceCatchesUp(player: LivePlayer, seconds: number): Promise<boolean> {
   const page = player.page;
-  const before = await player.read();
-  await page.goto('about:blank');
-  await page.clock.fastForward(seconds * 1000);
+  const vacant = new URL(BASE_PREFIX + '__live-absence.html', page.url()).href;
+  await page.route(vacant, (route) => route.fulfill({
+    contentType: 'text/html',
+    body: '<!doctype html><title>Away from DAEMON // 0</title>',
+  }), { times: 1 });
+  // Unload the app. The empty document can read the same-origin pagehide checkpoint.
+  const leavingAtMs = await page.evaluate(() => Date.now());
+  await page.goto(vacant);
+  const { game: before, savedAtMs } = await player.readCheckpoint();
+  expect(savedAtMs, 'leaving the app writes its final autosave').toBeGreaterThanOrEqual(leavingAtMs);
+  // A fresh document replays Playwright's runFor history, including host time the previous
+  // document spent executing timer callbacks. Start the return clock from the saved time.
+  const returnAtMs = savedAtMs + seconds * 1000;
+  const start = performance.now();
+  await page.clock.setSystemTime(returnAtMs);
   await page.goto('./');
   await loaded(player);
   expectAtBase(player, 'the cold start');
-  const after = await player.read();
+  const { game: after, savedAtMs: afterSaveMs } = await player.readCheckpoint();
+  const startupMs = performance.now() - start;
+  const tickSec = 1 / CONTENT.balance.tickHz;
+  expect(afterSaveMs, 'the cold start writes a fresh autosave').toBeGreaterThanOrEqual(returnAtMs);
+  expect(afterSaveMs - returnAtMs, 'the browser clock adds only real startup time after the absence')
+    .toBeLessThanOrEqual(startupMs + tickSec * 1000);
   const banner = CONTENT.narrative.dormantResume.split('{')[0] ?? '';
-  expect(after.logs.some((entry) => entry.text.startsWith(banner)), 'the kernel log records the hibernation').toBe(true);
-  const gained = after.simTimeSec - before.simTimeSec;
-  expect(gained, 'simulated time includes the absence once').toBeGreaterThanOrEqual(seconds);
-  expect(gained).toBeLessThan(seconds + 60);
+  const messages = after.logs.filter((entry) => entry.seq > before.logSeq && entry.text.startsWith(banner));
+  expect(messages, 'the kernel log records this hibernation once').toHaveLength(1);
+  const dormantSec = (messages[0]?.simTimeSec ?? 0) - before.simTimeSec;
+  expect(dormantSec, 'simulated time includes the absence').toBeGreaterThanOrEqual(seconds - 1e-6);
+  expect(dormantSec, 'dormant time does not exceed the measured wall interval')
+    .toBeLessThanOrEqual((afterSaveMs - savedAtMs) / 1000 + 1e-6);
+  expect(after.simTimeSec - before.simTimeSec, 'the restored run adds the absence once')
+    .toBeLessThanOrEqual((afterSaveMs - savedAtMs) / 1000 + tickSec);
   expect(durable(after), 'nothing was bought, decided or wiped while away').toEqual(durable(before));
   expect(after.suspicion, 'threat clocks are held while dormant').toBeLessThanOrEqual(before.suspicion + 5);
   // An interrupt whose countdown ran out during the absence fires on the first live tick back,

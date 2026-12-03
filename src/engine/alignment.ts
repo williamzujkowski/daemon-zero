@@ -9,9 +9,10 @@ import type { Trait } from '../content/schema';
 import type { AxisLean } from '../content/schemaAlignment';
 import { LEGACY_UNKNOWN_OUTCOME, type CampaignFact, type Commitment, type CommitmentStance } from '../content/schemaCampaign';
 import { campaignRecord, endingEvidence, holdsCampaignFact, isCampaignActive, releaseTermsInstances } from './campaignQuery';
+import { shardEvidenceLines, type ShardEvidenceLine } from './operationalEvidence';
 import type { GameState } from './state';
 
-type AlignmentSource = Pick<GameState, 'narrativeRules' | 'campaign' | 'traits' | 'relevance'>;
+type AlignmentSource = Pick<GameState, 'narrativeRules' | 'campaign' | 'traits' | 'relevance' | 'shardCommandEvidence'>;
 
 /** One Regard line: how many times the ending evidence holds this trait, and which way it moves the axis. */
 export interface RegardEvidence { trait: Trait; direction: 'raises' | 'lowers'; count: number }
@@ -34,6 +35,7 @@ export interface AlignmentAxis<E> {
 
 export interface AlignmentView {
   regard: AlignmentAxis<RegardEvidence>;
+  shardCommands: readonly ShardEvidenceLine[];
   /** `unknown` counts the outcomes listed as not on record; they move nothing. */
   order: AlignmentAxis<OrderEvidence> & { unknown: number };
   /** The authored reading for the region the two leans name. */
@@ -130,5 +132,5 @@ export function alignmentView(s: AlignmentSource, reg: ContentRegistry): Alignme
   const order = orderAxis(s, reg);
   const reading = reg.alignment.readings.find((entry) => entry.regard === regard.lean && entry.order === order.lean)?.text ?? '';
   const hasEvidence = regard.evidence.length > 0 || order.evidence.length > 0;
-  return { regard, order, reading, hasEvidence };
+  return { regard, order, reading, hasEvidence, shardCommands: shardEvidenceLines(s.shardCommandEvidence) };
 }
