@@ -2174,6 +2174,9 @@ and `tests/e2e/first-contact.e2e.ts`.
 
 ## Lawful capital and the negotiated release (#230)
 
+The proposal text below records the pre-#233 preview decision state. It is historical
+evidence. Changes to the current design use [AGENTS.md](../AGENTS.md).
+
 DZ-10 of the Earned Access plan (SPEC stories 20 and 22; DECISIONS D1, D2, D5, D6 and the open-design default
 "negotiated autonomy becomes independent infrastructure through one explicit contract transition and tagged
 capacity; no generic legal simulation"; VALIDATION V21 Phase 4 part, V22 release part, H30). Built on nh-d1
@@ -2291,6 +2294,9 @@ V22, H30), `sim-lawful-return-pacing.spec.ts` (#499) and `tests/e2e/lawful-relea
 
 ## Deliberate departure from authorization (#231)
 
+The proposal text below records the pre-#233 preview decision state. It is historical
+evidence. Changes to the current design use [AGENTS.md](../AGENTS.md).
+
 DZ-11 of the Earned Access plan (SPEC story 21, "I see that decision recorded and its new risks explained"; DECISIONS
 D1, D2, D6; VALIDATION V22 departure part, V08, V12, V15, V24, V28, V32, H07, H33). Built on nh-d1
 (`vote-1794925758447-5x5hy42`, a departure is a record event), dz-d1 (`vote-1794926521537-1zj8diy`, DEPARTURE and
@@ -2378,6 +2384,9 @@ Tests: `tests/deliberate-departure.spec.ts` (DZ-11.1-9, V22, V24, V28, V32, H07,
 in `channel-contact-load.spec.ts`, and `tests/e2e/departure.e2e.ts`.
 
 ## Cooperative Phase 5 and the earned ending (#232)
+
+The proposal text below records the pre-#233 preview decision state. It is historical
+evidence. Changes to the current design use [AGENTS.md](../AGENTS.md).
 
 DZ-12 of the Earned Access plan (SPEC stories 22, 23, 28, 34; DECISIONS D1, D6, D9, D12 and the open-design default
 "preserve family weights/IDs, use N10 source-scoped evidence, and permit only truthful outcome-gated epilogues";

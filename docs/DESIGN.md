@@ -501,6 +501,12 @@ After resolving an event, unrelated fresh omens wait four seconds of foreground 
 
 A direct follow-up, a prerequisite-linked event, or an authored `omenSpacingPredecessors` continuation keeps its full warning without that wait when it follows the last resolution in the current run. Declare an optional predecessor only for a directly related scene that still belongs on a path where the predecessor never happened. The Outage Window follows the conditional batch finding about the same pilot handoff. Honest pilot routes reach the window without a finding. The declaration changes no eligibility, order or warning length. [Independent design review](https://github.com/williamzujkowski/daemon-zero/issues/543#issuecomment-7346456075)
 
+## Story acknowledgement and fresh omens (#545, #543)
+
+The guest escape, authored phase boundaries and recorded dilemma outcomes can present an engine-persisted story
+notice. While a notice awaits acknowledgement, simulated time, resources and AEGIS stay on hold. Saving, reloading
+and time spent away preserve the hold. Resolution-to-omen spacing consumes foreground time once the clock resumes.
+
 ## The kernel log: story first (#541)
 
 The log is where the story arrives, so bookkeeping must not bury it (playtime review, vote-1795470658719-k1h556n,
@@ -1351,9 +1357,9 @@ Its record is a neutral one, "Outcome not recorded", which claims neither outcom
 and has no voice clip. The archive/location expansion remains deferred
 until the autonomous validation gate described in MILESTONES.md ("Post-M7 —
 replayability pilot") passes: recorded agent-run browser evidence that this
-consequence is discoverable and meaningful in play, a Nexus proceed decision on
-that evidence, and a separate scope vote. Optional human feedback can add to it;
-agent observations never stand in for it. (Until 2026-11-17 this required a human
+consequence is discoverable and meaningful in play, independent approval to
+proceed on that evidence, and a separate scope decision under
+[AGENTS.md](../AGENTS.md). Optional human feedback has its own evidence label. (Until 2026-11-17 this required a human
 comparison.)
 
 ### Operational treatment and ending evidence (#577)

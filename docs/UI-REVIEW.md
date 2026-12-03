@@ -37,8 +37,9 @@ phase, special state and viewport:
 - **Disclosure walk.** Besides static stages, the review plays the unfolding in order in a headed
   browser against the production export and records what appears, where, whether it is announced
   and what it displaces; the atlas then checks those transitions.
-- **Judgment.** What automation cannot measure (clarity of copy, hierarchy, whether the main view
-  says what matters now) is scored by a multi-model nexus panel per atlas cell.
+- **Judgment.** Independent reviewers score what automation cannot measure, including clarity,
+  hierarchy and whether the main view shows what matters now. Score each atlas cell using the
+  rubric below. Record current decisions and PR approvals under [AGENTS.md](../AGENTS.md).
 
 ## Decisions so far
 
