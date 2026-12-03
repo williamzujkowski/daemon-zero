@@ -1778,3 +1778,23 @@ uses no SDK or Gradle cache. The artifact expires after one day.
 [Expo native template](https://registry.npmjs.org/expo-template-bare-minimum/58.0.36) ·
 [Gradle binary distribution checksum](https://services.gradle.org/distributions/gradle-9.4.1-bin.zip.sha256) ·
 [Android command-line tools](https://developer.android.com/studio#command-tools)
+
+### Comparing Android runner time
+
+Dispatch the same commit in `sequential` and `overlap` modes one at a time with the same
+`import_and_ending` setting. Each dispatch starts with a fresh AVD and a fresh
+standard runner. Repeat each mode at least three times where practical. Keep
+the Android SDK and runner revisions recorded for each run. Compare job wall
+time, native build time and AVD readiness. The timing rows share one monotonic
+origin, so the build and boot durations can overlap and should not be added.
+The upload measurement includes Actions step overhead. Keep artifacts within the
+existing one-day limit. A three-run median is useful for screening, while p95
+conclusions need a larger sample.
+
+Measure CodeQL runner duration separately from provider processing. In each
+language job, record the timestamp of successful SARIF upload and whether the
+action observed processing completion or timed out. Track the exact-head
+aggregate check until it resolves. If processing continues after the action's
+polling window, report the elapsed backlog separately with the workflow and
+aggregate check IDs. A successful upload already in processing does not need
+repeated submissions.

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Build and exercise a test-signed release on an isolated, standard GitHub-hosted x86_64 runner.
 set -euo pipefail
+source scripts/android-emulator-lifecycle.sh
 : "${RUNNER_TEMP:?Run on a fresh hosted runner}"
 : "${ANDROID_HOME:?Runner Android SDK location is required}"
 : "${ANDROID_EVIDENCE_DIR:?Evidence directory is required}"
 : "${ANDROID_SOURCE_SHA:?Exact source SHA is required}"
+case "${ANDROID_AVD_BOOT_MODE:-overlap}" in overlap|sequential) ;; *) exit 2 ;; esac
 [[ "$(git rev-parse HEAD)" == "$ANDROID_SOURCE_SHA" ]]
 [[ "$(uname -m)" == x86_64 && -c /dev/kvm ]]
 # The ephemeral VM is exclusive to this job. Grant the job user access to the existing device.
@@ -19,12 +21,24 @@ mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
 export ANDROID_SERIAL=emulator-5580
 app=com.daemonzero.app
 emulator_pid=
+boot_monitor_pid=
 signing_password=
 adb="$ANDROID_HOME/platform-tools/adb"
+timing_origin=$(android_clock_ms)
+timing_file="$ANDROID_EVIDENCE_DIR/timings.tsv"
+printf 'phase\tstart_ms\tend_ms\tduration_ms\n' > "$timing_file"
 
 cleanup() {
   local result=$?
   trap - EXIT
+  android_stop_boot_monitor
+  android_timing total "$timing_origin" || result=1
+  {
+    printf '### Android timings (milliseconds)\n\n'
+    printf '```text\n'
+    cat "$timing_file"
+    printf '```\n'
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}" || result=1
   if [[ -f "$scratch/build.private.log" ]]; then
     # Redact before truncating or printing. The unfiltered log stays in the private run directory.
     sed -e "s/$signing_password/[redacted]/g" -e 's|[^[:space:]]*/emulator-test\.p12|[test keystore]|g' \
@@ -63,6 +77,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 # Same Google command-line tools release and checksum as scripts/bootstrap-android.sh.
+phase_started=$(android_clock_ms)
 tools_build=15859902
 tools_sha=4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583
 curl --fail --silent --show-error --location --retry 3 --retry-max-time 120 --max-time 90 \
@@ -74,6 +89,8 @@ tools_dir="$ANDROID_HOME/cmdline-tools/daemon-ci-$tools_build"
 test ! -e "$tools_dir"
 mv "$scratch/tools/cmdline-tools" "$tools_dir"
 manager="$tools_dir/bin/sdkmanager"
+android_timing sdk_download "$phase_started"
+phase_started=$(android_clock_ms)
 image='system-images;android-36;google_apis;x86_64'
 platform=platforms/android-37.0
 build_tools=build-tools/37.0.0
@@ -86,6 +103,7 @@ timeout 8m "$manager" --sdk_root="$ANDROID_HOME" \
 test -f "$ANDROID_HOME/${image//;/\/}/package.xml"
 timeout 60s "$manager" --sdk_root="$ANDROID_HOME" --list_installed >> "$ANDROID_EVIDENCE_DIR/sdk-install.log" 2>&1
 grep -Fq "$image" "$ANDROID_EVIDENCE_DIR/sdk-install.log"
+android_timing sdk_install "$phase_started"
 
 emulator="$ANDROID_HOME/emulator/emulator"
 timeout 15s "$emulator" -accel-check | tee "$ANDROID_EVIDENCE_DIR/kvm.txt"
@@ -98,6 +116,8 @@ grep -qi 'KVM.*is installed and usable' "$ANDROID_EVIDENCE_DIR/kvm.txt"
   java -version
   node --version
   pnpm --version
+  printf 'avd_boot_mode=%s\nrunner_image=%s\nlogical_cpus=%s\n' \
+    "${ANDROID_AVD_BOOT_MODE:-overlap}" "${ImageVersion:-unknown}" "$(nproc)"
   for sdk_package in "$platform" "$build_tools" emulator platform-tools "${image//;/\/}"; do
     printf '\n[%s]\n' "$sdk_package"
     cat "$ANDROID_HOME/$sdk_package/source.properties"
@@ -106,6 +126,7 @@ grep -qi 'KVM.*is installed and usable' "$ANDROID_EVIDENCE_DIR/kvm.txt"
 
 # The SDK-matched Expo template pins the generated shell script and wrapper JAR by archive checksum.
 # Gradle's own official 9.4.1 distribution checksum is independently enforced on download.
+phase_started=$(android_clock_ms)
 template_version=58.0.36
 template_sha=de19f677e97fcac7d9b1f9d9459fc5533ad0501882f5276aca10814c50019100
 export DAEMON_ANDROID_TEMPLATE_ARCHIVE="$scratch/expo-template.tgz"
@@ -120,6 +141,30 @@ printf '\nexpo_template=%s\nexpo_template_sha256=%s\ngradle=%s\ngradle_sha256=%s
   "$template_version" "$template_sha" "$DAEMON_ANDROID_GRADLE_VERSION" "$DAEMON_ANDROID_GRADLE_SHA256" \
   >> "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
 
+android_timing expo_template "$phase_started"
+
+start_avd() {
+  local phase_started name
+  phase_started=$(android_clock_ms)
+  name=daemon-zero-release-ci
+  printf 'no\n' | timeout 90s "$tools_dir/bin/avdmanager" create avd \
+    --name "$name" --package "$image" --device pixel_7 > "$ANDROID_EVIDENCE_DIR/avd-create.log" 2>&1
+  "$emulator" -avd "$name" -port 5580 -accel on -no-window -no-snapshot -no-audio \
+    -gpu swiftshader_indirect > "$ANDROID_EVIDENCE_DIR/emulator.log" 2>&1 &
+  emulator_pid=$!
+  android_timing avd_create "$phase_started"
+  (
+    started=$(android_clock_ms)
+    boot_status=0
+    android_wait_for_boot || boot_status=$?
+    android_timing avd_boot "$started"
+    exit "$boot_status"
+  ) &
+  boot_monitor_pid=$!
+}
+
+if [[ "${ANDROID_AVD_BOOT_MODE:-overlap}" == overlap ]]; then start_avd; fi
+phase_started=$(android_clock_ms)
 # The disposable credential reaches only this build. Nothing with private output is uploaded directly.
 signing_password="$(openssl rand -hex 24)"
 printf '::add-mask::%s\n' "$signing_password"
@@ -135,6 +180,8 @@ printf '::add-mask::%s\n' "$signing_password"
   timeout 22m make android-release
 ) > "$scratch/build.private.log" 2>&1
 rm -f -- "$scratch/emulator-test.p12"
+android_timing native_build "$phase_started"
+phase_started=$(android_clock_ms)
 
 apk="$ANDROID_EVIDENCE_DIR/daemon-zero-test-release.apk"
 built_apk=android/app/build/outputs/apk/release/app-release.apk
@@ -172,28 +219,24 @@ unzip -p "$apk" assets/index.android.bundle > "$scratch/index.android.bundle"
 python3 -c 'import sys; assert open(sys.argv[1], "rb").read(8).hex() == "c61fbc03c103191f", "Expected Hermes bytecode"' "$scratch/index.android.bundle"
 printf '%s\n' 'Hermes bytecode and x86_64 native library present' > "$ANDROID_EVIDENCE_DIR/bundled-js.txt"
 
+android_timing apk_checks "$phase_started"
+phase_started=$(android_clock_ms)
 python3 -m venv "$scratch/driver"
 timeout 2m "$scratch/driver/bin/python" -m pip --disable-pip-version-check install \
   --only-binary=:all: --require-hashes -r scripts/android-release-journey.requirements.txt
-name=daemon-zero-release-ci
-printf 'no\n' | timeout 90s "$tools_dir/bin/avdmanager" create avd \
-  --name "$name" --package "$image" --device pixel_7 > "$ANDROID_EVIDENCE_DIR/avd-create.log" 2>&1
-"$emulator" -avd "$name" -port 5580 -accel on -no-window -no-snapshot -no-audio \
-  -gpu swiftshader_indirect > "$ANDROID_EVIDENCE_DIR/emulator.log" 2>&1 &
-emulator_pid=$!
-booted=false
-timeout 180s "$adb" -s "$ANDROID_SERIAL" wait-for-device
-for attempt in {1..60}; do
-  boot="$(timeout 5s "$adb" -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r' || :)"
-  if [[ "$boot" == 1 ]] && timeout 5s "$adb" -s "$ANDROID_SERIAL" shell cmd package list packages > /dev/null; then booted=true; break; fi
-  kill -0 "$emulator_pid"
-  sleep 2
-done
-[[ "$booted" == true ]]
+android_timing driver_setup "$phase_started"
+if [[ "${ANDROID_AVD_BOOT_MODE:-overlap}" == sequential ]]; then start_avd; fi
+if ! android_join_boot; then
+  echo 'Fresh Android emulator failed boot or exited before APK installation.' >&2
+  exit 1
+fi
+phase_started=$(android_clock_ms)
 timeout 15s "$adb" -s "$ANDROID_SERIAL" shell input keyevent 82
 timeout 15s "$adb" -s "$ANDROID_SERIAL" shell getprop ro.build.fingerprint >> "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
 timeout 60s "$adb" -s "$ANDROID_SERIAL" install "$apk" | tee "$ANDROID_EVIDENCE_DIR/adb-install.txt"
 timeout 15s "$adb" -s "$ANDROID_SERIAL" logcat -b crash -b events -c
+android_timing apk_install "$phase_started"
+phase_started=$(android_clock_ms)
 journey_args=("$ANDROID_EVIDENCE_DIR")
 if [[ "${ANDROID_FULL_JOURNEY:-0}" == 1 ]]; then
   timeout 90s pnpm exec tsx scripts/android-ending-fixture.ts > "$scratch/ending-fixture.json"
@@ -203,6 +246,7 @@ journey_status=0
 timeout 5m "$scratch/driver/bin/python" scripts/android-release-journey.py "${journey_args[@]}" || journey_status=$?
 timeout 15s "$adb" -s "$ANDROID_SERIAL" logcat -d -b crash -b events -v threadtime \
   -s AndroidRuntime:E am_crash:I am_anr:I > "$ANDROID_EVIDENCE_DIR/android-errors.log"
+android_timing journey "$phase_started"
 android_faults=none
 if grep -Eq 'Process: com\.daemonzero\.app,|am_(crash|anr).*com\.daemonzero\.app([, :]|$)' "$ANDROID_EVIDENCE_DIR/android-errors.log"; then
   android_faults=detected

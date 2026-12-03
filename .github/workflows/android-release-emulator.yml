@@ -8,6 +8,11 @@ on:
         description: Also import the real Phase 5 save, reach its ending and reload
         type: boolean
         default: false
+      avd_boot_mode:
+        description: Run sequentially for the matched performance baseline
+        type: choice
+        default: overlap
+        options: [overlap, sequential]
 
 permissions:
   contents: read
@@ -23,6 +28,7 @@ jobs:
     timeout-minutes: 45
     env:
       ANDROID_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      ANDROID_AVD_BOOT_MODE: ${{ inputs.avd_boot_mode || 'overlap' }}
       ANDROID_FULL_JOURNEY: ${{ inputs.import_and_ending && '1' || '0' }}
     steps:
       - name: Checkout exact source
@@ -50,6 +56,13 @@ jobs:
         timeout-minutes: 36
         run: bash scripts/android-release-ci.sh
 
+      - name: Start evidence upload timer
+        if: ${{ always() }}
+        id: upload-timer
+        run: |
+          source scripts/android-emulator-lifecycle.sh
+          printf 'start=%s\n' "$(android_clock_ms)" >> "$GITHUB_OUTPUT"
+
       - name: Upload test APK and emulator evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -68,6 +81,15 @@ jobs:
             ${{ env.ANDROID_EVIDENCE_DIR }}/*.png
             ${{ env.ANDROID_EVIDENCE_DIR }}/*.xml
             ${{ env.ANDROID_EVIDENCE_DIR }}/journey.json
+            ${{ env.ANDROID_EVIDENCE_DIR }}/timings.tsv
             ${{ env.ANDROID_EVIDENCE_DIR }}/daemon-zero-test-release.apk
           if-no-files-found: warn
           retention-days: 1
+
+      - name: Report evidence upload timing
+        if: ${{ always() && steps.upload-timer.outcome == 'success' }}
+        env:
+          UPLOAD_STARTED: ${{ steps.upload-timer.outputs.start }}
+        run: |
+          source scripts/android-emulator-lifecycle.sh
+          printf 'Evidence upload and step overhead: %s ms\n' "$(( $(android_clock_ms) - UPLOAD_STARTED ))" >> "$GITHUB_STEP_SUMMARY"
