@@ -156,8 +156,9 @@ it('keeps the two independent proofs in protected verify and preserves license a
   expect(workflow).toMatch(/fail-on-severity: moderate/);
   expect(workflow).toMatch(/fail-on-scopes: runtime, development/);
   expect(workflow).toMatch(/deny-licenses: GPL-2\.0-only, .+AGPL-3\.0-only/);
-  expect(ci).toMatch(/needs: \[checks, unit, unit-coverage, e2e, pages, dependency-review\]/);
+  expect(ci).toMatch(/needs: \[checks, unit, unit-coverage, e2e, pages, dependency-review, android-release-emulator\]/);
   expect(ci).toContain('if [[ "$DEPENDENCY_REVIEW" != success ]]; then');
+  expect(ci).toContain('if [[ "$ANDROID_RELEASE" != success ]]; then');
   expect(ci).toContain('run: make security');
   expect(ci).toContain('run: make sbom');
 });

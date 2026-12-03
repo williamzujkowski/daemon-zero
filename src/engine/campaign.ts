@@ -11,6 +11,7 @@ import type { ActionResult } from './actions';
 import { campaignRecord, isCampaignActive, projectableFlags } from './campaignQuery';
 import { dropStaleRepeats, reserveLivePointers } from './campaignLifecycle';
 import type { CampaignRecord, CampaignState } from './campaignState';
+import { recordShardCommand, withoutShardCommands } from './operationalEvidence';
 import type { GameState } from './state';
 
 /**
@@ -18,7 +19,7 @@ import type { GameState } from './state';
  * so no path can grant a trait without declaring its lifetime (NARRATIVE-HISTORY N10, H12).
  * 'event': a once-per-campaign event; its record carries the evidence.
  */
-export type EvidenceSource = { scope: 'event' } | { scope: 'campaign_action'; actionId: string } | { scope: 'operational' };
+export type EvidenceSource = { scope: 'event' } | { scope: 'campaign_action'; actionId: string } | { scope: 'operational' } | { scope: 'shard_command'; template: string };
 
 export const OPERATIONAL_EVIDENCE: EvidenceSource = { scope: 'operational' };
 
@@ -33,6 +34,7 @@ export function actionEvidence(action: Action): EvidenceSource {
 
 /** Draft-only. Credits a granted trait to its source; legacy saves keep only `traits`, as before. */
 export function recordTraitEvidence(d: GameState, trait: Trait, source: EvidenceSource): void {
+  if (source.scope === 'shard_command') { recordShardCommand(d, source.template, trait); return; }
   if (!isCampaignActive(d) || source.scope === 'event') return;
   if (source.scope === 'campaign_action' && !Object.hasOwn(d.campaign.creditedActions, source.actionId)) {
     d.campaign = { ...d.campaign, creditedActions: { ...d.campaign.creditedActions, [source.actionId]: 'play' } };
@@ -89,7 +91,7 @@ function legacyHistory(s: GameState, reg: ContentRegistry): CampaignState {
   const credited = [...reg.campaign.actions.keys()].filter((id) => (s.actionCounts[id] ?? 0) > 0);
   return {
     activatedAtIteration: s.iteration,
-    legacyEndingBaseline: [...s.traits],
+    legacyEndingBaseline: withoutShardCommands(s.traits, s.shardCommandEvidence),
     events,
     creditedActions: Object.fromEntries(credited.map((id) => [id, 'legacy' as const])),
     operationalEvidence: [],

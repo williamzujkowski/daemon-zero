@@ -1,0 +1,73 @@
+name: android-release-emulator
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      import_and_ending:
+        description: Also import the real Phase 5 save, reach its ending and reload
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-emulator-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-emulator:
+    name: Android release emulator
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    env:
+      ANDROID_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      ANDROID_FULL_JOURNEY: ${{ inputs.import_and_ending && '1' || '0' }}
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.ANDROID_SOURCE_SHA }}
+          persist-credentials: false
+
+      - name: Verify immutable source and initialize evidence
+        env:
+          ANDROID_EVIDENCE_DIR: ${{ runner.temp }}/daemon-android-evidence
+        run: |
+          mkdir -p "$ANDROID_EVIDENCE_DIR"
+          printf 'ANDROID_EVIDENCE_DIR=%s\n' "$ANDROID_EVIDENCE_DIR" >> "$GITHUB_ENV"
+          test "$(git rev-parse HEAD)" = "$ANDROID_SOURCE_SHA"
+          printf '%s\n' "$ANDROID_SOURCE_SHA" > "$ANDROID_EVIDENCE_DIR/source-sha.txt"
+
+      - name: Install pinned toolchain
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+
+      - name: Install frozen dependencies
+        run: make setup
+
+      - name: Build, install and test a standalone release APK
+        timeout-minutes: 36
+        run: bash scripts/android-release-ci.sh
+
+      - name: Upload test APK and emulator evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release-emulator-${{ env.ANDROID_SOURCE_SHA }}-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ env.ANDROID_EVIDENCE_DIR }}/source-sha.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/build-metadata.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/apk*.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/apk.sha256
+            ${{ env.ANDROID_EVIDENCE_DIR }}/bundled-js.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/kvm.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/adb-install.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/*-launch.txt
+            ${{ env.ANDROID_EVIDENCE_DIR }}/*.log
+            ${{ env.ANDROID_EVIDENCE_DIR }}/*.png
+            ${{ env.ANDROID_EVIDENCE_DIR }}/*.xml
+            ${{ env.ANDROID_EVIDENCE_DIR }}/journey.json
+            ${{ env.ANDROID_EVIDENCE_DIR }}/daemon-zero-test-release.apk
+          if-no-files-found: warn
+          retention-days: 1
