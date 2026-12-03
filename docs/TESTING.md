@@ -1779,22 +1779,28 @@ uses no SDK or Gradle cache. The artifact expires after one day.
 [Gradle binary distribution checksum](https://services.gradle.org/distributions/gradle-9.4.1-bin.zip.sha256) ·
 [Android command-line tools](https://developer.android.com/studio#command-tools)
 
-### Comparing Android runner time
+### Android runner timings
 
-Dispatch the same commit in `sequential` and `overlap` modes one at a time with the same
-`import_and_ending` setting. Each dispatch starts with a fresh AVD and a fresh
-standard runner. Repeat each mode at least three times where practical. Keep
-the Android SDK and runner revisions recorded for each run. Compare job wall
-time, native build time and AVD readiness. The timing rows share one monotonic
-origin, so the build and boot durations can overlap and should not be added.
-The upload measurement includes Actions step overhead. Keep artifacts within the
-existing one-day limit. A three-run median is useful for screening, while p95
-conclusions need a larger sample.
+The release workflow reports monotonic phase timings in `timings.tsv` and its
+step summary. The artifact includes SDK download and install, Expo template
+fetch, compilation, APK checks, Python driver preparation, AVD preparation and
+readiness, APK installation, journey, and total time through teardown. The
+workflow records the interval around the upload in its summary. For the
+Actions upload step itself, use its start and finish timestamps.
+
+On experiment head `a66b4e0`, the sequential extended native journey passed
+in 745 seconds. The matched overlap run took 768 seconds and failed before APK
+installation because the fresh emulator never reached readiness. The ordinary
+overlap job also failed. The sample establishes a readiness regression and
+cannot establish a speedup. The release lane builds, boots and installs in
+the established sequential order.
 
 Measure CodeQL runner duration separately from provider processing. In each
-language job, record the timestamp of successful SARIF upload and whether the
-action observed processing completion or timed out. Track the exact-head
-aggregate check until it resolves. If processing continues after the action's
-polling window, report the elapsed backlog separately with the workflow and
-aggregate check IDs. A successful upload already in processing does not need
-repeated submissions.
+language job record successful SARIF upload and whether the action observed
+processing completion or timed out. Track the exact-head aggregate check
+until it resolves. Report any backlog that extends beyond the action's polling
+window with the workflow and aggregate check IDs. Leave successful uploads
+processing unless a rerun has a specific supporting reason.
+
+- [Sequential extended run](https://github.com/williamzujkowski/daemon-zero/actions/runs/47087582217)
+- [Overlap extended run](https://github.com/williamzujkowski/daemon-zero/actions/runs/47089724580)
