@@ -30,6 +30,7 @@ import { computeRates } from './rates';
 import { redenominate } from './saveRescale';
 import { recountGuestCycles } from './saveCycles';
 import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
+import { shardEvidenceProblem } from './operationalEvidence';
 import { reconcileStoryNotices } from './storyNotice';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
@@ -181,6 +182,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   31: (save) => ({ ...save, storyNotices: { phase: null, outcome: null } }),
   // v33: earlier saves never held a post-resolution spacing deadline.
   32: (save) => ({ ...save, nextUnrelatedOmenAtSec: 0 }),
+  // v34: old command traits lack source tags; keep them as opaque evidence.
+  33: (save) => ({ ...save, shardCommandEvidence: {} }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -347,6 +350,8 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   if (hasConflictingStoredFlags(healed, reg)) throw new SaveError(CONTRADICTION);
   const campaign = reconcileCampaign(healed, reg);
   if (typeof campaign === 'string') throw new SaveError(campaign);
+  const shardEvidence = shardEvidenceProblem(campaign, reg);
+  if (shardEvidence !== null) throw new SaveError(shardEvidence);
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)
     ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign);
   if (access !== null) throw new SaveError(access);

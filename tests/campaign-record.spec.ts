@@ -150,9 +150,10 @@ describe('source-scoped ending evidence (H12, H13)', () => {
     // The swarm controls are the decoded mind's tools (#313), so the commanding state has decoded its audit trail.
     const start = pgrantSurveillance({ ...activeGame(), activeShards: { [shard.templateId]: shard } });
     const clamped = must(executeShardCommand(start, shard.templateId, 'CLAMP', preview));
-    expect(clamped.campaign.operationalEvidence).toEqual(clamped.traits);
+    expect(clamped.campaign.operationalEvidence).toEqual([]);
+    expect(endingEvidence(clamped, preview)).toEqual(clamped.traits);
     expect(clamped.traits).toHaveLength(1);
-    expect(wipe(clamped, preview, 'test').campaign.operationalEvidence).toEqual([]);
+    expect(wipe(clamped, preview, 'test').shardCommandEvidence).toEqual({});
   });
 
   it('chooses the ending from campaign evidence after a wipe, keeping family priorities', () => {

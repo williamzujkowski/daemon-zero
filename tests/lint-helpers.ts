@@ -25,7 +25,8 @@ export function ruleLinter(ruleId: string): RuleLinter {
     },
     async rulesFor(filePath) {
       const [fromReal, fromLinted] = await Promise.all([real.calculateConfigForFile(filePath), lint.calculateConfigForFile(filePath)]);
-      return { real: (fromReal as Linter.Config).rules, linted: (fromLinted as Linter.Config).rules };
+      if (!fromReal || !fromLinted) throw new Error(`No ESLint configuration for ${filePath}`);
+      return { real: fromReal.rules, linted: fromLinted.rules };
     },
   };
 }
