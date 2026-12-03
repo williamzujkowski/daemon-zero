@@ -2,10 +2,17 @@
 # The CI caller starts the emulator with setsid and owns the direct child PID.
 
 android_emulator_stopped() {
-  local pid=$1
-  # Also check the private session: the launcher can exit before its AVD writer.
-  ! kill -0 "$pid" 2>/dev/null &&
-    ! ps -s "$pid" -o stat= | grep '^[[:space:]]*[^Z[:space:]]' >/dev/null
+  local pid=$1 processes
+  if kill -0 "$pid" 2>/dev/null; then return 1; fi
+  # Snapshot every process. Unlike a filtered ps, this can distinguish an empty
+  # private session from a failed inspection of the process table.
+  processes="$(ps -e -o sid= -o stat=)" || return 1
+  [[ -n "$processes" ]] || return 1
+  awk -v sid="$pid" '
+    NF != 2 || $1 !~ /^[0-9]+$/ { invalid = 1 }
+    $1 == sid && $2 !~ /^Z/ { running = 1 }
+    END { exit (invalid || running) }
+  ' <<< "$processes"
 }
 
 android_await_emulator_exit() {

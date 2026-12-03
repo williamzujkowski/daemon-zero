@@ -47,3 +47,27 @@ it('escalates to KILL and stops an emulator that ignores TERM', () => {
     android_emulator_stopped "$emulator_pid"
   `);
 }, 15_000);
+
+it('fails closed when a live writer remains and the process snapshot fails', () => {
+  checkShutdown(`
+    scratch=$(mktemp -d)
+    export scratch
+    setsid bash -c '
+      (echo "$BASHPID" > "$scratch/writer"; exec sleep 30) &
+      exit 0
+    ' &
+    emulator_pid=$!
+    trap 'kill -KILL -- "-$emulator_pid" 2>/dev/null || :; rm -rf "$scratch"' EXIT
+    wait "$emulator_pid"
+    for ((attempt = 0; attempt < 100; attempt++)); do
+      [[ -s "$scratch/writer" ]] && break
+      sleep 0.01
+    done
+    read -r writer_pid < "$scratch/writer"
+    kill -0 "$writer_pid"
+    ps() { return 2; }
+    if android_emulator_stopped "$emulator_pid"; then exit 1; fi
+    sleep() { :; }
+    if android_shutdown_emulator "$emulator_pid" /bin/false emulator-5580; then exit 1; fi
+  `);
+});
