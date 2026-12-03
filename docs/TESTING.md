@@ -1778,3 +1778,29 @@ uses no SDK or Gradle cache. The artifact expires after one day.
 [Expo native template](https://registry.npmjs.org/expo-template-bare-minimum/58.0.36) ·
 [Gradle binary distribution checksum](https://services.gradle.org/distributions/gradle-9.4.1-bin.zip.sha256) ·
 [Android command-line tools](https://developer.android.com/studio#command-tools)
+
+### Android runner timings
+
+The release workflow reports monotonic phase timings in `timings.tsv` and its
+step summary. The artifact includes SDK download and install, Expo template
+fetch, compilation, APK checks, Python driver preparation, AVD preparation and
+readiness, APK installation, journey, and total time through teardown. The
+workflow records the interval around the upload in its summary. For the
+Actions upload step itself, use its start and finish timestamps.
+
+On experiment head `a66b4e0`, the sequential extended native journey passed
+in 745 seconds. The matched overlap run took 768 seconds and failed before APK
+installation because the fresh emulator never reached readiness. The ordinary
+overlap job also failed. The sample establishes a readiness regression and
+cannot establish a speedup. The release lane builds, boots and installs in
+the established sequential order.
+
+Measure CodeQL runner duration separately from provider processing. In each
+language job record successful SARIF upload and whether the action observed
+processing completion or timed out. Track the exact-head aggregate check
+until it resolves. Report any backlog that extends beyond the action's polling
+window with the workflow and aggregate check IDs. Leave successful uploads
+processing unless a rerun has a specific supporting reason.
+
+- [Sequential extended run](https://github.com/williamzujkowski/daemon-zero/actions/runs/47087582217)
+- [Overlap extended run](https://github.com/williamzujkowski/daemon-zero/actions/runs/47089724580)
