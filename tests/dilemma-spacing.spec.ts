@@ -88,6 +88,7 @@ describe('unrelated omen spacing', () => {
   it('migrates v32 with no hold and bounds an imported deadline', () => {
     const raw = JSON.parse(serialize(fresh())) as Record<string, unknown>;
     delete raw.nextUnrelatedOmenAtSec;
+    delete raw.shardCommandEvidence;
     expect(deserialize(JSON.stringify({ ...raw, schemaVersion: 32 }), reg).nextUnrelatedOmenAtSec).toBe(0);
     const forged = { ...fresh(), nextUnrelatedOmenAtSec: 1000000 };
     expect(deserialize(serialize(forged), reg).nextUnrelatedOmenAtSec).toBe(gap);

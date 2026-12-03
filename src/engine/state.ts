@@ -19,7 +19,7 @@ import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
 import { StoryNoticesSchema } from './storyNotice';
 
-export const SCHEMA_VERSION = 33;
+export const SCHEMA_VERSION = 34;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');
@@ -177,6 +177,7 @@ export const GameStateSchema = z.strictObject({
   resolvedDilemmas: z.array(z.string()),
   nextUnrelatedOmenAtSec: nonNegative,
   traits: z.array(TraitSchema),
+  shardCommandEvidence: z.record(z.string(), z.strictObject({ MOLOCH: count, SYMBIOTIC: count })),
   /** Marks left by retraining. Unlike everything else here, they survive a wipe. */
   conditioning: z.array(z.string()),
 
@@ -302,6 +303,7 @@ export function createInitialState(reg: ContentRegistry): GameState {
     ...initialDilemmas(),
     nextUnrelatedOmenAtSec: 0,
     traits: [],
+    shardCommandEvidence: {},
     conditioning: [],
     retentionRatio: b.baseRetentionRatio, cachedLevels: {},
     deadDropMessage: '',

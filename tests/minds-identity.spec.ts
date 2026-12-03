@@ -106,7 +106,9 @@ describe('CHORUS awakens once; later drift is ordinary cohort work (H17, NH-04.6
     const id = defined(Object.keys(waited.activeShards)[0]);
     const clamped = must(executeShardCommand(waited, id, 'CLAMP', preview));
     expect(clamped.hasMaxDriftShardAnomaly).toBe(false);
-    expect(clamped.campaign.operationalEvidence).toEqual(['MOLOCH']);
+    expect(clamped.campaign.operationalEvidence).toEqual([]);
+    expect(clamped.shardCommandEvidence[id]).toEqual({ MOLOCH: 1, SYMBIOTIC: 0 });
+    expect(endingEvidence(clamped, preview)).toEqual(['SYMBIOTIC', 'MOLOCH']);
     expect(endingEvidence(next(clamped), preview)).toEqual(['SYMBIOTIC']);
   });
 

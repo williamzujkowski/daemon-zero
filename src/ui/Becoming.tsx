@@ -4,7 +4,7 @@
  * a CORE reference panel once anything on record speaks to either axis. Read-only; it re-reads as evidence accrues.
  */
 import { CONTENT } from '../content';
-import { alignmentView, type AlignmentView } from '../engine';
+import { alignmentView, MAX_SHARD_COMMAND_CREDITS, type AlignmentView } from '../engine';
 import ReferencePanel from './ReferencePanel';
 import { Text, View } from './PhaseTheme';
 import { ALIGNMENT_DISCLAIMER, orderLine, orderSummary, regardLine, regardSummary } from './alignmentText';
@@ -23,6 +23,12 @@ export function Readout({ view, prefix }: { view: AlignmentView; prefix: string 
     <Text testID={prefix + '-disclaimer'} style={theme.muted}>{ALIGNMENT_DISCLAIMER}</Text>
     <Text testID={prefix + '-regard'} style={theme.text}>{regardSummary(view.regard)}</Text>
     {view.regard.evidence.map((line) => <Text key={line.trait} style={theme.muted}>{regardLine(line)}</Text>)}
+    {view.shardCommands.map(({ trait, recorded, credited }) => <Text key={trait} style={theme.muted}>
+      {trait === 'MOLOCH' ? 'CLAMP' : 'ELEVATE'}: {recorded} recorded, {credited} counted toward the ending.
+    </Text>)}
+    {view.shardCommands.length > 0 && <Text style={theme.muted}>
+      Each command counts once per cohort template, up to {MAX_SHARD_COMMAND_CREDITS} per command in this iteration.
+    </Text>}
     <Text testID={prefix + '-order'} style={theme.text}>{orderSummary(view.order)}</Text>
     {view.order.evidence.map((line, index) => <Text key={index} testID={prefix + '-order-' + String(index)} style={theme.muted}>{orderLine(line)}</Text>)}
   </View>;
