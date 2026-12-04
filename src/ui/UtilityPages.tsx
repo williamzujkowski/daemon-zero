@@ -81,8 +81,8 @@ function Confirmation({ menu }: { menu: UtilityMenu }) {
     <Text style={[theme.text, theme.danger]}>{importing
       ? 'Replace all current progress with this validated save. Export a backup first.'
       : 'Erase ALL game progress, including retained knowledge and run history. Return to the first boot with nothing carried over. This is a complete reset, not a voluntary wipe. Your current autosave will be replaced. Only an exported backup can restore it.'}</Text>
-    <MenuButton id={id + '-confirm'} label={'Confirm ' + title} danger press={menu.confirm} />
     <MenuButton id={id + '-cancel'} label={'Cancel ' + title} press={menu.back} />
+    <MenuButton id={id + '-confirm'} label={'Confirm ' + title} danger press={menu.confirm} />
   </View>;
 }
 
