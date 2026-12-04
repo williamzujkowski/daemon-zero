@@ -7,7 +7,7 @@
 import { useEffect, useRef } from 'react';
 import type { WorkspaceArea } from './workspaceTypes';
 
-export type RouteTarget = { kind: 'area'; slot: string; area: WorkspaceArea } | { kind: 'proc' };
+export type RouteTarget = ({ kind: 'area'; slot: string; area: WorkspaceArea } | { kind: 'proc' }) & { nativeRemedy?: true };
 
 /** The remedy words a route answers to, and where each goes. */
 export const ROUTE_WORDS: Readonly<Record<string, RouteTarget>> = {
@@ -27,11 +27,11 @@ export function requestRoute(target: RouteTarget): void {
 }
 
 /** The area route waiting for `slot`'s workspace, taken once; null when none waits. */
-export function takeAreaRoute(slot: string | undefined): WorkspaceArea | null {
+export function takeAreaRoute(slot: string | undefined): Extract<RouteTarget, { kind: 'area' }> | null {
   if (pending === null || pending.slot !== slot) return null;
-  const { area } = pending;
+  const arrived = pending;
   pending = null;
-  return area;
+  return arrived;
 }
 
 /** Calls `handler` for every route request while mounted; the latest handler is used, so it may close over state. */

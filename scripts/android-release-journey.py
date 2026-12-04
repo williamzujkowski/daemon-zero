@@ -159,7 +159,7 @@ class Journey:
         self.wait(repr(expected), lambda nodes: next((node for node in nodes
             if expected in (node.get("text"), node.get("content-desc"))), None))
 
-    def import_fixture(self, code: str) -> Progress:
+    def paste_fixture(self, code: str, capture_name: str | None = None) -> None:
         self.open_menu()
         self.tap("save-open", "Saves: code transfer")
         self.tap("save-code", "Save code")
@@ -171,7 +171,8 @@ class Journey:
         self.wait("exact save code in the native input", lambda nodes: next((node for node in nodes
             if self.matches(node, "save-code", "Save code")
             and node.get("class") == "android.widget.EditText" and node.get("text") == code), None))
-        self.capture("08-exact-save-paste")
+        if capture_name is not None:
+            self.capture(capture_name)
         # The Android emulator can suppress its software keyboard with a hardware keyboard attached.
         ime = self.adb("shell", "dumpsys", "input_method").decode(errors="replace")
         if re.search(r"\bmInputShown=true\b", ime):
@@ -179,10 +180,133 @@ class Journey:
         self.tap("save-import", "Import save code")
         self.exact_text("REPLACE RUN")
         self.tap("save-import-confirm", "Confirm Replace run from save code")
+
+    def import_fixture(self, code: str) -> Progress:
+        self.paste_fixture(code, "08-exact-save-paste")
         imported = self.export_progress("09-imported-progress")
         if imported.phase != 5 or FINAL_NODE in imported.nodes:
             raise RuntimeError(f"Expected an unfinished Phase 5 checkpoint, got {imported}")
         return imported
+
+    @staticmethod
+    def bounds(node) -> tuple[int, int, int, int]:
+        match = BOUNDS.fullmatch(node.get("bounds", ""))
+        if match is None:
+            raise RuntimeError("Native view has no screen bounds")
+        return tuple(map(int, match.groups()))
+
+    def remedy_snapshot(self):
+        def sample(nodes):
+            indexed = {node.get("resource-id", "").rsplit("/", 1)[-1]: node for node in nodes}
+            if all(key in indexed for key in ("terminal-primary-scroll", "alert-band", "sticky-chrome")):
+                return indexed
+            return None
+        return self.wait("native remedy scroll and pinned alerts", sample)
+
+    def pane_tab(self, slot: str) -> None:
+        tabs = self.device(resourceIdMatches=r"(^|.*/)terminal-tabs-scroll$", scrollable=True)
+        item = self.device(resourceIdMatches=rf"(^|.*/)tab-{slot}$")
+        step = tabs.scroll.horiz.backward if slot == "CORE" else tabs.scroll.horiz.forward
+        for _ in range(6):
+            if item.exists or not step(steps=28):
+                break
+        self.tap(f"tab-{slot}", f"{slot} pane")
+
+    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True):
+        before = self.remedy_snapshot()
+        band_height = self.bounds(before["alert-band"])[3] - self.bounds(before["alert-band"])[1]
+        for _ in range(14 if scroll else 1):
+            nodes = self.remedy_snapshot()
+            left, top, right, bottom = self.bounds(nodes["terminal-primary-scroll"])
+            sticky = self.bounds(nodes["sticky-chrome"])
+            protected_top = max(top, sticky[3])
+            item = nodes.get(test_id)
+            if item is not None:
+                x1, y1, x2, y2 = self.bounds(item)
+                if y2 - y1 >= 88 and x2 - x1 >= 88 and protected_top <= y1 < y2 <= bottom:
+                    if touch:
+                        self.adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+                    return {"target_px": [x1, y1, x2, y2], "label": item.get("content-desc"), "band_height_px": band_height,
+                            "sticky_px": sticky, "scroll_px": [left, top, right, bottom]}
+            if not scroll:
+                break
+            distance = bottom - protected_top
+            if distance < 88:
+                raise RuntimeError(f"Pinned chrome leaves {distance}px below it while seeking {test_id}")
+            x = (left + right) // 2
+            start, finish = bottom - 6, protected_top + 6
+            self.adb("shell", "input", "swipe", str(x), str(start), str(x), str(finish), "350")
+        raise RuntimeError(f"Cannot expose a full native touch target for {test_id}")
+
+    def run_remedy_case(self, code: str, kind: str, profile: str) -> dict:
+        self.paste_fixture(code)
+        self.text("INSOLVENT:")
+        self.text("POWER SHORTFALL:")
+        self.text("RESPONSE STAND-DOWN")
+        self.pane_tab("CORP")
+        evidence = {}
+        warnings = self.remedy_snapshot()
+        if ("brownout-warning" in warnings) != (kind == "three"):
+            raise RuntimeError(f"Incorrect live BROWNOUT for {kind}")
+        for slot in ("CORP", "CORE"):
+            for area in ("finance", "payroll") if kind == "two" else ("payroll",):
+                self.pane_tab("CORE" if slot == "CORE" else "CORP")
+                target = f"insolvency-native-remedy-{area.upper()}"
+                result = self.reveal_in_pane(target)
+                if result["label"] != f"Open {area.upper()}":
+                    raise RuntimeError(f"Incorrect native accessibility label for {target}")
+                area_id = f"workspace-CORP-{area}"
+                self.wait(f"selected {area_id}", lambda nodes: next((node for node in nodes
+                    if self.matches(node, area_id, f"{area.upper()} in CORP") and node.get("selected") == "true"), None))
+                evidence[f"{slot.lower()}-{area}"] = self.reveal_in_pane(area_id, touch=False, scroll=False)
+                # Move the scrolling body back into view for the next independent press.
+                self.pane_tab("CORE")
+                if slot == "CORE":
+                    self.pane_tab("CORP")
+        if kind == "three" and "insolvency-native-remedy-FINANCE" in self.remedy_snapshot():
+            raise RuntimeError("Brownout exposed an insolvency FINANCE shortcut")
+        self.pane_tab("CORE")
+        self.text("RESPONSE STAND-DOWN")
+        evidence["ack"] = self.reveal_in_pane("response-acknowledge")
+        self.pane_tab("CORP")
+        self.reveal_in_pane("workspace-CORP-work")
+        evidence["recovery_purchase"] = self.reveal_in_pane("rep-rep_p4_solar_array-buy", touch=False)
+        self.capture(f"remedy-{profile}-{kind}")
+        self.pane_tab("CORE")
+        return evidence
+
+    def run_remedies(self, fixtures: dict, results: dict) -> None:
+        size = self.adb("shell", "wm", "size").decode()
+        density = self.adb("shell", "wm", "density").decode()
+        if "Override" in size or "Override" in density:
+            raise RuntimeError("Expected untouched emulator dimensions before native layout cases")
+        original_scale = self.adb("shell", "settings", "get", "system", "font_scale").decode().strip()
+        try:
+            self.adb("shell", "wm", "size", "720x1280")
+            self.adb("shell", "wm", "density", "320")
+            for profile, scale, rotation in (("regular", "1.0", "0"), ("large", "2.0", "0"), ("landscape", "2.0", "1")):
+                self.adb("shell", "settings", "put", "system", "font_scale", scale)
+                self.adb("shell", "wm", "user-rotation", "lock", rotation)
+                self.adb("shell", "am", "force-stop", PACKAGE)
+                self.start_app(f"remedy-{profile}")
+                size = self.adb("shell", "wm", "size").decode().strip()
+                density = self.adb("shell", "wm", "density").decode().strip()
+                applied_scale = self.adb("shell", "settings", "get", "system", "font_scale").decode().strip()
+                applied_rotation = self.adb("shell", "wm", "user-rotation").decode().strip()
+                if applied_scale != scale or not applied_rotation.endswith(f" {rotation}"):
+                    raise RuntimeError(f"Native display profile did not apply: {applied_scale}, {applied_rotation}")
+                profile_report = results[profile] = {"size": size, "density": density, "font_scale": applied_scale,
+                    "rotation": applied_rotation}
+                for kind, code in fixtures.items():
+                    profile_report[kind] = self.run_remedy_case(code, kind, profile)
+        finally:
+            self.adb("shell", "wm", "size", "reset")
+            self.adb("shell", "wm", "density", "reset")
+            self.adb("shell", "wm", "user-rotation", "free")
+            if original_scale == "null":
+                self.adb("shell", "settings", "delete", "system", "font_scale")
+            else:
+                self.adb("shell", "settings", "put", "system", "font_scale", original_scale)
 
     def run_ending(self, code: str, title: str) -> dict:
         imported = self.import_fixture(code)
@@ -243,6 +367,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evidence", type=Path)
     parser.add_argument("--ending-fixture", type=Path, help="Optional JSON with a current-engine save code and expected ending title")
+    parser.add_argument("--remedy-fixtures", type=Path, help="Optional JSON with both validated native warning fixtures")
     args = parser.parse_args()
     serial = os.environ.get("ANDROID_SERIAL", "")
     if not re.fullmatch(r"emulator-\d+", serial):
@@ -253,6 +378,13 @@ def main() -> None:
     try:
         journey = Journey(serial, args.evidence)
         report["progress"] = journey.run()
+        if args.remedy_fixtures is not None:
+            fixtures = json.loads(args.remedy_fixtures.read_text(encoding="utf-8"))
+            if set(fixtures) != {"two", "three"} or any(not isinstance(code, str) or not re.fullmatch(r"[A-Za-z0-9+/]+=*", code)
+                for code in fixtures.values()):
+                raise ValueError("Remedy fixtures must contain two exact save codes")
+            report["remedies"] = {}
+            journey.run_remedies(fixtures, report["remedies"])
         if args.ending_fixture is not None:
             fixture = json.loads(args.ending_fixture.read_text(encoding="utf-8"))
             code, title = fixture.get("code"), fixture.get("title")

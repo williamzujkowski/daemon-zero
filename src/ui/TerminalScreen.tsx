@@ -29,6 +29,7 @@ import GameMenu from './GameMenu';
 import { StoryReadProvider } from './PhoneStory';
 import RunStatus from './RunStatus';
 import ResponseNotice from './ResponseNotice';
+import NativeRemedyActions from './NativeRemedyActions';
 import ContactNotice, { waitingContact } from './ContactNotice';
 import { useTabAttention } from './useTabAttention';
 import OmenNotice from './OmenNotice';
@@ -226,6 +227,7 @@ function ChromeBody({ landmark, openCore, omenSlot = false, hud = true, forecast
     {forecast && <TopForecast />}
     <BlindAuditStatus />
     <ResponseNotice />
+    <NativeRemedyActions source="insolvency" />
     {omenSlot && <OmenSlot />}
     {openCore !== undefined && <ContactNotice open={openCore} />}
   </View>;

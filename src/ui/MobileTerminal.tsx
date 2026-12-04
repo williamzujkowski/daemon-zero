@@ -14,10 +14,11 @@
  * the HUD and the forecast all fit the same cap (vote-1795335412078-ubcj3e7), else it scrolls in place under the HUD. While it sticks, the scroll's padding keeps a scrolled-to or focused control below it (WCAG 2.2 SC 2.4.11).
  */
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ScrollView, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { View } from './PhaseTheme';
 import Pane from './TerminalPane';
 import { forecastPinned as forecastJoins, hudPinned, type HudHeights } from './hudPin';
+import { NativeRemedyScroll } from './NativeRemedyActions';
 import { palette } from './theme';
 
 interface ScrollNode { getScrollableNode?: () => { style?: { scrollPaddingTop: string } } | null }
@@ -47,7 +48,17 @@ export default function MobileTerminal({ active, navigation, header, band, hud, 
   };
   const resources = <View testID="hud-region" onLayout={measured('hud')}>{hud}</View>;
   const outlook = <View testID="forecast-region" onLayout={measured('forecast')}>{forecast}</View>;
-  return <View testID="terminal-mobile" role="main" aria-label="Terminal panes" style={{ flex: 1, minHeight: 0 }}>
+  const reveal: NonNullable<React.ContextType<typeof NativeRemedyScroll>> = (target, opened) => {
+    const host = scroll.current;
+    const content = host?.getInnerViewRef?.();
+    if (!host || !content) return;
+    target.measureLayout(content, (_x, y) => {
+      const top = heights.band + (pinned ? heights.hud : 0) + (forecastPinned ? heights.forecast : 0);
+      host.scrollTo({ y: Math.max(0, y - top - 4), animated: false });
+      opened();
+    });
+  };
+  return <NativeRemedyScroll.Provider value={Platform.OS === 'web' ? null : reveal}><View testID="terminal-mobile" role="main" aria-label="Terminal panes" style={{ flex: 1, minHeight: 0 }}>
     <ScrollView ref={scroll} testID="terminal-primary-scroll" style={{ flex: 1, minHeight: 0 }}
       contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
       stickyHeaderIndices={[1]}>
@@ -58,5 +69,5 @@ export default function MobileTerminal({ active, navigation, header, band, hud, 
       {!pinned && resources}{!forecastPinned && outlook}{body}<Pane slots={[active]} flow />
     </ScrollView>
     {navigation}
-  </View>;
+  </View></NativeRemedyScroll.Provider>;
 }

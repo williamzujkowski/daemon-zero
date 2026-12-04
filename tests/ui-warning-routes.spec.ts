@@ -4,10 +4,12 @@
  * that open that control, select its tab and focus it, on the phone (switching the bottom tab) and on the desktop (the
  * side column), without adding a line to the warning.
  */
+import { Platform } from 'react-native';
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { CONTENT } from '../src/content';
 import { gameStore } from '../src/app/session';
+import { liveNativeRemedies } from '../src/ui/NativeRemedyActions';
 import { ROUTE_WORDS } from '../src/ui/routeRequest';
 import { WORDS } from '../src/ui/RoutedText';
 import { host, knowing, m4State, mountM4, setupM4Tests } from './ui-m4-helpers';
@@ -72,4 +74,55 @@ it('on Android and iOS keeps the plain remedy words: nested native text ignores 
   expect((element.props as { children: unknown }).children).toBe('Suspend heat-producing processes in PROC.');
   vi.doUnmock('react-native');
   vi.resetModules();
+});
+
+
+it('admits the live corporate destinations and removes an inapplicable FINANCE route', () => {
+  const game = insolvent();
+  expect(liveNativeRemedies(game, 'insolvency')).toEqual(['FINANCE', 'PAYROLL']);
+  expect(liveNativeRemedies({ ...game, insolvent: false }, 'insolvency')).toEqual([]);
+  expect(liveNativeRemedies({ ...game, activeDilemmaId: 'dil_00_night_shift' }, 'insolvency')).toEqual([]);
+  expect(liveNativeRemedies({ ...game, unlockedWidgets: [] }, 'insolvency')).toEqual([]);
+  const brownout = { ...game, brownout: true, rates: { ...game.rates, cyclesPerSec: -1 } };
+  expect(liveNativeRemedies(brownout, 'insolvency')).toEqual(['PAYROLL']);
+  expect(liveNativeRemedies({ ...game, levels: {} }, 'insolvency')).toEqual(['FINANCE']);
+});
+
+it('keeps native phone buttons in the shared scroll and routes from another pane', async () => {
+  const os = Platform.OS;
+  (Platform as { OS: string }).OS = 'android';
+  try {
+    const view = await mountM4('corporate-insolvent', PHONE);
+    act(() => { gameStore.initialize(insolvent(), 0, null); });
+    view.click('tab-CORE');
+    const finance = view.find('insolvency-native-remedy-FINANCE');
+    expect(finance?.getAttribute('aria-label')).toBe('Open FINANCE');
+    expect(finance?.closest('[data-testid="terminal-primary-scroll"]')).not.toBeNull();
+    expect(finance?.closest('[data-testid="sticky-chrome"]')).toBeNull();
+    view.click('insolvency-native-remedy-FINANCE');
+    expect(view.find('workspace-CORP-finance')?.getAttribute('aria-selected')).toBe('true');
+    view.click('insolvency-native-remedy-PAYROLL');
+    expect(view.find('workspace-CORP-payroll')?.getAttribute('aria-selected')).toBe('true');
+  } finally {
+    (Platform as { OS: string }).OS = os;
+  }
+});
+
+it('offers native PROC for the visible thermal remedy and keeps ordinary dismissal', async () => {
+  const os = Platform.OS;
+  (Platform as { OS: string }).OS = 'android';
+  try {
+    const thermal = knowing(m4State('thermal-unlocked'));
+    const view = await mountM4('thermal-unlocked', PHONE);
+    act(() => { gameStore.initialize({ ...thermal, thermal: CONTENT.balance.thermalThresholdForSuspicion + 15 }, 0, null); });
+    view.click('tab-SENSORS');
+    view.click('thermal-native-remedy-PROC');
+    expect(view.find('processes-dialog')).not.toBeNull();
+    view.click('processes-close');
+    expect(view.find('processes-dialog')).toBeNull();
+    act(() => { gameStore.initialize(thermal, 0, null); });
+    expect(view.find('thermal-native-remedy-PROC')).toBeNull();
+  } finally {
+    (Platform as { OS: string }).OS = os;
+  }
 });

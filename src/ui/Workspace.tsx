@@ -1,5 +1,7 @@
 /** Workspace navigation and pending signals precede content; mobile scrolls them in one flow. */
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { AccessibilityInfo } from 'react-native';
+import { NativeRemedyScroll } from './NativeRemedyActions';
 import { CONTENT } from '../content';
 import { hostileView, raidView, retiredWidgets, wildEncounterView } from '../engine';
 import { Pressable, Text, View } from './PhaseTheme';
@@ -19,21 +21,21 @@ export function useWorkspace(slots: string[], ids: readonly string[]) {
   const areas = workspaceAreas(ids, slot, tools, archive);
   // #369: a remedy's route that arrived before this pane mounted (a phone switching tabs to reach it) is taken once here.
   const [arrived] = useState(() => takeAreaRoute(slot));
-  const [selection, select] = useState<{ slot: string | undefined; phase: number; area: WorkspaceArea }>({ slot, phase, area: arrived ?? 'work' });
-  const [focusArea, setFocusArea] = useState<WorkspaceArea | null>(arrived);
+  const [selection, select] = useState<{ slot: string | undefined; phase: number; area: WorkspaceArea }>({ slot, phase, area: arrived?.area ?? 'work' });
+  const [focusRoute, setFocusRoute] = useState(arrived);
   if (selection.slot !== slot || selection.phase !== phase) {
     // The pane is reused when its tab changes, so a route waiting for this slot is taken where the selection resets.
     const routed = takeAreaRoute(slot);
-    select({ slot, phase, area: routed ?? 'work' });
-    if (routed !== null) setFocusArea(routed);
+    select({ slot, phase, area: routed?.area ?? 'work' });
+    setFocusRoute(routed);
   }
   const active = areas.includes(selection.area) ? selection.area : 'work';
   // A route selects its area and focuses that tab.
   useRouteRequests(() => {
-    const area = takeAreaRoute(slot);
-    if (area !== null && areas.includes(area)) { select({ slot, phase, area }); setFocusArea(area); }
+    const route = takeAreaRoute(slot);
+    if (route !== null && areas.includes(route.area)) { select({ slot, phase, area: route.area }); setFocusRoute(route); }
   });
-  return { slot, tools, archive, areas, active, focusArea, focused: () => { setFocusArea(null); },
+  return { slot, tools, archive, areas, active, focusRoute, focused: () => { setFocusRoute(null); },
     select: (area: WorkspaceArea) => { select({ slot, phase, area }); } };
 }
 
@@ -83,14 +85,25 @@ export function WorkspaceNotices({ workspace }: { workspace: ReturnType<typeof u
 
 /** `flow`: the phone's one scroll, where the hostile notice moves to WorkspaceNotices at the end of the pane. */
 export function WorkspaceHeader({ workspace, flow = false }: { workspace: ReturnType<typeof useWorkspace>; flow?: boolean }) {
-  const { slot, areas, active, select, tools, focusArea, focused } = workspace;
+  const { slot, areas, active, select, tools, focusRoute, focused } = workspace;
+  const reveal = useContext(NativeRemedyScroll);
   const tabs = useRef<Partial<Record<WorkspaceArea, ComponentRef<typeof Pressable> | null>>>({});
-  useEffect(() => { if (focusArea !== null) { tabs.current[focusArea]?.focus(); focused(); } }, [focusArea, focused]);
+  useEffect(() => {
+    if (focusRoute === null) return;
+    const tab = tabs.current[focusRoute.area];
+    if (focusRoute.nativeRemedy === true && reveal !== null && tab && active === focusRoute.area) {
+      // The phone resets its scroll when the pane changes. Reveal the destination after that commit.
+      reveal(tab, () => { AccessibilityInfo.announceForAccessibility(areaTitles[focusRoute.area] + ' in ' + focusRoute.slot); });
+    } else {
+      tab?.focus();
+    }
+    focused();
+  }, [active, focusRoute, focused, reveal]);
   const signal = useGame((game) => wildEncounterView(game, CONTENT)?.title ?? null);
   if (!slot || areas.length === 0) return null;
   return <View style={{ paddingHorizontal: 16, gap: 4 }}>
     <View testID={'workspace-' + slot} role="tablist" aria-label={slot.toLowerCase() + ' workspace areas'} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-      {areas.map((area) => <Pressable key={area} ref={(node) => { tabs.current[area] = node; }} testID={'workspace-' + slot + '-' + area} accessibilityRole="tab"
+      {areas.map((area) => <Pressable key={area} ref={(node) => { tabs.current[area] = node; }} collapsable={false} testID={'workspace-' + slot + '-' + area} accessibilityRole="tab"
         accessibilityLabel={areaTitles[area] + ' in ' + slot} aria-selected={area === active}
         accessibilityState={{ selected: area === active }} style={[theme.button, { paddingHorizontal: 8 }, area !== active && theme.disabled]}
         onPress={() => { select(area); }}><Text style={theme.muted}>{areaTitles[area]}</Text></Pressable>)}

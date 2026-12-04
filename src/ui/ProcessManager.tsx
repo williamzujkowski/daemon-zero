@@ -1,8 +1,8 @@
 /** Maintenance is available from every pane without competing with purchases.
  * Closing the panel only unmounts controls; engine processes keep running.
  */
-import { useState } from 'react';
-import { Modal, ScrollView } from 'react-native';
+import { useRef, useState } from 'react';
+import { AccessibilityInfo, Modal, ScrollView } from 'react-native';
 import { CONTENT } from '../content';
 import DaemonProcesses from './DaemonProcesses';
 import { Pressable, Text, View } from './PhaseTheme';
@@ -26,8 +26,13 @@ export default function ProcessManager() {
   const suspended = useGame((game) => game.disabledNodes.length);
   const blocked = useGame((game) => game.activeDilemmaId !== null);
   const [open, setOpen] = useState(false);
+  const announceRemedy = useRef(false);
   // #369: a remedy that names PROC opens it.
-  useRouteRequests((target) => { if (target.kind === 'proc' && count > 0 && !blocked) setOpen(true); });
+  useRouteRequests((target) => {
+    if (target.kind !== 'proc' || count === 0 || blocked || open) return;
+    announceRemedy.current = target.nativeRemedy === true;
+    setOpen(true);
+  });
   if (count === 0) {
     if (open) setOpen(false);
     return null;
@@ -41,7 +46,11 @@ export default function ProcessManager() {
       <Text style={theme.muted}>[ PROC {count} ]</Text>
     </Pressable>
     {open && !blocked && <Modal visible transparent animationType="none" accessibilityLabel="Daemon processes"
-      onRequestClose={() => { setOpen(false); }}>
+      onRequestClose={() => { setOpen(false); }} onShow={() => {
+        if (!announceRemedy.current) return;
+        announceRemedy.current = false;
+        AccessibilityInfo.announceForAccessibility('Daemon processes');
+      }}>
       <SafeOverlay padding={16} style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000e' }}>
         <View testID="processes-dialog" style={[theme.panel, { width: '100%', maxWidth: 760, maxHeight: '90%' }]}>
           <Text accessibilityRole="header" style={theme.heading}>DAEMON PROCESSES</Text>

@@ -28,13 +28,15 @@ export function useSurveillanceKnown(): boolean {
 }
 
 /** The unlocked windows still on the panes: a retired one has left the tabs and panes for the Archive (#447). */
+export function currentWidgetIds(game: GameState): string[] {
+  const retired = retiredWidgets(game, CONTENT);
+  return [...CONTENT.widgets.values()]
+    .filter((widget) => game.unlockedWidgets.includes(widget.id) && !retired.includes(widget.id))
+    .sort((left, right) => left.order - right.order).map((widget) => widget.id);
+}
+
 export function useWidgetIds(): string[] {
-  return useStore(gameStore.store, useShallow((state) => {
-    const retired = retiredWidgets(state.game, CONTENT);
-    return [...CONTENT.widgets.values()]
-      .filter((widget) => state.game.unlockedWidgets.includes(widget.id) && !retired.includes(widget.id))
-      .sort((left, right) => left.order - right.order).map((widget) => widget.id);
-  }));
+  return useStore(gameStore.store, useShallow((state) => currentWidgetIds(state.game)));
 }
 
 /** The retired windows, in content order, which the Archive lists (vote-1795366695204-4nslts1). */

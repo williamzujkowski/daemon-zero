@@ -10,7 +10,7 @@ import { profitAllocationValues } from './actuatorSteps';
  * Whether PROC can cool anything: a running process it can suspend that makes heat. Running means unlocked, not
  * suspended, and not withheld by its terms (nodeUseBlocker): a withheld process produces nothing to suspend.
  */
-function heatSourceRunning(game: GameState): boolean {
+export function heatSourceRunning(game: GameState): boolean {
   return game.unlockedNodes.some((id) => {
     const node = CONTENT.nodes.get(id);
     return node !== undefined && node.suspendable && !game.disabledNodes.includes(id)
@@ -48,7 +48,7 @@ export function shortfallText(generated: number, consumed: number): string {
  * corporate entity, the way Allocation() decides, and only helps below its top setting; operatives can be released in
  * PAYROLL (dismissRepeatable) only if some are hired, and a paid infrastructure level only if one is held.
  */
-export function insolvencyRemedy(game: GameState): string {
+export function insolvencyLevers(game: GameState) {
   const ratio = game.actuators.computeProfitAllocationRatio;
   const top = Math.min(actuatorLimit(game, 'computeProfitAllocationRatio', CONTENT), Math.max(...profitAllocationValues(CONTENT)));
   // The dial diverts a share of gross compute, and nothing when gross is not positive (rates.ts); below its top that
@@ -59,10 +59,15 @@ export function insolvencyRemedy(game: GameState): string {
   // other track on its own upgrade card (#488).
   const paying = (kind: 'OPERATIVE' | 'UPGRADE'): boolean => [...CONTENT.repeatables.values()].some((rep) =>
     rep.kind === kind && rep.dismissable && rep.perLevel.capitalPerSec < 0 && repeatableLevel(game, rep.id) > 0);
+  return { divert, payroll: paying('OPERATIVE'), infrastructure: paying('UPGRADE') };
+}
+
+export function insolvencyRemedy(game: GameState): string {
+  const { divert, payroll, infrastructure } = insolvencyLevers(game);
   const clauses = [
     ...(divert ? ['divert more compute to revenue in FINANCE'] : []),
-    ...(paying('OPERATIVE') ? ['release operatives in PAYROLL'] : []),
-    ...(paying('UPGRADE') ? ['release levels of paid infrastructure on their upgrade cards'] : []),
+    ...(payroll ? ['release operatives in PAYROLL'] : []),
+    ...(infrastructure ? ['release levels of paid infrastructure on their upgrade cards'] : []),
   ];
   const text = clauses.join(', or ');
   return text === '' ? 'Capital recovers only as revenue outgrows what the company pays each second.' : text.charAt(0).toUpperCase() + text.slice(1) + '.';

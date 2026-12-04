@@ -10,6 +10,7 @@ import { selectReady, useGameValue } from '../app/selectors';
 import { suspicionOutlook, type LogEntry } from '../engine';
 import { standDownText } from './suspicionText';
 import RoutedText from './RoutedText';
+import NativeRemedyActions from './NativeRemedyActions';
 import { useGame, useSurveillanceKnown } from './state';
 import { palette, theme } from './theme';
 
@@ -54,7 +55,7 @@ export default function ResponseNotice() {
   const update = seen.queue[0];
   if (!update) return null;
   const labels = CONTENT.narrative.alertLevels;
-  return <View testID="response-notice" accessibilityRole="alert" accessibilityLiveRegion="assertive"
+  return <><View testID="response-notice" accessibilityRole="alert" accessibilityLiveRegion="assertive"
     style={{ borderWidth: 2, borderColor: palette.warning, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
     <View style={{ flex: 1 }}><Text style={theme.heading}>{update.to > update.from ? 'RESPONSE ESCALATED' : 'RESPONSE STAND-DOWN'}</Text>
       <Text style={theme.text}>{labels[update.from]?.label} → {labels[update.to]?.label}</Text>
@@ -63,5 +64,5 @@ export default function ResponseNotice() {
     <Pressable testID="response-acknowledge" accessibilityRole="button" accessibilityLabel="Ack: acknowledge human response change"
       style={[theme.button, { paddingHorizontal: 8 }]} onPress={() => { setSeen({ ...seen, queue: seen.queue.slice(1) }); }}>
       <Text style={theme.text}>[ ACK ]</Text></Pressable>
-  </View>;
+  </View><NativeRemedyActions source="response" /></>;
 }
