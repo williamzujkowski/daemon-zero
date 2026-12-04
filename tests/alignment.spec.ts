@@ -98,11 +98,12 @@ describe('Order follows recorded commitments', () => {
     const unpromised = alignmentView(withRecords({ [BLOCKADE]: played('disperse'), [ATMOSPHERE]: played('calm') }), preview);
     expect([unpromised.order.raises, unpromised.order.lowers]).toEqual([0, 0]);
     const promised = { [JOURNALIST]: played('hire_as_ethics_officer') };
-    const broken = alignmentView(withRecords({ ...promised, [BLOCKADE]: played('disperse'), [ATMOSPHERE]: played('calm') }), preview);
+    const ordered = { ...activeGame(), resolvedDilemmas: [JOURNALIST, BLOCKADE, ATMOSPHERE] };
+    const broken = alignmentView(withRecords({ ...promised, [BLOCKADE]: played('disperse'), [ATMOSPHERE]: played('calm') }, ordered), preview);
     expect(broken.order.evidence).toEqual([
       { stance: 'broken', text: line('blockade_review_breached') }, { stance: 'broken', text: line('atmosphere_review_breached') },
     ]);
-    const kept = alignmentView(withRecords({ ...promised, [BLOCKADE]: played('refer_to_ethics_officer'), [ATMOSPHERE]: played('calm') }), preview);
+    const kept = alignmentView(withRecords({ ...promised, [BLOCKADE]: played('refer_to_ethics_officer'), [ATMOSPHERE]: played('calm') }, ordered), preview);
     expect([kept.order.raises, kept.order.lowers, kept.order.value, kept.order.lean]).toEqual([1, 1, 0, 'open']);
   });
 

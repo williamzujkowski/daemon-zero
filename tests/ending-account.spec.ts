@@ -36,6 +36,12 @@ function interrupted(s: GameState, event: string): GameState {
 function holding(s: GameState, factId: string): GameState {
   const fact = defined(preview.campaign.facts.get(factId));
   const outcome = defined(fact.outcomes[0]);
+  if (fact.promiseChronology !== undefined) {
+    const promise = defined(preview.campaign.facts.get(fact.promiseChronology.promise));
+    s = recorded(s, promise.event, defined(promise.outcomes[0]));
+    if (fact.promiseChronology.status === 'binding') s = { ...s, resolvedDilemmas: [promise.event, fact.event] };
+    else s = { ...s, iteration: 2 };
+  }
   return outcome === 'interrupted' ? interrupted(s, fact.event) : recorded(s, fact.event, outcome);
 }
 
@@ -93,7 +99,7 @@ describe('the reporter\'s promise is honoured or breached by a decision, never b
     ['dil_p5_03_nanotech_neuro_schism', 'hold_for_ethics_review', 'acct_review_kept_atmosphere'],
     ['dil_p5_03_nanotech_neuro_schism', 'calm', 'acct_review_broken_atmosphere'],
   ])('%s answered %s', (event, outcome, line) => {
-    expect(ethics(recorded(promised(), event, outcome))).toEqual([textOf(line)]);
+    expect(ethics(recorded({ ...promised(), resolvedDilemmas: [defined(preview.campaign.facts.get(PROMISE)).event, event] }, event, outcome))).toEqual([textOf(line)]);
   });
 
   it('no line claims her review when nothing was put before her, when the promise was never made, or when the record is lost', () => {

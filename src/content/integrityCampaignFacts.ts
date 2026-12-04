@@ -32,6 +32,18 @@ function factProblems(reg: ContentRegistry, fact: CampaignFact): string[] {
   if (exact.length > 0 && exact.length < choices.length && fact.outcomes.includes(LEGACY_UNKNOWN_OUTCOME)) {
     problems.push(`${owner}: legacy_unknown can join exact outcomes only when the fact covers every choice`);
   }
+  const relation = fact.promiseChronology;
+  if (relation !== undefined) {
+    const promise = reg.campaign.facts.get(relation.promise);
+    if (promise === undefined || promise.event === fact.event || promise.promiseChronology !== undefined ||
+        promise.outcomes.some((outcome) => RESERVED_OUTCOMES.includes(outcome)) || exact.length !== fact.outcomes.length) {
+      problems.push(`${owner}: promise chronology needs distinct, exact event outcomes`);
+    }
+    if (relation.status === 'binding' && (fact.commitment?.stance !== 'broken' || fact.commitment.promise !== relation.promise) ||
+        relation.status === 'unknown' && fact.commitment !== undefined) {
+      problems.push(`${owner}: promise chronology must agree with its commitment evidence`);
+    }
+  }
   return problems;
 }
 

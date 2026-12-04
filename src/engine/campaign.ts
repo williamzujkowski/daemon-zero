@@ -4,6 +4,7 @@
  * occurrence lifecycle and what survives a wipe live in campaignLifecycle.ts. Every function is
  * inert under legacy rules.
  */
+import { preservePromiseCompletions } from './promiseChronology';
 import type { ContentRegistry } from '../content/registry';
 import type { Action, Dilemma, DilemmaChoice, EffectPayload, Trait } from '../content/schema';
 import { LEGACY_UNKNOWN_OUTCOME } from '../content/schemaCampaign';
@@ -47,13 +48,14 @@ export function recordTraitEvidence(d: GameState, trait: Trait, source: Evidence
  * Draft-only. Records a once-per-campaign event's outcome and returns the effects still to
  * apply. Under campaign rules the outcome flag is a projection of the record, so it is not stored.
  */
-export function recordResolution(d: GameState, dilemma: Dilemma | undefined, choice: DilemmaChoice): EffectPayload {
+export function recordResolution(d: GameState, dilemma: Dilemma | undefined, choice: DilemmaChoice, reg: ContentRegistry): EffectPayload {
   if (!isCampaignActive(d) || dilemma?.campaign?.recurrence !== 'once_per_campaign') return choice.effects;
   // A resumed occurrence keeps the source iteration its omen was first logged in (N5).
   const reserved = campaignRecord(d, dilemma.id);
   const sourceIteration = reserved?.status === 'foreshadowed' ? reserved.sourceIteration : d.iteration;
   const record: CampaignRecord = { status: 'resolved', outcome: choice.id, sourceIteration, origin: 'play' };
   d.campaign = { ...d.campaign, events: { ...d.campaign.events, [dilemma.id]: record } };
+  d.campaign.events = preservePromiseCompletions(d, reg);
   const effects = { ...choice.effects };
   delete effects.setsNarrativeFlag;
   return effects;
