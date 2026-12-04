@@ -163,59 +163,80 @@ class Journey:
         self.wait(repr(expected), lambda nodes: next((node for node in nodes
             if expected in (node.get("text"), node.get("content-desc"))), None))
 
-    def menu_tap(self, test_id: str, label: str) -> None:
-        def sample(nodes):
-            view = next((node for node in nodes if self.matches(node, "menu-scroll", "Game menu contents")), None)
-            item = next((node for node in nodes if self.matches(node, test_id, label)), None)
-            return view, item
+    @staticmethod
+    def menu_view_bounds(info):
+        bounds = info.get("visibleBounds", info["bounds"])
+        return [bounds[key] for key in ("left", "top", "right", "bottom")]
 
+    def menu_tap(self, test_id: str, label: str) -> None:
+        view = self.device(resourceIdMatches=r"(^|.*/)menu-scroll$")
+        item = self.device(resourceIdMatches=rf"(^|.*/){re.escape(test_id)}$")
         frames = []
         for attempt in range(12):
-            view, item = self.wait("native save menu viewport", sample)
-            if item is not None and item.get("enabled") == "true":
-                left, top, right, bottom = self.bounds(item)
-                if left < right and top < bottom:
+            if item.exists:
+                info = item.info
+                left, top, right, bottom = self.menu_view_bounds(info)
+                if info["enabled"] and left < right and top < bottom:
                     self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
                     return
-            if view is None:
+            if not view.exists:
                 raise RuntimeError(f"Save menu closed before {test_id}")
-            left, top, right, bottom = self.bounds(view)
+            left, top, right, bottom = self.menu_view_bounds(view.info)
             frames.append([left, top, right, bottom])
             if bottom - top < 24:
                 break
-            # The multiline save field consumes swipes that start at the centre of this ScrollView.
-            # The existing outer 16-point padding stays outside that inner EditText.
+            # Start in the outer 16-point padding so EditText does not consume the swipe.
             x = str(right - 8)
             start, end = bottom - 8, top + 8
             if attempt >= 8:
                 start, end = end, start
             self.adb("shell", "input", "swipe", x, str(start), x, str(end), "650")
-        raise RuntimeError(f"Cannot expose {test_id} in the native save menu: {frames}")
+        raise RuntimeError(f"Cannot expose {label} in the native save menu: {frames}")
 
     def paste_fixture(self, code: str, capture_name: str | None = None) -> None:
         self.open_menu()
-        self.menu_tap("save-open", "Saves: code transfer")
-        self.menu_tap("save-code", "Save code")
+        tap_menu = self.tap if capture_name is not None else self.menu_tap
+        tap_menu("save-open", "Saves: code transfer")
+        tap_menu("save-code", "Save code")
         self.device.set_clipboard(code, "DAEMON emulator save fixture")
         if self.device.clipboard != code:
             raise RuntimeError("The native clipboard did not return the exact fixture")
         self.adb("shell", "input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
         self.adb("shell", "input", "keyevent", "KEYCODE_PASTE")
-        self.wait("exact save code in the native input", lambda nodes: next((node for node in nodes
-            if self.matches(node, "save-code", "Save code")
-            and node.get("class") == "android.widget.EditText" and node.get("text") == code), None))
-        if capture_name is not None:
+        if capture_name is None:
+            # Query the field itself. Serializing a whole accessibility tree with the
+            # 30 KiB multiline value disconnected the hosted automation transport.
+            field = self.device(resourceIdMatches=r"(^|.*/)save-code$", className="android.widget.EditText")
+            deadline = time.monotonic() + 10
+            while field.get_text(timeout=2) != code:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("The native Save input did not read back the exact fixture")
+                time.sleep(0.15)
+            print("Native Save field matched the exact clipboard fixture", flush=True)
+        else:
+            self.wait("exact save code in the native input", lambda nodes: next((node for node in nodes
+                if self.matches(node, "save-code", "Save code")
+                and node.get("class") == "android.widget.EditText" and node.get("text") == code), None))
             self.capture(capture_name)
         # The Android emulator can suppress its software keyboard with a hardware keyboard attached.
         ime = self.adb("shell", "dumpsys", "input_method").decode(errors="replace")
         keyboard_shown = re.search(r"\bmInputShown=true\b", ime) is not None
         if capture_name is None:
             print(f"Native Save keyboard shown after paste: {keyboard_shown}", flush=True)
-        if keyboard_shown:
+        if keyboard_shown and capture_name is not None:
             self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        self.menu_tap("save-import", "Import save code")
-        self.exact_text("REPLACE RUN")
-        self.menu_tap("save-import-confirm", "Confirm Replace run from save code")
+        elif keyboard_shown:
+            # A Back sent after the IME hid can close the save modal and discard the input.
+            # Its ScrollView dismisses the keyboard for a tap on otherwise idle content.
+            viewport = self.device(resourceIdMatches=r"(^|.*/)menu-scroll$")
+            _, top, right, _ = self.menu_view_bounds(viewport.info)
+            self.adb("shell", "input", "tap", str(right - 8), str(top + 8))
+        tap_menu("save-import", "Import save code")
+        if capture_name is not None:
+            self.exact_text("REPLACE RUN")
+        elif not self.device(resourceIdMatches=r"(^|.*/)save-import-confirm$").wait(timeout=10):
+            raise RuntimeError("The exact native Save code did not reach the Replace Run confirmation")
+        tap_menu("save-import-confirm", "Confirm Replace run from save code")
 
     def import_fixture(self, code: str) -> Progress:
         self.paste_fixture(code, "08-exact-save-paste")
@@ -288,9 +309,8 @@ class Journey:
                      str(x), str(mid - delta * swipe_direction), "550")
         raise RuntimeError(f"Cannot expose native target {test_id}: {json.dumps(samples, separators=(',', ':'))}")
 
-    def run_remedy_case(self, code: str, kind: str, profile: str) -> dict:
+    def run_remedy_case(self, kind: str, profile: str) -> dict:
         print(f"Native warning geometry: {profile}/{kind}", flush=True)
-        self.paste_fixture(code)
         self.text("INSOLVENT:")
         self.text("POWER SHORTFALL:")
         self.text("RESPONSE STAND-DOWN")
@@ -355,8 +375,7 @@ class Journey:
         self.pane_tab("CORE")
         return evidence
 
-    def run_proc_warning_sources(self, code: str) -> dict:
-        self.paste_fixture(code)
+    def run_proc_warning_sources(self) -> dict:
         first = "INCIDENT DECLARED → ON-CALL PAGED"
         second = "ON-CALL PAGED → TICKET OPEN"
         self.exact_text(first)
@@ -399,6 +418,71 @@ class Journey:
             time.sleep(0.6)
         raise RuntimeError(f"Emulator did not stabilize at {width}x{height}, font scale {font_scale}: {config}")
 
+    def start_terminal(self, name: str) -> None:
+        self.start_app(name)
+        self.connect()
+        self.wait("fresh native terminal", lambda nodes: next((node for node in nodes
+            if node.get("resource-id", "").rsplit("/", 1)[-1] == "terminal-screen"), None))
+
+    def paused_control(self):
+        return self.wait("native Pause or Resume", lambda nodes: next((node for node in nodes
+            if node.get("resource-id", "").rsplit("/", 1)[-1] == "menu-pause"), None))
+
+    def pause_for_import(self) -> None:
+        self.open_menu()
+        if not self.paused_control().get("content-desc", "").startswith("Resume"):
+            self.menu_tap("menu-pause", "Pause: stop time, here and while away")
+            if not self.paused_control().get("content-desc", "").startswith("Resume"):
+                raise RuntimeError("Native app did not pause before Save import")
+        self.tap("menu-close", "Close game menu")
+
+    def resume_after_profile_change(self) -> None:
+        self.open_menu()
+        if not self.paused_control().get("content-desc", "").startswith("Resume"):
+            raise RuntimeError("Save import did not remain paused through the profile relaunch")
+        print("Native imported run retained Pause on the target display", flush=True)
+        self.menu_tap("menu-pause", "Resume: time runs again")
+        if not self.paused_control().get("content-desc", "").startswith("Pause"):
+            raise RuntimeError("Native clock did not resume on the target display")
+        self.tap("menu-close", "Close game menu")
+
+    def restore_display(self, original_scale: str) -> None:
+        self.adb("shell", "am", "force-stop", PACKAGE)
+        self.adb("shell", "wm", "size", "reset")
+        self.adb("shell", "wm", "density", "reset")
+        if original_scale == "null":
+            self.adb("shell", "settings", "delete", "system", "font_scale")
+        else:
+            self.adb("shell", "settings", "put", "system", "font_scale", original_scale)
+
+    def load_profile(self, code: str, profile: str, kind: str, width: int, height: int, scale: str, original_scale: str) -> dict:
+        self.restore_display(original_scale)
+        name = f"remedy-{profile}-{kind}"
+        self.start_terminal(name + "-import")
+        size = self.adb("shell", "wm", "size").decode()
+        density = self.adb("shell", "wm", "density").decode()
+        if "Override" in size or "Override" in density or self.adb("shell", "getprop", "sys.boot_completed").decode().strip() != "1":
+            raise RuntimeError("Native Save import did not start on the untouched booted display")
+        print(f"Native paused Save import: {profile}/{kind}", flush=True)
+        self.pause_for_import()
+        self.paste_fixture(code)
+        self.wait("closed import confirmation", lambda nodes: True if not any(
+            node.get("resource-id", "").rsplit("/", 1)[-1] == "menu-dialog" for node in nodes
+        ) else None)
+        self.open_menu()
+        if not self.paused_control().get("content-desc", "").startswith("Resume"):
+            raise RuntimeError("Clock was not frozen after importing the exact fixture")
+        self.tap("menu-close", "Close game menu")
+
+        self.adb("shell", "am", "force-stop", PACKAGE)
+        self.adb("shell", "wm", "size", f"{width}x{height}")
+        self.adb("shell", "wm", "density", "320")
+        self.adb("shell", "settings", "put", "system", "font_scale", scale)
+        display = self.wait_display(width, height, scale)
+        self.start_terminal(name)
+        self.resume_after_profile_change()
+        return display
+
     def run_remedies(self, fixtures: dict, results: dict, checkpoint) -> None:
         size = self.adb("shell", "wm", "size").decode()
         density = self.adb("shell", "wm", "density").decode()
@@ -409,21 +493,11 @@ class Journey:
         try:
             for profile, scale, width, height in (("regular", "1.0", 720, 1280), ("large", "2.0", 720, 1280),
                                                    ("compact-large", "2.0", 640, 1136)):
-                self.adb("shell", "am", "force-stop", PACKAGE)
-                self.adb("shell", "wm", "size", f"{width}x{height}")
-                self.adb("shell", "wm", "density", "320")
-                self.adb("shell", "settings", "put", "system", "font_scale", scale)
-                profile_report = results[profile] = self.wait_display(width, height, scale)
-                checkpoint()
-                self.start_app(f"remedy-{profile}")
-                self.connect()
-                self.wait("fresh native terminal", lambda nodes: next((node for node in nodes
-                    if self.matches(node, "terminal-screen", "DAEMON // 0")), None))
-                for kind in ("two", "three"):
-                    profile_report[kind] = self.run_remedy_case(fixtures[kind], kind, profile)
+                profile_report = results[profile] = {}
+                for kind in ("two", "three", "proc") if profile == "regular" and "proc" in fixtures else ("two", "three"):
+                    profile_report[kind] = {"display": self.load_profile(fixtures[kind], profile, kind, width, height, scale, original_scale)}
                     checkpoint()
-                if profile == "regular":
-                    profile_report["proc"] = self.run_proc_warning_sources(fixtures["proc"])
+                    profile_report[kind]["geometry"] = self.run_proc_warning_sources() if kind == "proc" else self.run_remedy_case(kind, profile)
                     checkpoint()
             passed = True
         except Exception:
@@ -434,13 +508,7 @@ class Journey:
             raise
         finally:
             try:
-                self.adb("shell", "am", "force-stop", PACKAGE)
-                self.adb("shell", "wm", "size", "reset")
-                self.adb("shell", "wm", "density", "reset")
-                if original_scale == "null":
-                    self.adb("shell", "settings", "delete", "system", "font_scale")
-                else:
-                    self.adb("shell", "settings", "put", "system", "font_scale", original_scale)
+                self.restore_display(original_scale)
             except (RuntimeError, subprocess.TimeoutExpired) as error:
                 if passed:
                     raise
