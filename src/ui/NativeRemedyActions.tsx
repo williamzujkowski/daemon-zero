@@ -43,18 +43,17 @@ export function nativeRemedyStillValid(target: RouteTarget): boolean {
 }
 
 export function liveNativeRemedies(game: GameState, source: Source): Remedy[] {
-  if (blocksRemedies(game)) return [];
+  if (blocksRemedies(game) || (source === 'insolvency' && !game.insolvent)) return [];
   const ids = currentWidgetIds(game);
-  const areas = workspaceAreas(ids, 'CORP', false);
   if (source === 'thermal') {
     return ids.includes(thermalWidget)
       && Math.round(game.thermal * 10) / 10 > CONTENT.balance.thermalThresholdForSuspicion && heatSourceRunning(game)
       ? ['PROC'] : [];
   }
+  const areas = workspaceAreas(ids, 'CORP', false);
   if (source === 'response') {
     return responseRoute(game).filter((route) => route === 'PROC' || areas.includes(route === 'FINANCE' ? 'finance' : 'payroll'));
   }
-  if (!game.insolvent) return [];
   const { divert, payroll } = insolvencyLevers(game);
   const routes: Remedy[] = [];
   if (divert && areas.includes('finance')) routes.push('FINANCE');
