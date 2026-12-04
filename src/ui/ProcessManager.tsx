@@ -30,7 +30,8 @@ export default function ProcessManager() {
   const announceRemedy = useRef<RouteTarget | undefined>(undefined);
   // #369: a remedy that names PROC opens it.
   useRouteRequests((target) => {
-    if (target.kind !== 'proc' || count === 0 || blocked || open) return;
+    if (target.kind !== 'proc' || count === 0 || blocked || open
+      || (target.nativeRemedy !== undefined && !nativeRemedyStillValid(target))) return;
     announceRemedy.current = target.nativeRemedy === undefined ? undefined : target;
     setOpen(true);
   });

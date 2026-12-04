@@ -131,6 +131,27 @@ it('rechecks a remedy at activation if an intervening update removes its warning
   }
 });
 
+it('a pending native area request cannot select an area in a replacement run', async () => {
+  const os = Platform.OS;
+  (Platform as { OS: string }).OS = 'android';
+  try {
+    const view = await mountM4('corporate-insolvent', PHONE);
+    const game = insolvent();
+    view.click('tab-CORE');
+    const { restoreRevision } = gameStore.store.getState();
+    act(() => {
+      requestRoute({ kind: 'area', slot: 'CORP', area: 'finance',
+        nativeRemedy: { restoreRevision, iteration: game.iteration } });
+      gameStore.initialize(game, 0, null);
+    });
+    expect(view.find('workspace-CORP-work')?.getAttribute('aria-selected')).toBe('true');
+    expect(view.find('workspace-CORP-finance')?.getAttribute('aria-selected')).toBe('false');
+  } finally {
+    cancelNativeRemedy();
+    (Platform as { OS: string }).OS = os;
+  }
+});
+
 it('cannot activate a stale corporate remedy behind the native menu', async () => {
   const os = Platform.OS;
   (Platform as { OS: string }).OS = 'android';

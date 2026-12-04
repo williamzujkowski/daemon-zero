@@ -20,20 +20,25 @@ export function useWorkspace(slots: string[], ids: readonly string[]) {
   const archive = useGame((game) => slot === ARCHIVE_SLOT && retiredWidgets(game, CONTENT).length > 0);
   const areas = workspaceAreas(ids, slot, tools, archive);
   // #369: a remedy's route that arrived before this pane mounted (a phone switching tabs to reach it) is taken once here.
-  const [arrived] = useState(() => takeAreaRoute(slot));
+  const validRoute = () => {
+    const route = takeAreaRoute(slot);
+    return route !== null && areas.includes(route.area)
+      && (route.nativeRemedy === undefined || nativeRemedyStillValid(route)) ? route : null;
+  };
+  const [arrived] = useState(validRoute);
   const [selection, select] = useState<{ slot: string | undefined; phase: number; area: WorkspaceArea }>({ slot, phase, area: arrived?.area ?? 'work' });
   const [focusRoute, setFocusRoute] = useState(arrived);
   if (selection.slot !== slot || selection.phase !== phase) {
     // The pane is reused when its tab changes, so a route waiting for this slot is taken where the selection resets.
-    const routed = takeAreaRoute(slot);
+    const routed = validRoute();
     select({ slot, phase, area: routed?.area ?? 'work' });
     setFocusRoute(routed);
   }
   const active = areas.includes(selection.area) ? selection.area : 'work';
   // A route selects its area and focuses that tab.
   useRouteRequests(() => {
-    const route = takeAreaRoute(slot);
-    if (route !== null && areas.includes(route.area)) { select({ slot, phase, area: route.area }); setFocusRoute(route); }
+    const route = validRoute();
+    if (route !== null) { select({ slot, phase, area: route.area }); setFocusRoute(route); }
   });
   const focused = useCallback(() => { setFocusRoute(null); }, [setFocusRoute]);
   return { slot, tools, archive, areas, active, focusRoute, focused,
