@@ -320,6 +320,8 @@ class Journey:
             item = nodes.get(item_id)
             box = self.bounds(item) if item is not None else None
             sample = {"target_px": box, "sticky_px": sticky, "band_px": band, "scroll_px": scroll_bounds}
+            if test_id == "rep-rep_p4_solar_array-buy" and attempt % 5 == 0:
+                sample["visible_purchase_keys"] = [key for key in nodes if key.endswith("-buy") or key.startswith("node-")][:10]
             samples.append(sample)
             if item is not None:
                 x1, y1, x2, y2 = box
@@ -346,7 +348,10 @@ class Journey:
                 swipe_direction *= -1
             x = (left + right) // 2
             mid = (bottom + protected_top) // 2
-            delta = min(110, distance // 3)
+            # The 320dp 200% work feed is long. Larger overlapping swipes keep the
+            # same bounded count while covering it; use fine movement near a seen target.
+            step_limit = 245 if box is None and test_id == "rep-rep_p4_solar_array-buy" else 110
+            delta = min(step_limit, distance // 3)
             self.adb("shell", "input", "swipe", str(x), str(mid + delta * swipe_direction),
                      str(x), str(mid - delta * swipe_direction), "550")
         raise RuntimeError(f"Cannot expose native target {test_id}: {json.dumps(samples, separators=(',', ':'))}")
@@ -439,7 +444,7 @@ class Journey:
         after_transition = self.response_transition()
         after = self.reveal_live_response(forward=after_transition["count"] == 1)
         if before_transition != after_transition:
-            raise RuntimeError("The warning cue did not preserve the exact pending response")
+            raise RuntimeError(f"Frozen pending response changed around one cue: {before_transition!r} -> {after_transition!r}")
         return {"cue": cue_bounds, "warning_return": arrival, "natural_band": natural_band,
                 "ack_before": before, "ack_after": after, "response_transition": before_transition}
 
@@ -471,8 +476,16 @@ class Journey:
             raise RuntimeError(f"Prototype leaves an unusable viewport: {evidence['remaining_px']}px")
 
         if compact:
+            # Establish a live notice before pausing. Freeze only the proof of unchanged identity
+            # so game ticks cannot append a separate update during the one cue navigation.
+            self.reveal_live_response()
+            self.pause_clock()
+            self.pane_tab("CORE")
+            self.pane_tab("CORP")
+            self.pin_warning_chrome(True)
             evidence["warning_cue"] = self.check_warning_return(kind)
-            print(f"Prototype warning return {profile}/{kind}: {json.dumps(evidence['warning_cue'], separators=(',', ':'))}", flush=True)
+            print(f"Prototype frozen warning return {profile}/{kind}: {json.dumps(evidence['warning_cue'], separators=(',', ':'))}", flush=True)
+            self.resume_clock()
         else:
             if not all(warning in warnings for warning in ("insolvency-warning", "power-warning")):
                 raise RuntimeError("Ordinary full band lost live warnings")
@@ -483,6 +496,15 @@ class Journey:
         evidence["ack"] = self.reveal_live_response(touch=True)
         self.pane_tab("CORP")
         self.reveal_in_pane("workspace-CORP-work")
+        def work_selected(nodes):
+            indexed = {node.get("resource-id", "").rsplit("/", 1)[-1]: node for node in nodes}
+            selected = ("tab-CORP", "workspace-CORP-work")
+            if all(key in indexed and indexed[key].get("selected") == "true" for key in selected):
+                return {key: self.bounds(indexed[key]) for key in selected}
+            return None
+
+        evidence["recovery_start"] = self.wait("fresh selected CORP and Work", work_selected, timeout=12)
+        print(f"Prototype recovery origin {profile}/{kind}: {json.dumps(evidence['recovery_start'])}", flush=True)
         evidence["recovery_purchase"] = self.reveal_in_pane("rep-rep_p4_solar_array-buy", touch=False, attempts=38)
         self.capture(f"overflow-{profile}-{kind}-recovery")
         measures = self.adb("logcat", "-d", "-t", "180", "-s", "ReactNativeJS:I").decode(errors="replace")
@@ -547,19 +569,19 @@ class Journey:
             if node.get("resource-id", "").rsplit("/", 1)[-1] == "menu-pause"
             and node.get("content-desc", "").startswith(prefix)), None), timeout=12)
 
-    def pause_for_import(self) -> None:
+    def pause_clock(self) -> None:
         self.open_menu()
         if not self.paused_control().get("content-desc", "").startswith("Resume"):
             self.menu_tap("menu-pause", "Pause: stop time, here and while away", trace=True)
             self.wait_menu_clock("Resume")
         self.tap("menu-close", "Close game menu")
 
-    def resume_after_profile_change(self) -> None:
+    def resume_clock(self) -> None:
         self.open_menu()
         self.log_menu_geometry("before looking for Resume")
         if not self.paused_control().get("content-desc", "").startswith("Resume"):
-            raise RuntimeError("Save import did not remain paused through the profile relaunch")
-        print("Native imported run retained Pause on the target display", flush=True)
+            raise RuntimeError("The optional native journey did not find the expected paused clock")
+        print("Native clock was paused before the single Resume touch", flush=True)
         self.menu_tap("menu-pause", "Resume: time runs again", trace=True)
         self.wait_menu_clock("Pause")
         self.tap("menu-close", "Close game menu")
@@ -582,7 +604,7 @@ class Journey:
         if "Override" in size or "Override" in density or self.adb("shell", "getprop", "sys.boot_completed").decode().strip() != "1":
             raise RuntimeError("Native Save import did not start on the untouched booted display")
         print(f"Native paused Save import: {profile}/{kind}", flush=True)
-        self.pause_for_import()
+        self.pause_clock()
         self.paste_fixture(code)
         self.wait("closed import confirmation", lambda nodes: True if not any(
             node.get("resource-id", "").rsplit("/", 1)[-1] == "menu-dialog" for node in nodes
@@ -599,7 +621,7 @@ class Journey:
         display = self.wait_display(width, height, scale)
         self.start_terminal(name)
         print(f"Native display ready {profile}/{kind}: {json.dumps(display, separators=(',', ':'))}", flush=True)
-        self.resume_after_profile_change()
+        self.resume_clock()
         return display
 
     def run_remedies(self, fixtures: dict, results: dict, checkpoint) -> None:
