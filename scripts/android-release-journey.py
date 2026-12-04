@@ -337,11 +337,20 @@ class Journey:
                      str(x), str(mid - delta * swipe_direction), "550")
         raise RuntimeError(f"Cannot expose native target {test_id}: {json.dumps(samples, separators=(',', ':'))}")
 
+    def reveal_live_response(self, touch: bool = False) -> dict:
+        ack = self.reveal_in_pane("response-acknowledge", touch=False)
+        notice = self.remedy_snapshot().get("response-notice")
+        if notice is None:
+            raise RuntimeError("ACK was not inside a visible live response notice")
+        if touch:
+            left, top, right, bottom = ack["target_px"]
+            self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+        return {**ack, "notice_px": self.bounds(notice)}
+
     def run_remedy_case(self, kind: str, profile: str) -> dict:
         print(f"Native warning geometry: {profile}/{kind}", flush=True)
         self.text("INSOLVENT:")
         self.text("POWER SHORTFALL:")
-        self.text("RESPONSE STAND-DOWN")
         self.pane_tab("CORP")
         evidence = {}
         warnings = self.remedy_snapshot()
@@ -370,8 +379,7 @@ class Journey:
         if any("native-remedy" in key for key in warnings):
             raise RuntimeError("Native remedy buttons unexpectedly present on the baseline-only app")
         self.pane_tab("CORE")
-        self.text("RESPONSE STAND-DOWN")
-        evidence["ack"] = self.reveal_in_pane("response-acknowledge")
+        evidence["ack"] = self.reveal_live_response(touch=True)
         self.pane_tab("CORP")
         self.reveal_in_pane("workspace-CORP-work")
         evidence["recovery_purchase"] = self.reveal_in_pane("rep-rep_p4_solar_array-buy", touch=False)
