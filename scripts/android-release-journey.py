@@ -159,10 +159,21 @@ class Journey:
         self.wait(repr(expected), lambda nodes: next((node for node in nodes
             if expected in (node.get("text"), node.get("content-desc"))), None))
 
+    def menu_tap(self, test_id: str, label: str) -> None:
+        menu = self.device(resourceIdMatches=r"(^|.*/)menu-scroll$", scrollable=True)
+        item = self.device(resourceIdMatches=rf"(^|.*/){re.escape(test_id)}$")
+        for step in (menu.scroll.forward, menu.scroll.backward):
+            for _ in range(7):
+                if item.exists or not step(steps=35):
+                    break
+            if item.exists:
+                break
+        self.tap(test_id, label)
+
     def paste_fixture(self, code: str, capture_name: str | None = None) -> None:
         self.open_menu()
-        self.tap("save-open", "Saves: code transfer")
-        self.tap("save-code", "Save code")
+        self.menu_tap("save-open", "Saves: code transfer")
+        self.menu_tap("save-code", "Save code")
         self.device.set_clipboard(code, "DAEMON emulator save fixture")
         if self.device.clipboard != code:
             raise RuntimeError("The native clipboard did not return the exact fixture")
@@ -177,9 +188,9 @@ class Journey:
         ime = self.adb("shell", "dumpsys", "input_method").decode(errors="replace")
         if re.search(r"\bmInputShown=true\b", ime):
             self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        self.tap("save-import", "Import save code")
+        self.menu_tap("save-import", "Import save code")
         self.exact_text("REPLACE RUN")
-        self.tap("save-import-confirm", "Confirm Replace run from save code")
+        self.menu_tap("save-import-confirm", "Confirm Replace run from save code")
 
     def import_fixture(self, code: str) -> Progress:
         self.paste_fixture(code, "08-exact-save-paste")
@@ -391,9 +402,9 @@ def main() -> None:
         report["progress"] = journey.run()
         if args.remedy_fixtures is not None:
             fixtures = json.loads(args.remedy_fixtures.read_text(encoding="utf-8"))
-            if set(fixtures) != {"two", "three", "proc"} or any(not isinstance(code, str) or not re.fullmatch(r"[A-Za-z0-9+/]+=*", code)
+            if set(fixtures) != {"two", "three"} or any(not isinstance(code, str) or not re.fullmatch(r"[A-Za-z0-9+/]+=*", code)
                 for code in fixtures.values()):
-                raise ValueError("Remedy fixtures must contain the exact corporate and process save codes")
+                raise ValueError("Baseline requires both exact corporate save codes")
             report["baseline_remedy_geometry"] = {}
             journey.run_remedies(fixtures, report["baseline_remedy_geometry"])
         if args.ending_fixture is not None:
