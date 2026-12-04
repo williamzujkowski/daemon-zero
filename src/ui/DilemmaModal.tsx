@@ -58,7 +58,7 @@ function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable }: {
     <Effects effects={choice.effects} />
     <ConditioningImpact {...(choice.effects.grantsTrait ? { trait: choice.effects.grantsTrait } : {})} />
     {/* The exact shortfall, as a card says it (#376): there is no memory resource in phase 0 to be short of. */}
-    {!affordable && <CostHint cost={cost} lead="Income is paused. Short by" danger paused />}
+    {!affordable && <CostHint cost={cost} lead="Income is paused. Short by" danger />}
     {/* The name starts with the words on the button, then says which choice it commits (WCAG 2.5.3). */}
     <Pressable testID={'dilemma-choice-' + choice.id} accessibilityRole="button"
       accessibilityLabel={(affordable ? 'Commit directive: ' : 'Unavailable: ') + label}
