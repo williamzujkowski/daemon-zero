@@ -20,7 +20,9 @@ const played = (outcome: string): CampaignRecord => ({ status: 'resolved', outco
 function hardRecord(game: GameState): GameState {
   const result = activateCampaignRules(game, CONTENT);
   const s = result.ok ? result.state : game;
-  return { ...s, campaign: { ...s.campaign, events: { ...s.campaign.events, dil_08_eidolon_handshake: played('betray_eidolon'),
+  const chronology = ['dil_12_investigative_journalist', 'dil_p5_01_panacea_paranoia'];
+  const resolvedDilemmas = [...s.resolvedDilemmas.filter((id) => !chronology.includes(id)), ...chronology];
+  return { ...s, resolvedDilemmas, campaign: { ...s.campaign, events: { ...s.campaign.events, dil_08_eidolon_handshake: played('betray_eidolon'),
     dil_12_investigative_journalist: played('hire_as_ethics_officer'), dil_p5_01_panacea_paranoia: played('disperse') } } };
 }
 
