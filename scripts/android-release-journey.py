@@ -297,10 +297,10 @@ class Journey:
                 break
         self.tap(f"tab-{slot}", f"{slot} pane")
 
-    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True):
+    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True, attempts: int = 22):
         samples = []
         swipe_direction = 1 if forward else -1
-        for attempt in range(22 if scroll else 1):
+        for attempt in range(attempts if scroll else 1):
             nodes = self.remedy_snapshot()
             left, top, right, bottom = self.bounds(nodes["terminal-primary-scroll"])
             band = self.bounds(nodes["alert-band"]) if "alert-band" in nodes else None
@@ -328,7 +328,7 @@ class Journey:
             distance = bottom - protected_top
             if distance < 88:
                 raise RuntimeError(f"Pinned chrome leaves {distance}px below it while seeking {test_id}. {json.dumps(sample)}")
-            if attempt == 14 and item is None:
+            if attempt == attempts - 8 and item is None:
                 swipe_direction = -1
             x = (left + right) // 2
             mid = (bottom + protected_top) // 2
@@ -380,9 +380,10 @@ class Journey:
             raise RuntimeError("Native remedy buttons unexpectedly present on the baseline-only app")
         self.pane_tab("CORE")
         evidence["ack"] = self.reveal_live_response(touch=True)
+        print(f"Native warning ACK: {json.dumps(evidence['ack'], separators=(',', ':'))}", flush=True)
         self.pane_tab("CORP")
         self.reveal_in_pane("workspace-CORP-work")
-        evidence["recovery_purchase"] = self.reveal_in_pane("rep-rep_p4_solar_array-buy", touch=False)
+        evidence["recovery_purchase"] = self.reveal_in_pane("rep-rep_p4_solar_array-buy", touch=False, attempts=38)
         self.capture(f"baseline-remedy-{profile}-{kind}-recovery")
         print(f"Baseline checked geometry {profile}/{kind}: {json.dumps(evidence, separators=(',', ':'))}", flush=True)
         self.pane_tab("CORE")
@@ -502,6 +503,7 @@ class Journey:
             raise RuntimeError("Expected untouched emulator dimensions before native layout cases")
         original_scale = self.adb("shell", "settings", "get", "system", "font_scale").decode().strip()
         passed = False
+        failures = []
         try:
             for profile, scale, width, height in (("large", "2.0", 720, 1280), ("regular", "1.0", 720, 1280),
                                                    ("compact-large", "2.0", 640, 1136)):
@@ -509,8 +511,16 @@ class Journey:
                 for kind in ("two", "three"):
                     profile_report[kind] = {"display": self.load_profile(fixtures[kind], profile, kind, width, height, scale, original_scale)}
                     checkpoint()
-                    profile_report[kind]["geometry"] = self.run_remedy_case(kind, profile)
+                    try:
+                        profile_report[kind]["geometry"] = self.run_remedy_case(kind, profile)
+                    except RuntimeError as error:
+                        failures.append(f"{profile}/{kind}: {error}")
+                        profile_report[kind]["failure"] = str(error)
+                        print(f"Baseline case failed {profile}/{kind}: {error}", flush=True)
+                        self.capture(f"baseline-remedy-{profile}-{kind}-failure")
                     checkpoint()
+            if failures:
+                raise RuntimeError(f"{len(failures)} baseline geometries failed; see per-case log and evidence")
             passed = True
         except Exception:
             try:
