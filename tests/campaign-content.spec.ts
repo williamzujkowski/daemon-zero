@@ -185,3 +185,10 @@ describe('campaign outcome flag aliases (#550)', () => {
     expect(corrupt((raw) => { alias(raw).cost.cycles = 1; })).toThrow(/changes its direct setter's gameplay payload/);
   });
 });
+
+it('rejects a chronology declaration without a distinct exact promise', () => {
+  expect(corrupt((raw) => {
+    const fact = raw.campaign.facts.find((entry: Json) => entry.id === 'blockade_review_breached');
+    fact.promiseChronology.promise = fact.id;
+  })).toThrow(/promise chronology needs distinct, exact event outcomes/);
+});

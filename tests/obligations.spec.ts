@@ -123,7 +123,8 @@ describe('a deferred obligation resumes as the same occurrence; it has no review
     const resumed = untilPresented(omen(lost, BLOCKADE, [ORDER, ATMOSPHERE, CEILING]));
     expect(resumed.logs.map((entry) => entry.text)).toContain(defined(preview.campaign.events.get(BLOCKADE)?.campaign?.reorientation));
     const done = exactReload(must(commit(resumed, 'proofs', BLOCKADE)));
-    expect(campaignRecord(done, BLOCKADE)).toEqual({ status: 'resolved', outcome: 'proofs', sourceIteration: 1, origin: 'play' });
+    expect(campaignRecord(done, BLOCKADE)).toEqual({ status: 'resolved', outcome: 'proofs', sourceIteration: 1, origin: 'play',
+      completion: { iteration: 2, order: done.resolvedDilemmas.indexOf(BLOCKADE) + 1 } });
     expect(obligationReceipt(done, BLOCKADE, preview)?.via).toBe('original');
   });
 });

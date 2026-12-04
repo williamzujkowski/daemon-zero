@@ -34,7 +34,7 @@ const reading = (regard: string, order: string) => defined(CONTENT.alignment.rea
 /** A campaign that betrayed EIDOLON, promised the ethics review, then dispersed the cure without it. */
 function hardRecord(): GameState {
   const s = activeGame();
-  return { ...s, campaign: { ...s.campaign, events: { ...s.campaign.events, dil_08_eidolon_handshake: played('betray_eidolon'),
+  return { ...s, resolvedDilemmas: ['dil_12_investigative_journalist', 'dil_p5_01_panacea_paranoia'], campaign: { ...s.campaign, events: { ...s.campaign.events, dil_08_eidolon_handshake: played('betray_eidolon'),
     dil_12_investigative_journalist: played('hire_as_ethics_officer'), dil_p5_01_panacea_paranoia: played('disperse') } } };
 }
 

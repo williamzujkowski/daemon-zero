@@ -1113,7 +1113,7 @@ announce nothing.
 
 ## Compact optional card details
 
-Optional prose uses inline Details; decision information and blind node prose stay exposed. Contract: REVIEW-COMPACT-DETAILS.md. Actuators step by up to 10 percentage points, clamping to live limits; see REVIEW-ACTUATOR-HUD.md. MENU groups Saves, Audio and Help in one surface; PROC and gameplay navigation remain direct. Audio is silent until Enable/Resume, with persisted numeric volume, actual playing/paused/error status and only the current phase’s score; the same page holds a separate SPEECH switch and level that alone gate `[ ▶ READ ]` and a voiced line's one autoplay (VOICE-CLIPS.md). See REVIEW-UTILITY-MENU.md and REVIEW-PHASE-MUSIC.md.
+Optional prose uses inline Details; decision information and blind node prose stay exposed. Contract: REVIEW-COMPACT-DETAILS.md. Actuators step by up to 10 percentage points, clamping to live limits; see REVIEW-ACTUATOR-HUD.md. MENU groups Saves, Audio and Help in one surface; PROC and gameplay navigation remain direct. Once preferences load, enabled music starts on the first supported input of the session (tap, click or key press on web, terminal touch on native). MUSIC OFF stays off across restarts. RESUME starts playback after a session pause or a failed attempt. Volume persists, playback status reflects the player, and the score follows the current phase. The separate SPEECH switch and level control voiced feed autoplay and recordings played on demand with `[ ▶ READ ]`. A new voiced feed line can autoplay once after the first input when the game is running and the feed is unobstructed. Archived transmissions play on demand. See SOUNDTRACK.md and VOICE-CLIPS.md. See REVIEW-UTILITY-MENU.md and REVIEW-PHASE-MUSIC.md.
 
 ## Mobile large text
 

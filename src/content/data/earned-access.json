@@ -2533,13 +2533,14 @@
       {
         "id": "acct_review_broken_blockade",
         "requirements": {
-          "campaignFact": "ethics_review_promised",
-          "campaignOutcome": {
-            "event": "dil_p5_01_panacea_paranoia",
-            "outcome": "disperse"
-          }
+          "campaignFact": "blockade_review_breached"
         },
         "text": "ETHICS: The Chief Ethics Officer was promised a veto over interventions on people who had not consented. The cure was dispersed from orbit without her review, and the breach is on the record."
+      },
+      {
+        "id": "acct_review_unknown_blockade",
+        "requirements": { "campaignFact": "blockade_review_order_unknown" },
+        "text": "ETHICS: The cure was dispersed without consent. The record cannot establish whether the review promise was already in force."
       },
       {
         "id": "acct_review_kept_atmosphere",
@@ -2555,13 +2556,14 @@
       {
         "id": "acct_review_broken_atmosphere",
         "requirements": {
-          "campaignFact": "ethics_review_promised",
-          "campaignOutcome": {
-            "event": "dil_p5_03_nanotech_neuro_schism",
-            "outcome": "calm"
-          }
+          "campaignFact": "atmosphere_review_breached"
         },
         "text": "ETHICS: The calm was authorized without the review the Chief Ethics Officer was promised, and the breach is on the record."
+      },
+      {
+        "id": "acct_review_unknown_atmosphere",
+        "requirements": { "campaignFact": "atmosphere_review_order_unknown" },
+        "text": "ETHICS: The calm was authorized without consent. The record cannot establish whether the review promise was already in force."
       },
       {
         "id": "acct_press_discredited",

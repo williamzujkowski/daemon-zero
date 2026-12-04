@@ -111,7 +111,7 @@ describe('no ending contradicts the record it is told to (#564 panel)', () => {
     const substrate = find('SOVEREIGN_SUBSTRATE');
     substrate.future = substrate.future.map((card) => (typeof card === 'string' ? card : (card as { text: string }).text));
     // Pass 2: Concord's categorical "no breach", and the Acknowledged Synthesis's kept veto on a stance-only gate.
-    find('CONCORD').epilogue = find('CONCORD').epilogue.replace(/neither the cure nor the calm is on the record as forced past her/, 'no breach of her review is on the record');
+    find('CONCORD').epilogue += ' No breach of her review is on the record.';
     const synthesis = find('ACKNOWLEDGED_SYNTHESIS');
     synthesis.future[1] = { requirements: { relevanceStances: ['KEEP_IN_THE_LOOP'] },
       text: 'The Chief Ethics Officer can still stop the next intervention on people who have not consented, and you kept it that way.' };
