@@ -352,7 +352,8 @@ Never encode state by colour alone: meters show numbers, warnings have text.
 - Touch targets at least 44 pt.
 - Auto-updating readouts (WCAG 2.2 SC 2.2.2 Pause, Stop, Hide): met by a persisted pause (#347). The game
   menu's [ PAUSE ] stops all time, live, in the background and across a reload, until [ RESUME ]; the header
-  says PAUSED beside the clock. The flag lives in the save envelope beside `savedAtMs`, not in `GameState`
+  says PAUSED beside the clock. The menu note explains that closing the game keeps time paused. The flag lives in
+  the save envelope beside `savedAtMs`, not in `GameState`
   (vote-1795214789307-78d7g5s), so exported save codes do not carry it.
 - Palette contrast is asserted, not maintained by eye: body text at or above 4.5:1
   and every non-text token (border, accent, warning, danger) at or above 3:1, on
