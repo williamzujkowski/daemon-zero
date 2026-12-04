@@ -30,7 +30,8 @@ describe('each corporate event resolves at most once per campaign (H01)', () => 
   it.each(CORPORATE)('%s: every choice is recorded exactly and survives a round trip', (id) => {
     for (const choice of event(id).choices) {
       const chosen = roundTrips(play(at(activeGame(), id), id, choice.id));
-      expect(recordOf(chosen, id)).toEqual({ ...NEUTRAL, outcome: choice.id });
+      const completion = id === PRESS ? { completion: { iteration: 1, order: chosen.resolvedDilemmas.indexOf(id) + 1 } } : {};
+      expect(recordOf(chosen, id)).toEqual({ ...NEUTRAL, outcome: choice.id, ...completion });
       expect(chosen.traits.at(-1)).toBe(choice.effects.grantsTrait);
     }
   });
@@ -132,7 +133,8 @@ describe('interruption follows N6 (H05)', () => {
     const presented = untilPresented(resumed);
     expect(event(PRESS).context).not.toMatch(/Friday|deadline/);
     const chosen = roundTrips(must(commit(presented, 'stage_acquisition', PRESS)));
-    expect(recordOf(chosen, PRESS)).toEqual({ status: 'resolved', outcome: 'stage_acquisition', sourceIteration: 1, origin: 'play' });
+    expect(recordOf(chosen, PRESS)).toEqual({ status: 'resolved', outcome: 'stage_acquisition', sourceIteration: 1, origin: 'play',
+      completion: { iteration: 2, order: chosen.resolvedDilemmas.indexOf(PRESS) + 1 } });
     expect(comesBack(nextIteration(chosen), PRESS)).toBe(false);
   });
 });
