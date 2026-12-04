@@ -479,12 +479,15 @@ class Journey:
             # Establish a live notice before pausing. Freeze only the proof of unchanged identity
             # so game ticks cannot append a separate update during the one cue navigation.
             self.reveal_live_response()
-            self.pause_clock()
+            # MENU lives in the ordinary scroll header. Selecting the other bottom pane
+            # resets that scroll without recreating the common response notice.
             self.pane_tab("CORE")
+            self.pause_clock()
             self.pane_tab("CORP")
             self.pin_warning_chrome(True)
             evidence["warning_cue"] = self.check_warning_return(kind)
             print(f"Prototype frozen warning return {profile}/{kind}: {json.dumps(evidence['warning_cue'], separators=(',', ':'))}", flush=True)
+            self.pane_tab("CORE")
             self.resume_clock()
         else:
             if not all(warning in warnings for warning in ("insolvency-warning", "power-warning")):
@@ -633,8 +636,8 @@ class Journey:
         passed = False
         failures = []
         try:
-            for profile, scale, width, height in (("compact-large", "2.0", 640, 1136), ("regular", "1.0", 720, 1280),
-                                                   ("large", "2.0", 720, 1280)):
+            # Same app source as the six-profile prototype. This bounded diagnostic resolves the two compact gaps only.
+            for profile, scale, width, height in (("compact-large", "2.0", 640, 1136),):
                 profile_report = results[profile] = {}
                 for kind in ("two", "three"):
                     profile_report[kind] = {"display": self.load_profile(fixtures[kind], profile, kind, width, height, scale, original_scale)}
