@@ -168,7 +168,7 @@ class Journey:
         bounds = info.get("visibleBounds", info["bounds"])
         return [bounds[key] for key in ("left", "top", "right", "bottom")]
 
-    def menu_tap(self, test_id: str, label: str) -> None:
+    def menu_tap(self, test_id: str, label: str, press: bool = True) -> None:
         view = self.device(resourceIdMatches=r"(^|.*/)menu-scroll$")
         item = self.device(resourceIdMatches=rf"(^|.*/){re.escape(test_id)}$")
         frames = []
@@ -177,7 +177,8 @@ class Journey:
                 info = item.info
                 left, top, right, bottom = self.menu_view_bounds(info)
                 if info["enabled"] and left < right and top < bottom:
-                    self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+                    if press:
+                        self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
                     return
             if not view.exists:
                 raise RuntimeError(f"Save menu closed before {test_id}")
@@ -423,6 +424,7 @@ class Journey:
             if node.get("resource-id", "").rsplit("/", 1)[-1] == "terminal-screen"), None))
 
     def paused_control(self):
+        self.menu_tap("menu-pause", "Pause or Resume", press=False)
         return self.wait("native Pause or Resume", lambda nodes: next((node for node in nodes
             if node.get("resource-id", "").rsplit("/", 1)[-1] == "menu-pause"), None))
 
@@ -478,6 +480,7 @@ class Journey:
         self.adb("shell", "settings", "put", "system", "font_scale", scale)
         display = self.wait_display(width, height, scale)
         self.start_terminal(name)
+        print(f"Native display ready {profile}/{kind}: {json.dumps(display, separators=(',', ':'))}", flush=True)
         self.resume_after_profile_change()
         return display
 
