@@ -248,7 +248,8 @@ fi
 journey_status=0
 journey_timeout=(5m)
 if [[ "${ANDROID_WARNING_REMEDIES:-0}" == 1 ]]; then
-  journey_timeout=(--kill-after=30s 18m)
+  # Prior physical matrix reached ~15m before three external arrivals and remaining recovery steps.
+  journey_timeout=(--kill-after=30s 21m)
 fi
 timeout "${journey_timeout[@]}" "$scratch/driver/bin/python" scripts/android-release-journey.py "${journey_args[@]}" || journey_status=$?
 if [[ "${ANDROID_WARNING_REMEDIES:-0}" == 1 ]] && (( journey_status != 0 )); then

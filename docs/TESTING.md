@@ -1780,7 +1780,7 @@ The corporate codes retain their engine state and only the newest eight display
 log lines. Separate checkpoints exercise both PROC warning sources and ACK, and a
 capped payroll role’s actual dismissal control.
 
-The optional warning journey keeps its own 18-minute limit. Its checkpointed
+The optional warning journey keeps its own 21-minute limit. Its checkpointed
 `journey.json`, native hierarchy captures and screenshots record the actual
 window, active warning pin, primary scroll and full raw target bounds, selected destinations and ACK
 behavior. The ordinary profiles keep their full pin. Enlarged profiles test

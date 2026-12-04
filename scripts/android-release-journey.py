@@ -325,7 +325,7 @@ class Journey:
                 time.sleep(0.25)
         self.tap(f"tab-{slot}", f"{slot} pane")
 
-    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True, attempts: int = 22, prefix: bool = False):
+    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True, attempts: int = 22, prefix: bool = False, directed: bool = False):
         samples = []
         swipe_direction = 1 if forward else -1
         for attempt in range(attempts if scroll else 1):
@@ -341,6 +341,9 @@ class Journey:
             sample = {"target_px": box, "sticky_px": sticky, "band_px": band, "scroll_px": scroll_bounds}
             if test_id == "rep-rep_p4_solar_array-buy" and attempt % 5 == 0:
                 sample["visible_purchase_keys"] = [key for key in nodes if key.endswith("-buy") or key.startswith("node-")][:10]
+            if directed and attempt % 4 == 0:
+                sample["direction"] = "forward" if swipe_direction == 1 else "backward"
+                sample["nearby_keys"] = [key for key in nodes if key.startswith(("workspace-", "rep-op_", "allocation-", "widget-"))][:10]
             samples.append(sample)
             if item is not None:
                 x1, y1, x2, y2 = box
@@ -363,16 +366,16 @@ class Journey:
             distance = bottom - protected_top
             if distance < 88:
                 raise RuntimeError(f"Pinned chrome leaves {distance}px below it while seeking {test_id}. {json.dumps(sample)}")
-            if attempt == attempts - 8 and item is None:
+            if not directed and attempt == attempts - 8 and item is None:
                 swipe_direction *= -1
             x = (left + right) // 2
             mid = (bottom + protected_top) // 2
             # The 320dp 200% work feed is long. Larger overlapping swipes keep the
             # same bounded count while covering it; use fine movement near a seen target.
-            step_limit = 245 if box is None and test_id == "rep-rep_p4_solar_array-buy" else 110
-            delta = min(step_limit, distance // 3)
+            long_step = box is None and (directed or test_id == "rep-rep_p4_solar_array-buy")
+            delta = min(245 if long_step else 110, distance // 3)
             self.adb("shell", "input", "swipe", str(x), str(mid + delta * swipe_direction),
-                     str(x), str(mid - delta * swipe_direction), "550")
+                     str(x), str(mid - delta * swipe_direction), "400" if directed and long_step else "550")
         raise RuntimeError(f"Cannot expose native target {test_id}: {json.dumps(samples, separators=(',', ':'))}")
 
     def corporate_trace(self, area: str, lever: str) -> dict:
@@ -455,10 +458,13 @@ class Journey:
             print(f"Native automatic arrival {slot}/{area}: {json.dumps(arrival, separators=(',', ':'))}", flush=True)
             # Check the area's selected semantics after proving the usable control.
             # Its tab may be above the viewport once the action is exposed.
-            destination = self.reveal_in_pane(area_id, touch=False, forward=False)
-            selected = self.remedy_snapshot().get(area_id)
-            if selected is None or selected.get("selected") != "true":
-                raise RuntimeError(f"Native {area_id} did not expose its selected state")
+            destination = self.reveal_in_pane(area_id, touch=False, forward=False, attempts=36, directed=True)
+            fresh_area = self.remedy_snapshot()
+            selected = fresh_area.get(area_id)
+            corp = fresh_area.get("tab-CORP")
+            if selected is None or selected.get("selected") != "true" or corp is None or corp.get("selected") != "true":
+                raise RuntimeError(f"Native {area_id} did not expose its selected state in the same CORP pane")
+            print(f"Native selected destination {slot}/{area}: {json.dumps(destination, separators=(',', ':'))}", flush=True)
         except Exception:
             details = self.corporate_trace(area, lever)
             details["lever_native_extent"] = self.native_extent(lever)
