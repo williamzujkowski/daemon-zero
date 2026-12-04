@@ -14,7 +14,7 @@ const entry = { iteration: 1, atSimSec: 12, from: null, stance: 'DECIDE_ALONE', 
 describe('save v29 (#536)', () => {
   it('is followed only by the covert record (#556, v30) and the finale beats told (#542, v31)', () => {
     // v32 adds durable story acknowledgement without changing this transition.
-    expect(SCHEMA_VERSION).toBe(34);
+    expect(SCHEMA_VERSION).toBe(35);
   });
 
   it('migrates a v28 save to no stance, an empty record and no paid moves, and keeps everything else', () => {

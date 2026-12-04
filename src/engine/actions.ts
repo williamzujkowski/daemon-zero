@@ -248,7 +248,7 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   payCost(d, cost);
   // Record, payment, effects and evidence commit together in the returned state.
   // The log line is this arrangement's wording of the choice (DZ-12); its effects are the authored choice's.
-  const effects = { ...recordResolution(d, dilemma, choice), logText: choiceText(s, { id: dilemmaId }, choice, reg).logText };
+  const effects = { ...recordResolution(d, dilemma, choice, reg), logText: choiceText(s, { id: dilemmaId }, choice, reg).logText };
   applyEffects(d, effects, reg, dilemmaEvidence(dilemma), cost.memory);
   const choiceLog = d.logs.find((entry) => entry.seq > s.logSeq && entry.category === effects.logCategory && entry.text === effects.logText);
   // An assessment's submitted evidence is current-run qualification, apart from the campaign record.
