@@ -147,3 +147,29 @@ test('200% text keeps the world view readable and an AEGIS countermeasure reacha
   await reachable(page.getByTestId('action-' + action.id));
   await noHorizontalScroll(page);
 });
+
+
+test('the narrow, short menu keeps its pause explanation and controls reachable at 200% text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await boot(page, 'tick-0');
+  await dismissBoot(page);
+  const cycle = page.getByTestId('manual-cycle');
+  await expect(cycle).toBeInViewport();
+  await page.getByTestId('menu-open').click();
+  await doubleText(page);
+  const dialog = page.getByTestId('menu-dialog');
+  const note = dialog.getByTestId('menu-time-note');
+  await expect(note).toBeInViewport();
+  await expect(note).toContainText('Pause stops time here and while the game is closed.');
+  const pause = dialog.getByTestId('menu-pause');
+  await reachable(pause);
+  await pause.click();
+  await expect(note).toContainText('Time is paused, even while the game is closed.');
+  await reachable(pause);
+  await pause.click();
+  const close = dialog.getByTestId('menu-close');
+  await reachable(close);
+  await close.click();
+  await expect(cycle).toBeInViewport();
+  await noHorizontalScroll(page);
+});
