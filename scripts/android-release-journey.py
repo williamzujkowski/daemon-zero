@@ -332,7 +332,11 @@ class Journey:
             samples.append(sample)
             if item is not None:
                 x1, y1, x2, y2 = box
-                if y2 - y1 >= full_height and x2 - x1 >= 88 and protected_top <= y1 < y2 <= bottom:
+                enough_space = y2 - y1 >= full_height and x2 - x1 >= 88 and protected_top <= y1 < y2 <= bottom
+                extent = self.native_extent(test_id) if enough_space else None
+                if extent is not None:
+                    sample["native_extent"] = extent
+                if extent is not None and extent["bounds"] == extent["visibleBounds"] == list(box):
                     if touch:
                         if item.get("enabled") != "true":
                             raise RuntimeError(f"Cannot activate disabled native target {test_id}")
@@ -340,7 +344,7 @@ class Journey:
                     return {**sample, "label": item.get("content-desc")}
                 if y1 < protected_top:
                     swipe_direction = -1
-                elif y2 > bottom - 4:
+                elif y2 > bottom - 4 or (extent is not None and extent["bounds"][3] > bottom):
                     swipe_direction = 1
             if not scroll:
                 break
@@ -398,7 +402,10 @@ class Journey:
             return None
         x1, y1, x2, y2 = self.bounds(action)
         if left <= x1 and x2 <= right and protected_top <= y1 and y2 <= bottom and x2 - x1 >= 88 and y2 - y1 >= 88:
-            return {"id": action.get("resource-id"), "target_px": [x1, y1, x2, y2],
+            extent = self.native_extent(lever)
+            if extent is None or extent["bounds"] != extent["visibleBounds"] or extent["bounds"] != [x1, y1, x2, y2]:
+                return None
+            return {"id": action.get("resource-id"), "target_px": [x1, y1, x2, y2], "native_extent": extent,
                     "scroll_px": [left, top, right, bottom], "sticky_px": self.bounds(sticky),
                     "corp_tab_px": self.bounds(corp)}
         return None
@@ -428,7 +435,9 @@ class Journey:
             if selected is None or selected.get("selected") != "true":
                 raise RuntimeError(f"Native {area_id} did not expose its selected state")
         except Exception:
-            print(f"Native route failure {slot}/{area}: {json.dumps(self.corporate_trace(area, lever), separators=(',', ':'))}", flush=True)
+            details = self.corporate_trace(area, lever)
+            details["lever_native_extent"] = self.native_extent(lever)
+            print(f"Native route failure {slot}/{area}: {json.dumps(details, separators=(',', ':'))}", flush=True)
             raise
         return {"button": result, "first_fresh_hierarchy": fresh, "automatic_arrival": arrival,
                 "destination": destination}
@@ -443,15 +452,39 @@ class Journey:
             self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
         return {**ack, "notice_px": self.bounds(notice)}
 
+    def native_extent(self, test_id: str) -> dict | None:
+        try:
+            node = self.device(resourceIdMatches=rf"(^|.*/){re.escape(test_id)}$").info
+        except uiautomator2.exceptions.UiObjectNotFoundError:
+            return None
+        return {key: [node[key][edge] for edge in ("left", "top", "right", "bottom")]
+                for key in ("bounds", "visibleBounds")}
+
+    def pin_warning_band(self):
+        for _ in range(10):
+            nodes = self.remedy_snapshot()
+            scroll = nodes.get("terminal-primary-scroll")
+            band = nodes.get("alert-band")
+            if scroll is None or band is None:
+                time.sleep(0.2)
+                continue
+            left, top, right, bottom = self.bounds(scroll)
+            if self.bounds(band)[1] <= top + 2:
+                return nodes
+            x = (left + right) // 2
+            height = bottom - top
+            self.adb("shell", "input", "swipe", str(x), str(top + height * 3 // 4),
+                     str(x), str(top + height // 4), "350")
+        raise RuntimeError("Could not obtain a fresh pinned warning band before measuring the native viewport")
+
     def run_remedy_case(self, kind: str, profile: str) -> dict:
         print(f"Native warning geometry: {profile}/{kind}", flush=True)
-        self.text("INSOLVENT:")
-        self.text("POWER SHORTFALL:")
         self.pane_tab("CORP")
-        evidence = {}
-        warnings = self.remedy_snapshot()
-        if not all(warning in warnings for warning in ("insolvency-warning", "power-warning")):
-            raise RuntimeError(f"Expected simultaneous insolvency and power shortfall for {kind}")
+        entry = self.remedy_snapshot()
+        evidence = {"entry_bounds_px": {key: self.bounds(entry[key]) for key in
+                    ("alert-band", "sticky-chrome", "terminal-primary-scroll") if key in entry}}
+        print(f"Native pre-pin geometry {profile}/{kind}: {json.dumps(evidence['entry_bounds_px'])}", flush=True)
+        warnings = self.pin_warning_band()
         evidence["warning_band_px"] = self.bounds(warnings["alert-band"])
         evidence["sticky_px"] = self.bounds(warnings["sticky-chrome"])
         evidence["scroll_px"] = self.bounds(warnings["terminal-primary-scroll"])
@@ -468,8 +501,13 @@ class Journey:
         evidence["top_inset_px"] = evidence["scroll_px"][1] - root[1]
         evidence["bottom_inset_px"] = root[3] - evidence["tabs_px"][3]
         frame = {**evidence, "profile": profile, "kind": kind}
-        print(f"Native initial geometry: {json.dumps(frame, separators=(',', ':'))}", flush=True)
+        print(f"Native pinned geometry: {json.dumps(frame, separators=(',', ':'))}", flush=True)
         self.capture(f"remedy-{profile}-{kind}-stack")
+        free_height = evidence["scroll_px"][3] - evidence["sticky_px"][3]
+        if free_height < 88:
+            raise RuntimeError(f"Pinned native warning viewport leaves only {free_height}px below the chrome")
+        if not all(warning in warnings for warning in ("insolvency-warning", "power-warning")):
+            raise RuntimeError(f"Expected simultaneous insolvency and power shortfall after pinning for {kind}")
         if ("brownout-warning" in warnings) != (kind == "three"):
             raise RuntimeError(f"Incorrect live BROWNOUT for {kind}")
         evidence["unacknowledged"] = self.reveal_live_response()
