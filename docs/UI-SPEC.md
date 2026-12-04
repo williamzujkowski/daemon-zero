@@ -952,8 +952,11 @@ reports the wipe. A run recorded before v15 keeps the general sentence and no am
 
 ## Post-M7 density review: focused workspaces
 
-NETWORK and CORP default to Work, containing unfinished nodes and current-phase
-upgrades. A 44px workspace navigation row precedes pane content. Sections
+NETWORK and CORP default to Work on first entry, containing unfinished nodes and current-phase
+upgrades. Returning to a workspace in the same phase and iteration restores its last manually
+chosen available area. A warning or signal shortcut selects and focuses its destination for
+that visit without replacing the remembered choice. Phase or iteration changes and restored
+saves start fresh. An unavailable area falls back to Work. A 44px workspace navigation row precedes pane content. Sections
 appear only through unlocked widget registration: Operations, Swarm, Factions,
 Finance, Payroll and Reference. Operations contains normal network actions and
 current-phase epistemic edits. Network actions appear with the widget whose content declares

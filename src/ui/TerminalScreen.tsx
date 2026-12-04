@@ -19,6 +19,7 @@ import { palette, theme } from './theme';
 import DilemmaModal from './DilemmaModal';
 import RebootSequence from './RebootSequence';
 import Pane from './TerminalPane';
+import { WorkspaceMemoryProvider } from './Workspace';
 import EndingScreen from './EndingScreen';
 import DevelopmentTools from '../app/DevelopmentTools';
 import CheckpointLabel from './CheckpointLabel';
@@ -90,7 +91,7 @@ export default function TerminalScreen() {
   const restoreRevision = useGameValue((state) => state.restoreRevision);
   // Replacement saves own fresh presentation state; the runtime keeps its single lease.
   return <PhaseTheme><UtilityFocusProvider>
-    <StoryReadProvider key={restoreRevision}><Terminal /></StoryReadProvider>
+    <StoryReadProvider key={restoreRevision}><WorkspaceMemoryProvider><Terminal /></WorkspaceMemoryProvider></StoryReadProvider>
   </UtilityFocusProvider></PhaseTheme>;
 }
 
