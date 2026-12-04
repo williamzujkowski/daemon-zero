@@ -37,6 +37,8 @@ export const CampaignRecordSchema = z.discriminatedUnion('status', [
     /** The iteration the occurrence began in (a resumed one keeps it), or null when an old save cannot say. */
     sourceIteration: sourceIteration.nullable(),
     origin: z.enum(['play', 'legacy']),
+    /** Completion, distinct from the original omen of a deferred occurrence. */
+    completion: z.strictObject({ iteration: sourceIteration, order: sourceIteration }).optional(),
   }),
   z.strictObject({ status: z.literal('foreshadowed'), sourceIteration, origin: z.literal('play') }),
   z.strictObject({

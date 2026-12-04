@@ -123,6 +123,7 @@ export const CampaignFactSchema = z.strictObject({
   meaning: z.string().min(10),
   /** Set only on a fact that is evidence of keeping or breaking a commitment (#535). */
   commitment: CommitmentSchema.optional(),
+  promiseChronology: z.strictObject({ promise: id, status: z.enum(['binding', 'unknown']) }).optional(),
   /**
    * The outcome kept something from the people it concerned (#556). An ending that forbids a concealing fact claims
    * nothing was hidden, so integrity makes it forbid every breach of a release's terms as well.
