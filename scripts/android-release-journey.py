@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -398,7 +399,7 @@ class Journey:
             time.sleep(0.6)
         raise RuntimeError(f"Emulator did not stabilize at {width}x{height}, font scale {font_scale}: {config}")
 
-    def run_remedies(self, fixtures: dict, results: dict) -> None:
+    def run_remedies(self, fixtures: dict, results: dict, checkpoint) -> None:
         size = self.adb("shell", "wm", "size").decode()
         density = self.adb("shell", "wm", "density").decode()
         if "Override" in size or "Override" in density:
@@ -413,14 +414,17 @@ class Journey:
                 self.adb("shell", "wm", "density", "320")
                 self.adb("shell", "settings", "put", "system", "font_scale", scale)
                 profile_report = results[profile] = self.wait_display(width, height, scale)
+                checkpoint()
                 self.start_app(f"remedy-{profile}")
                 self.connect()
                 self.wait("fresh native terminal", lambda nodes: next((node for node in nodes
                     if self.matches(node, "terminal-screen", "DAEMON // 0")), None))
                 for kind in ("two", "three"):
                     profile_report[kind] = self.run_remedy_case(fixtures[kind], kind, profile)
+                    checkpoint()
                 if profile == "regular":
                     profile_report["proc"] = self.run_proc_warning_sources(fixtures["proc"])
+                    checkpoint()
             passed = True
         except Exception:
             try:
@@ -497,6 +501,10 @@ class Journey:
         return {"initial": asdict(baseline), "after_execute": asdict(played), "restored": asdict(restored)}
 
 
+def warning_timeout(_signum, _frame) -> None:
+    raise TimeoutError("Optional Android warning journey exceeded its own timeout")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evidence", type=Path)
@@ -509,6 +517,15 @@ def main() -> None:
     args.evidence.mkdir(parents=True, exist_ok=True)
     report = {"serial": serial, "package": PACKAGE, "status": "failed"}
     journey = None
+
+    def checkpoint() -> None:
+        path = args.evidence / "journey.json"
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        temporary.replace(path)
+
+    if args.remedy_fixtures is not None:
+        signal.signal(signal.SIGTERM, warning_timeout)
     try:
         journey = Journey(serial, args.evidence)
         report["progress"] = journey.run()
@@ -518,7 +535,7 @@ def main() -> None:
                 for code in fixtures.values()):
                 raise ValueError("Remedy fixtures must contain the exact corporate and process save codes")
             report["remedies"] = {}
-            journey.run_remedies(fixtures, report["remedies"])
+            journey.run_remedies(fixtures, report["remedies"], checkpoint)
         if args.ending_fixture is not None:
             fixture = json.loads(args.ending_fixture.read_text(encoding="utf-8"))
             code, title = fixture.get("code"), fixture.get("title")
@@ -537,7 +554,7 @@ def main() -> None:
                 report["capture_error"] = str(capture_error)
         raise
     finally:
-        (args.evidence / "journey.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        checkpoint()
 
 
 if __name__ == "__main__":
