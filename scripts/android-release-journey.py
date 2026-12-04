@@ -367,10 +367,22 @@ class Journey:
         # An already-open target must never be mistaken for a successful new remedy.
         self.pane_tab("CORE")
         self.pane_tab("CORP")
-        self.reveal_in_pane("workspace-CORP-work")
-        work = self.remedy_snapshot().get("workspace-CORP-work")
+        work_id = "workspace-CORP-work"
+        self.reveal_in_pane(work_id, touch=False)
+        work = self.remedy_snapshot().get(work_id)
         if work is None or work.get("selected") != "true":
-            raise RuntimeError("Expected the native CORP Work area before the next remedy")
+            self.reveal_in_pane(work_id, scroll=False)
+
+        def fresh_work(nodes):
+            views = {node.get("resource-id", "").rsplit("/", 1)[-1]: node for node in nodes}
+            previous_lever = "allocation-value" in views or any(key.startswith("rep-op_") and key.endswith("-dismiss") for key in views)
+            if previous_lever:
+                return None
+            if all(views.get(key) is not None and views[key].get("selected") == "true" for key in ("tab-CORP", work_id)):
+                return True
+            return None
+
+        self.wait("selected native CORP Work without the preceding lever", fresh_work, timeout=12)
 
     def ready_without_scrolling(self, lever: str, nodes):
         views = {node.get("resource-id", "").rsplit("/", 1)[-1]: node for node in nodes}
