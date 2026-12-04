@@ -311,9 +311,18 @@ class Journey:
         tabs = self.device(resourceIdMatches=r"(^|.*/)terminal-tabs-scroll$", scrollable=True)
         item = self.device(resourceIdMatches=rf"(^|.*/)tab-{slot}$")
         step = tabs.scroll.horiz.backward if slot == "CORE" else tabs.scroll.horiz.forward
+        def tabs_ready(nodes):
+            ids = {node.get("resource-id", "").rsplit("/", 1)[-1] for node in nodes}
+            return True if "terminal-tabs-scroll" in ids and "menu-dialog" not in ids else None
+
         for _ in range(6):
-            if item.exists or not step(steps=28):
-                break
+            self.wait("terminal tabs after the menu closes", tabs_ready, timeout=8)
+            try:
+                if item.exists or not step(steps=28):
+                    break
+            except uiautomator2.exceptions.UiObjectNotFoundError:
+                # A finished modal animation can replace the native selector between queries.
+                time.sleep(0.25)
         self.tap(f"tab-{slot}", f"{slot} pane")
 
     def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True, attempts: int = 22):
