@@ -18,9 +18,11 @@ function participants(reg: ContentRegistry): Set<string> {
   return ids;
 }
 
-function currentCompletion(s: ChronologySource, id: string, record: Resolved): Completion | undefined {
+function currentCompletion(s: ChronologySource, id: string, record: Resolved, reg: ContentRegistry): Completion | undefined {
   const index = s.resolvedDilemmas?.indexOf(id) ?? -1;
-  if (record.origin !== 'play' || index < 0 || s.iteration === undefined || s.resolvedDilemmas?.lastIndexOf(id) !== index) return undefined;
+  if (record.origin !== 'play' || index < 0 || s.iteration === undefined || s.resolvedDilemmas?.lastIndexOf(id) !== index ||
+      record.sourceIteration === null || record.sourceIteration > s.iteration) return undefined;
+  if (reg.campaign.events.get(id)?.campaign?.interruption === 'close' && record.sourceIteration !== s.iteration) return undefined;
   return { iteration: s.iteration, order: index + 1 };
 }
 
@@ -30,7 +32,7 @@ export function preservePromiseCompletions(s: GameState, reg: ContentRegistry): 
   for (const id of participants(reg)) {
     const record = events[id];
     if (record?.status !== 'resolved' || record.completion !== undefined) continue;
-    const completion = currentCompletion(s, id, record);
+    const completion = currentCompletion(s, id, record, reg);
     if (completion !== undefined) events[id] = { ...record, completion };
   }
   return events;
@@ -42,7 +44,7 @@ export function promiseCompletionProblem(s: GameState, reg: ContentRegistry): st
   for (const [id, record] of Object.entries(s.campaign.events)) {
     if (record.status !== 'resolved' || record.completion === undefined) continue;
     const { iteration, order } = record.completion;
-    const current = currentCompletion(s, id, record);
+    const current = currentCompletion(s, id, record, reg);
     const key = `${String(iteration)}:${String(order)}`;
     if (!allowed.has(id) || record.origin !== 'play' || record.sourceIteration === null || iteration < record.sourceIteration ||
         iteration > s.iteration || order > reg.dilemmas.length || used.has(key) || (iteration === s.iteration) !== (current !== undefined) ||
@@ -56,11 +58,12 @@ export function promiseCompletionProblem(s: GameState, reg: ContentRegistry): st
 }
 
 function window(s: ChronologySource, id: string, record: Resolved, reg: ContentRegistry) {
-  const completion = record.completion ?? currentCompletion(s, id, record);
+  const completion = record.completion ?? currentCompletion(s, id, record, reg);
   if (completion !== undefined) return { first: completion.iteration, last: completion.iteration, order: completion.order };
   const first = record.sourceIteration ?? 0;
   const closed = record.origin === 'play' && reg.campaign.events.get(id)?.campaign?.interruption === 'close';
-  const last = closed && first > 0 ? first : s.iteration === undefined ? Infinity : s.iteration - 1;
+  // Absence from an untrusted current list does not date an unstamped deferred completion.
+  const last = closed && first > 0 ? first : Infinity;
   return { first, last, order: null };
 }
 

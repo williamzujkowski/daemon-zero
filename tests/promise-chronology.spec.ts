@@ -40,7 +40,8 @@ it('remains explicitly unknown for old overlapping completion windows and never 
   const waiting = { ...old, campaign: { ...old.campaign, events: { ...old.campaign.events,
     [event]: { status: 'deferred' as const, sourceIteration: 1, origin: 'play' as const, remainingOmenSec: 45 } } } };
   expect(review(waiting)).toEqual([]);
-  const successor = { ...old, resolvedDilemmas: [event] };
+  const proof = { ...record(pledge), completion: { iteration: 1, order: 1 } };
+  const successor = { ...old, resolvedDilemmas: [event], campaign: { ...old.campaign, events: { ...old.campaign.events, [journalist]: proof } } };
   expect(review(successor)).toEqual([expect.stringContaining('breach is on the record')]);
 });
 
@@ -77,4 +78,40 @@ it('preserves the terminal identity and original log while correcting the curren
   expect(restored.ending).toBe(old.ending);
   expect(restored.logs).toEqual(old.logs);
   expect(review(restored)).toEqual([expect.stringContaining('the breach is on the record')]);
+});
+
+
+it.each([[[]], [['dil_p5_01_panacea_paranoia', 'dil_p5_01_panacea_paranoia']]] as const)(
+  'does not infer that an unstamped deferrable act is older from %j in a current list', (uncertain) => {
+    const event = 'dil_p5_01_panacea_paranoia';
+    const base = history(event, 'disperse', [journalist, ...uncertain]);
+    const s = { ...base, iteration: 2, campaign: { ...base.campaign, events: { ...base.campaign.events,
+      [journalist]: { ...record(pledge), sourceIteration: 2 } } } };
+    const restored = deserialize(serialize(s), preview);
+    expect(review(restored)).toEqual([expect.stringContaining('cannot establish whether')]);
+    const returned = deserialize(serialize(must(voluntaryWipe(restored, preview))), preview);
+    expect(review(returned)).toEqual(review(restored));
+    expect(alignmentView(returned, preview).order.lowers).toBe(0);
+  });
+
+
+it('does not turn a stale current-list entry for a closed event into a corrupt completion on wipe', () => {
+  const event = 'dil_p5_03_nanotech_neuro_schism';
+  const base = history(event, 'calm', [journalist, event]);
+  const input = { ...base, iteration: 2, campaign: { ...base.campaign, events: { ...base.campaign.events,
+    [journalist]: { ...record(pledge), sourceIteration: 2 } } } };
+  const restored = deserialize(serialize(input), preview);
+  expect(review(restored)).toEqual([]);
+  const returned = deserialize(serialize(must(voluntaryWipe(restored, preview))), preview);
+  expect(returned.campaign.events[event]).toEqual(record('calm'));
+  expect(review(returned)).toEqual([]);
+});
+
+it('a witnessed exact non-pledge means the intervention carries no ethics breach', () => {
+  const event = 'dil_p5_01_panacea_paranoia';
+  const s = history(event, 'disperse', [journalist, event]);
+  const noPledge = { ...s, campaign: { ...s.campaign, events: { ...s.campaign.events,
+    [journalist]: record('discredit_her') } } };
+  expect(review(deserialize(serialize(noPledge), preview))).toEqual([]);
+  expect(alignmentView(noPledge, preview).order.lowers).toBe(0);
 });

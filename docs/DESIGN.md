@@ -849,7 +849,9 @@ A cure dispersed or climate intervention authorized without consent breaks the r
 its completion followed the pledge. The current iteration's resolution list and sparse campaign
 completion positions preserve provable order across saves and wipes. A deferred scene retains its
 original omen iteration separately. If older records cannot establish the order, the account states
-that uncertainty and Order withholds a breach score. The shared Concord epilogue describes what its
+that uncertainty and Order withholds a breach score. An exact recorded decision declining the pledge
+establishes no commitment. Missing, interrupted or legacy-unknown evidence alone does not. An unstamped
+deferrable occurrence missing from the current list has no inferred completion deadline. The shared Concord epilogue describes what its
 record can establish, and a completed run retains its ending and original log lines.
 [Independent design decision](https://github.com/williamzujkowski/daemon-zero/issues/613#issuecomment-7397806834)
 
