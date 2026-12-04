@@ -219,7 +219,7 @@ class Journey:
             nodes = self.remedy_snapshot()
             left, top, right, bottom = self.bounds(nodes["terminal-primary-scroll"])
             sticky = self.bounds(nodes["sticky-chrome"])
-            protected_top = max(top, sticky[3])
+            protected_top = max(top, sticky[3]) if sticky[1] <= top + 2 else top
             item = nodes.get(test_id)
             if item is not None:
                 x1, y1, x2, y2 = self.bounds(item)
@@ -258,7 +258,10 @@ class Journey:
                 area_id = f"workspace-CORP-{area}"
                 self.wait(f"selected {area_id}", lambda nodes: next((node for node in nodes
                     if self.matches(node, area_id, f"{area.upper()} in CORP") and node.get("selected") == "true"), None))
-                evidence[f"{slot.lower()}-{area}"] = self.reveal_in_pane(area_id, touch=False, scroll=False)
+                evidence[f"{slot.lower()}-{area}"] = {
+                    "button": result,
+                    "destination": self.reveal_in_pane(area_id, touch=False, scroll=False),
+                }
                 # Move the scrolling body back into view for the next independent press.
                 self.pane_tab("CORE")
                 if slot == "CORE":

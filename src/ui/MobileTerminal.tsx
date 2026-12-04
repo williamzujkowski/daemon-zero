@@ -50,7 +50,7 @@ export default function MobileTerminal({ active, navigation, header, band, hud, 
   const outlook = <View testID="forecast-region" onLayout={measured('forecast')}>{forecast}</View>;
   const reveal: NonNullable<React.ContextType<typeof NativeRemedyScroll>> = (target, opened) => {
     const host = scroll.current;
-    const content = host?.getInnerViewRef?.();
+    const content = host?.getInnerViewRef();
     if (!host || !content) return;
     target.measureLayout(content, (_x, y) => {
       const top = heights.band + (pinned ? heights.hud : 0) + (forecastPinned ? heights.forecast : 0);

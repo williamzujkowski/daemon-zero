@@ -24,7 +24,7 @@ function activateOnEnter(target: RouteTarget): object {
 /**
  * Web only: the 44 px target comes from padding on an inline run, which browsers honour and React Native's nested Text on
  * Android and iOS does not (#435 panel), so a native link would be a glyph-sized target. Native keeps the plain remedy
- * words, as before, until a native target design exists.
+ * words and places separate phone actions outside the text run (#610).
  */
 const LINKS = Platform.OS === 'web';
 

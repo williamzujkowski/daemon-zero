@@ -12,6 +12,7 @@ const base = admission.ok ? admission.state : state;
 const nodes = [...CONTENT.nodes.values()].filter((node) => base.unlockedNodes.includes(node.id));
 const responseRung = CONTENT.balance.escalation[1];
 if (!responseRung) throw new Error('Missing the expected response rung');
+const initialSuspicion = responseRung.at - CONTENT.balance.escalationHysteresis + 1;
 
 function fixture(expectBrownout: boolean): string {
   const suspension = nodes.filter((node) => node.tickDelta.wattsDelta > 0 || (expectBrownout && node.tickDelta.cyclesPerSec > 0));
@@ -20,7 +21,7 @@ function fixture(expectBrownout: boolean): string {
     : base.levels;
   const input: GameState = {
     ...base, levels, cycles: 0, capital: 0, alertLevel: 2,
-    suspicion: responseRung.at - CONTENT.balance.escalationHysteresis + 1,
+    suspicion: initialSuspicion,
     disabledNodes: [...new Set([...base.disabledNodes, ...suspension.map((node) => node.id)])],
   };
   const save = exportSave({ ...input, rates: computeRates(input, CONTENT) });

@@ -108,6 +108,27 @@ it('keeps native phone buttons in the shared scroll and routes from another pane
   }
 });
 
+it('rechecks a remedy at activation if an intervening update removes its warning', async () => {
+  const os = Platform.OS;
+  (Platform as { OS: string }).OS = 'android';
+  try {
+    const view = await mountM4('corporate-insolvent', PHONE);
+    const game = insolvent();
+    act(() => { gameStore.initialize(game, 0, null); });
+    view.click('tab-CORE');
+    const stale = view.find('insolvency-native-remedy-FINANCE');
+    if (!stale) throw new Error('Missing initially eligible route');
+    act(() => {
+      gameStore.dispatch(() => ({ ok: true, state: { ...game, insolvent: false } }));
+      stale.click();
+    });
+    expect(view.find('tab-CORE')?.getAttribute('aria-selected')).toBe('true');
+    expect(view.find('insolvency-native-remedy-FINANCE')).toBeNull();
+  } finally {
+    (Platform as { OS: string }).OS = os;
+  }
+});
+
 it('offers native PROC for the visible thermal remedy and keeps ordinary dismissal', async () => {
   const os = Platform.OS;
   (Platform as { OS: string }).OS = 'android';
@@ -122,6 +143,37 @@ it('offers native PROC for the visible thermal remedy and keeps ordinary dismiss
     expect(view.find('processes-dialog')).toBeNull();
     act(() => { gameStore.initialize(thermal, 0, null); });
     expect(view.find('thermal-native-remedy-PROC')).toBeNull();
+  } finally {
+    (Platform as { OS: string }).OS = os;
+  }
+});
+
+it('a native response shortcut opens PROC without consuming either queued response', async () => {
+  const os = Platform.OS;
+  (Platform as { OS: string }).OS = 'android';
+  try {
+    const view = await mountM4('response-ticket', PHONE);
+    const paged = m4State('response-paged');
+    const incident = m4State('response-incident');
+    for (const state of [paged, incident]) {
+      act(() => { gameStore.dispatch(() => ({ ok: true, state: { ...state, thermal: 100 } })); });
+    }
+    const notice = view.find('response-notice');
+    const proc = view.find('response-native-remedy-PROC');
+    const ack = view.find('response-acknowledge');
+    expect(notice?.textContent).toContain('2 updates waiting');
+    expect(ack?.closest('[data-testid="response-notice"]')).toBe(notice);
+    expect(proc?.closest('[data-testid="response-notice"]')).toBeNull();
+    const firstNotice = notice?.textContent;
+    view.click('response-native-remedy-PROC');
+    expect(view.find('processes-dialog')).not.toBeNull();
+    view.click('processes-close');
+    expect(view.find('response-notice')?.textContent).toBe(firstNotice);
+    view.click('response-acknowledge');
+    expect(view.find('response-notice')?.textContent).not.toBe(firstNotice);
+    expect(view.find('response-acknowledge')).not.toBeNull();
+    view.click('response-acknowledge');
+    expect(view.find('response-acknowledge')).toBeNull();
   } finally {
     (Platform as { OS: string }).OS = os;
   }
