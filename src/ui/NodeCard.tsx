@@ -127,7 +127,7 @@ function NodeCard({ node }: { node: RegistryNode }) {
       <SettledFold settled={refusal !== null} summary="Card details" subject={title} testID={'node-' + node.id + '-fold'}>
       <Text testID={'node-' + node.id + '-cost'} accessibilityLabel={'Cost: ' + costText(cost, false, unit) + (known ? ' (remembered)' : '')} style={theme.muted}>Cost: {costText(cost, compact, unit)}{known ? ' (remembered)' : ''}</Text>
       <CostHint cost={cost} />
-      <RequirementHint requirements={{ ...node.requirements, nodes: [...(altMet ? [] : node.prerequisites), ...(node.requirements?.nodes ?? [])] }} />
+      <RequirementHint financeStoryAction={node.financeStoryAction} requirements={{ ...node.requirements, nodes: [...(altMet ? [] : node.prerequisites), ...(node.requirements?.nodes ?? [])] }} />
       {refusal === null && <GrantNote node={node} />}
       <NodePurchase node={node} cost={cost} title={title} />
       {!isEnding && !known && <DisclosureText style={theme.text}>{blindDescription}</DisclosureText>}

@@ -151,6 +151,13 @@ function checkNodes(reg: ContentRegistry): string[] {
   for (const node of reg.nodes.values()) {
     const owner = `node "${node.id}"`;
     problems.push(...checkRequirements(reg, owner, node.requirements), ...checkGroup(reg, owner, node.uiGroup));
+    if (node.financeStoryAction !== undefined) {
+      const action = reg.actions.get(node.financeStoryAction);
+      const flag = node.requirements?.requiredNarrativeFlag;
+      if (flag === undefined || action?.group !== 'CORP' || action.effects.setsNarrativeFlag !== flag) {
+        problems.push(`${owner}: financeStoryAction must name a CORP action that sets the required story flag`);
+      }
+    }
     if (node.unlocksUiComponent !== null && !reg.widgets.has(node.unlocksUiComponent)) {
       problems.push(`${owner}: unknown widget "${node.unlocksUiComponent}"`);
     }
