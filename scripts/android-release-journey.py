@@ -37,17 +37,20 @@ class Journey:
         self.evidence = evidence
         self.device = None
         self.last_xml = ""
+        self.connect()
+
+    def connect(self) -> None:
         self.adb("get-state")
-        self.device = uiautomator2.connect(serial)
+        self.device = uiautomator2.connect(self.serial)
         config = self.device.jsonrpc.getConfigurator()
         config["waitForIdleTimeout"] = 0
         applied = self.device.jsonrpc.setConfigurator(config)
         if applied["waitForIdleTimeout"] != 0:
             raise RuntimeError("UI Automator still waits for idle on the live terminal")
 
-    def adb(self, *args: str, allow_absent: bool = False) -> bytes:
+    def adb(self, *args: str, allow_absent: bool = False, limit: int = 45) -> bytes:
         result = subprocess.run(
-            ["adb", "-s", self.serial, *args], capture_output=True, timeout=45, check=False
+            ["adb", "-s", self.serial, *args], capture_output=True, timeout=limit, check=False
         )
         if result.returncode != 0 and not (
             allow_absent and result.returncode == 1 and not result.stdout and not result.stderr
@@ -340,40 +343,73 @@ class Journey:
         self.tap("processes-close", "Close daemon processes")
         return {"response_proc": response, "acknowledged_first_of_two": ack, "thermal_proc": thermal}
 
+    def wait_display(self, width: int, height: int, font_scale: str) -> dict:
+        deadline = time.monotonic() + 25
+        consecutive = 0
+        config = {}
+        while time.monotonic() < deadline:
+            try:
+                device = self.adb("get-state", limit=4).decode().strip()
+                booted = self.adb("shell", "getprop", "sys.boot_completed", limit=4).decode().strip()
+                size = self.adb("shell", "wm", "size", limit=4).decode().strip()
+                density = self.adb("shell", "wm", "density", limit=4).decode().strip()
+                applied_scale = self.adb("shell", "settings", "get", "system", "font_scale", limit=4).decode().strip()
+                config = {"size": size, "density": density, "font_scale": applied_scale}
+                if (device == "device" and booted == "1" and applied_scale == font_scale
+                        and f"Override size: {width}x{height}" in size and "Override density: 320" in density):
+                    consecutive += 1
+                    if consecutive == 2:
+                        return config
+                else:
+                    consecutive = 0
+            except (RuntimeError, subprocess.TimeoutExpired):
+                consecutive = 0
+            time.sleep(0.6)
+        raise RuntimeError(f"Emulator did not stabilize at {width}x{height}, font scale {font_scale}: {config}")
+
     def run_remedies(self, fixtures: dict, results: dict) -> None:
         size = self.adb("shell", "wm", "size").decode()
         density = self.adb("shell", "wm", "density").decode()
         if "Override" in size or "Override" in density:
             raise RuntimeError("Expected untouched emulator dimensions before native layout cases")
         original_scale = self.adb("shell", "settings", "get", "system", "font_scale").decode().strip()
+        passed = False
         try:
-            self.adb("shell", "wm", "density", "320")
             for profile, scale, width, height in (("regular", "1.0", 720, 1280), ("large", "2.0", 720, 1280),
                                                    ("compact-large", "2.0", 640, 1136)):
-                self.adb("shell", "wm", "size", f"{width}x{height}")
-                self.adb("shell", "settings", "put", "system", "font_scale", scale)
                 self.adb("shell", "am", "force-stop", PACKAGE)
+                self.adb("shell", "wm", "size", f"{width}x{height}")
+                self.adb("shell", "wm", "density", "320")
+                self.adb("shell", "settings", "put", "system", "font_scale", scale)
+                profile_report = results[profile] = self.wait_display(width, height, scale)
                 self.start_app(f"remedy-{profile}")
-                size = self.adb("shell", "wm", "size").decode().strip()
-                density = self.adb("shell", "wm", "density").decode().strip()
-                applied_scale = self.adb("shell", "settings", "get", "system", "font_scale").decode().strip()
-                if applied_scale != scale or f"Override size: {width}x{height}" not in size or "Override density: 320" not in density:
-                    raise RuntimeError(f"Native profile did not apply: {applied_scale}, {size}, {density}")
-                profile_report = results[profile] = {"size": size, "density": density, "font_scale": applied_scale}
+                self.connect()
+                self.wait("fresh native terminal", lambda nodes: next((node for node in nodes
+                    if self.matches(node, "terminal-screen", "DAEMON // 0")), None))
                 for kind in ("two", "three"):
                     profile_report[kind] = self.run_remedy_case(fixtures[kind], kind, profile)
                 if profile == "regular":
                     profile_report["proc"] = self.run_proc_warning_sources(fixtures["proc"])
+            passed = True
         except Exception:
-            self.capture("remedy-display-failure")
+            try:
+                self.capture("remedy-display-failure")
+            except Exception as error:
+                print(f"Native failure capture did not complete: {error}", flush=True)
             raise
         finally:
-            self.adb("shell", "wm", "size", "reset")
-            self.adb("shell", "wm", "density", "reset")
-            if original_scale == "null":
-                self.adb("shell", "settings", "delete", "system", "font_scale")
-            else:
-                self.adb("shell", "settings", "put", "system", "font_scale", original_scale)
+            try:
+                self.adb("shell", "am", "force-stop", PACKAGE)
+                self.adb("shell", "wm", "size", "reset")
+                self.adb("shell", "wm", "density", "reset")
+                if original_scale == "null":
+                    self.adb("shell", "settings", "delete", "system", "font_scale")
+                else:
+                    self.adb("shell", "settings", "put", "system", "font_scale", original_scale)
+            except (RuntimeError, subprocess.TimeoutExpired) as error:
+                if passed:
+                    raise
+                print(f"Native failure display cleanup did not complete: {error}", flush=True)
 
     def run_ending(self, code: str, title: str) -> dict:
         imported = self.import_fixture(code)
