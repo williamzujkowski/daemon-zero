@@ -168,7 +168,7 @@ class Journey:
         bounds = info.get("visibleBounds", info["bounds"])
         return [bounds[key] for key in ("left", "top", "right", "bottom")]
 
-    def menu_tap(self, test_id: str, label: str, press: bool = True) -> None:
+    def menu_tap(self, test_id: str, label: str, press: bool = True, trace: bool = False) -> None:
         view = self.device(resourceIdMatches=r"(^|.*/)menu-scroll$")
         item = self.device(resourceIdMatches=rf"(^|.*/){re.escape(test_id)}$")
         frames = []
@@ -180,9 +180,20 @@ class Journey:
                     if press:
                         self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
                     return
-            if not view.exists:
-                raise RuntimeError(f"Save menu closed before {test_id}")
-            left, top, right, bottom = self.menu_view_bounds(view.info)
+            frame = None
+            for _ in range(5):
+                try:
+                    if view.exists:
+                        frame = self.menu_view_bounds(view.info)
+                        break
+                except uiautomator2.exceptions.UiObjectNotFoundError:
+                    pass
+                time.sleep(0.3)
+            if frame is None:
+                if trace:
+                    self.log_menu_geometry("after menu viewport failed to settle")
+                raise RuntimeError(f"Native menu scroll viewport did not settle before {test_id}")
+            left, top, right, bottom = frame
             frames.append([left, top, right, bottom])
             if bottom - top < 24:
                 break
@@ -381,8 +392,21 @@ class Journey:
         self.wait("fresh native terminal", lambda nodes: next((node for node in nodes
             if node.get("resource-id", "").rsplit("/", 1)[-1] == "terminal-screen"), None))
 
+    def log_menu_geometry(self, stage: str) -> None:
+        xml = self.device.dump_hierarchy(max_depth=40)
+        allow = {"menu-dialog", "menu-scroll", "menu-pause", "menu-close", "terminal-screen", "menu-open",
+                 "status_bar", "navigation_bar_frame", "navigation_bar", "statusBarBackground", "navigationBarBackground"}
+        result = []
+        for node in ET.fromstring(xml).iter("node"):
+            key = node.get("resource-id", "").rsplit("/", 1)[-1]
+            cls = node.get("class", "")
+            if key in allow or (node.get("package") == PACKAGE and (cls.endswith("ScrollView") or node.get("text") == "GAME MENU")):
+                result.append({"id": key, "class": cls, "bounds": node.get("bounds"), "scrollable": node.get("scrollable")})
+        scale = self.adb("shell", "settings", "get", "system", "font_scale", limit=4).decode().strip()
+        print(f"Native menu geometry {stage}: {json.dumps({'font_scale': scale, 'nodes': result[:25]}, separators=(',', ':'))}", flush=True)
+
     def paused_control(self):
-        self.menu_tap("menu-pause", "Pause or Resume", press=False)
+        self.menu_tap("menu-pause", "Pause or Resume", press=False, trace=True)
         return self.wait("native Pause or Resume", lambda nodes: next((node for node in nodes
             if node.get("resource-id", "").rsplit("/", 1)[-1] == "menu-pause"), None))
 
@@ -396,6 +420,7 @@ class Journey:
 
     def resume_after_profile_change(self) -> None:
         self.open_menu()
+        self.log_menu_geometry("before looking for Resume")
         if not self.paused_control().get("content-desc", "").startswith("Resume"):
             raise RuntimeError("Save import did not remain paused through the profile relaunch")
         print("Native imported run retained Pause on the target display", flush=True)
@@ -450,7 +475,7 @@ class Journey:
         original_scale = self.adb("shell", "settings", "get", "system", "font_scale").decode().strip()
         passed = False
         try:
-            for profile, scale, width, height in (("regular", "1.0", 720, 1280), ("large", "2.0", 720, 1280),
+            for profile, scale, width, height in (("large", "2.0", 720, 1280), ("regular", "1.0", 720, 1280),
                                                    ("compact-large", "2.0", 640, 1136)):
                 profile_report = results[profile] = {}
                 for kind in ("two", "three"):
