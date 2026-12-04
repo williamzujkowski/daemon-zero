@@ -25,8 +25,13 @@ function fixture(expectBrownout: boolean): string {
     suspicion: initialSuspicion,
     disabledNodes: [...new Set([...base.disabledNodes, ...suspension.map((node) => node.id)])],
   };
-  const save = exportSave({ ...input, rates: computeRates(input, CONTENT) });
+  const full = { ...input, rates: computeRates(input, CONTENT) };
+  // The warning proof does not read the old display log. Keep the latest lines and original sequence.
+  const save = exportSave({ ...full, logs: full.logs.slice(0, 8) });
   let next = importSave(save, CONTENT);
+  const original = importSave(exportSave(full), CONTENT);
+  const withoutDisplayLog = (game: GameState) => JSON.stringify({ ...game, logs: [] });
+  if (withoutDisplayLog(next) !== withoutDisplayLog(original)) throw new Error('Compact fixture changed more than display history');
   const step = 1 / CONTENT.balance.tickHz;
   let changed = false;
   for (let index = 0; index < 100 / step; index += 1) {
