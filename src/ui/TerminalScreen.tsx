@@ -3,7 +3,7 @@ import { Pressable, Text, View } from './PhaseTheme';
  * Responsive terminal: mobile scroll flow and desktop panes beneath a compact HUD.
  * Navigation and frames derive from unlocked registry widgets, never future content.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentRef, type Ref } from 'react';
 import { Platform, StatusBar, StyleSheet, useWindowDimensions } from 'react-native';
 import { useEdgePadding } from './safeArea';
 import { CONTENT } from '../content';
@@ -130,7 +130,7 @@ function Terminal() {
     {layout.mode === 'mobile'
       ? <MobileTerminal active={active} navigation={<Tabs slots={slots} active={active}
         select={(slot) => { select({ phase, slot }); }} horizontal attention={attention} />}
-        header={<ChromeHeader landmark phone />} band={<AlertBand landmark />} hud={<Hud landmark />} forecast={<PinnedForecast />}
+        header={<ChromeHeader landmark phone />} band={(regionRef) => <AlertBand landmark regionRef={regionRef} />} hud={<Hud landmark />} forecast={<PinnedForecast />}
         body={<ChromeBody landmark hud={false} forecast={false} {...(contactAway ? { openCore } : {})} />} />
       : <><TerminalChrome /><View testID="terminal-columns" role="main" aria-label="Terminal panes" style={styles.columns}>
         <View testID="panel-core" style={{ flex: preferred === 'CORE' ? 2 : 1, minWidth: CORE_COLUMN_MIN_WIDTH }}><Pane slots={['CORE']} /></View>
@@ -203,8 +203,8 @@ function ChromeHeader({ landmark, phone = false }: { landmark?: boolean; phone?:
  *  tier this band is a direct child of the primary scroll and sticks to its top, so a
  *  player scrolling to a recovery purchase keeps the reason on screen (nexus vote:
  *  sticky-alert-inside-the-scroll, then split-chrome-alert-above-strip, 6 of 6). */
-function AlertBand({ landmark }: { landmark?: boolean }) {
-  return <View testID="alert-band" {...landmarkAttrs('Run ending alerts', landmark)}><CorporateAlerts /></View>;
+function AlertBand({ landmark, regionRef }: { landmark?: boolean; regionRef?: Ref<ComponentRef<typeof View>> }) {
+  return <View ref={regionRef} collapsable={regionRef === undefined} testID="alert-band" {...landmarkAttrs('Run ending alerts', landmark)}><CorporateAlerts /></View>;
 }
 
 /** The resource readouts and the kernel line. On the phone tier it is its own block (MobileTerminal pins it while it fits). */

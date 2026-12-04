@@ -13,7 +13,7 @@
  * band; at the top of the scroll the two look the same. The interrupt forecast joins the pinned block only while the band,
  * the HUD and the forecast all fit the same cap (vote-1795335412078-ubcj3e7), else it scrolls in place under the HUD. While it sticks, the scroll's padding keeps a scrolled-to or focused control below it (WCAG 2.2 SC 2.4.11).
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { AccessibilityInfo, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Pressable, Text, View } from './PhaseTheme';
 import Pane from './TerminalPane';
@@ -25,9 +25,10 @@ import { focusHeading } from './focusHeading';
 interface ScrollNode { getScrollableNode?: () => { style?: { scrollPaddingTop: string } } | null }
 
 export default function MobileTerminal({ active, navigation, header, band, hud, forecast, body }: {
-  active: string; navigation: ReactNode; header: ReactNode; band: ReactNode; hud: ReactNode; forecast: ReactNode; body: ReactNode;
+  active: string; navigation: ReactNode; header: ReactNode; band: (region: Ref<ComponentRef<typeof View>>) => ReactNode; hud: ReactNode; forecast: ReactNode; body: ReactNode;
 }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const warningRegion = useRef<ComponentRef<typeof View>>(null);
   const window = useWindowDimensions();
   const epoch = [window.width, window.height, window.fontScale].join('/');
   const overflow = useNativeWarningPin(epoch, scroll);
@@ -65,8 +66,8 @@ export default function MobileTerminal({ active, navigation, header, band, hud, 
     if (!host || !content || live.cue === undefined) return;
     const inset = mode === 'cue' ? live.cue : 0;
     const generation = ++cueGeneration.current;
-    const destination = overflow.band.current;
-    const current = () => cueGeneration.current === generation && overflow.band.current === destination;
+    const destination = warningRegion.current;
+    const current = () => cueGeneration.current === generation && warningRegion.current === destination;
     destination?.measureLayout(content, (_x, y) => {
       if (!current()) return;
       host.scrollTo({ y: Math.max(0, y - inset - 4), animated: false });
@@ -90,16 +91,18 @@ export default function MobileTerminal({ active, navigation, header, band, hud, 
       stickyHeaderIndices={native ? mode === 'cue' ? [1] : full ? [2] : [] : [1]}>
       {header}
       {native && <View key="native-warning-cue-slot" style={{ backgroundColor: palette.background }}>
-        {showCue && <View ref={overflow.cue} collapsable={false} onLayout={overflow.layout('cue')}>
+        {showCue && <View testID="warning-cue-layout" ref={overflow.cue} collapsable={false} onLayout={overflow.layout('cue')}
+          importantForAccessibility={mode === 'cue' ? 'auto' : 'no-hide-descendants'}
+          pointerEvents={mode === 'cue' ? 'auto' : 'none'} style={mode === 'cue' ? undefined : { opacity: 0 }}>
           <Pressable testID="warning-compact-cue" accessibilityRole="button" accessibilityLabel="Show run-ending warnings"
-            onPress={openWarnings} style={theme.button}><Text style={theme.text}>WARNINGS</Text></Pressable>
+            disabled={mode !== 'cue'} onPress={mode === 'cue' ? openWarnings : undefined} style={theme.button}><Text style={theme.text}>WARNINGS</Text></Pressable>
         </View>}
       </View>}
       <View key="full-warning-chrome" testID="sticky-chrome" {...({ dataSet: { hudPinned: pinned ? 'yes' : 'no', forecastPinned: forecastPinned ? 'yes' : 'no' } } as object)} style={{ backgroundColor: palette.background }}>
-        <View ref={overflow.band} collapsable={false} onLayout={(event) => {
+        <View testID="warning-band-layout" ref={overflow.band} collapsable={false} onLayout={(event) => {
           measured('band')(event);
           if (native) overflow.layout('band')(event);
-        }}>{band}</View>{full && pinned && resources}{full && forecastPinned && outlook}
+        }}>{band(warningRegion)}</View>{full && pinned && resources}{full && forecastPinned && outlook}
       </View>
       {(!full || !pinned) && resources}{(!full || !forecastPinned) && outlook}{body}<Pane slots={[active]} flow />
     </ScrollView>
