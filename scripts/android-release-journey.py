@@ -306,7 +306,7 @@ class Journey:
                 time.sleep(0.25)
         self.tap(f"tab-{slot}", f"{slot} pane")
 
-    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True, attempts: int = 22):
+    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True, attempts: int = 22, prefix: bool = False):
         samples = []
         swipe_direction = 1 if forward else -1
         for attempt in range(attempts if scroll else 1):
@@ -316,14 +316,15 @@ class Journey:
             sticky = self.bounds(nodes["warning-compact-cue"] if "warning-compact-cue" in nodes else nodes["sticky-chrome"])
             protected_top = max(top, sticky[3]) if sticky[1] <= top + 2 else top
             scroll_bounds = [left, top, right, bottom]
-            item = nodes.get(test_id)
+            item_id = next((key for key in nodes if key.startswith(test_id)), test_id) if prefix else test_id
+            item = nodes.get(item_id)
             box = self.bounds(item) if item is not None else None
             sample = {"target_px": box, "sticky_px": sticky, "band_px": band, "scroll_px": scroll_bounds}
             samples.append(sample)
             if item is not None:
                 x1, y1, x2, y2 = box
                 enough_space = y2 - y1 >= full_height and x2 - x1 >= 88 and protected_top <= y1 < y2 <= bottom
-                extent = self.native_extent(test_id) if enough_space else None
+                extent = self.native_extent(item_id) if enough_space else None
                 if extent is not None:
                     sample["native_extent"] = extent
                 if extent is not None and extent["bounds"] == extent["visibleBounds"] == list(box):
@@ -331,7 +332,7 @@ class Journey:
                         if item.get("enabled") != "true":
                             raise RuntimeError(f"Cannot activate disabled native target {test_id}")
                         self.adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-                    return {**sample, "label": item.get("content-desc")}
+                    return {**sample, "label": item.get("content-desc"), "text": item.get("text"), "id": item_id}
                 if y1 < protected_top:
                     swipe_direction = -1
                 elif y2 > bottom - 4 or (extent is not None and extent["bounds"][3] > bottom):
@@ -350,19 +351,29 @@ class Journey:
                      str(x), str(mid - delta * swipe_direction), "550")
         raise RuntimeError(f"Cannot expose native target {test_id}: {json.dumps(samples, separators=(',', ':'))}")
 
-    def reveal_live_response(self, touch: bool = False) -> dict:
-        ack = self.reveal_in_pane("response-acknowledge", touch=False)
+    def reveal_live_response(self, touch: bool = False, forward: bool = True) -> dict:
+        ack = self.reveal_in_pane("response-acknowledge", touch=False, forward=forward)
         notice = self.remedy_snapshot().get("response-notice")
         if notice is None:
             raise RuntimeError("ACK was not inside a visible live response notice")
         if touch:
             left, top, right, bottom = ack["target_px"]
             self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
-        lines = [node.get("text", "") for node in notice.iter("node") if node.get("text")]
-        identity = [line for line in lines if "→" in line or line.startswith("RESPONSE ") or line.endswith("updates waiting")]
-        if not identity:
-            raise RuntimeError("Live response had no identifiable heading or transition")
-        return {**ack, "notice_px": self.bounds(notice), "notice_identity": identity}
+        return {**ack, "notice_px": self.bounds(notice)}
+
+    def response_transition(self) -> dict:
+        item = self.reveal_in_pane("prototype-response-transition-", touch=False, full_height=1, prefix=True)
+        identity = item["text"] or item["label"] or ""
+        count = int(item["id"].rsplit("-", 1)[-1])
+        if "→" not in identity or count < 1:
+            raise RuntimeError("The explicit live response leaf had no transition or queue membership")
+        rows = {"transition": identity, "count": count}
+        if count > 1:
+            queue = self.reveal_in_pane("prototype-response-count", touch=False, full_height=1)
+            if (queue["text"] or queue["label"]) != f"{count} updates waiting":
+                raise RuntimeError("Expected the live queue count next to its transition")
+            rows["count_text"] = queue["text"] or queue["label"]
+        return rows
 
     def native_extent(self, test_id: str) -> dict | None:
         try:
@@ -387,7 +398,8 @@ class Journey:
 
     def check_warning_return(self, kind: str) -> dict:
         # Locate (but do not touch) the pending response. The pinned cue is now reachable after the warning band.
-        before = self.reveal_live_response()
+        before_transition = self.response_transition()
+        before = self.reveal_live_response(forward=before_transition["count"] == 1)
         nodes = self.remedy_snapshot()
         cue = nodes.get("warning-compact-cue")
         if cue is None or cue.get("content-desc") != "Show run-ending warnings":
@@ -424,11 +436,12 @@ class Journey:
             for warning in needed - arrival.keys():
                 sample = self.reveal_in_pane(warning, touch=False, full_height=1)
                 arrival[warning] = sample["target_px"]
-        after = self.reveal_live_response()
-        if before["notice_identity"] != after["notice_identity"]:
+        after_transition = self.response_transition()
+        after = self.reveal_live_response(forward=after_transition["count"] == 1)
+        if before_transition != after_transition:
             raise RuntimeError("The warning cue did not preserve the exact pending response")
         return {"cue": cue_bounds, "warning_return": arrival, "natural_band": natural_band,
-                "ack_before": before, "ack_after": after}
+                "ack_before": before, "ack_after": after, "response_transition": before_transition}
 
     def run_remedy_case(self, kind: str, profile: str) -> dict:
         print(f"Prototype native warning geometry: {profile}/{kind}", flush=True)
@@ -529,12 +542,16 @@ class Journey:
         return self.wait("native Pause or Resume", lambda nodes: next((node for node in nodes
             if node.get("resource-id", "").rsplit("/", 1)[-1] == "menu-pause"), None))
 
+    def wait_menu_clock(self, prefix: str) -> None:
+        self.wait(f"clock control changed to {prefix} after one tap", lambda nodes: next((node for node in nodes
+            if node.get("resource-id", "").rsplit("/", 1)[-1] == "menu-pause"
+            and node.get("content-desc", "").startswith(prefix)), None), timeout=12)
+
     def pause_for_import(self) -> None:
         self.open_menu()
         if not self.paused_control().get("content-desc", "").startswith("Resume"):
             self.menu_tap("menu-pause", "Pause: stop time, here and while away", trace=True)
-            if not self.paused_control().get("content-desc", "").startswith("Resume"):
-                raise RuntimeError("Native app did not pause before Save import")
+            self.wait_menu_clock("Resume")
         self.tap("menu-close", "Close game menu")
 
     def resume_after_profile_change(self) -> None:
@@ -544,8 +561,7 @@ class Journey:
             raise RuntimeError("Save import did not remain paused through the profile relaunch")
         print("Native imported run retained Pause on the target display", flush=True)
         self.menu_tap("menu-pause", "Resume: time runs again", trace=True)
-        if not self.paused_control().get("content-desc", "").startswith("Pause"):
-            raise RuntimeError("Native clock did not resume on the target display")
+        self.wait_menu_clock("Pause")
         self.tap("menu-close", "Close game menu")
 
     def restore_display(self, original_scale: str) -> None:
