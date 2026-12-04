@@ -20,7 +20,7 @@ function participants(reg: ContentRegistry): Set<string> {
 
 function currentCompletion(s: ChronologySource, id: string, record: Resolved, reg: ContentRegistry): Completion | undefined {
   const index = s.resolvedDilemmas?.indexOf(id) ?? -1;
-  if (record.origin !== 'play' || index < 0 || s.iteration === undefined || s.resolvedDilemmas?.lastIndexOf(id) !== index ||
+  if (record.origin !== 'play' || index < 0 || index >= reg.dilemmas.length || s.iteration === undefined || s.resolvedDilemmas?.lastIndexOf(id) !== index ||
       record.sourceIteration === null || record.sourceIteration > s.iteration) return undefined;
   if (reg.campaign.events.get(id)?.campaign?.interruption === 'close' && record.sourceIteration !== s.iteration) return undefined;
   return { iteration: s.iteration, order: index + 1 };

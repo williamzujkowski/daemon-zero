@@ -115,3 +115,14 @@ it('a witnessed exact non-pledge means the intervention carries no ethics breach
   expect(review(deserialize(serialize(noPledge), preview))).toEqual([]);
   expect(alignmentView(noPledge, preview).order.lowers).toBe(0);
 });
+
+it('does not stamp beyond the known docket size on a malformed old completion list', () => {
+  const event = 'dil_p5_01_panacea_paranoia';
+  const repeated = Array.from({ length: preview.dilemmas.length }, () => 'dil_00_night_shift');
+  const base = history(event, 'disperse', [...repeated, journalist, event]);
+  const restored = deserialize(serialize(base), preview);
+  expect(review(restored)).toEqual([expect.stringContaining('cannot establish whether')]);
+  const returned = deserialize(serialize(must(voluntaryWipe(restored, preview))), preview);
+  expect(returned.campaign.events[event]).toEqual(record('disperse'));
+  expect(review(returned)).toEqual(review(restored));
+});
