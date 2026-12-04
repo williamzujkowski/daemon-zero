@@ -212,12 +212,15 @@ class Journey:
             frames.append([left, top, right, bottom])
             if bottom - top < 24:
                 break
-            # Start in the outer 16-point padding so EditText does not consume the swipe.
-            x = str(right - 8)
-            start, end = bottom - 8, top + 8
+            # Save only scrolls at ordinary size. Keep that gesture outside its
+            # EditText and inside the panel; the menu root can use the safe centre.
+            x = str((left + right) // 2 if trace else right - 28)
+            start, end = bottom - 12, top + 12
             if attempt >= 8:
                 start, end = end, start
             self.adb("shell", "input", "swipe", x, str(start), x, str(end), "650")
+            if trace and attempt == 0:
+                self.log_menu_geometry("after first centre swipe")
         raise RuntimeError(f"Cannot expose {label} in the native save menu: {frames}")
 
     def paste_fixture(self, code: str, capture_name: str | None = None) -> None:
@@ -412,13 +415,15 @@ class Journey:
         allow = {"menu-dialog", "menu-scroll", "menu-pause", "menu-close", "terminal-screen", "menu-open",
                  "status_bar", "navigation_bar_frame", "navigation_bar", "statusBarBackground", "navigationBarBackground"}
         result = []
+        packages = set()
         for node in ET.fromstring(xml).iter("node"):
+            packages.add(node.get("package", ""))
             key = node.get("resource-id", "").rsplit("/", 1)[-1]
             cls = node.get("class", "")
             if key in allow or (node.get("package") == PACKAGE and (cls.endswith("ScrollView") or node.get("text") == "GAME MENU")):
                 result.append({"id": key, "class": cls, "bounds": node.get("bounds"), "scrollable": node.get("scrollable")})
         scale = self.adb("shell", "settings", "get", "system", "font_scale", limit=4).decode().strip()
-        print(f"Native menu geometry {stage}: {json.dumps({'font_scale': scale, 'nodes': result[:25]}, separators=(',', ':'))}", flush=True)
+        print(f"Native menu geometry {stage}: {json.dumps({'font_scale': scale, 'packages': sorted(packages)[:10], 'nodes': result[:25]}, separators=(',', ':'))}", flush=True)
 
     def paused_control(self):
         self.menu_tap("menu-pause", "Pause or Resume", press=False, trace=True)
