@@ -1266,6 +1266,9 @@ function of the engine's `stanceView` or `pressureViews` (`src/ui/relevanceText.
 
 ### Driver affordability
 
+Shortfall labels state what is missing now in both the visible and accessible text.
+The estimate is separate.
+
 After leaving the guest, an available driver with a resource shortfall can
 show a minute estimate. It assumes uninterrupted live play, unchanged net
 production and upkeep, and no intervening spending. The estimate uses
