@@ -8,6 +8,10 @@ source scripts/android-ci-timing.sh
 : "${ANDROID_EVIDENCE_DIR:?Evidence directory is required}"
 : "${ANDROID_SOURCE_SHA:?Exact source SHA is required}"
 [[ "$(git rev-parse HEAD)" == "$ANDROID_SOURCE_SHA" ]]
+if [[ "${ANDROID_FULL_JOURNEY:-0}" == 1 && "${ANDROID_WARNING_REMEDIES:-0}" == 1 ]]; then
+  echo "Select one optional Android journey per dispatch so each has its own timing and evidence." >&2
+  exit 2
+fi
 [[ "$(uname -m)" == x86_64 && -c /dev/kvm ]]
 # The ephemeral VM is exclusive to this job. Grant the job user access to the existing device.
 sudo chown "$(id -u):$(id -g)" /dev/kvm
@@ -237,8 +241,23 @@ if [[ "${ANDROID_FULL_JOURNEY:-0}" == 1 ]]; then
   timeout 90s pnpm exec tsx scripts/android-ending-fixture.ts > "$scratch/ending-fixture.json"
   journey_args+=(--ending-fixture "$scratch/ending-fixture.json")
 fi
+if [[ "${ANDROID_WARNING_REMEDIES:-0}" == 1 ]]; then
+  timeout 90s pnpm exec tsx scripts/android-remedy-fixture.ts > "$scratch/remedy-fixtures.json"
+  journey_args+=(--remedy-fixtures "$scratch/remedy-fixtures.json")
+fi
 journey_status=0
-timeout 5m "$scratch/driver/bin/python" scripts/android-release-journey.py "${journey_args[@]}" || journey_status=$?
+journey_timeout=(5m)
+if [[ "${ANDROID_WARNING_REMEDIES:-0}" == 1 ]]; then
+  # Prior physical matrix reached ~15m before three external arrivals and remaining recovery steps.
+  journey_timeout=(--kill-after=30s 21m)
+fi
+timeout "${journey_timeout[@]}" "$scratch/driver/bin/python" scripts/android-release-journey.py "${journey_args[@]}" || journey_status=$?
+if [[ "${ANDROID_WARNING_REMEDIES:-0}" == 1 ]] && (( journey_status != 0 )); then
+  emulator_state=exited
+  if kill -0 "$emulator_pid" 2>/dev/null; then emulator_state=running; fi
+  adb_state=$(timeout 4s "$adb" -s "$ANDROID_SERIAL" get-state 2>/dev/null) || adb_state=unavailable
+  printf 'Warning journey transport after failure: emulator=%s adb=%s\n' "$emulator_state" "$adb_state"
+fi
 timeout 15s "$adb" -s "$ANDROID_SERIAL" logcat -d -b crash -b events -v threadtime \
   -s AndroidRuntime:E am_crash:I am_anr:I > "$ANDROID_EVIDENCE_DIR/android-errors.log"
 android_timing journey "$phase_started"

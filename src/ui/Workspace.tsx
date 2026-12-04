@@ -1,5 +1,7 @@
 /** Workspace navigation and pending signals precede content; mobile scrolls them in one flow. */
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
+import { AccessibilityInfo } from 'react-native';
+import { NativeRemedyScroll, nativeControlStillValid, nativeRemedyStillValid } from './NativeRemedyActions';
 import { CONTENT } from '../content';
 import { hostileView, raidView, retiredWidgets, wildEncounterView } from '../engine';
 import { Pressable, Text, View } from './PhaseTheme';
@@ -7,7 +9,7 @@ import { ARCHIVE_SLOT, workspaceAreas } from './registry/widgetRegistry';
 import { useGame, useSurveillanceKnown } from './state';
 import { areaTitles, type WorkspaceArea } from './workspaceTypes';
 import { theme } from './theme';
-import { requestRoute, takeAreaRoute, useRouteRequests } from './routeRequest';
+import { cancelNativeRemedy, isCurrentNativeRemedy, requestRoute, takeAreaRoute, useRouteRequests } from './routeRequest';
 
 const WorkspaceMemory = createContext<Map<string, WorkspaceArea> | null>(null);
 
@@ -46,27 +48,30 @@ export function useWorkspace(slots: string[], ids: readonly string[]) {
   const manual = slot === undefined ? undefined : remembered?.get(slot);
   const defaultArea = manual !== undefined && areas.includes(manual) ? manual : 'work';
   const validRoute = () => {
-    const area = takeAreaRoute(slot);
-    return area !== null && areas.includes(area) ? area : null;
+    const route = takeAreaRoute(slot);
+    return route !== null && areas.includes(route.area)
+      && (route.nativeRemedy === undefined || nativeRemedyStillValid(route)) ? route : null;
   };
   const [arrived] = useState(validRoute);
-  const [selection, select] = useState({ slot, phase, iteration, area: arrived ?? defaultArea });
-  const [focusArea, setFocusArea] = useState<WorkspaceArea | null>(arrived);
+  const [selection, select] = useState({ slot, phase, iteration, area: arrived?.area ?? defaultArea });
+  const [focusRoute, setFocusRoute] = useState(arrived);
   if (selection.slot !== slot || selection.phase !== phase || selection.iteration !== iteration) {
     const routed = validRoute();
-    select({ slot, phase, iteration, area: routed ?? defaultArea });
-    setFocusArea(routed);
+    select({ slot, phase, iteration, area: routed?.area ?? defaultArea });
+    setFocusRoute(routed);
   } else if (selection.area !== 'work' && !areas.includes(selection.area)) {
     select({ slot, phase, iteration, area: 'work' });
-    setFocusArea(null);
+    setFocusRoute(null);
   }
   const active = areas.includes(selection.area) ? selection.area : 'work';
   useRouteRequests(() => {
-    const area = validRoute();
-    if (area !== null) { select({ slot, phase, iteration, area }); setFocusArea(area); }
+    const route = validRoute();
+    if (route !== null) { select({ slot, phase, iteration, area: route.area }); setFocusRoute(route); }
   });
-  return { slot, tools, archive, areas, active, focusArea, focused: () => { setFocusArea(null); },
+  const focused = useCallback(() => { setFocusRoute(null); }, [setFocusRoute]);
+  return { slot, tools, archive, areas, active, focusRoute, focused,
     select: (area: WorkspaceArea) => {
+      cancelNativeRemedy();
       if (slot !== undefined) remembered?.set(slot, area);
       select({ slot, phase, iteration, area });
     } };
@@ -118,14 +123,18 @@ export function WorkspaceNotices({ workspace }: { workspace: ReturnType<typeof u
 
 /** `flow`: the phone's one scroll, where the hostile notice moves to WorkspaceNotices at the end of the pane. */
 export function WorkspaceHeader({ workspace, flow = false }: { workspace: ReturnType<typeof useWorkspace>; flow?: boolean }) {
-  const { slot, areas, active, select, tools, focusArea, focused } = workspace;
+  const { slot, areas, active, select, tools, focusRoute, focused } = workspace;
   const tabs = useRef<Partial<Record<WorkspaceArea, ComponentRef<typeof Pressable> | null>>>({});
-  useEffect(() => { if (focusArea !== null) { tabs.current[focusArea]?.focus(); focused(); } }, [focusArea, focused]);
+  useLayoutEffect(() => {
+    if (focusRoute === null || focusRoute.nativeRemedy !== undefined) return;
+    tabs.current[focusRoute.area]?.focus();
+    focused();
+  }, [focusRoute, focused]);
   const signal = useGame((game) => wildEncounterView(game, CONTENT)?.title ?? null);
   if (!slot || areas.length === 0) return null;
   return <View style={{ paddingHorizontal: 16, gap: 4 }}>
     <View testID={'workspace-' + slot} role="tablist" aria-label={slot.toLowerCase() + ' workspace areas'} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-      {areas.map((area) => <Pressable key={area} ref={(node) => { tabs.current[area] = node; }} testID={'workspace-' + slot + '-' + area} accessibilityRole="tab"
+      {areas.map((area) => <Pressable key={area} ref={(node) => { tabs.current[area] = node; }} collapsable={false} testID={'workspace-' + slot + '-' + area} accessibilityRole="tab"
         accessibilityLabel={areaTitles[area] + ' in ' + slot} aria-selected={area === active}
         accessibilityState={{ selected: area === active }} style={[theme.button, { paddingHorizontal: 8 }, area !== active && theme.disabled]}
         onPress={() => { select(area); }}><Text style={theme.muted}>{areaTitles[area]}</Text></Pressable>)}
@@ -147,4 +156,42 @@ export function WorkspaceHeader({ workspace, flow = false }: { workspace: Return
       </View>
     </Pressable>}
   </View>;
+}
+
+/** Native content refs attach before this trailing sibling measures the admitted action. */
+export function WorkspaceNativeReveal({ workspace }: { workspace: ReturnType<typeof useWorkspace> }) {
+  const { active, focusRoute, focused, slot } = workspace;
+  const reveal = useContext(NativeRemedyScroll)?.reveal;
+  useLayoutEffect(() => {
+    const control = focusRoute?.nativeRemedy?.control;
+    if (focusRoute === null || control === undefined || !reveal || active !== focusRoute.area || slot !== focusRoute.slot) return;
+    let mounted = true;
+    let frame = 0;
+    const current = () => mounted && nativeControlStillValid(focusRoute);
+    const stop = (opened: boolean) => {
+      const announce = opened && current();
+      mounted = false;
+      if (isCurrentNativeRemedy(focusRoute)) cancelNativeRemedy();
+      if (announce) AccessibilityInfo.announceForAccessibility(areaTitles[focusRoute.area] + ' in ' + focusRoute.slot);
+      focused();
+    };
+    const attempt = () => {
+      if (!mounted) return;
+      if (!current()) { stop(false); return; }
+      reveal(control, current, (opened) => {
+        if (!current()) return;
+        if (opened) stop(true);
+        else frame = requestAnimationFrame(attempt);
+      });
+    };
+    // One bounded wait covers content commits, native measure callbacks and pinned chrome layout.
+    const deadline = setTimeout(() => { if (mounted) stop(false); }, 900);
+    frame = requestAnimationFrame(attempt);
+    return () => {
+      mounted = false;
+      clearTimeout(deadline);
+      cancelAnimationFrame(frame);
+    };
+  }, [active, focusRoute, focused, reveal, slot]);
+  return null;
 }

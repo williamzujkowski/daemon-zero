@@ -1,6 +1,6 @@
 /** One utility surface hosts save/help/confirmation pages; gameplay controls stay outside. */
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { Modal, ScrollView, StyleSheet } from 'react-native';
+import { Modal, Platform, ScrollView, StyleSheet } from 'react-native';
 import { Pressable, Text, View } from './PhaseTheme';
 import { palette, theme } from './theme';
 import { SafeOverlay } from './safeArea';
@@ -8,6 +8,7 @@ import UtilityPages, { MenuButton } from './UtilityPages';
 import UtilityStatus from './UtilityStatus';
 import { useUtilityMenu, type UtilityMenu } from './useUtilityMenu';
 import { useGameValue } from '../app/selectors';
+import { useNativeRemedyOverlay } from './routeRequest';
 import { useUnreadStory } from './PhoneStory';
 
 const titles = { root: 'GAME MENU', save: 'SAVE CODE', help: 'HELP // ABOUT', audio: 'AUDIO', log: 'KERNEL LOG', import: 'REPLACE RUN', reset: 'START FRESH' };
@@ -53,6 +54,7 @@ export function UtilityPanel({ menu, ending = false }: { menu: UtilityMenu; endi
 export default function GameMenu({ phone = false }: { phone?: boolean }) {
   const menu = useUtilityMenu();
   const unread = useUnreadStory(phone);
+  useNativeRemedyOverlay(Platform.OS !== 'web' && menu.route !== null);
   return <><MenuLauncher menu={menu} unread={unread} />
     {menu.route !== null && <Modal visible transparent animationType="none" accessibilityLabel="Game menu" onRequestClose={menu.back}>
       <SafeOverlay padding={12} style={styles.overlay}><UtilityPanel menu={menu} /></SafeOverlay>

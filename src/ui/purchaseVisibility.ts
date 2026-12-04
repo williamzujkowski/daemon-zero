@@ -59,3 +59,8 @@ export function phaseHasLevers(game: GameState, phase: number, scope: SectionSco
   return (group !== false && [...CONTENT.nodes.values()].some((node) => node.phaseId === phase &&
     (group === undefined || node.uiGroup === group) && pendingNode(game, node))) || shownTracks(game, phase, kind).length > 0;
 }
+
+/** Corporate sections and their release controls appear in this order in Payroll. */
+export function corporatePhases(phase: number) {
+  return CONTENT.phases.filter((entry) => entry.uiSlot === 'CORP' && entry.phaseId <= phase).slice().reverse();
+}

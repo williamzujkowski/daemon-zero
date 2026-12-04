@@ -13,6 +13,7 @@ import ResponseRungs from './ResponseRungs';
 import { overheatRemedy } from '../remedyText';
 import { sourceName, topDriver } from '../suspicionText';
 import RoutedText from '../RoutedText';
+import NativeRemedyActions from '../NativeRemedyActions';
 import InterruptBudget from './InterruptBudget';
 import { useReducedMotion } from '../../app/useReducedMotion';
 
@@ -26,7 +27,8 @@ export function Thermal() {
     <Text style={[theme.muted, hot && theme.danger]}>
       {hot ? (known ? 'WARNING: overheat increases suspicion. ' : 'WARNING: overheat is being logged. ') : ''}Overheat threshold: {threshold} °C
     </Text>
-    {hot && <RoutedText testID="overheat-remedy" text={remedy} style={theme.text} />}
+    {hot && <><RoutedText testID="overheat-remedy" text={remedy} style={theme.text} />
+      <NativeRemedyActions source="thermal" /></>}
   </>;
 }
 

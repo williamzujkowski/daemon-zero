@@ -5,8 +5,9 @@ import { Pressable, Text, View } from './PhaseTheme';
  */
 import { useState } from 'react';
 import { pendingStoryNotice } from '../engine';
-import { Modal, ScrollView } from 'react-native';
+import { Modal, Platform, ScrollView } from 'react-native';
 import { selectReady, useGameValue } from '../app/selectors';
+import { useNativeRemedyOverlay } from './routeRequest';
 import { useGame, useSurveillanceKnown } from './state';
 import { useCheckpointKnown } from './CheckpointLabel';
 import { RunTable } from './widgets/Lineage';
@@ -18,6 +19,8 @@ export default function LineageReveal() {
   const iteration = useGame((game) => game.iteration);
   const blocked = useGame((game) => game.activeDilemmaId !== null || game.ending !== null || pendingStoryNotice(game) !== null);
   const [seen, setSeen] = useState({ ready, known, table, iteration, open: '' });
+  useNativeRemedyOverlay(Platform.OS !== 'web' && ready && seen.ready && iteration === seen.iteration
+    && seen.known === known && seen.table === table && !!seen.open && !blocked);
   if (!ready || !seen.ready || iteration !== seen.iteration) {
     if (ready !== seen.ready || known !== seen.known || table !== seen.table || iteration !== seen.iteration) {
       setSeen({ ready, known, table, iteration, open: '' });

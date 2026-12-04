@@ -1768,6 +1768,31 @@ confirms the import and one-way Transcendence purchase, and cold-relaunches the
 resulting ending. Its results are identified separately in the journey report.
 Physical phone qualification remains tracked in #6.
 
+For the #610 native warning check, make a separate dispatch with
+`warning_remedies` selected and `import_and_ending` clear. The warning journey
+uses the portrait release app at 360 × 640 dp with ordinary and 200% text and at
+320 × 568 dp with 200% text. It imports validated corporate checkpoints through
+Save Code while the game is paused on the default display. After relaunch it
+verifies that Pause persisted, then resumes on the target display to produce
+the live warnings. The two corporate cases cover FINANCE and PAYROLL together
+with a power deficit, and PAYROLL during a brownout with all three warnings.
+The corporate codes retain their engine state and only the newest eight display
+log lines. Separate checkpoints exercise both PROC warning sources and ACK, and a
+capped payroll role’s actual dismissal control.
+
+The optional warning journey keeps its own 21-minute limit. Its checkpointed
+`journey.json`, native hierarchy captures and screenshots record the actual
+window, active warning pin, primary scroll and full raw target bounds, selected destinations and ACK
+behavior. The ordinary profiles keep their full pin. Enlarged profiles test
+the compact WARNINGS cue and the unchanged full warning region in the same
+scroll. The driver establishes the live response, pauses through the ordinary
+menu to compare response identity and count around one cue press, and resumes
+before testing the remedies and recovery. After a corporate shortcut, the expected enabled allocation or release
+control must be unobscured below the pinned band before the driver swipes again.
+A separate check reads the selected area tab afterward. Compare the matching baseline and candidate profiles before drawing
+a layout conclusion. This verifies emulated native interaction and accessibility
+tree evidence. Screen-reader speech and physical-device testing are separate.
+
 The native build uses the Android command-line tools checksum from the existing
 bootstrap. The APK job pins Expo's SDK 58 native template from npm, verifies the
 generated wrapper against that archive, and enforces Gradle's published checksum

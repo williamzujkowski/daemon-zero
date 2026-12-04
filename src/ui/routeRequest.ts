@@ -4,10 +4,18 @@
  * desktop side column select the pane, the workspace selects and focuses its area tab, PROC opens its dialog), so a
  * route can never leave a stale selection behind.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { NativeRemedyControl } from './nativeRemedyControls';
 import type { WorkspaceArea } from './workspaceTypes';
 
-export type RouteTarget = { kind: 'area'; slot: string; area: WorkspaceArea } | { kind: 'proc' };
+type NativeRemedyDestination =
+  | { control?: never; source?: never; responseVisible?: never }
+  | { control: NativeRemedyControl; source: 'insolvency'; responseVisible?: never }
+  | { control: NativeRemedyControl; source: 'response'; responseVisible: () => boolean };
+
+export type RouteTarget = ({ kind: 'area'; slot: string; area: WorkspaceArea } | { kind: 'proc' }) & {
+  nativeRemedy?: { restoreRevision: number; iteration: number } & NativeRemedyDestination;
+};
 
 /** The remedy words a route answers to, and where each goes. */
 export const ROUTE_WORDS: Readonly<Record<string, RouteTarget>> = {
@@ -20,18 +28,53 @@ type Listener = (target: RouteTarget) => void;
 const listeners = new Set<Listener>();
 /** An area route waits here until its pane mounts: on a phone the CORP pane exists only once its tab is selected. */
 let pending: Extract<RouteTarget, { kind: 'area' }> | null = null;
+let activeNativeRemedy: RouteTarget | undefined;
+const nativeOverlays = new Set<{ admitted?: RouteTarget }>();
+let navigationRevision = 0;
+
+export function cancelNativeRemedy(): void {
+  navigationRevision++;
+  activeNativeRemedy = undefined;
+  if (pending?.nativeRemedy !== undefined) pending = null;
+}
+
+/** Pending native scrolls can distinguish manual navigation from their original press. */
+export function nativeNavigationRevision(): number {
+  return navigationRevision;
+}
+
+export function nativeRemediesBlocked(): boolean {
+  return nativeOverlays.size !== 0;
+}
+
+export function isCurrentNativeRemedy(target: RouteTarget): boolean {
+  return activeNativeRemedy === target && [...nativeOverlays].every(({ admitted }) => admitted === target);
+}
+
+/** A native modal can open between acceptance and the asynchronous scroll measurement. */
+export function useNativeRemedyOverlay(blocking: boolean, admitted?: RouteTarget): void {
+  useLayoutEffect(() => {
+    if (!blocking) return;
+    const overlay = admitted === undefined ? {} : { admitted };
+    if (admitted === undefined) cancelNativeRemedy();
+    nativeOverlays.add(overlay);
+    return () => { nativeOverlays.delete(overlay); };
+  }, [admitted, blocking]);
+}
 
 export function requestRoute(target: RouteTarget): void {
+  navigationRevision++;
+  activeNativeRemedy = target.nativeRemedy !== undefined ? target : undefined;
   pending = target.kind === 'area' ? target : null;
   for (const listener of [...listeners]) listener(target);
 }
 
 /** The area route waiting for `slot`'s workspace, taken once; null when none waits. */
-export function takeAreaRoute(slot: string | undefined): WorkspaceArea | null {
+export function takeAreaRoute(slot: string | undefined): Extract<RouteTarget, { kind: 'area' }> | null {
   if (pending === null || pending.slot !== slot) return null;
-  const { area } = pending;
+  const arrived = pending;
   pending = null;
-  return area;
+  return arrived;
 }
 
 /** Calls `handler` for every route request while mounted; the latest handler is used, so it may close over state. */

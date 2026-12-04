@@ -63,6 +63,10 @@ export function leverText(lever: SuspicionLever, game: GameState): string {
   return 'CLAMP ' + entityName('SHARD', lever.id, game) + ' in SWARM';
 }
 
+export function standDownLever(outlook: SuspicionOutlook): SuspicionLever | undefined {
+  return outlook.standDownBelow === null || outlook.falling ? undefined : outlook.levers[0];
+}
+
 /**
  * The response notice's guidance: where the rung stands down, then whether suspicion is falling and, if not, the
  * lever that lowers it most (and whether that alone makes it fall). Null at the bottom rung.
@@ -71,7 +75,7 @@ export function standDownText(outlook: SuspicionOutlook, game: GameState): strin
   if (outlook.standDownBelow === null) return null;
   const threshold = 'Stands down below ' + String(outlook.standDownBelow) + '% suspicion.';
   if (outlook.falling) return threshold + ' Suspicion is falling.';
-  const lever = outlook.levers[0];
+  const lever = standDownLever(outlook);
   if (lever === undefined) return threshold + ' Suspicion is not falling, and no action lowers it this moment.';
   const effect = lever.perSecAfter < 0 ? 'makes it fall' : 'slows its rise';
   const instruction = leverText(lever, game);
