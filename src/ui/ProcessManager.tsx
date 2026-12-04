@@ -2,7 +2,7 @@
  * Closing the panel only unmounts controls; engine processes keep running.
  */
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, Modal, ScrollView } from 'react-native';
+import { AccessibilityInfo, Modal, Platform, ScrollView } from 'react-native';
 import { CONTENT } from '../content';
 import DaemonProcesses from './DaemonProcesses';
 import { Pressable, Text, View } from './PhaseTheme';
@@ -10,7 +10,7 @@ import { needsProcessControl } from './purchaseVisibility';
 import { useGame } from './state';
 import { theme } from './theme';
 import { SafeOverlay } from './safeArea';
-import { cancelNativeRemedy, useRouteRequests, type RouteTarget } from './routeRequest';
+import { cancelNativeRemedy, useNativeRemedyOverlay, useRouteRequests, type RouteTarget } from './routeRequest';
 import { nativeRemedyStillValid } from './NativeRemedyActions';
 import { useShallow } from 'zustand/react/shallow';
 import { storageLine } from './networkText';
@@ -22,21 +22,30 @@ function StorageHeld() {
   return <Text testID="processes-storage" accessibilityLabel={line.spoken} style={theme.muted}>{line.shown}</Text>;
 }
 
+function announceNativeProcess(route: RouteTarget | undefined): void {
+  if (!route || !nativeRemedyStillValid(route)) return;
+  cancelNativeRemedy();
+  AccessibilityInfo.announceForAccessibility('Daemon processes');
+}
+
 export default function ProcessManager() {
   const count = useGame((game) => [...CONTENT.nodes.values()].filter((node) => needsProcessControl(game, node)).length);
   const suspended = useGame((game) => game.disabledNodes.length);
   const blocked = useGame((game) => game.activeDilemmaId !== null);
-  const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState<{ admitted?: RouteTarget } | null>(null);
+  const open = opened !== null;
   const announceRemedy = useRef<RouteTarget | undefined>(undefined);
+  const close = () => { announceRemedy.current = undefined; setOpened(null); };
+  useNativeRemedyOverlay(Platform.OS !== 'web' && open && !blocked && count > 0, opened?.admitted);
   // #369: a remedy that names PROC opens it.
   useRouteRequests((target) => {
     if (target.kind !== 'proc' || count === 0 || blocked || open
       || (target.nativeRemedy !== undefined && !nativeRemedyStillValid(target))) return;
     announceRemedy.current = target.nativeRemedy === undefined ? undefined : target;
-    setOpen(true);
+    setOpened(target.nativeRemedy === undefined ? {} : { admitted: target });
   });
   if (count === 0) {
-    if (open) setOpen(false);
+    if (open) setOpened(null);
     return null;
   }
   return <>
@@ -44,17 +53,14 @@ export default function ProcessManager() {
       accessibilityLabel={'[ PROC ' + String(count) + ' ] Manage ' + String(count) + ' daemon processes, ' + String(suspended) + ' suspended'}
       accessibilityState={{ expanded: open }} aria-expanded={open} disabled={blocked}
       style={theme.button}
-      onPress={() => { cancelNativeRemedy(); setOpen(true); }}>
+      onPress={() => { cancelNativeRemedy(); setOpened({}); }}>
       <Text style={theme.muted}>[ PROC {count} ]</Text>
     </Pressable>
     {open && !blocked && <Modal visible transparent animationType="none" accessibilityLabel="Daemon processes"
-      onRequestClose={() => { setOpen(false); }} onShow={() => {
+      onRequestClose={close} onShow={() => {
         const route = announceRemedy.current;
         announceRemedy.current = undefined;
-        if (route && nativeRemedyStillValid(route)) {
-          cancelNativeRemedy();
-          AccessibilityInfo.announceForAccessibility('Daemon processes');
-        }
+        announceNativeProcess(route);
       }}>
       <SafeOverlay padding={16} style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000e' }}>
         <View testID="processes-dialog" style={[theme.panel, { width: '100%', maxWidth: 760, maxHeight: '90%' }]}>
@@ -66,7 +72,7 @@ export default function ProcessManager() {
             {CONTENT.phases.map((phase) => <DaemonProcesses key={phase.phaseId} phase={phase.phaseId} />)}
           </ScrollView>
           <Pressable testID="processes-close" accessibilityRole="button" accessibilityLabel="Close daemon processes"
-            style={theme.button} onPress={() => { setOpen(false); }}><Text style={theme.text}>[ CLOSE ]</Text></Pressable>
+            style={theme.button} onPress={close}><Text style={theme.text}>[ CLOSE ]</Text></Pressable>
         </View>
       </SafeOverlay>
     </Modal>}

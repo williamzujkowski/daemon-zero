@@ -92,7 +92,7 @@ export function WorkspaceNotices({ workspace }: { workspace: ReturnType<typeof u
 /** `flow`: the phone's one scroll, where the hostile notice moves to WorkspaceNotices at the end of the pane. */
 export function WorkspaceHeader({ workspace, flow = false }: { workspace: ReturnType<typeof useWorkspace>; flow?: boolean }) {
   const { slot, areas, active, select, tools, focusRoute, focused } = workspace;
-  const reveal = useContext(NativeRemedyScroll);
+  const reveal = useContext(NativeRemedyScroll)?.reveal;
   const tabs = useRef<Partial<Record<WorkspaceArea, ComponentRef<typeof Pressable> | null>>>({});
   useLayoutEffect(() => {
     if (focusRoute === null) return;

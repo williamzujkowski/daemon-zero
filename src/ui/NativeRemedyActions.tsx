@@ -1,4 +1,4 @@
-import { createContext, useContext, type ComponentRef } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, type ComponentRef } from 'react';
 import { Platform, type View as NativeView } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameValue } from '../app/selectors';
@@ -16,7 +16,11 @@ import { theme } from './theme';
 
 type Remedy = 'FINANCE' | 'PAYROLL' | 'PROC';
 type Source = 'insolvency' | 'thermal' | 'response';
-export const NativeRemedyScroll = createContext<((target: ComponentRef<typeof NativeView>, current: () => boolean, end: (opened: boolean) => void) => void) | null>(null);
+interface NativeRemedyViewport {
+  reveal: (target: ComponentRef<typeof NativeView>, current: () => boolean, end: (opened: boolean) => void) => void;
+  activePane: () => string;
+}
+export const NativeRemedyScroll = createContext<NativeRemedyViewport | null>(null);
 
 const LABELS: Record<Remedy, string> = { FINANCE: 'Open FINANCE', PAYROLL: 'Open PAYROLL', PROC: 'Open PROC' };
 
@@ -68,10 +72,15 @@ type RemedyActionsProps =
 /** Separate native buttons are mounted only inside the terminal's ordinary single scroll. */
 export default function NativeRemedyActions(props: RemedyActionsProps) {
   const scroller = useContext(NativeRemedyScroll);
-  return Platform.OS === 'web' || scroller === null ? null : <Actions {...props} />;
+  return Platform.OS === 'web' || scroller === null ? null : <Actions props={props} viewport={scroller} />;
 }
 
-function Actions({ source, sourceVisible }: RemedyActionsProps) {
+function Actions({ props: { source, sourceVisible }, viewport }: { props: RemedyActionsProps; viewport: NativeRemedyViewport }) {
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const revision = useGameValue((state) => state.restoreRevision);
   const iteration = useGame((game) => game.iteration);
   const routes = useGame(useShallow((game) => liveNativeRemedies(game, source)));
@@ -83,7 +92,7 @@ function Actions({ source, sourceVisible }: RemedyActionsProps) {
         const target = ROUTE_WORDS[route];
         // Purchases and control changes can precede the next rate tick.
         const current = source === 'insolvency' ? { ...game, rates: computeRates(game, CONTENT) } : game;
-        if (ready && restoreRevision === revision && game.iteration === iteration && !nativeRemediesBlocked()
+        if (mounted.current && (source !== 'thermal' || viewport.activePane() === 'SENSORS') && ready && restoreRevision === revision && game.iteration === iteration && !nativeRemediesBlocked()
           && sourceVisible?.() !== false && target !== undefined && liveNativeRemedies(current, source).includes(route)) {
           requestRoute({ ...target, nativeRemedy: { restoreRevision, iteration } });
         }

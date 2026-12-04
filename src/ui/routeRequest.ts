@@ -23,7 +23,7 @@ const listeners = new Set<Listener>();
 /** An area route waits here until its pane mounts: on a phone the CORP pane exists only once its tab is selected. */
 let pending: Extract<RouteTarget, { kind: 'area' }> | null = null;
 let activeNativeRemedy: RouteTarget | undefined;
-let nativeOverlays = 0;
+const nativeOverlays = new Set<{ admitted?: RouteTarget }>();
 
 export function cancelNativeRemedy(): void {
   activeNativeRemedy = undefined;
@@ -31,21 +31,22 @@ export function cancelNativeRemedy(): void {
 }
 
 export function nativeRemediesBlocked(): boolean {
-  return nativeOverlays !== 0;
+  return nativeOverlays.size !== 0;
 }
 
 export function isCurrentNativeRemedy(target: RouteTarget): boolean {
-  return activeNativeRemedy === target && !nativeRemediesBlocked();
+  return activeNativeRemedy === target && [...nativeOverlays].every(({ admitted }) => admitted === target);
 }
 
 /** A native modal can open between acceptance and the asynchronous scroll measurement. */
-export function useNativeRemedyOverlay(blocking: boolean): void {
+export function useNativeRemedyOverlay(blocking: boolean, admitted?: RouteTarget): void {
   useLayoutEffect(() => {
     if (!blocking) return;
-    nativeOverlays += 1;
-    cancelNativeRemedy();
-    return () => { nativeOverlays -= 1; };
-  }, [blocking]);
+    const overlay = admitted === undefined ? {} : { admitted };
+    if (admitted === undefined) cancelNativeRemedy();
+    nativeOverlays.add(overlay);
+    return () => { nativeOverlays.delete(overlay); };
+  }, [admitted, blocking]);
 }
 
 export function requestRoute(target: RouteTarget): void {

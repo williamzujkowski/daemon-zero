@@ -3,7 +3,7 @@ import { Pressable, Text, View } from './PhaseTheme';
  * Responsive terminal: mobile scroll flow and desktop panes beneath a compact HUD.
  * Navigation and frames derive from unlocked registry widgets, never future content.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Platform, StatusBar, StyleSheet, useWindowDimensions } from 'react-native';
 import { useEdgePadding } from './safeArea';
 import { CONTENT } from '../content';
@@ -95,6 +95,22 @@ export default function TerminalScreen() {
   </UtilityFocusProvider></PhaseTheme>;
 }
 
+/** Phone route consumers update the live pane before a delayed native press can use its old warning. */
+function usePaneNavigation(phase: number, preferred: string, slots: readonly string[], mobile: boolean) {
+  const [selection, select] = useState<{ phase: number; slot: string }>({ phase, slot: preferred });
+  if (selection.phase !== phase) select({ phase, slot: preferred });
+  const active = slots.includes(selection.slot) ? selection.slot : 'CORE';
+  const nativePane = useRef(active);
+  useLayoutEffect(() => { nativePane.current = active; }, [active]);
+  const activePane = useCallback(() => nativePane.current, [nativePane]);
+  const choosePane = (slot: string) => { nativePane.current = slot; select({ phase, slot }); };
+
+  // #369: on the phone a remedy's route switches the bottom tab to its pane; the pane's workspace takes the area.
+  useRouteRequests((target) => { if (mobile && target.kind === 'area' && slots.includes(target.slot)) choosePane(target.slot); });
+  const selectTab = (slot: string) => { cancelNativeRemedy(); choosePane(slot); };
+  return { active, activePane, selectTab };
+}
+
 function Terminal() {
   useEffect(() => { installFocusRing(); }, []);
   const { width, height } = useWindowDimensions();
@@ -103,15 +119,11 @@ function Terminal() {
   const slots = ['CORE', ...new Set(ids.flatMap((id) => CONTENT.widgets.get(id)?.slot ?? []).filter((slot) => slot !== 'CORE'))];
   const phase = useGame((game) => game.currentPhase);
   const preferred = CONTENT.phases.find((entry) => entry.phaseId === phase)?.uiSlot ?? 'CORE';
-  const [selection, select] = useState<{ phase: number; slot: string }>({ phase, slot: preferred });
-  if (selection.phase !== phase) select({ phase, slot: preferred });
-  const active = slots.includes(selection.slot) ? selection.slot : 'CORE';
-  // #369: on the phone a remedy's route switches the bottom tab to its pane; the pane's workspace takes the area.
-  useRouteRequests((target) => { if (layout.mode === 'mobile' && target.kind === 'area' && slots.includes(target.slot)) select({ phase, slot: target.slot }); });
+  const { active, activePane, selectTab } = usePaneNavigation(phase, preferred, slots, layout.mode === 'mobile');
   // Only the phone tier hides CORE behind a tab, so only there does a waiting ticket need pointing to (#284).
   const contactAway = useGame((game) => waitingContact(game) !== null) && active !== 'CORE';
   const attention = useTabAttention(active);
-  const openCore = () => { cancelNativeRemedy(); select({ phase, slot: 'CORE' }); };
+  const openCore = () => { selectTab('CORE'); };
   const ready = useGameValue(selectReady);
   // The game as each load began (a new run, an import or a reboot): a note whose condition held then was found (#373).
   const revision = useGameValue((state) => state.restoreRevision);
@@ -128,8 +140,8 @@ function Terminal() {
     onStartShouldSetResponderCapture={Platform.OS === 'web' ? undefined : nativeTouches.touch}>
     <StatusBar barStyle="light-content" />
     {layout.mode === 'mobile'
-      ? <MobileTerminal active={active} navigation={<Tabs slots={slots} active={active}
-        select={(slot) => { cancelNativeRemedy(); select({ phase, slot }); }} horizontal attention={attention} />}
+      ? <MobileTerminal active={active} activePane={activePane} navigation={<Tabs slots={slots} active={active}
+        select={selectTab} horizontal attention={attention} />}
         header={<ChromeHeader landmark phone />} band={<AlertBand landmark />} hud={<Hud landmark />} forecast={<PinnedForecast />}
         body={<ChromeBody landmark hud={false} forecast={false} {...(contactAway ? { openCore } : {})} />} />
       : <><TerminalChrome /><View testID="terminal-columns" role="main" aria-label="Terminal panes" style={styles.columns}>

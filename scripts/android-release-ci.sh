@@ -8,6 +8,10 @@ source scripts/android-ci-timing.sh
 : "${ANDROID_EVIDENCE_DIR:?Evidence directory is required}"
 : "${ANDROID_SOURCE_SHA:?Exact source SHA is required}"
 [[ "$(git rev-parse HEAD)" == "$ANDROID_SOURCE_SHA" ]]
+if [[ "${ANDROID_FULL_JOURNEY:-0}" == 1 && "${ANDROID_WARNING_REMEDIES:-0}" == 1 ]]; then
+  echo "Select one optional Android journey per dispatch so each has its own timing and evidence." >&2
+  exit 2
+fi
 [[ "$(uname -m)" == x86_64 && -c /dev/kvm ]]
 # The ephemeral VM is exclusive to this job. Grant the job user access to the existing device.
 sudo chown "$(id -u):$(id -g)" /dev/kvm

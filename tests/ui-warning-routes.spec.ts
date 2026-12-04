@@ -188,7 +188,7 @@ it('discards a delayed native cue after manual navigation or a restore', () => {
       nativeRemedy: { restoreRevision: gameStore.store.getState().restoreRevision, iteration: game.iteration } };
     act(() => {
       requestRoute(route);
-      root.render(createElement(NativeRemedyScroll.Provider, { value: reveal },
+      root.render(createElement(NativeRemedyScroll.Provider, { value: { reveal, activePane: () => 'CORP' } },
         createElement(WorkspaceHeader, { workspace: { slot: 'CORP', tools: false, archive: false, areas: ['work', 'finance'],
           active: 'finance', focusRoute: route, focused: vi.fn(), select: vi.fn() } })));
     });
@@ -210,7 +210,7 @@ it('discards a delayed native cue after manual navigation or a restore', () => {
   }
 });
 
-it('offers native PROC for the visible thermal remedy and keeps ordinary dismissal', async () => {
+it('a retained thermal button cannot open PROC once the player leaves SENSORS', async () => {
   const os = Platform.OS;
   (Platform as { OS: string }).OS = 'android';
   try {
@@ -218,13 +218,53 @@ it('offers native PROC for the visible thermal remedy and keeps ordinary dismiss
     const view = await mountM4('thermal-unlocked', PHONE);
     act(() => { gameStore.initialize({ ...thermal, thermal: CONTENT.balance.thermalThresholdForSuspicion + 15 }, 0, null); });
     view.click('tab-SENSORS');
+    const route = view.find('thermal-native-remedy-PROC');
+    const core = view.find('tab-CORE');
+    if (!route || !core) throw new Error('Missing thermal route or CORE tab');
+    act(() => { core.click(); route.click(); });
+    expect(view.find('tab-CORE')?.getAttribute('aria-selected')).toBe('true');
+    expect(view.find('processes-dialog')).toBeNull();
+  } finally {
+    (Platform as { OS: string }).OS = os;
+  }
+});
+
+it('an open manual native PROC blocks a retained corporate remedy', async () => {
+  const os = Platform.OS;
+  (Platform as { OS: string }).OS = 'android';
+  try {
+    const view = await mountM4('corporate-insolvent', PHONE);
+    act(() => { gameStore.initialize(insolvent(), 0, null); });
+    view.click('tab-CORE');
+    const route = view.find('insolvency-native-remedy-FINANCE');
+    if (!route) throw new Error('Missing initially eligible FINANCE route');
+    view.click('processes-open');
+    act(() => { route.click(); });
+    expect(view.find('tab-CORE')?.getAttribute('aria-selected')).toBe('true');
+    expect(view.find('processes-dialog')).not.toBeNull();
+  } finally {
+    (Platform as { OS: string }).OS = os;
+  }
+});
+
+it('offers native PROC for the visible thermal remedy and keeps ordinary dismissal', async () => {
+  const os = Platform.OS;
+  (Platform as { OS: string }).OS = 'android';
+  const announcement = vi.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  try {
+    const thermal = knowing(m4State('thermal-unlocked'));
+    const view = await mountM4('thermal-unlocked', PHONE);
+    act(() => { gameStore.initialize({ ...thermal, thermal: CONTENT.balance.thermalThresholdForSuspicion + 15 }, 0, null); });
+    view.click('tab-SENSORS');
     view.click('thermal-native-remedy-PROC');
     expect(view.find('processes-dialog')).not.toBeNull();
+    expect(announcement).toHaveBeenCalledExactlyOnceWith('Daemon processes');
     view.click('processes-close');
     expect(view.find('processes-dialog')).toBeNull();
     act(() => { gameStore.initialize(thermal, 0, null); });
     expect(view.find('thermal-native-remedy-PROC')).toBeNull();
   } finally {
+    announcement.mockRestore();
     (Platform as { OS: string }).OS = os;
   }
 });

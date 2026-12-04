@@ -23,8 +23,8 @@ import { palette } from './theme';
 
 interface ScrollNode { getScrollableNode?: () => { style?: { scrollPaddingTop: string } } | null }
 
-export default function MobileTerminal({ active, navigation, header, band, hud, forecast, body }: {
-  active: string; navigation: ReactNode; header: ReactNode; band: ReactNode; hud: ReactNode; forecast: ReactNode; body: ReactNode;
+export default function MobileTerminal({ active, activePane, navigation, header, band, hud, forecast, body }: {
+  active: string; activePane: () => string; navigation: ReactNode; header: ReactNode; band: ReactNode; hud: ReactNode; forecast: ReactNode; body: ReactNode;
 }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const window = useWindowDimensions();
@@ -49,7 +49,7 @@ export default function MobileTerminal({ active, navigation, header, band, hud, 
   const resources = <View testID="hud-region" onLayout={measured('hud')}>{hud}</View>;
   const outlook = <View testID="forecast-region" onLayout={measured('forecast')}>{forecast}</View>;
   const pinnedHeight = heights.band + (pinned ? heights.hud : 0) + (forecastPinned ? heights.forecast : 0);
-  const reveal = useCallback<NonNullable<React.ContextType<typeof NativeRemedyScroll>>>((target, current, end) => {
+  const reveal = useCallback<NonNullable<React.ContextType<typeof NativeRemedyScroll>>['reveal']>((target, current, end) => {
     const host = scroll.current;
     const content = host?.getInnerViewRef();
     if (!host || !content) { end(false); return; }
@@ -60,7 +60,7 @@ export default function MobileTerminal({ active, navigation, header, band, hud, 
       }
     }, () => { if (current()) end(false); });
   }, [pinnedHeight]);
-  return <NativeRemedyScroll.Provider value={Platform.OS === 'web' ? null : reveal}><View testID="terminal-mobile" role="main" aria-label="Terminal panes" style={{ flex: 1, minHeight: 0 }}>
+  return <NativeRemedyScroll.Provider value={Platform.OS === 'web' ? null : { reveal, activePane }}><View testID="terminal-mobile" role="main" aria-label="Terminal panes" style={{ flex: 1, minHeight: 0 }}>
     <ScrollView ref={scroll} testID="terminal-primary-scroll" style={{ flex: 1, minHeight: 0 }}
       contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
       stickyHeaderIndices={[1]}>
