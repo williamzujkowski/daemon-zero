@@ -238,7 +238,11 @@ if [[ "${ANDROID_FULL_JOURNEY:-0}" == 1 ]]; then
   journey_args+=(--remedy-fixtures "$scratch/remedy-fixtures.json")
 fi
 journey_status=0
-timeout 5m "$scratch/driver/bin/python" scripts/android-release-journey.py "${journey_args[@]}" || journey_status=$?
+journey_timeout=(5m)
+if [[ "${ANDROID_FULL_JOURNEY:-0}" == 1 ]]; then
+  journey_timeout=(--kill-after=30s 12m)
+fi
+timeout "${journey_timeout[@]}" "$scratch/driver/bin/python" scripts/android-release-journey.py "${journey_args[@]}" || journey_status=$?
 timeout 15s "$adb" -s "$ANDROID_SERIAL" logcat -d -b crash -b events -v threadtime \
   -s AndroidRuntime:E am_crash:I am_anr:I > "$ANDROID_EVIDENCE_DIR/android-errors.log"
 android_timing journey "$phase_started"
