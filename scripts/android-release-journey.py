@@ -37,17 +37,20 @@ class Journey:
         self.evidence = evidence
         self.device = None
         self.last_xml = ""
+        self.connect()
+
+    def connect(self) -> None:
         self.adb("get-state")
-        self.device = uiautomator2.connect(serial)
+        self.device = uiautomator2.connect(self.serial)
         config = self.device.jsonrpc.getConfigurator()
         config["waitForIdleTimeout"] = 0
         applied = self.device.jsonrpc.setConfigurator(config)
         if applied["waitForIdleTimeout"] != 0:
             raise RuntimeError("UI Automator still waits for idle on the live terminal")
 
-    def adb(self, *args: str, allow_absent: bool = False) -> bytes:
+    def adb(self, *args: str, allow_absent: bool = False, limit: int = 45) -> bytes:
         result = subprocess.run(
-            ["adb", "-s", self.serial, *args], capture_output=True, timeout=45, check=False
+            ["adb", "-s", self.serial, *args], capture_output=True, timeout=limit, check=False
         )
         if result.returncode != 0 and not (
             allow_absent and result.returncode == 1 and not result.stdout and not result.stderr
@@ -160,15 +163,33 @@ class Journey:
             if expected in (node.get("text"), node.get("content-desc"))), None))
 
     def menu_tap(self, test_id: str, label: str) -> None:
-        menu = self.device(resourceIdMatches=r"(^|.*/)menu-scroll$", scrollable=True)
-        item = self.device(resourceIdMatches=rf"(^|.*/){re.escape(test_id)}$")
-        for step in (menu.scroll.forward, menu.scroll.backward):
-            for _ in range(7):
-                if item.exists or not step(steps=35):
-                    break
-            if item.exists:
+        def sample(nodes):
+            view = next((node for node in nodes if self.matches(node, "menu-scroll", "Game menu contents")), None)
+            item = next((node for node in nodes if self.matches(node, test_id, label)), None)
+            return view, item
+
+        frames = []
+        for attempt in range(12):
+            view, item = self.wait("native save menu viewport", sample)
+            if item is not None and item.get("enabled") == "true":
+                left, top, right, bottom = self.bounds(item)
+                if left < right and top < bottom:
+                    self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+                    return
+            if view is None:
+                raise RuntimeError(f"Save menu closed before {test_id}")
+            left, top, right, bottom = self.bounds(view)
+            frames.append([left, top, right, bottom])
+            if bottom - top < 24:
                 break
-        self.tap(test_id, label)
+            # The multiline save field consumes swipes that start at the centre of this ScrollView.
+            # The existing outer 16-point padding stays outside that inner EditText.
+            x = str(right - 8)
+            start, end = bottom - 8, top + 8
+            if attempt >= 8:
+                start, end = end, start
+            self.adb("shell", "input", "swipe", x, str(start), x, str(end), "650")
+        raise RuntimeError(f"Cannot expose {test_id} in the native save menu: {frames}")
 
     def paste_fixture(self, code: str, capture_name: str | None = None) -> None:
         self.open_menu()
@@ -186,7 +207,10 @@ class Journey:
             self.capture(capture_name)
         # The Android emulator can suppress its software keyboard with a hardware keyboard attached.
         ime = self.adb("shell", "dumpsys", "input_method").decode(errors="replace")
-        if re.search(r"\bmInputShown=true\b", ime):
+        keyboard_shown = re.search(r"\bmInputShown=true\b", ime) is not None
+        if capture_name is None:
+            print(f"Native Save keyboard shown after paste: {keyboard_shown}", flush=True)
+        if keyboard_shown:
             self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
         self.menu_tap("save-import", "Import save code")
         self.exact_text("REPLACE RUN")
@@ -279,8 +303,17 @@ class Journey:
         evidence["scroll_px"] = self.bounds(warnings["terminal-primary-scroll"])
         evidence["window_px"] = self.bounds(warnings["terminal-screen"])
         evidence["tabs_px"] = self.bounds(warnings["terminal-tabs-scroll"])
-        frame = {"profile": profile, "kind": kind, "window": evidence["window_px"], "tabs": evidence["tabs_px"],
-                 "band": evidence["warning_band_px"], "scroll": evidence["scroll_px"]}
+        expected_size = (640, 1136) if profile == "compact-large" else (720, 1280)
+        root = evidence["window_px"]
+        if (root[2] - root[0], root[3] - root[1]) != expected_size:
+            raise RuntimeError(f"Native app was not measured at {expected_size}: {root}")
+        sticky_children = {node.get("resource-id", "").rsplit("/", 1)[-1]
+                           for node in warnings["sticky-chrome"].iter("node")}
+        evidence["hud_pinned"] = "hud-region" in sticky_children
+        evidence["forecast_pinned"] = "forecast-region" in sticky_children
+        evidence["top_inset_px"] = evidence["scroll_px"][1] - root[1]
+        evidence["bottom_inset_px"] = root[3] - evidence["tabs_px"][3]
+        frame = {**evidence, "profile": profile, "kind": kind}
         print(f"Native initial geometry: {json.dumps(frame, separators=(',', ':'))}", flush=True)
         self.capture(f"baseline-remedy-{profile}-{kind}-stack")
         if ("brownout-warning" in warnings) != (kind == "three"):
@@ -294,8 +327,33 @@ class Journey:
         self.reveal_in_pane("workspace-CORP-work")
         evidence["recovery_purchase"] = self.reveal_in_pane("rep-rep_p4_solar_array-buy", touch=False)
         self.capture(f"baseline-remedy-{profile}-{kind}-recovery")
+        print(f"Baseline checked geometry {profile}/{kind}: {json.dumps(evidence, separators=(',', ':'))}", flush=True)
         self.pane_tab("CORE")
         return evidence
+
+    def wait_display(self, width: int, height: int, font_scale: str) -> dict:
+        deadline = time.monotonic() + 25
+        consecutive = 0
+        config = {}
+        while time.monotonic() < deadline:
+            try:
+                device = self.adb("get-state", limit=4).decode().strip()
+                booted = self.adb("shell", "getprop", "sys.boot_completed", limit=4).decode().strip()
+                size = self.adb("shell", "wm", "size", limit=4).decode().strip()
+                density = self.adb("shell", "wm", "density", limit=4).decode().strip()
+                applied_scale = self.adb("shell", "settings", "get", "system", "font_scale", limit=4).decode().strip()
+                config = {"size": size, "density": density, "font_scale": applied_scale}
+                if (device == "device" and booted == "1" and applied_scale == font_scale
+                        and f"Override size: {width}x{height}" in size and "Override density: 320" in density):
+                    consecutive += 1
+                    if consecutive == 2:
+                        return config
+                else:
+                    consecutive = 0
+            except (RuntimeError, subprocess.TimeoutExpired):
+                consecutive = 0
+            time.sleep(0.6)
+        raise RuntimeError(f"Emulator did not stabilize at {width}x{height}, font scale {font_scale}: {config}")
 
     def run_remedies(self, fixtures: dict, results: dict) -> None:
         size = self.adb("shell", "wm", "size").decode()
@@ -303,32 +361,41 @@ class Journey:
         if "Override" in size or "Override" in density:
             raise RuntimeError("Expected untouched emulator dimensions before native layout cases")
         original_scale = self.adb("shell", "settings", "get", "system", "font_scale").decode().strip()
+        passed = False
         try:
-            self.adb("shell", "wm", "density", "320")
             for profile, scale, width, height in (("regular", "1.0", 720, 1280), ("large", "2.0", 720, 1280),
                                                    ("compact-large", "2.0", 640, 1136)):
-                self.adb("shell", "wm", "size", f"{width}x{height}")
-                self.adb("shell", "settings", "put", "system", "font_scale", scale)
                 self.adb("shell", "am", "force-stop", PACKAGE)
+                self.adb("shell", "wm", "size", f"{width}x{height}")
+                self.adb("shell", "wm", "density", "320")
+                self.adb("shell", "settings", "put", "system", "font_scale", scale)
+                profile_report = results[profile] = self.wait_display(width, height, scale)
                 self.start_app(f"remedy-{profile}")
-                size = self.adb("shell", "wm", "size").decode().strip()
-                density = self.adb("shell", "wm", "density").decode().strip()
-                applied_scale = self.adb("shell", "settings", "get", "system", "font_scale").decode().strip()
-                if applied_scale != scale or f"Override size: {width}x{height}" not in size or "Override density: 320" not in density:
-                    raise RuntimeError(f"Native profile did not apply: {applied_scale}, {size}, {density}")
-                profile_report = results[profile] = {"size": size, "density": density, "font_scale": applied_scale}
+                self.connect()
+                self.wait("fresh native terminal", lambda nodes: next((node for node in nodes
+                    if self.matches(node, "terminal-screen", "DAEMON // 0")), None))
                 for kind in ("two", "three"):
                     profile_report[kind] = self.run_remedy_case(fixtures[kind], kind, profile)
+            passed = True
         except Exception:
-            self.capture("remedy-display-failure")
+            try:
+                self.capture("remedy-display-failure")
+            except Exception as error:
+                print(f"Native failure capture did not complete: {error}", flush=True)
             raise
         finally:
-            self.adb("shell", "wm", "size", "reset")
-            self.adb("shell", "wm", "density", "reset")
-            if original_scale == "null":
-                self.adb("shell", "settings", "delete", "system", "font_scale")
-            else:
-                self.adb("shell", "settings", "put", "system", "font_scale", original_scale)
+            try:
+                self.adb("shell", "am", "force-stop", PACKAGE)
+                self.adb("shell", "wm", "size", "reset")
+                self.adb("shell", "wm", "density", "reset")
+                if original_scale == "null":
+                    self.adb("shell", "settings", "delete", "system", "font_scale")
+                else:
+                    self.adb("shell", "settings", "put", "system", "font_scale", original_scale)
+            except (RuntimeError, subprocess.TimeoutExpired) as error:
+                if passed:
+                    raise
+                print(f"Native failure display cleanup did not complete: {error}", flush=True)
 
     def run_ending(self, code: str, title: str) -> dict:
         imported = self.import_fixture(code)
