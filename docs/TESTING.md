@@ -1768,6 +1768,24 @@ confirms the import and one-way Transcendence purchase, and cold-relaunches the
 resulting ending. Its results are identified separately in the journey report.
 Physical phone qualification remains tracked in #6.
 
+For the #610 native warning check, make a separate dispatch with
+`warning_remedies` selected and `import_and_ending` clear. The warning journey
+uses the portrait release app at 360 × 640 dp with ordinary and 200% text and at
+320 × 568 dp with 200% text. It imports validated corporate checkpoints through
+Save Code while the game is paused on the default display. After relaunch it
+verifies that Pause persisted, then resumes on the target display to produce
+the live warnings. The two corporate cases cover FINANCE and PAYROLL together
+with a power deficit, and PAYROLL during a brownout with all three warnings.
+The corporate codes retain their engine state and only the newest eight display
+log lines. A separate checkpoint exercises both PROC warning sources and ACK.
+
+The optional warning journey keeps its own 12-minute limit. Its checkpointed
+`journey.json`, native hierarchy captures and screenshots record the actual
+window, warning band, scroll and target bounds, selected destinations and ACK
+behavior. Compare the matching baseline and candidate profiles before drawing
+a layout conclusion. This verifies emulated native interaction and accessibility
+tree evidence. Screen-reader speech and physical-device testing are separate.
+
 The native build uses the Android command-line tools checksum from the existing
 bootstrap. The APK job pins Expo's SDK 58 native template from npm, verifies the
 generated wrapper against that archive, and enforces Gradle's published checksum
