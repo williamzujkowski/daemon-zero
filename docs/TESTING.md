@@ -1777,12 +1777,17 @@ verifies that Pause persisted, then resumes on the target display to produce
 the live warnings. The two corporate cases cover FINANCE and PAYROLL together
 with a power deficit, and PAYROLL during a brownout with all three warnings.
 The corporate codes retain their engine state and only the newest eight display
-log lines. A separate checkpoint exercises both PROC warning sources and ACK.
+log lines. Separate checkpoints exercise both PROC warning sources and ACK, and a
+capped payroll role’s actual dismissal control.
 
-The optional warning journey keeps its own 12-minute limit. Its checkpointed
+The optional warning journey keeps its own 18-minute limit. Its checkpointed
 `journey.json`, native hierarchy captures and screenshots record the actual
-window, warning band, scroll and target bounds, selected destinations and ACK
-behavior. After a corporate shortcut, the expected enabled allocation or release
+window, active warning pin, primary scroll and full raw target bounds, selected destinations and ACK
+behavior. The ordinary profiles keep their full pin. Enlarged profiles test
+the compact WARNINGS cue and the unchanged full warning region in the same
+scroll. The driver establishes the live response, pauses through the ordinary
+menu to compare response identity and count around one cue press, and resumes
+before testing the remedies and recovery. After a corporate shortcut, the expected enabled allocation or release
 control must be unobscured below the pinned band before the driver swipes again.
 A separate check reads the selected area tab afterward. Compare the matching baseline and candidate profiles before drawing
 a layout conclusion. This verifies emulated native interaction and accessibility

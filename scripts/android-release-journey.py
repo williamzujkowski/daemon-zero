@@ -302,7 +302,7 @@ class Journey:
     def remedy_snapshot(self):
         def sample(nodes):
             indexed = {node.get("resource-id", "").rsplit("/", 1)[-1]: node for node in nodes}
-            if all(key in indexed for key in ("terminal-primary-scroll", "sticky-chrome")):
+            if "terminal-primary-scroll" in indexed and ("sticky-chrome" in indexed or "warning-compact-cue" in indexed):
                 return indexed
             return None
         return self.wait("native remedy scroll and pinned alerts", sample)
@@ -325,24 +325,27 @@ class Journey:
                 time.sleep(0.25)
         self.tap(f"tab-{slot}", f"{slot} pane")
 
-    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True, attempts: int = 22):
+    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True, attempts: int = 22, prefix: bool = False):
         samples = []
         swipe_direction = 1 if forward else -1
         for attempt in range(attempts if scroll else 1):
             nodes = self.remedy_snapshot()
             left, top, right, bottom = self.bounds(nodes["terminal-primary-scroll"])
             band = self.bounds(nodes["alert-band"]) if "alert-band" in nodes else None
-            sticky = self.bounds(nodes["sticky-chrome"])
+            sticky = self.bounds(nodes["warning-compact-cue"] if "warning-compact-cue" in nodes else nodes["sticky-chrome"])
             protected_top = max(top, sticky[3]) if sticky[1] <= top + 2 else top
             scroll_bounds = [left, top, right, bottom]
-            item = nodes.get(test_id)
+            item_id = next((key for key in nodes if key.startswith(test_id)), test_id) if prefix else test_id
+            item = nodes.get(item_id)
             box = self.bounds(item) if item is not None else None
             sample = {"target_px": box, "sticky_px": sticky, "band_px": band, "scroll_px": scroll_bounds}
+            if test_id == "rep-rep_p4_solar_array-buy" and attempt % 5 == 0:
+                sample["visible_purchase_keys"] = [key for key in nodes if key.endswith("-buy") or key.startswith("node-")][:10]
             samples.append(sample)
             if item is not None:
                 x1, y1, x2, y2 = box
                 enough_space = y2 - y1 >= full_height and x2 - x1 >= 88 and protected_top <= y1 < y2 <= bottom
-                extent = self.native_extent(test_id) if enough_space else None
+                extent = self.native_extent(item_id) if enough_space else None
                 if extent is not None:
                     sample["native_extent"] = extent
                 if extent is not None and extent["bounds"] == extent["visibleBounds"] == list(box):
@@ -350,7 +353,7 @@ class Journey:
                         if item.get("enabled") != "true":
                             raise RuntimeError(f"Cannot activate disabled native target {test_id}")
                         self.adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-                    return {**sample, "label": item.get("content-desc")}
+                    return {**sample, "label": item.get("content-desc"), "text": item.get("text"), "id": item_id}
                 if y1 < protected_top:
                     swipe_direction = -1
                 elif y2 > bottom - 4 or (extent is not None and extent["bounds"][3] > bottom):
@@ -364,7 +367,10 @@ class Journey:
                 swipe_direction *= -1
             x = (left + right) // 2
             mid = (bottom + protected_top) // 2
-            delta = min(110, distance // 3)
+            # The 320dp 200% work feed is long. Larger overlapping swipes keep the
+            # same bounded count while covering it; use fine movement near a seen target.
+            step_limit = 245 if box is None and test_id == "rep-rep_p4_solar_array-buy" else 110
+            delta = min(step_limit, distance // 3)
             self.adb("shell", "input", "swipe", str(x), str(mid + delta * swipe_direction),
                      str(x), str(mid - delta * swipe_direction), "550")
         raise RuntimeError(f"Cannot expose native target {test_id}: {json.dumps(samples, separators=(',', ':'))}")
@@ -372,7 +378,7 @@ class Journey:
     def corporate_trace(self, area: str, lever: str) -> dict:
         nodes = self.remedy_snapshot()
         ids = ("tab-CORE", "tab-CORP", "pane-scroll-CORE", "pane-scroll-CORP", "workspace-CORP-work",
-               "workspace-CORP-" + area, "terminal-primary-scroll", "sticky-chrome", "allocation-value", lever)
+               "workspace-CORP-" + area, "terminal-primary-scroll", "sticky-chrome", "warning-compact-cue", "allocation-value", lever)
         return {key: {"bounds": self.bounds(nodes[key]), "selected": nodes[key].get("selected"),
                       "enabled": nodes[key].get("enabled")} for key in ids if key in nodes}
 
@@ -397,11 +403,11 @@ class Journey:
 
         self.wait("selected native CORP Work without the preceding lever", fresh_work, timeout=12)
 
-    def ready_without_scrolling(self, lever: str, nodes):
+    def ready_without_scrolling(self, lever: str, nodes, roster: str | None = None):
         views = {node.get("resource-id", "").rsplit("/", 1)[-1]: node for node in nodes}
         corp = views.get("tab-CORP")
         scroll = views.get("terminal-primary-scroll")
-        sticky = views.get("sticky-chrome")
+        sticky = views.get("warning-compact-cue", views.get("sticky-chrome"))
         if corp is None or corp.get("selected") != "true" or scroll is None or sticky is None:
             return None
         left, top, right, bottom = self.bounds(scroll)
@@ -414,12 +420,18 @@ class Journey:
             extent = self.native_extent(lever)
             if extent is None or extent["bounds"] != extent["visibleBounds"] or extent["bounds"] != [x1, y1, x2, y2]:
                 return None
-            return {"id": action.get("resource-id"), "target_px": [x1, y1, x2, y2], "native_extent": extent,
-                    "scroll_px": [left, top, right, bottom], "sticky_px": self.bounds(sticky),
-                    "corp_tab_px": self.bounds(corp)}
+            arrival = {"id": action.get("resource-id"), "target_px": [x1, y1, x2, y2], "native_extent": extent,
+                       "scroll_px": [left, top, right, bottom], "sticky_px": self.bounds(sticky),
+                       "corp_tab_px": self.bounds(corp)}
+            if roster is not None:
+                row = views.get(roster)
+                if row is None or not any(child is action for child in row.iter("node")):
+                    return None
+                arrival["capped_roster_px"] = self.bounds(row)
+            return arrival
         return None
 
-    def check_corporate_arrival(self, area: str, slot: str, target: str, lever: str) -> dict:
+    def check_corporate_arrival(self, area: str, slot: str, target: str, lever: str, roster: str | None = None) -> dict:
         before = self.corporate_trace(area, lever)
         tab_id = "tab-" + slot
         if before.get(tab_id, {}).get("selected") != "true" or lever in before:
@@ -435,7 +447,7 @@ class Journey:
             # No harness swipe is permitted between pressing the route and observing
             # its automatically exposed destination. Supplementary checks follow this gate.
             arrival = self.wait("automatically exposed native corporate destination",
-                                lambda nodes: self.ready_without_scrolling(lever, nodes), timeout=12)
+                                lambda nodes: self.ready_without_scrolling(lever, nodes, roster), timeout=12)
             print(f"Native automatic arrival {slot}/{area}: {json.dumps(arrival, separators=(',', ':'))}", flush=True)
             # Check the area's selected semantics after proving the usable control.
             # Its tab may be above the viewport once the action is exposed.
@@ -451,8 +463,8 @@ class Journey:
         return {"button": result, "first_fresh_hierarchy": fresh, "automatic_arrival": arrival,
                 "destination": destination}
 
-    def reveal_live_response(self, touch: bool = False) -> dict:
-        ack = self.reveal_in_pane("response-acknowledge", touch=False)
+    def reveal_live_response(self, touch: bool = False, forward: bool = True) -> dict:
+        ack = self.reveal_in_pane("response-acknowledge", touch=False, forward=forward)
         notice = self.remedy_snapshot().get("response-notice")
         if notice is None:
             raise RuntimeError("ACK was not inside a visible live response notice")
@@ -460,6 +472,20 @@ class Journey:
             left, top, right, bottom = ack["target_px"]
             self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
         return {**ack, "notice_px": self.bounds(notice)}
+
+    def response_transition(self) -> dict:
+        item = self.reveal_in_pane("response-transition-", touch=False, full_height=1, prefix=True)
+        identity = item["text"] or item["label"] or ""
+        count = int(item["id"].rsplit("-", 1)[-1])
+        if "→" not in identity or count < 1:
+            raise RuntimeError("The explicit live response leaf had no transition or queue membership")
+        rows = {"transition": identity, "count": count}
+        if count > 1:
+            queue = self.reveal_in_pane("response-queue-count", touch=False, full_height=1)
+            if (queue["text"] or queue["label"]) != f"{count} updates waiting":
+                raise RuntimeError("Expected the live queue count next to its transition")
+            rows["count_text"] = queue["text"] or queue["label"]
+        return rows
 
     def native_extent(self, test_id: str) -> dict | None:
         try:
@@ -469,33 +495,78 @@ class Journey:
         return {key: [node[key][edge] for edge in ("left", "top", "right", "bottom")]
                 for key in ("bounds", "visibleBounds")}
 
-    def pin_warning_band(self):
+    def pin_warning_chrome(self, compact: bool):
+        pin_id = "warning-compact-cue" if compact else "alert-band"
         for _ in range(10):
             nodes = self.remedy_snapshot()
-            scroll = nodes.get("terminal-primary-scroll")
-            band = nodes.get("alert-band")
-            if scroll is None or band is None:
-                time.sleep(0.2)
-                continue
-            left, top, right, bottom = self.bounds(scroll)
-            if self.bounds(band)[1] <= top + 2:
+            left, top, right, bottom = self.bounds(nodes["terminal-primary-scroll"])
+            if pin_id in nodes and abs(self.bounds(nodes[pin_id])[1] - top) <= 2:
                 return nodes
             x = (left + right) // 2
             height = bottom - top
             self.adb("shell", "input", "swipe", str(x), str(top + height * 3 // 4),
                      str(x), str(top + height // 4), "350")
-        raise RuntimeError("Could not obtain a fresh pinned warning band before measuring the native viewport")
+        raise RuntimeError(f"Could not pin the existing warning chrome ({pin_id})")
+
+    def check_warning_return(self, kind: str) -> dict:
+        # Locate (but do not touch) the pending response. The pinned cue is now reachable after the warning band.
+        before_transition = self.response_transition()
+        before = self.reveal_live_response(forward=before_transition["count"] == 1)
+        nodes = self.remedy_snapshot()
+        cue = nodes.get("warning-compact-cue")
+        if cue is None or cue.get("content-desc") != "Show run-ending warnings":
+            raise RuntimeError("The persistent cue has no accessible button label")
+        x1, y1, x2, y2 = self.bounds(cue)
+        cue_bounds = self.native_extent("warning-compact-cue")
+        if cue_bounds is None or cue_bounds["bounds"] != cue_bounds["visibleBounds"] or cue_bounds["bounds"] != [x1, y1, x2, y2]:
+            raise RuntimeError(f"Persistent warning cue is clipped: {cue_bounds}")
+        if x2 - x1 < 88 or y2 - y1 < 88 or "insolvency-warning" in nodes:
+            raise RuntimeError("The persistent cue must be fully touchable from beyond the full warning text")
+
+        # One physical press. No swipes or repeat presses until the full warning target is revealed.
+        self.adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+
+        def appeared(snapshot):
+            indexed = {node.get("resource-id", "").rsplit("/", 1)[-1]: node for node in snapshot}
+            first = indexed.get("insolvency-warning")
+            pinned = indexed.get("warning-compact-cue")
+            if first is None or pinned is None or self.bounds(first)[1] < self.bounds(pinned)[3]:
+                return None
+            if sum(node.get("resource-id", "").endswith("alert-band") for node in snapshot) != 1:
+                raise RuntimeError("Expected exactly one full warning region after cue")
+            return {key: self.bounds(indexed[key]) for key in
+                    ("alert-band", "warning-compact-cue", "insolvency-warning", "power-warning", "brownout-warning") if key in indexed}
+
+        arrival = self.wait("full warning text automatically exposed by one cue touch", appeared, timeout=12)
+        natural_band = self.native_extent("alert-band")
+        if natural_band is None:
+            raise RuntimeError("Could not measure the raw warning extent after cue arrival")
+        needed = {"insolvency-warning", "power-warning"} | ({"brownout-warning"} if kind == "three" else set())
+        if not needed.issubset(arrival):
+            # The 200% full text can be taller than the available viewport at its first edge.
+            # Scroll physically to sample the remaining text in the same flow before returning to ACK.
+            for warning in needed - arrival.keys():
+                sample = self.reveal_in_pane(warning, touch=False, full_height=1)
+                arrival[warning] = sample["target_px"]
+        after_transition = self.response_transition()
+        after = self.reveal_live_response(forward=after_transition["count"] == 1)
+        if before_transition != after_transition:
+            raise RuntimeError(f"Frozen pending response changed around one cue: {before_transition!r} -> {after_transition!r}")
+        return {"cue": cue_bounds, "warning_return": arrival, "natural_band": natural_band,
+                "ack_before": before, "ack_after": after, "response_transition": before_transition}
 
     def run_remedy_case(self, kind: str, profile: str) -> dict:
         print(f"Native warning geometry: {profile}/{kind}", flush=True)
         self.pane_tab("CORP")
         entry = self.remedy_snapshot()
-        evidence = {"entry_bounds_px": {key: self.bounds(entry[key]) for key in
-                    ("alert-band", "sticky-chrome", "terminal-primary-scroll") if key in entry}}
-        print(f"Native pre-pin geometry {profile}/{kind}: {json.dumps(evidence['entry_bounds_px'])}", flush=True)
-        warnings = self.pin_warning_band()
-        evidence["warning_band_px"] = self.bounds(warnings["alert-band"])
-        evidence["sticky_px"] = self.bounds(warnings["sticky-chrome"])
+        key_set = ("alert-band", "sticky-chrome", "terminal-primary-scroll", "warning-compact-cue")
+        evidence = {"entry_bounds_px": {key: self.bounds(entry[key]) for key in key_set if key in entry}}
+        compact = profile != "regular"
+        warnings = self.pin_warning_chrome(compact)
+        pin_id = "warning-compact-cue" if compact else "sticky-chrome"
+        if not compact and "warning-compact-cue" in warnings:
+            raise RuntimeError("Ordinary profile must retain the full pinned warning band")
+        evidence["active_pin_px"] = self.bounds(warnings[pin_id])
         evidence["scroll_px"] = self.bounds(warnings["terminal-primary-scroll"])
         evidence["window_px"] = self.bounds(warnings["terminal-screen"])
         evidence["tabs_px"] = self.bounds(warnings["terminal-tabs-scroll"])
@@ -503,22 +574,34 @@ class Journey:
         root = evidence["window_px"]
         if (root[2] - root[0], root[3] - root[1]) != expected_size:
             raise RuntimeError(f"Native app was not measured at {expected_size}: {root}")
-        sticky_children = {node.get("resource-id", "").rsplit("/", 1)[-1]
-                           for node in warnings["sticky-chrome"].iter("node")}
-        evidence["hud_pinned"] = "hud-region" in sticky_children
-        evidence["forecast_pinned"] = "forecast-region" in sticky_children
         evidence["top_inset_px"] = evidence["scroll_px"][1] - root[1]
         evidence["bottom_inset_px"] = root[3] - evidence["tabs_px"][3]
-        frame = {**evidence, "profile": profile, "kind": kind}
-        print(f"Native pinned geometry: {json.dumps(frame, separators=(',', ':'))}", flush=True)
-        self.capture(f"remedy-{profile}-{kind}-stack")
-        free_height = evidence["scroll_px"][3] - evidence["sticky_px"][3]
-        if free_height < 88:
-            raise RuntimeError(f"Pinned native warning viewport leaves only {free_height}px below the chrome")
-        if not all(warning in warnings for warning in ("insolvency-warning", "power-warning")):
-            raise RuntimeError(f"Expected simultaneous insolvency and power shortfall after pinning for {kind}")
-        if ("brownout-warning" in warnings) != (kind == "three"):
-            raise RuntimeError(f"Incorrect live BROWNOUT for {kind}")
+        evidence["remaining_px"] = evidence["scroll_px"][3] - evidence["active_pin_px"][3]
+        print(f"Native pinned geometry {profile}/{kind}: {json.dumps(evidence, separators=(',', ':'))}", flush=True)
+        self.capture(f"remedy-{profile}-{kind}-pin")
+        if evidence["remaining_px"] < 88:
+            raise RuntimeError(f"Native warning pin leaves an unusable viewport: {evidence['remaining_px']}px")
+
+        if compact:
+            # Establish a live notice before pausing. Freeze only the proof of unchanged identity
+            # so game ticks cannot append a separate update during the one cue navigation.
+            self.reveal_live_response()
+            # MENU lives in the ordinary scroll header. Selecting the other bottom pane
+            # resets that scroll without recreating the common response notice.
+            self.pane_tab("CORE")
+            self.pause_clock()
+            self.pane_tab("CORP")
+            self.pin_warning_chrome(True)
+            evidence["warning_cue"] = self.check_warning_return(kind)
+            print(f"Native frozen warning return {profile}/{kind}: {json.dumps(evidence['warning_cue'], separators=(',', ':'))}", flush=True)
+            self.pane_tab("CORE")
+            self.resume_clock()
+        else:
+            if not all(warning in warnings for warning in ("insolvency-warning", "power-warning")):
+                raise RuntimeError("Ordinary full band lost live warnings")
+            if ("brownout-warning" in warnings) != (kind == "three"):
+                raise RuntimeError(f"Incorrect ordinary live BROWNOUT for {kind}")
+
         evidence["unacknowledged"] = self.reveal_live_response()
         for slot in ("CORP", "CORE"):
             for area in ("finance", "payroll") if kind == "two" else ("payroll",):
@@ -527,7 +610,7 @@ class Journey:
                     self.pane_tab("CORE")
                 target = f"insolvency-native-remedy-{area.upper()}"
                 if kind == "three":
-                    self.reveal_in_pane(target, touch=False, forward=slot == "CORE")
+                    self.reveal_in_pane("insolvency-native-remedies", touch=False, forward=slot == "CORE")
                     group = self.remedy_snapshot().get("insolvency-native-remedies")
                     if group is None:
                         raise RuntimeError("PAYROLL is not visible within the insolvency remedy group")
@@ -539,13 +622,19 @@ class Journey:
         self.pane_tab("CORE")
         evidence["ack"] = self.reveal_live_response(touch=True)
         print(f"Native warning ACK: {json.dumps(evidence['ack'], separators=(',', ':'))}", flush=True)
-        self.pane_tab("CORP")
-        self.reveal_in_pane("workspace-CORP-work")
+        self.visit_corporate_work()
         evidence["recovery_purchase"] = self.reveal_in_pane("rep-rep_p4_solar_array-buy", touch=False, attempts=38)
         self.capture(f"remedy-{profile}-{kind}")
         print(f"Native checked geometry {profile}/{kind}: {json.dumps(evidence, separators=(',', ':'))}", flush=True)
         self.pane_tab("CORE")
         return evidence
+
+    def run_capped_warning_case(self) -> dict:
+        self.visit_corporate_work()
+        checked = self.check_corporate_arrival("payroll", "CORP", "insolvency-native-remedy-PAYROLL",
+                                               "rep-op_retainer_lawyer-dismiss", "roster-op_retainer_lawyer")
+        self.capture("remedy-capped-payroll")
+        return checked
 
     def run_proc_warning_sources(self) -> dict:
         first = "INCIDENT DECLARED → ON-CALL PAGED"
@@ -559,6 +648,9 @@ class Journey:
         self.text("2 updates waiting")
         ack = self.reveal_in_pane("response-acknowledge", forward=False)
         self.exact_text(second)
+        self.wait("exactly one response after one ACK", lambda nodes: next((node for node in nodes
+            if node.get("resource-id", "").rsplit("/", 1)[-1] == "response-transition-1"
+            and (node.get("text") or node.get("content-desc")) == second), None))
         self.pane_tab("SENSORS")
         thermal = self.reveal_in_pane("thermal-native-remedy-PROC")
         self.exact_text("DAEMON PROCESSES")
@@ -616,23 +708,26 @@ class Journey:
         return self.wait("native Pause or Resume", lambda nodes: next((node for node in nodes
             if node.get("resource-id", "").rsplit("/", 1)[-1] == "menu-pause"), None))
 
-    def pause_for_import(self) -> None:
+    def wait_menu_clock(self, prefix: str) -> None:
+        self.wait(f"clock control changed to {prefix} after one tap", lambda nodes: next((node for node in nodes
+            if node.get("resource-id", "").rsplit("/", 1)[-1] == "menu-pause"
+            and node.get("content-desc", "").startswith(prefix)), None), timeout=12)
+
+    def pause_clock(self) -> None:
         self.open_menu()
         if not self.paused_control().get("content-desc", "").startswith("Resume"):
             self.menu_tap("menu-pause", "Pause: stop time, here and while away", trace=True)
-            if not self.paused_control().get("content-desc", "").startswith("Resume"):
-                raise RuntimeError("Native app did not pause before Save import")
+            self.wait_menu_clock("Resume")
         self.tap("menu-close", "Close game menu")
 
-    def resume_after_profile_change(self) -> None:
+    def resume_clock(self) -> None:
         self.open_menu()
         self.log_menu_geometry("before looking for Resume")
         if not self.paused_control().get("content-desc", "").startswith("Resume"):
-            raise RuntimeError("Save import did not remain paused through the profile relaunch")
-        print("Native imported run retained Pause on the target display", flush=True)
+            raise RuntimeError("The optional native journey did not find the expected paused clock")
+        print("Native clock was paused before the single Resume touch", flush=True)
         self.menu_tap("menu-pause", "Resume: time runs again", trace=True)
-        if not self.paused_control().get("content-desc", "").startswith("Pause"):
-            raise RuntimeError("Native clock did not resume on the target display")
+        self.wait_menu_clock("Pause")
         self.tap("menu-close", "Close game menu")
 
     def restore_display(self, original_scale: str) -> None:
@@ -653,7 +748,7 @@ class Journey:
         if "Override" in size or "Override" in density or self.adb("shell", "getprop", "sys.boot_completed").decode().strip() != "1":
             raise RuntimeError("Native Save import did not start on the untouched booted display")
         print(f"Native paused Save import: {profile}/{kind}", flush=True)
-        self.pause_for_import()
+        self.pause_clock()
         self.paste_fixture(code)
         self.wait("closed import confirmation", lambda nodes: True if not any(
             node.get("resource-id", "").rsplit("/", 1)[-1] == "menu-dialog" for node in nodes
@@ -670,7 +765,7 @@ class Journey:
         display = self.wait_display(width, height, scale)
         self.start_terminal(name)
         print(f"Native display ready {profile}/{kind}: {json.dumps(display, separators=(',', ':'))}", flush=True)
-        self.resume_after_profile_change()
+        self.resume_clock()
         return display
 
     def run_remedies(self, fixtures: dict, results: dict, checkpoint) -> None:
@@ -684,10 +779,11 @@ class Journey:
             for profile, scale, width, height in (("regular", "1.0", 720, 1280), ("large", "2.0", 720, 1280),
                                                    ("compact-large", "2.0", 640, 1136)):
                 profile_report = results[profile] = {}
-                for kind in ("two", "three", "proc") if profile == "regular" and "proc" in fixtures else ("two", "three"):
+                for kind in ("two", "three", "proc", "capped") if profile == "regular" else ("two", "three"):
                     profile_report[kind] = {"display": self.load_profile(fixtures[kind], profile, kind, width, height, scale, original_scale)}
                     checkpoint()
-                    profile_report[kind]["geometry"] = self.run_proc_warning_sources() if kind == "proc" else self.run_remedy_case(kind, profile)
+                    special = {"proc": self.run_proc_warning_sources, "capped": self.run_capped_warning_case}.get(kind)
+                    profile_report[kind]["geometry"] = special() if special is not None else self.run_remedy_case(kind, profile)
                     checkpoint()
             passed = True
         except Exception:
@@ -789,7 +885,7 @@ def main() -> None:
         report["progress"] = journey.run()
         if args.remedy_fixtures is not None:
             fixtures = json.loads(args.remedy_fixtures.read_text(encoding="utf-8"))
-            if set(fixtures) != {"two", "three", "proc"} or any(not isinstance(code, str) or not re.fullmatch(r"[A-Za-z0-9+/]+=*", code)
+            if set(fixtures) != {"two", "three", "proc", "capped"} or any(not isinstance(code, str) or not re.fullmatch(r"[A-Za-z0-9+/]+=*", code)
                 for code in fixtures.values()):
                 raise ValueError("Remedy fixtures must contain the exact corporate and process save codes")
             report["remedies"] = {}

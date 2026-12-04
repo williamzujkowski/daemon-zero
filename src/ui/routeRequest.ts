@@ -30,10 +30,17 @@ const listeners = new Set<Listener>();
 let pending: Extract<RouteTarget, { kind: 'area' }> | null = null;
 let activeNativeRemedy: RouteTarget | undefined;
 const nativeOverlays = new Set<{ admitted?: RouteTarget }>();
+let navigationRevision = 0;
 
 export function cancelNativeRemedy(): void {
+  navigationRevision++;
   activeNativeRemedy = undefined;
   if (pending?.nativeRemedy !== undefined) pending = null;
+}
+
+/** Pending native scrolls can distinguish manual navigation from their original press. */
+export function nativeNavigationRevision(): number {
+  return navigationRevision;
 }
 
 export function nativeRemediesBlocked(): boolean {
@@ -56,6 +63,7 @@ export function useNativeRemedyOverlay(blocking: boolean, admitted?: RouteTarget
 }
 
 export function requestRoute(target: RouteTarget): void {
+  navigationRevision++;
   activeNativeRemedy = target.nativeRemedy !== undefined ? target : undefined;
   pending = target.kind === 'area' ? target : null;
   for (const listener of [...listeners]) listener(target);

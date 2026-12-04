@@ -64,9 +64,9 @@ export default function ResponseNotice() {
   return <><View testID="response-notice" accessibilityRole="alert" accessibilityLiveRegion="assertive"
     style={{ borderWidth: 2, borderColor: palette.warning, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
     <View style={{ flex: 1 }}><Text style={theme.heading}>{update.to > update.from ? 'RESPONSE ESCALATED' : 'RESPONSE STAND-DOWN'}</Text>
-      <Text style={theme.text}>{labels[update.from]?.label} → {labels[update.to]?.label}</Text>
+      <Text testID={'response-transition-' + String(seen.queue.length)} style={theme.text}>{labels[update.from]?.label} → {labels[update.to]?.label}</Text>
       {guidance !== null && <RoutedText testID="response-guidance" text={guidance} style={theme.text} />}
-      {seen.queue.length > 1 && <Text style={theme.muted}>{seen.queue.length} updates waiting</Text>}</View>
+      {seen.queue.length > 1 && <Text testID="response-queue-count" style={theme.muted}>{seen.queue.length} updates waiting</Text>}</View>
     <Pressable testID="response-acknowledge" accessibilityRole="button" accessibilityLabel="Ack: acknowledge human response change"
       style={[theme.button, { paddingHorizontal: 8 }]} onPress={() => { visibleHead.current = null; setSeen({ ...seen, queue: seen.queue.slice(1) }); }}>
       <Text style={theme.text}>[ ACK ]</Text></Pressable>

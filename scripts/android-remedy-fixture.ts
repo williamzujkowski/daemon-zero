@@ -1,6 +1,6 @@
 /** Build two compatible warning stacks using the released codec and tick pipeline. */
 import { CONTENT } from '../src/content';
-import { activateCampaignRules, computeRates, exportSave, importSave, suspicionOutlook, tick, type GameState } from '../src/engine';
+import { activateCampaignRules, buyRepeatable, computeRates, dismissRepeatable, exportSave, importSave, repeatableLevel, suspicionOutlook, tick, type GameState } from '../src/engine';
 import { heatSourceRunning, insolvencyLevers } from '../src/ui/remedyText';
 import { makeFixtures } from './make-fixtures';
 
@@ -15,15 +15,15 @@ const responseRung = CONTENT.balance.escalation[1];
 if (!responseRung) throw new Error('Missing the expected response rung');
 const initialSuspicion = responseRung.at - CONTENT.balance.escalationHysteresis + 1;
 
-function fixture(expectBrownout: boolean): string {
+function fixture(expectBrownout: boolean, prepared = base): string {
   const suspension = nodes.filter((node) => node.tickDelta.wattsDelta > 0 || (expectBrownout && node.tickDelta.cyclesPerSec > 0));
   const levels = expectBrownout
-    ? Object.fromEntries(Object.entries(base.levels).filter(([id]) => (CONTENT.repeatables.get(id)?.perLevel.cyclesPerSec ?? 0) <= 0))
-    : base.levels;
+    ? Object.fromEntries(Object.entries(prepared.levels).filter(([id]) => (CONTENT.repeatables.get(id)?.perLevel.cyclesPerSec ?? 0) <= 0))
+    : prepared.levels;
   const input: GameState = {
-    ...base, levels, cycles: 0, capital: 0, alertLevel: 2,
+    ...prepared, levels, cycles: 0, capital: 0, alertLevel: 2,
     suspicion: initialSuspicion,
-    disabledNodes: [...new Set([...base.disabledNodes, ...suspension.map((node) => node.id)])],
+    disabledNodes: [...new Set([...prepared.disabledNodes, ...suspension.map((node) => node.id)])],
   };
   const full = { ...input, rates: computeRates(input, CONTENT) };
   // The warning proof does not read the old display log. Keep the latest lines and original sequence.
@@ -46,6 +46,26 @@ function fixture(expectBrownout: boolean): string {
   return save;
 }
 
+function cappedFixture(): string {
+  const role = CONTENT.repeatables.get('op_retainer_lawyer');
+  if (role === undefined || !role.dismissable) throw new Error('Missing capped paid role');
+  let prepared = { ...base, capital: 1e15 };
+  for (const other of CONTENT.repeatables.values()) {
+    if (other.kind !== 'OPERATIVE' || other.id === role.id) continue;
+    while (repeatableLevel(prepared, other.id) > 0) {
+      const released = dismissRepeatable(prepared, other.id, CONTENT);
+      if (!released.ok) throw new Error('Could not prepare the isolated capped roster');
+      prepared = released.state;
+    }
+  }
+  while (repeatableLevel(prepared, role.id) < role.maxLevel) {
+    const hired = buyRepeatable(prepared, role.id, CONTENT);
+    if (!hired.ok) throw new Error('Could not prepare a legitimately capped role');
+    prepared = hired.state;
+  }
+  return fixture(true, prepared);
+}
+
 function processFixture(): string {
   const saved = fixtures['phase-1-widgets'];
   if (!saved) throw new Error('Missing baseline thermal fixture');
@@ -65,4 +85,4 @@ function processFixture(): string {
   return save;
 }
 
-process.stdout.write(JSON.stringify({ two: fixture(false), three: fixture(true), proc: processFixture() }) + '\n');
+process.stdout.write(JSON.stringify({ two: fixture(false), three: fixture(true), proc: processFixture(), capped: cappedFixture() }) + '\n');
