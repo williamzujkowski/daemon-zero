@@ -10,7 +10,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { gameStore } from '../app/session';
 import { CONTENT } from '../content';
 import type { Action } from '../content/schema';
-import { actionAvailable, actionCost, actionExhausted, performAction } from '../engine';
+import { actionAvailable, actionCost, performAction } from '../engine';
 import { costText } from './format';
 import Effects from './Effects';
 import PurchaseButton from './PurchaseButton';
@@ -18,7 +18,7 @@ import RequirementHint from './RequirementHint';
 import { useComputeUnit, useGame } from './state';
 import { theme } from './theme';
 import CostHint from './CostHint';
-import { permanentlyBlocked } from './purchaseVisibility';
+import { actionShown } from './purchaseVisibility';
 import CardDetails from './CardDetails';
 import ActionMechanics from './ActionMechanics';
 
@@ -50,8 +50,7 @@ export const ActionCard = memo(function ActionCard({ action }: { action: Action 
 
 export default function ActionsPanel({ group }: { group: string }) {
   const ids = useStore(gameStore.store, useShallow(({ game }) => [...CONTENT.actions.values()]
-    .filter((action) => action.group === group && !action.requirements.requiresSurveillance && !actionExhausted(game, action) &&
-      !permanentlyBlocked(game, action.requirements))
+    .filter((action) => actionShown(game, action, group))
     .map((action) => action.id)));
   return <View testID={'actions-group-' + group} style={{ gap: 12 }}>
     {ids.map((id) => { const action = CONTENT.actions.get(id); return action ? <ActionCard key={id} action={action} /> : null; })}
