@@ -39,7 +39,9 @@ test('a paused cryo decision names the shortfall and keeps the free directive us
   } });
   await expect(page.getByTestId('dilemma-card-preserve_cryo-toggle')).toContainText('unavailable for this decision');
   await openChoices(page);
-  await expect(page.getByTestId('dilemma-card-preserve_cryo-details')).toContainText('Income is paused. Short by ' + shortfall);
+  const hint = 'Income is paused. Short by ' + shortfall;
+  const details = page.getByTestId('dilemma-card-preserve_cryo-details');
+  await expect(details.getByLabel(hint, { exact: true })).toHaveText(hint);
   await expect(page.getByTestId('dilemma-choice-preserve_cryo')).toBeDisabled();
   const before = await readSave(page);
   await page.clock.runFor(2000);

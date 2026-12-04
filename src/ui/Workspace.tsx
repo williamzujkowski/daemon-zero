@@ -1,5 +1,5 @@
 /** Workspace navigation and pending signals precede content; mobile scrolls them in one flow. */
-import { useCallback, useContext, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { NativeRemedyScroll, nativeRemedyStillValid } from './NativeRemedyActions';
 import { CONTENT } from '../content';
@@ -11,38 +11,70 @@ import { areaTitles, type WorkspaceArea } from './workspaceTypes';
 import { theme } from './theme';
 import { cancelNativeRemedy, requestRoute, takeAreaRoute, useRouteRequests } from './routeRequest';
 
+const WorkspaceMemory = createContext<Map<string, WorkspaceArea> | null>(null);
+
+/** A restore remounts this provider; the current phase and iteration bound its session memory. */
+export function WorkspaceMemoryProvider({ children }: PropsWithChildren) {
+  const phase = useGame((game) => game.currentPhase);
+  const iteration = useGame((game) => game.iteration);
+  const ids = useGame((game) => game.unlockedWidgets);
+  const known = useSurveillanceKnown();
+  const archive = useGame((game) => retiredWidgets(game, CONTENT).length > 0);
+  const remembered = useMemo(() => {
+    // Each phase or iteration starts with a fresh map. Other renders retain it.
+    return { phase, iteration, areas: new Map<string, WorkspaceArea>() };
+  }, [phase, iteration]).areas;
+  useEffect(() => {
+    const currentSlot = CONTENT.phases.find((entry) => entry.phaseId === phase)?.uiSlot;
+    for (const [slot, area] of remembered) {
+      if (!workspaceAreas(ids, slot, known && slot === currentSlot, archive && slot === ARCHIVE_SLOT).includes(area)) {
+        remembered.delete(slot);
+      }
+    }
+  }, [archive, ids, known, phase, remembered]);
+  return <WorkspaceMemory.Provider value={remembered}>{children}</WorkspaceMemory.Provider>;
+}
+
 export function useWorkspace(slots: string[], ids: readonly string[]) {
   const phase = useGame((game) => game.currentPhase);
+  const iteration = useGame((game) => game.iteration);
   const known = useSurveillanceKnown();
+  const remembered = useContext(WorkspaceMemory);
   const slot = slots.find((entry) => entry === 'NETWORK' || entry === 'CORP');
   const tools = known && slot !== undefined && CONTENT.phases.find((entry) => entry.phaseId === phase)?.uiSlot === slot;
   // The Archive sits with the other reference panels (subnet, cluster, mail) under NETWORK's REFERENCE area (#447).
   const archive = useGame((game) => slot === ARCHIVE_SLOT && retiredWidgets(game, CONTENT).length > 0);
   const areas = workspaceAreas(ids, slot, tools, archive);
-  // #369: a remedy's route that arrived before this pane mounted (a phone switching tabs to reach it) is taken once here.
+  const manual = slot === undefined ? undefined : remembered?.get(slot);
+  const defaultArea = manual !== undefined && areas.includes(manual) ? manual : 'work';
   const validRoute = () => {
     const route = takeAreaRoute(slot);
     return route !== null && areas.includes(route.area)
       && (route.nativeRemedy === undefined || nativeRemedyStillValid(route)) ? route : null;
   };
   const [arrived] = useState(validRoute);
-  const [selection, select] = useState<{ slot: string | undefined; phase: number; area: WorkspaceArea }>({ slot, phase, area: arrived?.area ?? 'work' });
+  const [selection, select] = useState({ slot, phase, iteration, area: arrived?.area ?? defaultArea });
   const [focusRoute, setFocusRoute] = useState(arrived);
-  if (selection.slot !== slot || selection.phase !== phase) {
-    // The pane is reused when its tab changes, so a route waiting for this slot is taken where the selection resets.
+  if (selection.slot !== slot || selection.phase !== phase || selection.iteration !== iteration) {
     const routed = validRoute();
-    select({ slot, phase, area: routed?.area ?? 'work' });
+    select({ slot, phase, iteration, area: routed?.area ?? defaultArea });
     setFocusRoute(routed);
+  } else if (selection.area !== 'work' && !areas.includes(selection.area)) {
+    select({ slot, phase, iteration, area: 'work' });
+    setFocusRoute(null);
   }
   const active = areas.includes(selection.area) ? selection.area : 'work';
-  // A route selects its area and focuses that tab.
   useRouteRequests(() => {
     const route = validRoute();
-    if (route !== null) { select({ slot, phase, area: route.area }); setFocusRoute(route); }
+    if (route !== null) { select({ slot, phase, iteration, area: route.area }); setFocusRoute(route); }
   });
   const focused = useCallback(() => { setFocusRoute(null); }, [setFocusRoute]);
   return { slot, tools, archive, areas, active, focusRoute, focused,
-    select: (area: WorkspaceArea) => { cancelNativeRemedy(); select({ slot, phase, area }); } };
+    select: (area: WorkspaceArea) => {
+      cancelNativeRemedy();
+      if (slot !== undefined) remembered?.set(slot, area);
+      select({ slot, phase, iteration, area });
+    } };
 }
 
 /**

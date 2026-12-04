@@ -42,7 +42,9 @@ export function UtilityPanel({ menu, ending = false }: { menu: UtilityMenu; endi
         style={theme.button} onPress={menu.close}><Text style={theme.text}>[ CLOSE ]</Text></Pressable>
     </View>
     <ScrollView testID="menu-scroll" contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      {!ending && <Text testID="menu-time-note" style={theme.muted}>{paused ? 'Time is paused. Resume to let it run.' : 'Simulation continues while this menu is open; Pause stops it.'}</Text>}
+      {!ending && <Text testID="menu-time-note" style={theme.muted}>{paused
+        ? 'Time is paused, even while the game is closed. Resume to let it run.'
+        : 'Simulation continues while this menu is open. Pause stops time here and while the game is closed.'}</Text>}
       <UtilityStatus /><UtilityPages menu={menu} />
       <MenuButton id="menu-return-game" label={ending ? 'Return to ending' : 'Return to game'} press={menu.close} />
     </ScrollView>
