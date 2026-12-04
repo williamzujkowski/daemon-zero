@@ -19,5 +19,10 @@ for (const how of ['keyboard', 'pointer'] as const) {
     expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
     if (how === 'keyboard') { await link.focus(); await page.keyboard.press('Enter'); } else await link.click();
     await expect(page.getByTestId('processes-dialog')).toBeVisible();
+    if (how === 'keyboard') {
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('processes-dialog')).toHaveCount(0);
+      await expect(link).toBeFocused();
+    }
   });
 }
