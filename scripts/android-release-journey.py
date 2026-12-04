@@ -347,15 +347,28 @@ class Journey:
             self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
         return {**ack, "notice_px": self.bounds(notice)}
 
+    def pin_warning_band(self):
+        for _ in range(10):
+            nodes = self.remedy_snapshot()
+            scroll = nodes.get("terminal-primary-scroll")
+            band = nodes.get("alert-band")
+            if scroll is None or band is None:
+                time.sleep(0.2)
+                continue
+            left, top, right, bottom = self.bounds(scroll)
+            if self.bounds(band)[1] <= top + 2:
+                return nodes
+            x = (left + right) // 2
+            height = bottom - top
+            self.adb("shell", "input", "swipe", str(x), str(top + height * 3 // 4),
+                     str(x), str(top + height // 4), "350")
+        raise RuntimeError("Could not obtain a fresh pinned warning band before measuring the native viewport")
+
     def run_remedy_case(self, kind: str, profile: str) -> dict:
         print(f"Native warning geometry: {profile}/{kind}", flush=True)
-        self.text("INSOLVENT:")
-        self.text("POWER SHORTFALL:")
         self.pane_tab("CORP")
         evidence = {}
-        warnings = self.remedy_snapshot()
-        if not all(warning in warnings for warning in ("insolvency-warning", "power-warning")):
-            raise RuntimeError(f"Expected simultaneous insolvency and power shortfall for {kind}")
+        warnings = self.pin_warning_band()
         evidence["warning_band_px"] = self.bounds(warnings["alert-band"])
         evidence["sticky_px"] = self.bounds(warnings["sticky-chrome"])
         evidence["scroll_px"] = self.bounds(warnings["terminal-primary-scroll"])
@@ -374,6 +387,11 @@ class Journey:
         frame = {**evidence, "profile": profile, "kind": kind}
         print(f"Native initial geometry: {json.dumps(frame, separators=(',', ':'))}", flush=True)
         self.capture(f"baseline-remedy-{profile}-{kind}-stack")
+        free_height = evidence["scroll_px"][3] - evidence["sticky_px"][3]
+        if free_height < 88:
+            raise RuntimeError(f"Pinned native warning viewport leaves only {free_height}px below the chrome")
+        if not all(warning in warnings for warning in ("insolvency-warning", "power-warning")):
+            raise RuntimeError(f"Expected simultaneous insolvency and power shortfall after pinning for {kind}")
         if ("brownout-warning" in warnings) != (kind == "three"):
             raise RuntimeError(f"Incorrect live BROWNOUT for {kind}")
         if any("native-remedy" in key for key in warnings):
