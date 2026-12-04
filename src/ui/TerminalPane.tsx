@@ -13,7 +13,7 @@ import { CONTENT_MAX_WIDTH, layoutFor } from './layout';
 import { useWorkspace, WorkspaceHeader, WorkspaceNotices } from './Workspace';
 import MindTools from './widgets/MindTools';
 import { NetworkActions } from './widgets/Network';
-import type { WorkspaceArea } from './workspaceTypes';
+import { CorpFinanceAvailable, type WorkspaceArea } from './workspaceTypes';
 import CorePane from './CorePane';
 import Archive from './Archive';
 import UnitsNote from './UnitsNote';
@@ -69,7 +69,7 @@ export default function TerminalPane({ slots, flow = false }: { slots: string[];
   // CORE's own widgets take their place in CorePane's order; other slots sharing the pane follow it. No layout shares
   // CORE's pane today (the phone shows one slot per tab, the columns give CORE its own), so the split changes no order.
   const isCore = (id: string) => CONTENT.widgets.get(id)?.slot === 'CORE';
-  const content = <>
+  const content = <CorpFinanceAvailable.Provider value={workspace.slot === 'CORP' && workspace.areas.includes('finance')}>
     {slots.includes('CORE') && <CoreTree widgetIds={shown.filter(isCore)} area={workspace.active} />}
     {/* Reference material, after every CORE block: what the numbers count (docs/SCALE.md rule 4). */}
     {slots.includes('CORE') && <UnitsNote />}
@@ -82,7 +82,7 @@ export default function TerminalPane({ slots, flow = false }: { slots: string[];
       <MindTools slot={workspace.slot} area={workspace.active} />}
     {workspace.active === 'work' && slots.includes(phaseSlot) && <RouteObjective />}
     {flow && <><WorkspaceNotices workspace={workspace} /><PhoneStory /></>}
-  </>;
+  </CorpFinanceAvailable.Provider>;
   return <View style={flow ? styles.flow : styles.pane}>
     <WorkspaceHeader workspace={workspace} flow={flow} />
     {pinned.length > 0 && <View testID="guest-console" style={styles.pinned}>

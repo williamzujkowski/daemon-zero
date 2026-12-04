@@ -147,6 +147,13 @@ describe('content validation catches authoring mistakes', () => {
     expect(problemsAfter((raw) => (raw.conditioning.marks[0].effects.traitSuspicion = { NICE: 1 }))).toMatch(/conditioning/);
   });
 
+  it('allows a Finance requirement hint only for the CORP action that sets the node’s flag', () => {
+    expect(problemsAfter((raw) => {
+      const pilot = raw.phases[4].nodes.find((node: Json) => node.id === 'p4_fusion_pilot_plant');
+      pilot.financeStoryAction = 'act_p4_q_shot_unready';
+    })).toMatch(/financeStoryAction must name a CORP action that sets the required story flag/);
+  });
+
   it('requires exactly one default ending', () => {
     expect(problemsAfter((raw) => (raw.endings.endings[4].dominantTraits = ['GHOST']))).toMatch(/exactly one ending/);
   });

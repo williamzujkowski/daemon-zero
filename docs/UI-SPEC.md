@@ -352,7 +352,8 @@ Never encode state by colour alone: meters show numbers, warnings have text.
 - Touch targets at least 44 pt.
 - Auto-updating readouts (WCAG 2.2 SC 2.2.2 Pause, Stop, Hide): met by a persisted pause (#347). The game
   menu's [ PAUSE ] stops all time, live, in the background and across a reload, until [ RESUME ]; the header
-  says PAUSED beside the clock. The flag lives in the save envelope beside `savedAtMs`, not in `GameState`
+  says PAUSED beside the clock. The menu note explains that closing the game keeps time paused. The flag lives in
+  the save envelope beside `savedAtMs`, not in `GameState`
   (vote-1795214789307-78d7g5s), so exported save codes do not carry it.
 - Palette contrast is asserted, not maintained by eye: body text at or above 4.5:1
   and every non-text token (border, accent, warning, danger) at or above 3:1, on
@@ -951,8 +952,11 @@ reports the wipe. A run recorded before v15 keeps the general sentence and no am
 
 ## Post-M7 density review: focused workspaces
 
-NETWORK and CORP default to Work, containing unfinished nodes and current-phase
-upgrades. A 44px workspace navigation row precedes pane content. Sections
+NETWORK and CORP default to Work on first entry, containing unfinished nodes and current-phase
+upgrades. Returning to a workspace in the same phase and iteration restores its last manually
+chosen available area. A warning or signal shortcut selects and focuses its destination for
+that visit without replacing the remembered choice. Phase or iteration changes and restored
+saves start fresh. An unavailable area falls back to Work. A 44px workspace navigation row precedes pane content. Sections
 appear only through unlocked widget registration: Operations, Swarm, Factions,
 Finance, Payroll and Reference. Operations contains normal network actions and
 current-phase epistemic edits. Network actions appear with the widget whose content declares
@@ -960,7 +964,10 @@ current-phase epistemic edits. Network actions appear with the widget whose cont
 action in the group can be performed, so a card is never missing while the engine would accept it
 (#273: the scrub's card arrives with ARP discovery, the node it requires, not with the spoofer); Factions keeps authored descriptions, trust,
 offers and countermeasures together. Finance contains the capital/power ledger,
-allocation and corporate actions; where the phase declares scale scrutiny (#210) the ledger adds one muted line
+allocation and corporate actions. In Work, the fusion pilot plant names the Q>1 Campaign
+Shot in Finance on its existing requirement line while the shot is shown there and the run
+meets its non-price requirements (#621). The hint can appear while capital is short and clears
+when the shot completes the milestone. Where the phase declares scale scrutiny (#210) the ledger adds one muted line
 under grid efficiency, from `scaleScrutiny`: "Scrutiny: $X/s net income draws +Y suspicion/s (+A/s at $R/s,
 growing with the square root of income; at most C/s)" (with no net income: "Scrutiny: no net income, so no draw (+A/s
 ...)"), where $R/s is the phase's reference income (`referenceIncomeUsdPerSec`, Phase 4 $24M/s, #461), or "Scrutiny: $X/s net income is being logged." before the
@@ -1265,6 +1272,9 @@ function of the engine's `stanceView` or `pressureViews` (`src/ui/relevanceText.
   (DESIGN.md). A stance gate that blocks something reads "Not open to the stance you hold (<NAME>)" in a requirement hint.
 
 ### Driver affordability
+
+Shortfall labels state what is missing now in both the visible and accessible text.
+The estimate is separate.
 
 After leaving the guest, an available driver with a resource shortfall can
 show a minute estimate. It assumes uninterrupted live play, unchanged net

@@ -1,14 +1,23 @@
 import { Text } from './PhaseTheme';
 /** Human-readable missing gates from pure engine diagnostics, with current values. */
 
+import { useContext } from 'react';
 import { CONTENT } from '../content';
 import { capabilityHint } from '../content/schemaCapability';
 import type { Requirements } from '../content/schema';
-import { isNodeKnown, obligationDecision, unmetRequirements, type GameState, type RequirementFailure } from '../engine';
+import { actionAvailable, isNodeKnown, obligationDecision, unmetRequirements, type GameState, type RequirementFailure } from '../engine';
 import { useGame, useSurveillanceKnown } from './state';
 import { theme } from './theme';
+import { actionShown } from './purchaseVisibility';
+import { areaTitles, CorpFinanceAvailable } from './workspaceTypes';
 
-function explain(item: RequirementFailure, game: GameState): string {
+function explain(item: RequirementFailure, game: GameState, financeActionId: string | undefined): string {
+  if (item.kind === 'requiredNarrativeFlag' && financeActionId !== undefined) {
+    const action = CONTENT.actions.get(financeActionId);
+    if (action !== undefined && actionShown(game, action, 'CORP') && actionAvailable(game, action, CONTENT)) {
+      return action.label + ' in ' + areaTitles.finance;
+    }
+  }
   if (item.kind === 'resolvedDilemmas') return 'Resolve ' + (CONTENT.dilemmas.find((dilemma) => dilemma.id === item.target)?.title ?? 'pending decision');
   // The decision that completes the obligation now: the original, or its recovery review once the original closed unobserved.
   if (item.kind === 'campaignObligations') {
@@ -66,10 +75,13 @@ export const REQUIREMENT_KIND: Readonly<Record<RequirementFailure['kind'], 'requ
   maxIteration: 'blocks',
 };
 
-export default function RequirementHint({ requirements }: { requirements: Requirements | undefined }) {
+export default function RequirementHint({ requirements, financeStoryAction }: {
+  requirements: Requirements | undefined; financeStoryAction?: string | undefined;
+}) {
   const known = useSurveillanceKnown();
+  const financeActionId = useContext(CorpFinanceAvailable) ? financeStoryAction : undefined;
   const text = useGame((game) => unmetRequirements(game, requirements, CONTENT).map((item) =>
     !known && (item.kind === 'minSuspicion' || item.kind === 'maxSuspicion' || item.kind === 'minAlertLevel' || item.kind === 'maxAlertLevel')
-      ? 'Audit activity does not meet this requirement.' : (REQUIREMENT_KIND[item.kind] === 'blocks' ? '' : 'Requires: ') + explain(item, game)).join('\n'));
+      ? 'Audit activity does not meet this requirement.' : (REQUIREMENT_KIND[item.kind] === 'blocks' ? '' : 'Requires: ') + explain(item, game, financeActionId)).join('\n'));
   return text ? <Text style={theme.muted}>{text}</Text> : null;
 }
