@@ -13,7 +13,7 @@
  * band; at the top of the scroll the two look the same. The interrupt forecast joins the pinned block only while the band,
  * the HUD and the forecast all fit the same cap (vote-1795335412078-ubcj3e7), else it scrolls in place under the HUD. While it sticks, the scroll's padding keeps a scrolled-to or focused control below it (WCAG 2.2 SC 2.4.11).
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { View } from './PhaseTheme';
 import Pane from './TerminalPane';
@@ -58,11 +58,11 @@ export default function MobileTerminal({ active, activePane, navigation, header,
       contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
       onLayout={native ? (event) => { pin.layout('viewport', event); } : undefined}
       stickyHeaderIndices={native ? pin.mode === 'cue' ? [1] : full ? [2] : [] : [1]}>
-      {header}
-      {native && <View key="warning-entry" style={{ backgroundColor: palette.background }}>
+      {/* Web counts empty child slots when assigning sticky indices. */}
+      {Children.toArray([header, native && <View key="warning-entry" style={{ backgroundColor: palette.background }}>
         <NativeWarningCue mode={pin.mode} cueHeight={pin.cueHeight} cue={cueHost} epoch={epoch} active={active} scroll={scroll}
           region={warningRegion} onLayout={(event) => { pin.layout('cue', event); }} />
-      </View>}
+      </View>])}
       <View key="full-warning-chrome" testID="sticky-chrome" {...({ dataSet: { hudPinned: full && chrome.hud ? 'yes' : 'no',
         forecastPinned: full && chrome.forecast ? 'yes' : 'no' } } as object)} style={{ backgroundColor: palette.background }}>
         <View testID={native ? 'warning-band-layout' : undefined} ref={bandHost} collapsable={!native} onLayout={(event) => {
