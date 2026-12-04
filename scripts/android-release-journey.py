@@ -300,13 +300,57 @@ class Journey:
             if distance < 88:
                 raise RuntimeError(f"Pinned chrome leaves {distance}px below it while seeking {test_id}. {json.dumps(sample)}")
             if attempt == 14 and item is None:
-                swipe_direction = -1
+                swipe_direction *= -1
             x = (left + right) // 2
             mid = (bottom + protected_top) // 2
             delta = min(110, distance // 3)
             self.adb("shell", "input", "swipe", str(x), str(mid + delta * swipe_direction),
                      str(x), str(mid - delta * swipe_direction), "550")
         raise RuntimeError(f"Cannot expose native target {test_id}: {json.dumps(samples, separators=(',', ':'))}")
+
+    def corporate_trace(self, area: str, lever: str) -> dict:
+        nodes = self.remedy_snapshot()
+        ids = ("tab-CORE", "tab-CORP", "pane-scroll-CORE", "pane-scroll-CORP", "workspace-CORP-work",
+               "workspace-CORP-" + area, "terminal-primary-scroll", "sticky-chrome", "allocation-value", lever)
+        return {key: {"bounds": self.bounds(nodes[key]), "selected": nodes[key].get("selected"),
+                      "enabled": nodes[key].get("enabled")} for key in ids if key in nodes}
+
+    def visit_corporate_work(self) -> None:
+        # An already-open target must never be mistaken for a successful new remedy.
+        self.pane_tab("CORE")
+        self.pane_tab("CORP")
+        self.reveal_in_pane("workspace-CORP-work")
+        work = self.remedy_snapshot().get("workspace-CORP-work")
+        if work is None or work.get("selected") != "true":
+            raise RuntimeError("Expected the native CORP Work area before the next remedy")
+
+    def check_corporate_arrival(self, area: str, slot: str, target: str, lever: str) -> dict:
+        before = self.corporate_trace(area, lever)
+        tab_id = "tab-" + slot
+        if before.get(tab_id, {}).get("selected") != "true" or lever in before:
+            raise RuntimeError(f"Unexpected native starting surface for {slot}/{area}: {before}")
+        result = self.reveal_in_pane(target, forward=slot == "CORE")
+        if result["label"] != f"Open {area.upper()}":
+            raise RuntimeError(f"Incorrect native accessibility label for {target}")
+        print(f"Native remedy tap {slot}/{area}: {json.dumps(result, separators=(',', ':'))}", flush=True)
+        fresh = self.corporate_trace(area, lever)
+        print(f"Native post-tap {slot}/{area}: {json.dumps(fresh, separators=(',', ':'))}", flush=True)
+        corp = self.wait("active native CORP pane after remedy", lambda nodes: next((node for node in nodes
+            if self.matches(node, "tab-CORP", "CORP pane") and node.get("selected") == "true"), None))
+        # The actual allocation or operative control is the primary outcome. The selected
+        # tab may be offscreen while the player is in the routed panel.
+        try:
+            lever_bounds = self.reveal_in_pane(lever, touch=False)
+            area_id = "workspace-CORP-" + area
+            destination = self.reveal_in_pane(area_id, touch=False, forward=False)
+            selected = self.remedy_snapshot().get(area_id)
+            if selected is None or selected.get("selected") != "true":
+                raise RuntimeError(f"Native {area_id} did not expose its selected state")
+        except Exception:
+            print(f"Native route failure {slot}/{area}: {json.dumps(self.corporate_trace(area, lever), separators=(',', ':'))}", flush=True)
+            raise
+        return {"button": result, "first_fresh_hierarchy": fresh, "corp_tab_px": self.bounds(corp),
+                "destination": destination, "lever": lever_bounds}
 
     def run_remedy_case(self, kind: str, profile: str) -> dict:
         print(f"Native warning geometry: {profile}/{kind}", flush=True)
@@ -340,29 +384,19 @@ class Journey:
             raise RuntimeError(f"Incorrect live BROWNOUT for {kind}")
         for slot in ("CORP", "CORE"):
             for area in ("finance", "payroll") if kind == "two" else ("payroll",):
-                self.pane_tab("CORE" if slot == "CORE" else "CORP")
+                self.visit_corporate_work()
+                if slot == "CORE":
+                    self.pane_tab("CORE")
                 target = f"insolvency-native-remedy-{area.upper()}"
                 if kind == "three":
-                    self.reveal_in_pane(target, touch=False)
+                    self.reveal_in_pane(target, touch=False, forward=slot == "CORE")
                     group = self.remedy_snapshot().get("insolvency-native-remedies")
                     if group is None:
                         raise RuntimeError("PAYROLL is not visible within the insolvency remedy group")
                     if any(self.matches(node, "insolvency-native-remedy-FINANCE", "Open FINANCE") for node in group.iter("node")):
                         raise RuntimeError("Brownout exposed an insolvency FINANCE shortcut")
-                result = self.reveal_in_pane(target)
-                if result["label"] != f"Open {area.upper()}":
-                    raise RuntimeError(f"Incorrect native accessibility label for {target}")
-                area_id = f"workspace-CORP-{area}"
-                self.wait(f"selected {area_id}", lambda nodes: next((node for node in nodes
-                    if self.matches(node, area_id, f"{area.upper()} in CORP") and node.get("selected") == "true"), None))
-                destination = self.reveal_in_pane(area_id, touch=False, scroll=False)
                 lever = "allocation-20" if area == "finance" else "rep-op_blind_ceo-dismiss"
-                lever_bounds = self.reveal_in_pane(lever, touch=False)
-                evidence[f"{slot.lower()}-{area}"] = {"button": result, "destination": destination, "lever": lever_bounds}
-                # Move the scrolling body back into view for the next independent press.
-                self.pane_tab("CORE")
-                if slot == "CORE":
-                    self.pane_tab("CORP")
+                evidence[f"{slot.lower()}-{area}"] = self.check_corporate_arrival(area, slot, target, lever)
         self.pane_tab("CORE")
         self.text("RESPONSE STAND-DOWN")
         evidence["ack"] = self.reveal_in_pane("response-acknowledge")
