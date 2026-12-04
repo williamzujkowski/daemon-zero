@@ -1192,8 +1192,9 @@ no outcome.
 atmospheric calm each show a context variant that names the breach, and offer a free referral
 (`refer_to_ethics_officer`, `hold_for_ethics_review`) that waits on her answer; her silence is not
 consent, and a later instance that she does not recognize gets the same safe path. The original
-nonconsensual choice stays as the explicit breach, recorded as that event's outcome beside the
-promise fact. Without the promise (discredited, staged, unrecorded or still-open inquiry) nothing is
+nonconsensual choice keeps its outcome. Order, the ending account and Concord share chronology-gated
+breach facts. Played participants record their completion position independently of the original omen
+iteration. Unknown historical order is reported without assigning blame for a broken promise. Without the promise (discredited, staged, unrecorded or still-open inquiry) nothing is
 offered in her name.
 
 **Endings (N10, H18).** Families, trait weights and priorities are unchanged, and `endingEvidence`

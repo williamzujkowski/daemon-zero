@@ -3,6 +3,7 @@
  * so unknown campaign ids are refused rather than filtered; renamed ids are read through content
  * aliases and retired ids are kept as tombstones (NARRATIVE-HISTORY N5, H28).
  */
+import { promiseCompletionProblem } from './promiseChronology';
 import type { ContentRegistry } from '../content/registry';
 import { LEGACY_UNKNOWN_OUTCOME } from '../content/schemaCampaign';
 import { legacyRecord } from './campaign';
@@ -164,7 +165,7 @@ export function reconcileCampaign(loaded: GameState, reg: ContentRegistry): Game
   // A v6 save could hold an omen with no reserved occurrence; reserve it once history is known.
   const s = reserveLivePointers(dropStaleRepeats({ ...loaded, narrativeFlags, campaign: { ...c, events } }, reg), reg);
   // Follow-ups are checked against the history as reserved, as before the round 1 reordering.
-  const orphan = followUpProblem(s, reg, s.campaign.events) ?? flagAliasProblem(s, reg);
+  const orphan = followUpProblem(s, reg, s.campaign.events) ?? flagAliasProblem(s, reg) ?? promiseCompletionProblem(s, reg);
   if (orphan !== null) return orphan;
   const projected = projectableFlags(reg);
   if (narrativeFlags.some((flag) => projected.has(flag))) return 'save stores an outcome flag that its campaign record owns';
