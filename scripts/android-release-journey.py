@@ -218,19 +218,17 @@ class Journey:
                 if self.matches(node, "save-code", "Save code")
                 and node.get("class") == "android.widget.EditText" and node.get("text") == code), None))
             self.capture(capture_name)
-        # The Android emulator can suppress its software keyboard with a hardware keyboard attached.
-        ime = self.adb("shell", "dumpsys", "input_method").decode(errors="replace")
-        keyboard_shown = re.search(r"\bmInputShown=true\b", ime) is not None
         if capture_name is None:
-            print(f"Native Save keyboard shown after paste: {keyboard_shown}", flush=True)
-        if keyboard_shown and capture_name is not None:
-            self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        elif keyboard_shown:
             # A Back sent after the IME hid can close the save modal and discard the input.
-            # Its ScrollView dismisses the keyboard for a tap on otherwise idle content.
+            # Tapping idle scroll padding is safe with or without the keyboard.
             viewport = self.device(resourceIdMatches=r"(^|.*/)menu-scroll$")
             _, top, right, _ = self.menu_view_bounds(viewport.info)
             self.adb("shell", "input", "tap", str(right - 8), str(top + 8))
+        else:
+            # Preserve the existing ending journey's handling of a real soft keyboard.
+            ime = self.adb("shell", "dumpsys", "input_method").decode(errors="replace")
+            if re.search(r"\bmInputShown=true\b", ime):
+                self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
         tap_menu("save-import", "Import save code")
         if capture_name is not None:
             self.exact_text("REPLACE RUN")
