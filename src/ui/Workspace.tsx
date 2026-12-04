@@ -9,7 +9,7 @@ import { ARCHIVE_SLOT, workspaceAreas } from './registry/widgetRegistry';
 import { useGame, useSurveillanceKnown } from './state';
 import { areaTitles, type WorkspaceArea } from './workspaceTypes';
 import { theme } from './theme';
-import { cancelNativeRemedy, requestRoute, takeAreaRoute, useRouteRequests } from './routeRequest';
+import { cancelNativeRemedy, isCurrentNativeRemedy, requestRoute, takeAreaRoute, useRouteRequests } from './routeRequest';
 
 const WorkspaceMemory = createContext<Map<string, WorkspaceArea> | null>(null);
 
@@ -171,7 +171,7 @@ export function WorkspaceNativeReveal({ workspace }: { workspace: ReturnType<typ
     const stop = (opened: boolean) => {
       const announce = opened && current();
       mounted = false;
-      if (nativeRemedyStillValid(focusRoute)) cancelNativeRemedy();
+      if (isCurrentNativeRemedy(focusRoute)) cancelNativeRemedy();
       if (announce) AccessibilityInfo.announceForAccessibility(areaTitles[focusRoute.area] + ' in ' + focusRoute.slot);
       focused();
     };

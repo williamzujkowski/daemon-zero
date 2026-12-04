@@ -8,6 +8,7 @@ import { AccessibilityInfo, Platform } from 'react-native';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
+import * as engine from '../src/engine';
 import { CONTENT } from '../src/content';
 import { gameStore } from '../src/app/session';
 import { controlFor, liveNativeRemedies, NativeRemedyScroll } from '../src/ui/NativeRemedyActions';
@@ -202,7 +203,7 @@ it('cannot activate a stale corporate remedy behind the native menu', async () =
   }
 });
 
-it.each(['navigation', 'restore', 'lost control', 'visible'] as const)('handles a delayed native cue after %s without operating the control', (event) => {
+it.each(['navigation', 'restore', 'lost control', 'acknowledged source', 'visible'] as const)('handles a delayed native cue after %s without operating the control', (event) => {
   vi.useFakeTimers();
   const announcement = vi.spyOn(AccessibilityInfo, 'announceForAccessibility');
   const container = host.document.createElement('div');
@@ -214,11 +215,20 @@ it.each(['navigation', 'restore', 'lost control', 'visible'] as const)('handles 
       checkCurrent = current;
       measured = end;
     });
-    const game = insolvent();
+    const game = event === 'acknowledged source' ? knowing(insolvent()) : insolvent();
+    let sourceVisible = true;
+    if (event === 'acknowledged source') {
+      vi.spyOn(engine, 'suspicionOutlook').mockReturnValue({
+        ...engine.suspicionOutlook(game, CONTENT), standDownBelow: 30, falling: false,
+        levers: [{ kind: 'DIAL', id: 'computeProfitAllocationRatio', to: 0.2, perSecAfter: -0.1 }],
+      });
+    }
     gameStore.initialize(game, 0, null);
+    const origin = event === 'acknowledged source' ? { source: 'response' as const, responseVisible: () => sourceVisible }
+      : { source: 'insolvency' as const };
     const route: Extract<RouteTarget, { kind: 'area' }> = { kind: 'area', slot: 'CORP', area: 'finance',
       nativeRemedy: { restoreRevision: gameStore.store.getState().restoreRevision, iteration: game.iteration,
-        control: 'allocation:0.2', source: 'insolvency' } };
+        control: 'allocation:0.2', ...origin } };
     act(() => {
       requestRoute(route);
       root.render(createElement(NativeRemedyScroll.Provider, { value: { reveal, activePane: () => 'CORP' } },
@@ -233,6 +243,7 @@ it.each(['navigation', 'restore', 'lost control', 'visible'] as const)('handles 
       if (event === 'navigation') cancelNativeRemedy();
       if (event === 'restore') gameStore.initialize(game, 0, null);
       if (event === 'lost control') gameStore.dispatch(() => ({ ok: true, state: { ...game, insolvent: false } }));
+      if (event === 'acknowledged source') sourceVisible = false;
       measured?.(true);
       measured?.(true);
     });
@@ -243,7 +254,7 @@ it.each(['navigation', 'restore', 'lost control', 'visible'] as const)('handles 
   } finally {
     cancelNativeRemedy();
     act(() => { root.unmount(); });
-    announcement.mockRestore();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   }
 });

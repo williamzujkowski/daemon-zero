@@ -8,8 +8,13 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { NativeRemedyControl } from './nativeRemedyControls';
 import type { WorkspaceArea } from './workspaceTypes';
 
+type NativeRemedyDestination =
+  | { control?: never; source?: never; responseVisible?: never }
+  | { control: NativeRemedyControl; source: 'insolvency'; responseVisible?: never }
+  | { control: NativeRemedyControl; source: 'response'; responseVisible: () => boolean };
+
 export type RouteTarget = ({ kind: 'area'; slot: string; area: WorkspaceArea } | { kind: 'proc' }) & {
-  nativeRemedy?: { restoreRevision: number; iteration: number; control?: NativeRemedyControl; source?: 'insolvency' | 'response' };
+  nativeRemedy?: { restoreRevision: number; iteration: number } & NativeRemedyDestination;
 };
 
 /** The remedy words a route answers to, and where each goes. */

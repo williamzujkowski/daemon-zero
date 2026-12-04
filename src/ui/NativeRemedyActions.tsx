@@ -66,13 +66,14 @@ export function nativeRemedyStillValid(target: RouteTarget): boolean {
   const { game, ready, restoreRevision } = gameStore.store.getState();
   const admission = target.nativeRemedy;
   return admission !== undefined && isCurrentNativeRemedy(target) && ready && !blocksRemedies(game)
-    && restoreRevision === admission.restoreRevision && game.iteration === admission.iteration;
+    && restoreRevision === admission.restoreRevision && game.iteration === admission.iteration
+    && (admission.source !== 'response' || admission.responseVisible());
 }
 
 /** Revalidate the admitted button whenever native layout/measurement returns asynchronously. */
 export function nativeControlStillValid(target: RouteTarget): boolean {
   const admission = target.nativeRemedy;
-  if (!nativeRemedyStillValid(target) || target.kind !== 'area' || admission?.control === undefined || admission.source === undefined) return false;
+  if (!nativeRemedyStillValid(target) || target.kind !== 'area' || admission?.control === undefined) return false;
   const { game } = gameStore.store.getState();
   const current = admission.source === 'insolvency' ? { ...game, rates: computeRates(game, CONTENT) } : game;
   const remedy = target.area === 'finance' ? 'FINANCE' : 'PAYROLL';
@@ -131,7 +132,13 @@ function Actions({ props: { source, sourceVisible }, viewport }: { props: Remedy
             requestRoute({ ...target, nativeRemedy: { restoreRevision, iteration } });
           } else if (source !== 'thermal') {
             const control = controlFor(current, source, route);
-            if (control !== undefined) requestRoute({ ...target, nativeRemedy: { restoreRevision, iteration, control, source } });
+            if (control === undefined) return;
+            const admission = { restoreRevision, iteration, control };
+            if (source === 'response') {
+              requestRoute({ ...target, nativeRemedy: { ...admission, source, responseVisible: sourceVisible } });
+            } else {
+              requestRoute({ ...target, nativeRemedy: { ...admission, source } });
+            }
           }
         }
       }}>

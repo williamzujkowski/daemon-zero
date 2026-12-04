@@ -84,7 +84,7 @@ function revealControl(host: ComponentRef<typeof ScrollView> | null, button: Nat
         if (!valid()) return;
         button.measureInWindow((x, top, width, height) => {
           if (!valid()) return;
-          const visible = width > 0 && height > 0 && x >= vx && x + width <= vx + vw &&
+          const visible = width >= 44 && height >= 44 && x >= vx && x + width <= vx + vw &&
             top >= vy + pinnedHeight && top + height <= vy + vh;
           end(visible);
         });
