@@ -246,6 +246,12 @@ class Journey:
         self.pane_tab("CORP")
         evidence = {}
         warnings = self.remedy_snapshot()
+        if not all(warning in warnings for warning in ("insolvency-warning", "power-warning")):
+            raise RuntimeError(f"Expected simultaneous insolvency and power shortfall for {kind}")
+        evidence["warning_band_px"] = self.bounds(warnings["alert-band"])
+        evidence["sticky_px"] = self.bounds(warnings["sticky-chrome"])
+        evidence["scroll_px"] = self.bounds(warnings["terminal-primary-scroll"])
+        self.capture(f"remedy-{profile}-{kind}-stack")
         if ("brownout-warning" in warnings) != (kind == "three"):
             raise RuntimeError(f"Incorrect live BROWNOUT for {kind}")
         for slot in ("CORP", "CORE"):
@@ -302,6 +308,9 @@ class Journey:
                     "rotation": applied_rotation}
                 for kind, code in fixtures.items():
                     profile_report[kind] = self.run_remedy_case(code, kind, profile)
+        except Exception:
+            self.capture("remedy-display-failure")
+            raise
         finally:
             self.adb("shell", "wm", "size", "reset")
             self.adb("shell", "wm", "density", "reset")
