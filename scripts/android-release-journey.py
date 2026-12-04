@@ -151,12 +151,31 @@ class Journey:
         if not re.search(r"(?m)^Status: ok$", output):
             raise RuntimeError(f"Android failed to start {ACTIVITY}: {output}")
 
+    def diagnose_boot(self) -> None:
+        nodes = []
+        if self.last_xml:
+            for node in ET.fromstring(self.last_xml).iter("node"):
+                nodes.append({"id": node.get("resource-id"), "class": node.get("class"),
+                              "package": node.get("package"), "bounds": node.get("bounds")})
+        print(f"Native boot hierarchy: {json.dumps(nodes[:35], separators=(',', ':'))}", flush=True)
+        pids = self.adb("shell", "pidof", PACKAGE, allow_absent=True, limit=4).decode().split()
+        if pids and re.fullmatch(r"[0-9]+", pids[0]):
+            errors = self.adb("shell", "logcat", "-d", "--pid=" + pids[0], "-s", "ReactNativeJS:E", "AndroidRuntime:E", limit=7)
+            print(f"Native startup JavaScript/Android errors: {errors[-6000:].decode(errors='replace')}", flush=True)
+
     def launch(self, name: str) -> None:
         self.start_app(name)
-        self.text("BOOT SEQUENCE")
-        self.wait("native EXECUTE control", lambda nodes: next(
-            (node for node in nodes if self.matches(node, *EXECUTE) and node.get("enabled") == "true"), None
-        ))
+        try:
+            self.text("BOOT SEQUENCE")
+            self.wait("native EXECUTE control", lambda nodes: next(
+                (node for node in nodes if self.matches(node, *EXECUTE) and node.get("enabled") == "true"), None
+            ))
+        except Exception:
+            try:
+                self.diagnose_boot()
+            except Exception as diagnostic_error:
+                print(f"Native boot diagnostics did not complete: {diagnostic_error}", flush=True)
+            raise
         self.capture(name)
 
     def exact_text(self, expected: str) -> None:
