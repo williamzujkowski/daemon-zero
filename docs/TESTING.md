@@ -1782,7 +1782,9 @@ log lines. A separate checkpoint exercises both PROC warning sources and ACK.
 The optional warning journey keeps its own 12-minute limit. Its checkpointed
 `journey.json`, native hierarchy captures and screenshots record the actual
 window, warning band, scroll and target bounds, selected destinations and ACK
-behavior. Compare the matching baseline and candidate profiles before drawing
+behavior. After a corporate shortcut, the expected enabled allocation or release
+control must be unobscured below the pinned band before the driver swipes again.
+A separate check reads the selected area tab afterward. Compare the matching baseline and candidate profiles before drawing
 a layout conclusion. This verifies emulated native interaction and accessibility
 tree evidence. Screen-reader speech and physical-device testing are separate.
 

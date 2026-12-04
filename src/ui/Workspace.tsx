@@ -161,7 +161,7 @@ export function WorkspaceHeader({ workspace, flow = false }: { workspace: Return
     {!flow && tools && active !== 'swarm' && <HostileNotice slot={slot} />}
     {!flow && tools && active !== 'swarm' && <RaidNotice slot={slot} />}
     {tools && signal !== null && active !== 'swarm' && <Pressable testID="wild-signal-notice" accessibilityRole="button"
-      accessibilityLabel={'SIGNAL PENDING // ' + signal + ' [ REVIEW ] - review this wild signal'} style={theme.button} onPress={() => { select('swarm'); }}>
+      accessibilityLabel={'SIGNAL PENDING // ' + signal + ' [ REVIEW ] - review this wild signal'} style={theme.button} onPress={() => { requestRoute({ kind: 'area', slot, area: 'swarm' }); }}>
       {/* The name may take two lines (vote-1795208946788-lpjbyc5, #359): held to one, it lost about 91px at 390
           ("Lex Parse..."), so a sighted player could not read which signal waits. Two lines bound the cost to
           about 22px over the one-line notice; past two the name still ellipses. [ REVIEW ] is its own element so

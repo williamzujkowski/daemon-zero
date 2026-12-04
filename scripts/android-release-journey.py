@@ -231,12 +231,15 @@ class Journey:
             frames.append([left, top, right, bottom])
             if bottom - top < 24:
                 break
-            # Start in the outer 16-point padding so EditText does not consume the swipe.
-            x = str(right - 8)
-            start, end = bottom - 8, top + 8
+            # Save only scrolls at ordinary size. Keep that gesture outside its
+            # EditText and inside the panel; the menu root can use the safe centre.
+            x = str((left + right) // 2 if trace else right - 28)
+            start, end = bottom - 12, top + 12
             if attempt >= 8:
                 start, end = end, start
             self.adb("shell", "input", "swipe", x, str(start), x, str(end), "650")
+            if trace and attempt == 0:
+                self.log_menu_geometry("after first centre swipe")
         raise RuntimeError(f"Cannot expose {label} in the native save menu: {frames}")
 
     def paste_fixture(self, code: str, capture_name: str | None = None) -> None:
@@ -369,6 +372,25 @@ class Journey:
         if work is None or work.get("selected") != "true":
             raise RuntimeError("Expected the native CORP Work area before the next remedy")
 
+    def ready_without_scrolling(self, lever: str, nodes):
+        views = {node.get("resource-id", "").rsplit("/", 1)[-1]: node for node in nodes}
+        corp = views.get("tab-CORP")
+        scroll = views.get("terminal-primary-scroll")
+        sticky = views.get("sticky-chrome")
+        if corp is None or corp.get("selected") != "true" or scroll is None or sticky is None:
+            return None
+        left, top, right, bottom = self.bounds(scroll)
+        protected_top = max(top, self.bounds(sticky)[3])
+        action = views.get(lever)
+        if action is None or action.get("enabled") != "true":
+            return None
+        x1, y1, x2, y2 = self.bounds(action)
+        if left <= x1 and x2 <= right and protected_top <= y1 and y2 <= bottom and x2 - x1 >= 88 and y2 - y1 >= 88:
+            return {"id": action.get("resource-id"), "target_px": [x1, y1, x2, y2],
+                    "scroll_px": [left, top, right, bottom], "sticky_px": self.bounds(sticky),
+                    "corp_tab_px": self.bounds(corp)}
+        return None
+
     def check_corporate_arrival(self, area: str, slot: str, target: str, lever: str) -> dict:
         before = self.corporate_trace(area, lever)
         tab_id = "tab-" + slot
@@ -380,13 +402,15 @@ class Journey:
         print(f"Native remedy tap {slot}/{area}: {json.dumps(result, separators=(',', ':'))}", flush=True)
         fresh = self.corporate_trace(area, lever)
         print(f"Native post-tap {slot}/{area}: {json.dumps(fresh, separators=(',', ':'))}", flush=True)
-        corp = self.wait("active native CORP pane after remedy", lambda nodes: next((node for node in nodes
-            if self.matches(node, "tab-CORP", "CORP pane") and node.get("selected") == "true"), None))
-        # The actual allocation or operative control is the primary outcome. The selected
-        # tab may be offscreen while the player is in the routed panel.
+        area_id = "workspace-CORP-" + area
         try:
-            lever_bounds = self.reveal_in_pane(lever, touch=False)
-            area_id = "workspace-CORP-" + area
+            # No harness swipe is permitted between pressing the route and observing
+            # its automatically exposed destination. Supplementary checks follow this gate.
+            arrival = self.wait("automatically exposed native corporate destination",
+                                lambda nodes: self.ready_without_scrolling(lever, nodes), timeout=12)
+            print(f"Native automatic arrival {slot}/{area}: {json.dumps(arrival, separators=(',', ':'))}", flush=True)
+            # Check the area's selected semantics after proving the usable control.
+            # Its tab may be above the viewport once the action is exposed.
             destination = self.reveal_in_pane(area_id, touch=False, forward=False)
             selected = self.remedy_snapshot().get(area_id)
             if selected is None or selected.get("selected") != "true":
@@ -394,8 +418,8 @@ class Journey:
         except Exception:
             print(f"Native route failure {slot}/{area}: {json.dumps(self.corporate_trace(area, lever), separators=(',', ':'))}", flush=True)
             raise
-        return {"button": result, "first_fresh_hierarchy": fresh, "corp_tab_px": self.bounds(corp),
-                "destination": destination, "lever": lever_bounds}
+        return {"button": result, "first_fresh_hierarchy": fresh, "automatic_arrival": arrival,
+                "destination": destination}
 
     def run_remedy_case(self, kind: str, profile: str) -> dict:
         print(f"Native warning geometry: {profile}/{kind}", flush=True)
@@ -440,7 +464,8 @@ class Journey:
                         raise RuntimeError("PAYROLL is not visible within the insolvency remedy group")
                     if any(self.matches(node, "insolvency-native-remedy-FINANCE", "Open FINANCE") for node in group.iter("node")):
                         raise RuntimeError("Brownout exposed an insolvency FINANCE shortcut")
-                lever = "allocation-20" if area == "finance" else "rep-op_blind_ceo-dismiss"
+                payroll_lever = "rep-op_gig_courier-dismiss" if kind == "two" else "rep-op_blind_ceo-dismiss"
+                lever = "allocation-20" if area == "finance" else payroll_lever
                 evidence[f"{slot.lower()}-{area}"] = self.check_corporate_arrival(area, slot, target, lever)
         self.pane_tab("CORE")
         self.text("RESPONSE STAND-DOWN")
@@ -507,13 +532,15 @@ class Journey:
         allow = {"menu-dialog", "menu-scroll", "menu-pause", "menu-close", "terminal-screen", "menu-open",
                  "status_bar", "navigation_bar_frame", "navigation_bar", "statusBarBackground", "navigationBarBackground"}
         result = []
+        packages = set()
         for node in ET.fromstring(xml).iter("node"):
+            packages.add(node.get("package", ""))
             key = node.get("resource-id", "").rsplit("/", 1)[-1]
             cls = node.get("class", "")
             if key in allow or (node.get("package") == PACKAGE and (cls.endswith("ScrollView") or node.get("text") == "GAME MENU")):
                 result.append({"id": key, "class": cls, "bounds": node.get("bounds"), "scrollable": node.get("scrollable")})
         scale = self.adb("shell", "settings", "get", "system", "font_scale", limit=4).decode().strip()
-        print(f"Native menu geometry {stage}: {json.dumps({'font_scale': scale, 'nodes': result[:25]}, separators=(',', ':'))}", flush=True)
+        print(f"Native menu geometry {stage}: {json.dumps({'font_scale': scale, 'packages': sorted(packages)[:10], 'nodes': result[:25]}, separators=(',', ':'))}", flush=True)
 
     def paused_control(self):
         self.menu_tap("menu-pause", "Pause or Resume", press=False, trace=True)
