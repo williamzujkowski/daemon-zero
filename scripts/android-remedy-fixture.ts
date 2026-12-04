@@ -63,7 +63,13 @@ function cappedFixture(): string {
     if (!hired.ok) throw new Error('Could not prepare a legitimately capped role');
     prepared = hired.state;
   }
-  return fixture(true, prepared);
+  const code = fixture(true, prepared);
+  const live = tick(importSave(code, CONTENT), 1 / CONTENT.balance.tickHz, CONTENT);
+  if (repeatableLevel(live, role.id) !== role.maxLevel || live.levels[role.id] !== role.maxLevel
+    || Object.keys(live.levels).some((id) => id !== role.id && CONTENT.repeatables.get(id)?.kind === 'OPERATIVE' && repeatableLevel(live, id) > 0)) {
+    throw new Error('The real import and live tick did not preserve the isolated capped role');
+  }
+  return code;
 }
 
 function processFixture(): string {

@@ -403,7 +403,7 @@ class Journey:
 
         self.wait("selected native CORP Work without the preceding lever", fresh_work, timeout=12)
 
-    def ready_without_scrolling(self, lever: str, nodes, roster: str | None = None):
+    def ready_without_scrolling(self, lever: str, nodes, capped_role: str | None = None):
         views = {node.get("resource-id", "").rsplit("/", 1)[-1]: node for node in nodes}
         corp = views.get("tab-CORP")
         scroll = views.get("terminal-primary-scroll")
@@ -423,15 +423,19 @@ class Journey:
             arrival = {"id": action.get("resource-id"), "target_px": [x1, y1, x2, y2], "native_extent": extent,
                        "scroll_px": [left, top, right, bottom], "sticky_px": self.bounds(sticky),
                        "corp_tab_px": self.bounds(corp)}
-            if roster is not None:
-                row = views.get(roster)
-                if row is None or not any(child is action for child in row.iter("node")):
+            if capped_role is not None:
+                role = next((node for node in nodes if (node.get("text") or node.get("content-desc")) == capped_role), None)
+                if role is None:
                     return None
-                arrival["capped_roster_px"] = self.bounds(row)
+                rx1, ry1, rx2, ry2 = self.bounds(role)
+                if not (left <= rx1 < rx2 <= x1 and protected_top <= ry1 < y2 and y1 < ry2 <= bottom):
+                    return None
+                arrival["capped_role_px"] = [rx1, ry1, rx2, ry2]
+                arrival["capped_role_text"] = capped_role
             return arrival
         return None
 
-    def check_corporate_arrival(self, area: str, slot: str, target: str, lever: str, roster: str | None = None) -> dict:
+    def check_corporate_arrival(self, area: str, slot: str, target: str, lever: str, capped_role: str | None = None) -> dict:
         before = self.corporate_trace(area, lever)
         tab_id = "tab-" + slot
         if before.get(tab_id, {}).get("selected") != "true" or lever in before:
@@ -447,7 +451,7 @@ class Journey:
             # No harness swipe is permitted between pressing the route and observing
             # its automatically exposed destination. Supplementary checks follow this gate.
             arrival = self.wait("automatically exposed native corporate destination",
-                                lambda nodes: self.ready_without_scrolling(lever, nodes, roster), timeout=12)
+                                lambda nodes: self.ready_without_scrolling(lever, nodes, capped_role), timeout=12)
             print(f"Native automatic arrival {slot}/{area}: {json.dumps(arrival, separators=(',', ':'))}", flush=True)
             # Check the area's selected semantics after proving the usable control.
             # Its tab may be above the viewport once the action is exposed.
@@ -458,6 +462,9 @@ class Journey:
         except Exception:
             details = self.corporate_trace(area, lever)
             details["lever_native_extent"] = self.native_extent(lever)
+            if capped_role is not None:
+                details["visible_capped_role"] = [self.bounds(node) for node in self.remedy_snapshot().values()
+                                                  if (node.get("text") or node.get("content-desc")) == capped_role]
             print(f"Native route failure {slot}/{area}: {json.dumps(details, separators=(',', ':'))}", flush=True)
             raise
         return {"button": result, "first_fresh_hierarchy": fresh, "automatic_arrival": arrival,
@@ -632,7 +639,7 @@ class Journey:
     def run_capped_warning_case(self) -> dict:
         self.visit_corporate_work()
         checked = self.check_corporate_arrival("payroll", "CORP", "insolvency-native-remedy-PAYROLL",
-                                               "rep-op_retainer_lawyer-dismiss", "roster-op_retainer_lawyer")
+                                               "rep-op_retainer_lawyer-dismiss", "Retainer Attorneys × 15")
         self.capture("remedy-capped-payroll")
         return checked
 
@@ -775,16 +782,34 @@ class Journey:
             raise RuntimeError("Expected untouched emulator dimensions before native layout cases")
         original_scale = self.adb("shell", "settings", "get", "system", "font_scale").decode().strip()
         passed = False
+        failures = []
         try:
-            for profile, scale, width, height in (("regular", "1.0", 720, 1280), ("large", "2.0", 720, 1280),
-                                                   ("compact-large", "2.0", 640, 1136)):
-                profile_report = results[profile] = {}
-                for kind in ("two", "three", "proc", "capped") if profile == "regular" else ("two", "three"):
-                    profile_report[kind] = {"display": self.load_profile(fixtures[kind], profile, kind, width, height, scale, original_scale)}
+            cases = (
+                ("regular", "1.0", 720, 1280, ("two", "three", "proc")),
+                ("large", "2.0", 720, 1280, ("two", "three")),
+                ("compact-large", "2.0", 640, 1136, ("two", "three")),
+                ("regular", "1.0", 720, 1280, ("capped",)),
+            )
+            for profile, scale, width, height, kinds in cases:
+                profile_report = results.setdefault(profile, {})
+                for kind in kinds:
+                    case = profile_report[kind] = {}
+                    try:
+                        case["display"] = self.load_profile(fixtures[kind], profile, kind, width, height, scale, original_scale)
+                        checkpoint()
+                        special = {"proc": self.run_proc_warning_sources, "capped": self.run_capped_warning_case}.get(kind)
+                        case["geometry"] = special() if special is not None else self.run_remedy_case(kind, profile)
+                    except RuntimeError as error:
+                        case["error"] = str(error)
+                        failures.append(f"{profile}/{kind}")
+                        print(f"Native warning case failed {profile}/{kind}: {error}", flush=True)
+                        checkpoint()
+                        self.capture(f"remedy-{profile}-{kind}-failure")
+                        if self.adb("get-state", limit=4).decode().strip() != "device":
+                            raise
                     checkpoint()
-                    special = {"proc": self.run_proc_warning_sources, "capped": self.run_capped_warning_case}.get(kind)
-                    profile_report[kind]["geometry"] = special() if special is not None else self.run_remedy_case(kind, profile)
-                    checkpoint()
+            if failures:
+                raise RuntimeError("Native warning matrix failed " + ", ".join(failures))
             passed = True
         except Exception:
             try:
