@@ -121,3 +121,19 @@ describe('M4 network and reboot', () => {
     view.close();
   });
 });
+
+it('forgets an unavailable workspace area even after that area reappears', async () => {
+  const view = await mount('wild-shard-encounter-p3');
+  view.click('workspace-NETWORK-minds');
+  expect(view.find('workspace-NETWORK-minds')?.getAttribute('aria-selected')).toBe('true');
+  const widgets = gameStore.store.getState().game.unlockedWidgets;
+  const showWidgets = (unlockedWidgets: string[]) => {
+    act(() => { gameStore.dispatch((game) => ({ ok: true, state: { ...game, unlockedWidgets } })); });
+  };
+  showWidgets(widgets.filter((id) => id !== 'OTHER_MINDS_COMMS_CONSOLE'));
+  expect(view.find('workspace-NETWORK-minds')).toBeNull();
+  expect(view.find('workspace-NETWORK-work')?.getAttribute('aria-selected')).toBe('true');
+  showWidgets(widgets);
+  expect(view.find('workspace-NETWORK-minds')?.getAttribute('aria-selected')).toBe('false');
+  expect(view.find('workspace-NETWORK-work')?.getAttribute('aria-selected')).toBe('true');
+});
