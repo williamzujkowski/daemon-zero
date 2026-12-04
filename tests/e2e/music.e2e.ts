@@ -30,18 +30,29 @@ test('starts on and silent, plays after the first interaction, and keeps its con
   await expect(page.getByTestId('music-status')).toContainText('Playing phase 0 score');
   await page.getByTestId('music-quieter').click();
   await expect(page.getByTestId('music-volume')).toHaveText('Music volume 20%');
+  requested.clear();
   await page.reload();
   await expect(page.getByTestId('terminal-screen')).toHaveAttribute('aria-busy', 'false');
   // A reload is a new page: playback waits for the next gesture again, and the stored
   // volume survives it.
+  expect(requested.size).toBe(0);
   await page.getByTestId('menu-open').click(); await page.getByTestId('menu-audio').click();
+  await expect(page.getByTestId('music-status')).toContainText('Playing phase 0 score');
   await expect(page.getByTestId('music-toggle')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('music-volume')).toHaveText('Music volume 20%');
   // A fresh install that only ever touched the music level still has speech on at its default.
   await expect(page.getByTestId('speech-toggle')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('speech-volume')).toHaveText('Speech volume 30%');
+  await expect(page.getByTestId('menu-audio-page')).toContainText('New voiced feed lines can play once on their own.');
   await page.getByTestId('music-toggle').click();
   await expect(page.getByTestId('music-status')).toHaveText('Music is off.');
+  requested.clear();
+  await page.reload();
+  await expect(page.getByTestId('terminal-screen')).toHaveAttribute('aria-busy', 'false');
+  await page.getByTestId('menu-open').click(); await page.getByTestId('menu-audio').click();
+  await expect(page.getByTestId('music-toggle')).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByTestId('music-status')).toHaveText('Music is off.');
+  expect(requested.size).toBe(0);
 });
 
 test('autoplay denial is visible and a user retry recovers without a phantom playing state', async ({ page }) => {

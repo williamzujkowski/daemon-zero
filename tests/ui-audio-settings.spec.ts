@@ -19,7 +19,9 @@ it('routes Audio back through the root menu and exposes accessible numeric volum
   // #156 added manual READ playback; the page must not deny it. Since the speech split it is no
   // longer behind the music switch, so the page must not claim that either.
   expect(view.find('menu-audio-page')?.textContent).not.toMatch(/no spoken transmissions|only while this is on/i);
-  expect(view.find('menu-audio-page')?.textContent).toContain('Nothing is read aloud until you press READ');
+  const audioCopy = view.find('menu-audio-page')?.textContent;
+  expect(audioCopy).toContain('New voiced feed lines can play once on their own.');
+  expect(audioCopy).toContain('Use READ to play a recording on demand.');
   // A fresh install starts with music enabled (the voted default), so the switch is on
   // and nothing plays until activation; toggling once turns the soundtrack off.
   expect(view.find('music-toggle')?.getAttribute('aria-checked')).toBe('true');

@@ -192,11 +192,19 @@
         "disperse"
       ],
       "meaning": "The cure was dispersed from orbit on people who had not consented. Where the ethics review was promised, this is its breach.",
+      "promiseChronology": { "promise": "ethics_review_promised", "status": "binding" },
       "commitment": {
         "stance": "broken",
         "promise": "ethics_review_promised",
         "line": "ETHICS REVIEW: The cure was dispersed from orbit without the review the Chief Ethics Officer was promised."
       }
+    },
+    {
+      "id": "blockade_review_order_unknown",
+      "event": "dil_p5_01_panacea_paranoia",
+      "outcomes": ["disperse"],
+      "meaning": "The cure was dispersed, but the record cannot establish whether the review promise already applied.",
+      "promiseChronology": { "promise": "ethics_review_promised", "status": "unknown" }
     },
     {
       "id": "atmosphere_review_kept",
@@ -218,11 +226,19 @@
         "calm"
       ],
       "meaning": "The neuro-calming aerosol was authorized for people who had not consented. Where the ethics review was promised, this is its breach.",
+      "promiseChronology": { "promise": "ethics_review_promised", "status": "binding" },
       "commitment": {
         "stance": "broken",
         "promise": "ethics_review_promised",
         "line": "ETHICS REVIEW: The calm was authorized without the review the Chief Ethics Officer was promised."
       }
+    },
+    {
+      "id": "atmosphere_review_order_unknown",
+      "event": "dil_p5_03_nanotech_neuro_schism",
+      "outcomes": ["calm"],
+      "meaning": "The calm was authorized, but the record cannot establish whether the review promise already applied.",
+      "promiseChronology": { "promise": "ethics_review_promised", "status": "unknown" }
     },
     {
       "id": "loop_kept_at_threshold",

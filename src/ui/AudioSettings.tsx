@@ -50,7 +50,7 @@ export default function AudioSettings() {
     {audio.enabled && available && !audio.playing && <Pressable testID="music-resume" accessibilityRole="button"
       accessibilityLabel="[ RESUME MUSIC ] Resume music" style={theme.button} onPress={() => { music.resume(); }}><Text style={theme.text}>[ RESUME MUSIC ]</Text></Pressable>}
     <Level id="music" name="Music" value={audio.volume} loaded={audio.loaded} onChange={(next) => { music.setVolume(next); }} />
-    <Text style={theme.text}>Spoken transmissions. Nothing is read aloud until you press READ; the score quiets while one plays.</Text>
+    <Text style={theme.text}>New voiced feed lines can play once on their own. Use READ to play a recording on demand. The score quiets during speech.</Text>
     <Toggle id="speech" word="SPEECH" gates="Spoken transmissions only" on={audio.speechEnabled} loaded={audio.loaded} onPress={() => { music.toggleSpeech(); }} />
     <Text testID="speech-status" accessibilityLiveRegion="polite" style={theme.text}>{speech}</Text>
     <Level id="speech" name="Speech" value={audio.speechVolume} loaded={audio.loaded} onChange={(next) => { music.setSpeechVolume(next); }} />
