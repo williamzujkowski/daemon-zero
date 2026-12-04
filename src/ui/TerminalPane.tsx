@@ -10,7 +10,7 @@ import { useGame, useWidgetIds } from './state';
 import { selectBootLogText, selectOpening, selectReady, useGameValue } from '../app/selectors';
 import { theme } from './theme';
 import { CONTENT_MAX_WIDTH, layoutFor } from './layout';
-import { useWorkspace, WorkspaceHeader, WorkspaceNotices } from './Workspace';
+import { useWorkspace, WorkspaceHeader, WorkspaceNativeReveal, WorkspaceNotices } from './Workspace';
 import MindTools from './widgets/MindTools';
 import { NetworkActions } from './widgets/Network';
 import { CorpFinanceAvailable, type WorkspaceArea } from './workspaceTypes';
@@ -81,7 +81,7 @@ export default function TerminalPane({ slots, flow = false }: { slots: string[];
     {(workspace.slot === 'NETWORK' || workspace.slot === 'CORP') &&
       <MindTools slot={workspace.slot} area={workspace.active} />}
     {workspace.active === 'work' && slots.includes(phaseSlot) && <RouteObjective />}
-    {flow && <><WorkspaceNotices workspace={workspace} /><PhoneStory /></>}
+    {flow && <><WorkspaceNotices workspace={workspace} /><PhoneStory /><WorkspaceNativeReveal workspace={workspace} /></>}
   </CorpFinanceAvailable.Provider>;
   return <View style={flow ? styles.flow : styles.pane}>
     <WorkspaceHeader workspace={workspace} flow={flow} />

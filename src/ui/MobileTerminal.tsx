@@ -18,6 +18,7 @@ import { Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { View } from './PhaseTheme';
 import Pane from './TerminalPane';
 import { forecastPinned as forecastJoins, hudPinned, type HudHeights } from './hudPin';
+import { NativeControlRegistry, type NativeControlHost, type NativeRemedyControl } from './nativeRemedyControls';
 import { NativeRemedyScroll } from './NativeRemedyActions';
 import { palette } from './theme';
 
@@ -28,6 +29,7 @@ export default function MobileTerminal({ active, activePane, navigation, header,
 }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const window = useWindowDimensions();
+  const [controls] = useState(() => new Map<NativeRemedyControl, NativeControlHost>());
   const [heights, setHeights] = useState<HudHeights & { forecast: number }>({ band: 0, hud: 0, forecast: 0 });
   // Starts pinned and keeps that until measured (hudPin.ts): moving the HUD remounts it and re-announces its alerts.
   const [pinned, setPinned] = useState(true);
@@ -50,17 +52,10 @@ export default function MobileTerminal({ active, activePane, navigation, header,
   const outlook = <View testID="forecast-region" onLayout={measured('forecast')}>{forecast}</View>;
   const pinnedHeight = heights.band + (pinned ? heights.hud : 0) + (forecastPinned ? heights.forecast : 0);
   const reveal = useCallback<NonNullable<React.ContextType<typeof NativeRemedyScroll>>['reveal']>((target, current, end) => {
-    const host = scroll.current;
-    const content = host?.getInnerViewRef();
-    if (!host || !content) { end(false); return; }
-    target.measureLayout(content, (_x, y) => {
-      if (current()) {
-        host.scrollTo({ y: Math.max(0, y - pinnedHeight - 4), animated: false });
-        end(true);
-      }
-    }, () => { if (current()) end(false); });
-  }, [pinnedHeight]);
-  return <NativeRemedyScroll.Provider value={Platform.OS === 'web' ? null : { reveal, activePane }}><View testID="terminal-mobile" role="main" aria-label="Terminal panes" style={{ flex: 1, minHeight: 0 }}>
+    const button = controls.get(target);
+    revealControl(scroll.current, button, pinnedHeight, () => current() && controls.get(target) === button, end);
+  }, [controls, pinnedHeight]);
+  return <NativeRemedyScroll.Provider value={Platform.OS === 'web' ? null : { reveal, activePane }}><NativeControlRegistry.Provider value={Platform.OS === 'web' ? null : controls}><View testID="terminal-mobile" role="main" aria-label="Terminal panes" style={{ flex: 1, minHeight: 0 }}>
     <ScrollView ref={scroll} testID="terminal-primary-scroll" style={{ flex: 1, minHeight: 0 }}
       contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
       stickyHeaderIndices={[1]}>
@@ -71,5 +66,29 @@ export default function MobileTerminal({ active, activePane, navigation, header,
       {!pinned && resources}{!forecastPinned && outlook}{body}<Pane slots={[active]} flow />
     </ScrollView>
     {navigation}
-  </View></NativeRemedyScroll.Provider>;
+  </View></NativeControlRegistry.Provider></NativeRemedyScroll.Provider>;
+}
+
+function revealControl(host: ComponentRef<typeof ScrollView> | null, button: NativeControlHost | undefined, pinnedHeight: number,
+  valid: () => boolean, end: (opened: boolean) => void) {
+  const content = host?.getInnerViewRef();
+  const viewport = host?.getNativeScrollRef();
+  if (!host || !content || !viewport || !button) { end(false); return; }
+  // The content-relative offset is independent of prior scroll position and of the sticky subtree.
+  button.measureLayout(content, (_x, y) => {
+    if (!valid()) return;
+    host.scrollTo({ y: Math.max(0, y - pinnedHeight - 4), animated: false });
+    requestAnimationFrame(() => {
+      if (!valid()) return;
+      viewport.measureInWindow((vx, vy, vw, vh) => {
+        if (!valid()) return;
+        button.measureInWindow((x, top, width, height) => {
+          if (!valid()) return;
+          const visible = width > 0 && height > 0 && x >= vx && x + width <= vx + vw &&
+            top >= vy + pinnedHeight && top + height <= vy + vh;
+          end(visible);
+        });
+      });
+    });
+  }, () => { if (valid()) end(false); });
 }

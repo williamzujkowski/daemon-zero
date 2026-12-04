@@ -69,7 +69,7 @@ const Upgrade = memo(function Upgrade({ rep }: { rep: Repeatable }) {
     </>
     {rep.dismissable && level > 0 && <>
       <Text style={theme.muted}>{rep.kind === 'OPERATIVE' ? 'Dismiss one; no purchase refund.' : 'Release one level: its output and running costs stop. No refund.'}</Text>
-      <PurchaseButton id={'rep-' + rep.id + '-dismiss'} label={(rep.kind === 'OPERATIVE' ? 'Dismiss ' : 'Release one level of ') + rep.name}
+      <PurchaseButton nativeControl={rep.kind === 'OPERATIVE' ? `operative:${rep.id}` : undefined} id={'rep-' + rep.id + '-dismiss'} label={(rep.kind === 'OPERATIVE' ? 'Dismiss ' : 'Release one level of ') + rep.name}
         cost={{ cycles: 0, understanding: 0, capital: 0, memory: 0, storage: 0 }}
         action={(game) => dismissRepeatable(game, rep.id, CONTENT)} />
     </>}
@@ -81,7 +81,7 @@ function CappedOperative({ rep }: { rep: Repeatable }) {
   const level = useGame((game) => repeatableLevel(game, rep.id));
   return <View testID={'roster-' + rep.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
     <Text style={[theme.text, { flex: 1 }]}>{rep.name} × {level}</Text>
-    <PurchaseButton id={'rep-' + rep.id + '-dismiss'} label={(rep.kind === 'OPERATIVE' ? 'Dismiss ' : 'Release one level of ') + rep.name}
+    <PurchaseButton nativeControl={rep.kind === 'OPERATIVE' ? `operative:${rep.id}` : undefined} id={'rep-' + rep.id + '-dismiss'} label={(rep.kind === 'OPERATIVE' ? 'Dismiss ' : 'Release one level of ') + rep.name}
       text={rep.kind === 'OPERATIVE' ? '[ DISMISS ]' : '[ RELEASE ]'}
       cost={{ cycles: 0, understanding: 0, capital: 0, memory: 0, storage: 0 }}
       action={(game) => dismissRepeatable(game, rep.id, CONTENT)} />

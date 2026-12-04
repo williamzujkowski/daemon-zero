@@ -5,10 +5,11 @@
  * route can never leave a stale selection behind.
  */
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { NativeRemedyControl } from './nativeRemedyControls';
 import type { WorkspaceArea } from './workspaceTypes';
 
 export type RouteTarget = ({ kind: 'area'; slot: string; area: WorkspaceArea } | { kind: 'proc' }) & {
-  nativeRemedy?: { restoreRevision: number; iteration: number };
+  nativeRemedy?: { restoreRevision: number; iteration: number; control?: NativeRemedyControl; source?: 'insolvency' | 'response' };
 };
 
 /** The remedy words a route answers to, and where each goes. */

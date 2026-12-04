@@ -10,9 +10,10 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { CONTENT } from '../src/content';
 import { gameStore } from '../src/app/session';
-import { liveNativeRemedies, NativeRemedyScroll } from '../src/ui/NativeRemedyActions';
+import { controlFor, liveNativeRemedies, NativeRemedyScroll } from '../src/ui/NativeRemedyActions';
 import { cancelNativeRemedy, requestRoute, ROUTE_WORDS, type RouteTarget } from '../src/ui/routeRequest';
-import { WorkspaceHeader } from '../src/ui/Workspace';
+import { WorkspaceNativeReveal } from '../src/ui/Workspace';
+import { allocationOption } from '../src/ui/actuatorSteps';
 import { WORDS } from '../src/ui/RoutedText';
 import { host, knowing, m4State, mountM4, setupM4Tests } from './ui-m4-helpers';
 setupM4Tests();
@@ -88,6 +89,36 @@ it('admits the live corporate destinations and removes an inapplicable FINANCE r
   const brownout = { ...game, brownout: true, rates: { ...game.rates, cyclesPerSec: -1 } };
   expect(liveNativeRemedies(brownout, 'insolvency')).toEqual(['PAYROLL']);
   expect(liveNativeRemedies({ ...game, levels: {} }, 'insolvency')).toEqual(['FINANCE']);
+});
+
+it('selects the exact rendered finance step and both real Payroll dismissal placements', async () => {
+  const game = insolvent();
+  const role = CONTENT.repeatables.get('op_gig_courier');
+  if (role === undefined) throw new Error('Missing paid role');
+  expect(controlFor(game, 'insolvency', 'FINANCE')).toBe('allocation:0.2');
+  expect(controlFor({ ...game, actuators: { ...game.actuators, computeProfitAllocationRatio: 0.21 } }, 'insolvency', 'FINANCE')).toBe('allocation:0.4');
+  const view = await mountM4('corporate-insolvent', PHONE);
+  for (const [level, placement] of [[1, 'rep'], [role.maxLevel, 'roster']] as const) {
+    const state = { ...game, levels: { [role.id]: level } };
+    act(() => { gameStore.initialize(state, 0, null); });
+    view.click('tab-CORP');
+    view.click('workspace-CORP-payroll');
+    expect(controlFor(state, 'insolvency', 'PAYROLL')).toBe(`operative:${role.id}`);
+    expect(view.find('rep-' + role.id + '-dismiss')?.closest(`[data-testid="${placement}-${role.id}"]`)).not.toBeNull();
+    expect(gameStore.store.getState().game.levels[role.id]).toBe(level);
+  }
+  const other = CONTENT.repeatables.get('op_blind_ceo');
+  if (other === undefined) throw new Error('Missing alternative paid role');
+  const alternate = { ...game, levels: { [other.id]: 1 } };
+  expect(controlFor(alternate, 'insolvency', 'PAYROLL')).toBe(`operative:${other.id}`);
+  view.close();
+});
+
+it('chooses the rendered button at a limited cap and can match a falling response setting', () => {
+  const cap = 0.3;
+  expect(allocationOption(CONTENT, cap, (applied) => applied > 0.2)).toBe(0.4);
+  expect(allocationOption(CONTENT, cap, (applied) => applied === cap)).toBe(0.4);
+  expect(allocationOption(CONTENT, cap, (applied) => applied === 0)).toBe(0);
 });
 
 it('keeps native phone buttons in the shared scroll and routes from another pane', async () => {
@@ -171,7 +202,8 @@ it('cannot activate a stale corporate remedy behind the native menu', async () =
   }
 });
 
-it('discards a delayed native cue after manual navigation or a restore', () => {
+it.each(['navigation', 'restore', 'lost control', 'visible'] as const)('handles a delayed native cue after %s without operating the control', (event) => {
+  vi.useFakeTimers();
   const announcement = vi.spyOn(AccessibilityInfo, 'announceForAccessibility');
   const container = host.document.createElement('div');
   const root = createRoot(container);
@@ -185,28 +217,34 @@ it('discards a delayed native cue after manual navigation or a restore', () => {
     const game = insolvent();
     gameStore.initialize(game, 0, null);
     const route: Extract<RouteTarget, { kind: 'area' }> = { kind: 'area', slot: 'CORP', area: 'finance',
-      nativeRemedy: { restoreRevision: gameStore.store.getState().restoreRevision, iteration: game.iteration } };
+      nativeRemedy: { restoreRevision: gameStore.store.getState().restoreRevision, iteration: game.iteration,
+        control: 'allocation:0.2', source: 'insolvency' } };
     act(() => {
       requestRoute(route);
       root.render(createElement(NativeRemedyScroll.Provider, { value: { reveal, activePane: () => 'CORP' } },
-        createElement(WorkspaceHeader, { workspace: { slot: 'CORP', tools: false, archive: false, areas: ['work', 'finance'],
+        createElement(WorkspaceNativeReveal, { workspace: { slot: 'CORP', tools: false, archive: false, areas: ['work', 'finance'],
           active: 'finance', focusRoute: route, focused: vi.fn(), select: vi.fn() } })));
     });
+    act(() => { vi.advanceTimersToNextFrame(); });
     expect(reveal).toHaveBeenCalledOnce();
+    expect(reveal.mock.calls[0]?.[0]).toBe('allocation:0.2');
     expect(checkCurrent?.()).toBe(true);
-    cancelNativeRemedy();
-    expect(checkCurrent?.()).toBe(false);
     act(() => {
-      requestRoute(route);
-      gameStore.initialize(game, 0, null);
+      if (event === 'navigation') cancelNativeRemedy();
+      if (event === 'restore') gameStore.initialize(game, 0, null);
+      if (event === 'lost control') gameStore.dispatch(() => ({ ok: true, state: { ...game, insolvent: false } }));
+      measured?.(true);
       measured?.(true);
     });
     expect(checkCurrent?.()).toBe(false);
-    expect(announcement).not.toHaveBeenCalled();
+    expect(gameStore.store.getState().game.actuators.computeProfitAllocationRatio).toBe(0);
+    if (event === 'visible') expect(announcement).toHaveBeenCalledExactlyOnceWith('FINANCE in CORP');
+    else expect(announcement).not.toHaveBeenCalled();
   } finally {
     cancelNativeRemedy();
     act(() => { root.unmount(); });
     announcement.mockRestore();
+    vi.useRealTimers();
   }
 });
 

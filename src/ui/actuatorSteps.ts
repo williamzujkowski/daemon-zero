@@ -19,6 +19,11 @@ export function profitAllocationValues(reg: ContentRegistry): number[] {
   return PROFIT_ALLOCATION_STEPS.map((step) => step * reg.balance.maxProfitAllocation);
 }
 
+/** Pick an actual allocation button by what its cap-clamped press applies. */
+export function allocationOption(reg: ContentRegistry, cap: number, applies: (effective: number) => boolean): number | undefined {
+  return profitAllocationValues(reg).find((option) => applies(Math.min(option, cap)));
+}
+
 const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
 
 /**
@@ -27,7 +32,7 @@ const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
  * presses of a stepped dial (bounded by the dial's span, so the search always ends).
  */
 export function controlCanSet(actuator: Actuator, current: number, value: number, cap: number, reg: ContentRegistry): boolean {
-  if (actuator === 'computeProfitAllocationRatio') return profitAllocationValues(reg).some((option) => near(Math.min(option, cap), value));
+  if (actuator === 'computeProfitAllocationRatio') return allocationOption(reg, cap, (effective) => near(effective, value)) !== undefined;
   if (near(current, value)) return true;
   const direction = value > current ? 1 : -1;
   let at = current;

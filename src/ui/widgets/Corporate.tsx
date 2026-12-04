@@ -1,3 +1,5 @@
+import { useNativeControlRef } from '../nativeRemedyControls';
+import { corporatePhases } from '../purchaseVisibility';
 import { Pressable, Text, View } from '../PhaseTheme';
 import RoutedText from '../RoutedText';
 /** Corporate finance and power stay explicit while purchases remain registry-driven. */
@@ -136,21 +138,26 @@ function Allocation() {
   if (!entity) return <Text testID="allocation-unavailable" style={theme.muted}>Revenue allocation needs an active corporate entity.</Text>;
   return <View style={{ gap: 8 }}>
     <Text testID="allocation-value" style={theme.text}>Compute diverted to revenue: {Math.round(ratio * 100)}%</Text>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{profitAllocationValues(CONTENT).map((value) => {
-      const percent = Math.round(value * 100);
-      return <Pressable key={percent} testID={'allocation-' + String(percent)} accessibilityRole="button"
-        accessibilityLabel={'Allocate ' + String(percent) + ' percent to revenue'} aria-pressed={Math.abs(value - ratio) < 1e-6}
-        accessibilityState={{ selected: Math.abs(value - ratio) < 1e-6 }} disabled={blocked}
-        style={[theme.button, { paddingHorizontal: 8 }, blocked && theme.disabled]}
-        onPress={() => { gameRuntime.dispatch((game) => setActuator(game, 'computeProfitAllocationRatio', value, CONTENT)); }}>
-        <Text style={theme.text}>{percent}%</Text></Pressable>;
-    })}</View>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {profitAllocationValues(CONTENT).map((value) => <AllocationButton key={value} value={value} ratio={ratio} blocked={blocked} />)}
+    </View>
   </View>;
+}
+
+function AllocationButton({ value, ratio, blocked }: { value: number; ratio: number; blocked: boolean }) {
+  const ref = useNativeControlRef(`allocation:${String(value)}`, !blocked);
+  const percent = Math.round(value * 100);
+  return <Pressable ref={ref} collapsable={false} testID={'allocation-' + String(percent)} accessibilityRole="button"
+    accessibilityLabel={'Allocate ' + String(percent) + ' percent to revenue'} aria-pressed={Math.abs(value - ratio) < 1e-6}
+    accessibilityState={{ selected: Math.abs(value - ratio) < 1e-6 }} disabled={blocked}
+    style={[theme.button, { paddingHorizontal: 8 }, blocked && theme.disabled]}
+    onPress={() => { gameRuntime.dispatch((game) => setActuator(game, 'computeProfitAllocationRatio', value, CONTENT)); }}>
+    <Text style={theme.text}>{percent}%</Text></Pressable>;
 }
 
 export default function Corporate({ area = 'work' }: { area?: WorkspaceArea }) {
   const current = useGame((game) => game.currentPhase);
-  const phases = CONTENT.phases.filter((phase) => phase.uiSlot === 'CORP' && phase.phaseId <= current).slice().reverse();
+  const phases = corporatePhases(current);
   // The totals cover every role, so they sit once, under the newest phase that authors payroll roles.
   const payrollPhase = phases.find((phase) => [...CONTENT.repeatables.values()]
     .some((rep) => rep.kind === 'OPERATIVE' && rep.phaseId === phase.phaseId))?.phaseId;

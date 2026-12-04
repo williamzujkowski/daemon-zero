@@ -1,7 +1,7 @@
 /** Workspace navigation and pending signals precede content; mobile scrolls them in one flow. */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { NativeRemedyScroll, nativeRemedyStillValid } from './NativeRemedyActions';
+import { NativeRemedyScroll, nativeControlStillValid, nativeRemedyStillValid } from './NativeRemedyActions';
 import { CONTENT } from '../content';
 import { hostileView, raidView, retiredWidgets, wildEncounterView } from '../engine';
 import { Pressable, Text, View } from './PhaseTheme';
@@ -124,31 +124,12 @@ export function WorkspaceNotices({ workspace }: { workspace: ReturnType<typeof u
 /** `flow`: the phone's one scroll, where the hostile notice moves to WorkspaceNotices at the end of the pane. */
 export function WorkspaceHeader({ workspace, flow = false }: { workspace: ReturnType<typeof useWorkspace>; flow?: boolean }) {
   const { slot, areas, active, select, tools, focusRoute, focused } = workspace;
-  const reveal = useContext(NativeRemedyScroll)?.reveal;
   const tabs = useRef<Partial<Record<WorkspaceArea, ComponentRef<typeof Pressable> | null>>>({});
   useLayoutEffect(() => {
-    if (focusRoute === null) return;
-    const tab = tabs.current[focusRoute.area];
-    if (focusRoute.nativeRemedy === undefined) {
-      tab?.focus();
-      focused();
-      return;
-    }
-    if (!reveal || !tab || active !== focusRoute.area || slot !== focusRoute.slot || !nativeRemedyStillValid(focusRoute)) {
-      focused();
-      return;
-    }
-    let mounted = true;
-    const current = () => mounted && nativeRemedyStillValid(focusRoute);
-    // Wait for the destination to mount, then expose it below the pinned chrome.
-    reveal(tab, current, (opened) => {
-      if (!current()) return;
-      if (opened) AccessibilityInfo.announceForAccessibility(areaTitles[focusRoute.area] + ' in ' + focusRoute.slot);
-      cancelNativeRemedy();
-      focused();
-    });
-    return () => { mounted = false; };
-  }, [active, focusRoute, focused, reveal, slot]);
+    if (focusRoute === null || focusRoute.nativeRemedy !== undefined) return;
+    tabs.current[focusRoute.area]?.focus();
+    focused();
+  }, [focusRoute, focused]);
   const signal = useGame((game) => wildEncounterView(game, CONTENT)?.title ?? null);
   if (!slot || areas.length === 0) return null;
   return <View style={{ paddingHorizontal: 16, gap: 4 }}>
@@ -175,4 +156,42 @@ export function WorkspaceHeader({ workspace, flow = false }: { workspace: Return
       </View>
     </Pressable>}
   </View>;
+}
+
+/** Native content refs attach before this trailing sibling measures the admitted action. */
+export function WorkspaceNativeReveal({ workspace }: { workspace: ReturnType<typeof useWorkspace> }) {
+  const { active, focusRoute, focused, slot } = workspace;
+  const reveal = useContext(NativeRemedyScroll)?.reveal;
+  useLayoutEffect(() => {
+    const control = focusRoute?.nativeRemedy?.control;
+    if (focusRoute === null || control === undefined || !reveal || active !== focusRoute.area || slot !== focusRoute.slot) return;
+    let mounted = true;
+    let frame = 0;
+    const current = () => mounted && nativeControlStillValid(focusRoute);
+    const stop = (opened: boolean) => {
+      const announce = opened && current();
+      mounted = false;
+      if (nativeRemedyStillValid(focusRoute)) cancelNativeRemedy();
+      if (announce) AccessibilityInfo.announceForAccessibility(areaTitles[focusRoute.area] + ' in ' + focusRoute.slot);
+      focused();
+    };
+    const attempt = () => {
+      if (!mounted) return;
+      if (!current()) { stop(false); return; }
+      reveal(control, current, (opened) => {
+        if (!current()) return;
+        if (opened) stop(true);
+        else frame = requestAnimationFrame(attempt);
+      });
+    };
+    // One bounded wait covers content commits, native measure callbacks and pinned chrome layout.
+    const deadline = setTimeout(() => { if (mounted) stop(false); }, 900);
+    frame = requestAnimationFrame(attempt);
+    return () => {
+      mounted = false;
+      clearTimeout(deadline);
+      cancelAnimationFrame(frame);
+    };
+  }, [active, focusRoute, focused, reveal, slot]);
+  return null;
 }

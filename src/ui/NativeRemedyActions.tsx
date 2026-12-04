@@ -1,23 +1,25 @@
-import { createContext, useContext, useLayoutEffect, useRef, type ComponentRef } from 'react';
-import { Platform, type View as NativeView } from 'react-native';
+import { createContext, useContext, useLayoutEffect, useRef } from 'react';
+import { Platform } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameValue } from '../app/selectors';
 import { gameStore } from '../app/session';
 import { CONTENT } from '../content';
-import { computeRates, financeEnabled, pendingStoryNotice, suspicionOutlook, understandsSurveillance, type GameState } from '../engine';
+import { actuatorLimit, computeRates, financeEnabled, isActuatorAvailable, pendingStoryNotice, suspicionOutlook, understandsSurveillance, type GameState } from '../engine';
 import { Pressable, Text, View } from './PhaseTheme';
-import { needsProcessControl } from './purchaseVisibility';
+import { corporatePhases, needsProcessControl, pendingRepeatable, releasable, shownTracks } from './purchaseVisibility';
 import { currentWidgetIds, useGame } from './state';
 import { heatSourceRunning, insolvencyLevers } from './remedyText';
 import { isCurrentNativeRemedy, nativeRemediesBlocked, requestRoute, ROUTE_WORDS, type RouteTarget } from './routeRequest';
 import { standDownLever } from './suspicionText';
 import { thermalWidget, workspaceAreas } from './registry/widgetRegistry';
+import { allocationOption } from './actuatorSteps';
+import type { NativeRemedyControl } from './nativeRemedyControls';
 import { theme } from './theme';
 
 type Remedy = 'FINANCE' | 'PAYROLL' | 'PROC';
 type Source = 'insolvency' | 'thermal' | 'response';
 interface NativeRemedyViewport {
-  reveal: (target: ComponentRef<typeof NativeView>, current: () => boolean, end: (opened: boolean) => void) => void;
+  reveal: (target: NativeRemedyControl, current: () => boolean, end: (opened: boolean) => void) => void;
   activePane: () => string;
 }
 export const NativeRemedyScroll = createContext<NativeRemedyViewport | null>(null);
@@ -31,9 +33,29 @@ function responseRoute(game: GameState): Remedy[] {
     const node = CONTENT.nodes.get(lever.id);
     return node !== undefined && needsProcessControl(game, node) ? ['PROC'] : [];
   }
-  if (lever?.kind === 'DISMISS' && CONTENT.repeatables.get(lever.id)?.kind === 'OPERATIVE') return ['PAYROLL'];
-  if (lever?.kind === 'DIAL' && lever.id === 'computeProfitAllocationRatio' && financeEnabled(game, CONTENT)) return ['FINANCE'];
+  if (lever?.kind === 'DISMISS' && controlFor(game, 'response', 'PAYROLL') !== undefined) return ['PAYROLL'];
+  if (lever?.kind === 'DIAL' && controlFor(game, 'response', 'FINANCE') !== undefined) return ['FINANCE'];
   return [];
+}
+
+export function controlFor(game: GameState, source: 'insolvency' | 'response', remedy: 'FINANCE' | 'PAYROLL'): NativeRemedyControl | undefined {
+  const lever = source === 'response' ? standDownLever(suspicionOutlook(game, CONTENT)) : undefined;
+  if (remedy === 'FINANCE') {
+    const actuator = 'computeProfitAllocationRatio';
+    if (!isActuatorAvailable(game, actuator, CONTENT) || !financeEnabled(game, CONTENT)) return;
+    const cap = actuatorLimit(game, actuator, CONTENT);
+    const value = allocationOption(CONTENT, cap, (applied) => source === 'insolvency'
+      ? applied > game.actuators.computeProfitAllocationRatio + 1e-6
+      : lever?.kind === 'DIAL' && lever.id === actuator && Math.abs(applied - lever.to) < 1e-6);
+    return value === undefined ? undefined : `allocation:${String(value)}`;
+  }
+  for (const phase of corporatePhases(game.currentPhase)) {
+    const held = shownTracks(game, phase.phaseId, 'OPERATIVE').filter((rep) => releasable(game, rep));
+    const displayOrder = [...held.filter((rep) => pendingRepeatable(game, rep)), ...held.filter((rep) => !pendingRepeatable(game, rep))];
+    const rep = displayOrder.find((entry) => source === 'insolvency' ? entry.perLevel.capitalPerSec < 0 :
+      lever?.kind === 'DISMISS' && entry.id === lever.id);
+    if (rep !== undefined) return `operative:${rep.id}`;
+  }
 }
 
 function blocksRemedies(game: GameState): boolean {
@@ -42,8 +64,19 @@ function blocksRemedies(game: GameState): boolean {
 
 export function nativeRemedyStillValid(target: RouteTarget): boolean {
   const { game, ready, restoreRevision } = gameStore.store.getState();
-  return target.nativeRemedy !== undefined && isCurrentNativeRemedy(target) && ready && !blocksRemedies(game)
-    && restoreRevision === target.nativeRemedy.restoreRevision && game.iteration === target.nativeRemedy.iteration;
+  const admission = target.nativeRemedy;
+  return admission !== undefined && isCurrentNativeRemedy(target) && ready && !blocksRemedies(game)
+    && restoreRevision === admission.restoreRevision && game.iteration === admission.iteration;
+}
+
+/** Revalidate the admitted button whenever native layout/measurement returns asynchronously. */
+export function nativeControlStillValid(target: RouteTarget): boolean {
+  const admission = target.nativeRemedy;
+  if (!nativeRemedyStillValid(target) || target.kind !== 'area' || admission?.control === undefined || admission.source === undefined) return false;
+  const { game } = gameStore.store.getState();
+  const current = admission.source === 'insolvency' ? { ...game, rates: computeRates(game, CONTENT) } : game;
+  const remedy = target.area === 'finance' ? 'FINANCE' : 'PAYROLL';
+  return liveNativeRemedies(current, admission.source).includes(remedy) && controlFor(current, admission.source, remedy) === admission.control;
 }
 
 export function liveNativeRemedies(game: GameState, source: Source): Remedy[] {
@@ -60,8 +93,8 @@ export function liveNativeRemedies(game: GameState, source: Source): Remedy[] {
   }
   const { divert, payroll } = insolvencyLevers(game);
   const routes: Remedy[] = [];
-  if (divert && areas.includes('finance')) routes.push('FINANCE');
-  if (payroll && areas.includes('payroll')) routes.push('PAYROLL');
+  if (divert && areas.includes('finance') && controlFor(game, 'insolvency', 'FINANCE') !== undefined) routes.push('FINANCE');
+  if (payroll && areas.includes('payroll') && controlFor(game, 'insolvency', 'PAYROLL') !== undefined) routes.push('PAYROLL');
   return routes;
 }
 
@@ -94,7 +127,12 @@ function Actions({ props: { source, sourceVisible }, viewport }: { props: Remedy
         const current = source === 'insolvency' ? { ...game, rates: computeRates(game, CONTENT) } : game;
         if (mounted.current && (source !== 'thermal' || viewport.activePane() === 'SENSORS') && ready && restoreRevision === revision && game.iteration === iteration && !nativeRemediesBlocked()
           && sourceVisible?.() !== false && target !== undefined && liveNativeRemedies(current, source).includes(route)) {
-          requestRoute({ ...target, nativeRemedy: { restoreRevision, iteration } });
+          if (route === 'PROC') {
+            requestRoute({ ...target, nativeRemedy: { restoreRevision, iteration } });
+          } else if (source !== 'thermal') {
+            const control = controlFor(current, source, route);
+            if (control !== undefined) requestRoute({ ...target, nativeRemedy: { restoreRevision, iteration, control, source } });
+          }
         }
       }}>
       <Text style={theme.text}>{LABELS[route]}</Text>

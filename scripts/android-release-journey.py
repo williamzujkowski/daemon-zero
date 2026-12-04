@@ -316,10 +316,10 @@ class Journey:
                 break
         self.tap(f"tab-{slot}", f"{slot} pane")
 
-    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True):
+    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True, attempts: int = 22):
         samples = []
         swipe_direction = 1 if forward else -1
-        for attempt in range(22 if scroll else 1):
+        for attempt in range(attempts if scroll else 1):
             nodes = self.remedy_snapshot()
             left, top, right, bottom = self.bounds(nodes["terminal-primary-scroll"])
             band = self.bounds(nodes["alert-band"]) if "alert-band" in nodes else None
@@ -347,7 +347,7 @@ class Journey:
             distance = bottom - protected_top
             if distance < 88:
                 raise RuntimeError(f"Pinned chrome leaves {distance}px below it while seeking {test_id}. {json.dumps(sample)}")
-            if attempt == 14 and item is None:
+            if attempt == attempts - 8 and item is None:
                 swipe_direction *= -1
             x = (left + right) // 2
             mid = (bottom + protected_top) // 2
@@ -433,11 +433,20 @@ class Journey:
         return {"button": result, "first_fresh_hierarchy": fresh, "automatic_arrival": arrival,
                 "destination": destination}
 
+    def reveal_live_response(self, touch: bool = False) -> dict:
+        ack = self.reveal_in_pane("response-acknowledge", touch=False)
+        notice = self.remedy_snapshot().get("response-notice")
+        if notice is None:
+            raise RuntimeError("ACK was not inside a visible live response notice")
+        if touch:
+            left, top, right, bottom = ack["target_px"]
+            self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+        return {**ack, "notice_px": self.bounds(notice)}
+
     def run_remedy_case(self, kind: str, profile: str) -> dict:
         print(f"Native warning geometry: {profile}/{kind}", flush=True)
         self.text("INSOLVENT:")
         self.text("POWER SHORTFALL:")
-        self.text("RESPONSE STAND-DOWN")
         self.pane_tab("CORP")
         evidence = {}
         warnings = self.remedy_snapshot()
@@ -463,6 +472,7 @@ class Journey:
         self.capture(f"remedy-{profile}-{kind}-stack")
         if ("brownout-warning" in warnings) != (kind == "three"):
             raise RuntimeError(f"Incorrect live BROWNOUT for {kind}")
+        evidence["unacknowledged"] = self.reveal_live_response()
         for slot in ("CORP", "CORE"):
             for area in ("finance", "payroll") if kind == "two" else ("payroll",):
                 self.visit_corporate_work()
@@ -480,11 +490,11 @@ class Journey:
                 lever = "allocation-20" if area == "finance" else payroll_lever
                 evidence[f"{slot.lower()}-{area}"] = self.check_corporate_arrival(area, slot, target, lever)
         self.pane_tab("CORE")
-        self.text("RESPONSE STAND-DOWN")
-        evidence["ack"] = self.reveal_in_pane("response-acknowledge")
+        evidence["ack"] = self.reveal_live_response(touch=True)
+        print(f"Native warning ACK: {json.dumps(evidence['ack'], separators=(',', ':'))}", flush=True)
         self.pane_tab("CORP")
         self.reveal_in_pane("workspace-CORP-work")
-        evidence["recovery_purchase"] = self.reveal_in_pane("rep-rep_p4_solar_array-buy", touch=False)
+        evidence["recovery_purchase"] = self.reveal_in_pane("rep-rep_p4_solar_array-buy", touch=False, attempts=38)
         self.capture(f"remedy-{profile}-{kind}")
         print(f"Native checked geometry {profile}/{kind}: {json.dumps(evidence, separators=(',', ':'))}", flush=True)
         self.pane_tab("CORE")

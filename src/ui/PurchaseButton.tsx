@@ -1,3 +1,4 @@
+import { useNativeControlRef, type NativeRemedyControl } from './nativeRemedyControls';
 import { Pressable, Text } from './PhaseTheme';
 /**
  * Purchase affordances subscribe independently so changing balances do not
@@ -20,16 +21,17 @@ import ConfirmDialog from './ConfirmDialog';
 /** A purchase that cannot be undone asks first, so a stray tap meant for something nearby buys nothing. */
 export interface PurchaseConfirm { title: string; detail: string }
 
-export default function PurchaseButton({ id, label, text, cost, allowed, action, confirm }: {
+export default function PurchaseButton({ id, label, text, cost, allowed, action, confirm, nativeControl }: {
   id: string; label: string; text?: string; cost: Cost; allowed?: (game: GameState) => boolean;
   action: (game: GameState) => ActionResult;
-  confirm?: PurchaseConfirm;
+  confirm?: PurchaseConfirm; nativeControl?: NativeRemedyControl | undefined;
 }) {
   const reduced = useReducedMotion();
   const [asking, ask] = useState(false);
   const ready = useGameValue(selectReady);
   const enabled = useGame((game) => game.activeDilemmaId === null && game.ending === null &&
     canAfford(game, cost, CONTENT) && (allowed?.(game) ?? true));
+  const nativeRef = useNativeControlRef(nativeControl, ready && enabled);
   const buy = () => {
     const before = gameStore.store.getState().game.unlockedNodes;
     // The engine re-checks eligibility and price at dispatch, so a confirmation that outlived them buys nothing.
@@ -37,7 +39,7 @@ export default function PurchaseButton({ id, label, text, cost, allowed, action,
     if (result.ok) { recordUnlocks(before, result.state.unlockedNodes); void feedback('purchase', reduced); }
   };
   return <>
-    <Pressable testID={id} accessibilityRole="button" accessibilityLabel={label}
+    <Pressable ref={nativeRef} collapsable={nativeControl === undefined} testID={id} accessibilityRole="button" accessibilityLabel={label}
       disabled={!ready || !enabled} style={[theme.button, (!ready || !enabled) && theme.disabled]}
       onPress={() => { if (confirm === undefined) buy(); else ask(true); }}>
       <Text style={theme.text}>{text ?? label}</Text>
