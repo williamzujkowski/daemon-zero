@@ -62,13 +62,17 @@ export function liveNativeRemedies(game: GameState, source: Source): Remedy[] {
   return routes;
 }
 
+type RemedyActionsProps =
+  | { source: 'response'; sourceVisible: () => boolean }
+  | { source: 'thermal' | 'insolvency'; sourceVisible?: never };
+
 /** Separate native buttons are mounted only inside the terminal's ordinary single scroll. */
-export default function NativeRemedyActions({ source, sourceVisible }: { source: Source; sourceVisible?: () => boolean }) {
+export default function NativeRemedyActions(props: RemedyActionsProps) {
   const scroller = useContext(NativeRemedyScroll);
-  return Platform.OS === 'web' || scroller === null ? null : <Actions source={source} {...(sourceVisible ? { sourceVisible } : {})} />;
+  return Platform.OS === 'web' || scroller === null ? null : <Actions {...props} />;
 }
 
-function Actions({ source, sourceVisible }: { source: Source; sourceVisible?: () => boolean }) {
+function Actions({ source, sourceVisible }: RemedyActionsProps) {
   const revision = useGameValue((state) => state.restoreRevision);
   const iteration = useGame((game) => game.iteration);
   const routes = useGame(useShallow((game) => liveNativeRemedies(game, source)));

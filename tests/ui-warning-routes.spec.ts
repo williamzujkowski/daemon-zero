@@ -131,6 +131,25 @@ it('rechecks a remedy at activation if an intervening update removes its warning
   }
 });
 
+it('cannot activate a stale corporate remedy behind the native menu', async () => {
+  const os = Platform.OS;
+  (Platform as { OS: string }).OS = 'android';
+  try {
+    const view = await mountM4('corporate-insolvent', PHONE);
+    act(() => { gameStore.initialize(insolvent(), 0, null); });
+    view.click('tab-CORE');
+    const oldAction = view.find('insolvency-native-remedy-FINANCE');
+    if (!oldAction) throw new Error('Missing initially eligible route');
+    view.click('menu-open');
+    act(() => { oldAction.click(); });
+    expect(view.find('tab-CORE')?.getAttribute('aria-selected')).toBe('true');
+    expect(view.find('menu-dialog')).not.toBeNull();
+    view.close();
+  } finally {
+    (Platform as { OS: string }).OS = os;
+  }
+});
+
 it('discards a delayed native cue after manual navigation or a restore', () => {
   const announcement = vi.spyOn(AccessibilityInfo, 'announceForAccessibility');
   const container = host.document.createElement('div');

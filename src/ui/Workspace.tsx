@@ -1,5 +1,5 @@
 /** Workspace navigation and pending signals precede content; mobile scrolls them in one flow. */
-import { useCallback, useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useContext, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { NativeRemedyScroll, nativeRemedyStillValid } from './NativeRemedyActions';
 import { CONTENT } from '../content';
@@ -89,7 +89,7 @@ export function WorkspaceHeader({ workspace, flow = false }: { workspace: Return
   const { slot, areas, active, select, tools, focusRoute, focused } = workspace;
   const reveal = useContext(NativeRemedyScroll);
   const tabs = useRef<Partial<Record<WorkspaceArea, ComponentRef<typeof Pressable> | null>>>({});
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (focusRoute === null) return;
     const tab = tabs.current[focusRoute.area];
     if (focusRoute.nativeRemedy === undefined) {
