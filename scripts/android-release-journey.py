@@ -168,27 +168,42 @@ class Journey:
         bounds = info.get("visibleBounds", info["bounds"])
         return [bounds[key] for key in ("left", "top", "right", "bottom")]
 
-    def menu_tap(self, test_id: str, label: str, press: bool = True, trace: bool = False) -> None:
+    def menu_frame(self, test_id: str, empty_input: bool):
+        if empty_input:
+            # Pause is inspected with the menu root active and no Save field mounted.
+            # Read target and scroll bounds from one frame rather than racing two
+            # independent UiObject exists/info requests after a scroll.
+            self.last_xml = self.device.dump_hierarchy(max_depth=40)
+            relevant = {node.get("resource-id", "").rsplit("/", 1)[-1]: node
+                        for node in ET.fromstring(self.last_xml).iter("node") if node.get("package") == PACKAGE}
+            view = relevant.get("menu-scroll")
+            item = relevant.get(test_id)
+            return (self.bounds(view) if view is not None else None,
+                    self.bounds(item) if item is not None and item.get("enabled") == "true" else None)
         view = self.device(resourceIdMatches=r"(^|.*/)menu-scroll$")
         item = self.device(resourceIdMatches=rf"(^|.*/){re.escape(test_id)}$")
+        for _ in range(5):
+            try:
+                frame = self.menu_view_bounds(view.info) if view.exists else None
+                info = item.info if item.exists else None
+                target = self.menu_view_bounds(info) if info is not None and info["enabled"] else None
+                if frame is not None or target is not None:
+                    return frame, target
+            except uiautomator2.exceptions.UiObjectNotFoundError:
+                pass
+            time.sleep(0.3)
+        return None, None
+
+    def menu_tap(self, test_id: str, label: str, press: bool = True, trace: bool = False) -> None:
         frames = []
         for attempt in range(12):
-            if item.exists:
-                info = item.info
-                left, top, right, bottom = self.menu_view_bounds(info)
-                if info["enabled"] and left < right and top < bottom:
+            frame, target = self.menu_frame(test_id, empty_input=trace)
+            if target is not None:
+                left, top, right, bottom = target
+                if left < right and top < bottom:
                     if press:
                         self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
                     return
-            frame = None
-            for _ in range(5):
-                try:
-                    if view.exists:
-                        frame = self.menu_view_bounds(view.info)
-                        break
-                except uiautomator2.exceptions.UiObjectNotFoundError:
-                    pass
-                time.sleep(0.3)
             if frame is None:
                 if trace:
                     self.log_menu_geometry("after menu viewport failed to settle")
@@ -413,7 +428,7 @@ class Journey:
     def pause_for_import(self) -> None:
         self.open_menu()
         if not self.paused_control().get("content-desc", "").startswith("Resume"):
-            self.menu_tap("menu-pause", "Pause: stop time, here and while away")
+            self.menu_tap("menu-pause", "Pause: stop time, here and while away", trace=True)
             if not self.paused_control().get("content-desc", "").startswith("Resume"):
                 raise RuntimeError("Native app did not pause before Save import")
         self.tap("menu-close", "Close game menu")
@@ -424,7 +439,7 @@ class Journey:
         if not self.paused_control().get("content-desc", "").startswith("Resume"):
             raise RuntimeError("Save import did not remain paused through the profile relaunch")
         print("Native imported run retained Pause on the target display", flush=True)
-        self.menu_tap("menu-pause", "Resume: time runs again")
+        self.menu_tap("menu-pause", "Resume: time runs again", trace=True)
         if not self.paused_control().get("content-desc", "").startswith("Pause"):
             raise RuntimeError("Native clock did not resume on the target display")
         self.tap("menu-close", "Close game menu")
