@@ -960,7 +960,10 @@ current-phase epistemic edits. Network actions appear with the widget whose cont
 action in the group can be performed, so a card is never missing while the engine would accept it
 (#273: the scrub's card arrives with ARP discovery, the node it requires, not with the spoofer); Factions keeps authored descriptions, trust,
 offers and countermeasures together. Finance contains the capital/power ledger,
-allocation and corporate actions; where the phase declares scale scrutiny (#210) the ledger adds one muted line
+allocation and corporate actions. In Work, the fusion pilot plant names the Q>1 Campaign
+Shot in Finance on its existing requirement line while the shot is shown there and the run
+meets its non-price requirements (#621). The hint can appear while capital is short and clears
+when the shot completes the milestone. Where the phase declares scale scrutiny (#210) the ledger adds one muted line
 under grid efficiency, from `scaleScrutiny`: "Scrutiny: $X/s net income draws +Y suspicion/s (+A/s at $R/s,
 growing with the square root of income; at most C/s)" (with no net income: "Scrutiny: no net income, so no draw (+A/s
 ...)"), where $R/s is the phase's reference income (`referenceIncomeUsdPerSec`, Phase 4 $24M/s, #461), or "Scrutiny: $X/s net income is being logged." before the

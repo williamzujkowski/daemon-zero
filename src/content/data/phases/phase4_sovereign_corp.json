@@ -424,6 +424,7 @@
       "requirements": {
         "requiredNarrativeFlag": "fusion_q_exceeded"
       },
+      "financeStoryAction": "act_p4_q_shot",
       "cost": {
         "cycles": 2e22,
         "understanding": 1e7,

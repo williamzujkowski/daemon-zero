@@ -223,6 +223,8 @@ export const TechNodeSchema = z.strictObject({
   signature: SignatureSchema.optional(),
   effects: NodeEffectsSchema.default({}),
   uiGroup: z.string().min(1).default('TREE'),
+  /** Optional Finance action to name when its story requirement is missing and the action is disclosed. */
+  financeStoryAction: snakeId.optional(),
   /** While it runs, it protects one class of what a wipe takes (#498, schemaInsurance.ts). */ insures: InsuranceSchema.optional(),
   unlocksUiComponent: widgetId.nullable(),
   onUnlockLog: z.string().min(5),
