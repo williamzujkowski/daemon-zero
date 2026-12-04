@@ -8,6 +8,10 @@ on:
         description: Also import the real Phase 5 save, reach its ending and reload
         type: boolean
         default: false
+      warning_remedies:
+        description: Exercise the two native warning stacks on supported portrait phone layouts
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,6 +28,7 @@ jobs:
     env:
       ANDROID_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       ANDROID_FULL_JOURNEY: ${{ inputs.import_and_ending && '1' || '0' }}
+      ANDROID_WARNING_REMEDIES: ${{ inputs.warning_remedies && '1' || '0' }}
     steps:
       - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -46,7 +46,7 @@ import { createTouchGestures, type GestureDocument } from '../app/musicGesture';
 import { UtilityFocusProvider } from './UtilityFocus';
 import { loadKey, markLoaded } from './arrival';
 import { gameStore } from '../app/session';
-import { useRouteRequests } from './routeRequest';
+import { cancelNativeRemedy, useRouteRequests } from './routeRequest';
 
 /** One tabbed side column: whichever of the permitted slots exist, one at a time.
  *  The tablet tier passes every non-core slot so a narrow panel still reaches all
@@ -111,7 +111,7 @@ function Terminal() {
   // Only the phone tier hides CORE behind a tab, so only there does a waiting ticket need pointing to (#284).
   const contactAway = useGame((game) => waitingContact(game) !== null) && active !== 'CORE';
   const attention = useTabAttention(active);
-  const openCore = () => { select({ phase, slot: 'CORE' }); };
+  const openCore = () => { cancelNativeRemedy(); select({ phase, slot: 'CORE' }); };
   const ready = useGameValue(selectReady);
   // The game as each load began (a new run, an import or a reboot): a note whose condition held then was found (#373).
   const revision = useGameValue((state) => state.restoreRevision);
@@ -129,7 +129,7 @@ function Terminal() {
     <StatusBar barStyle="light-content" />
     {layout.mode === 'mobile'
       ? <MobileTerminal active={active} navigation={<Tabs slots={slots} active={active}
-        select={(slot) => { select({ phase, slot }); }} horizontal attention={attention} />}
+        select={(slot) => { cancelNativeRemedy(); select({ phase, slot }); }} horizontal attention={attention} />}
         header={<ChromeHeader landmark phone />} band={<AlertBand landmark />} hud={<Hud landmark />} forecast={<PinnedForecast />}
         body={<ChromeBody landmark hud={false} forecast={false} {...(contactAway ? { openCore } : {})} />} />
       : <><TerminalChrome /><View testID="terminal-columns" role="main" aria-label="Terminal panes" style={styles.columns}>

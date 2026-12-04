@@ -1,7 +1,7 @@
 /** Workspace navigation and pending signals precede content; mobile scrolls them in one flow. */
-import { useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { NativeRemedyScroll } from './NativeRemedyActions';
+import { NativeRemedyScroll, nativeRemedyStillValid } from './NativeRemedyActions';
 import { CONTENT } from '../content';
 import { hostileView, raidView, retiredWidgets, wildEncounterView } from '../engine';
 import { Pressable, Text, View } from './PhaseTheme';
@@ -9,7 +9,7 @@ import { ARCHIVE_SLOT, workspaceAreas } from './registry/widgetRegistry';
 import { useGame, useSurveillanceKnown } from './state';
 import { areaTitles, type WorkspaceArea } from './workspaceTypes';
 import { theme } from './theme';
-import { requestRoute, takeAreaRoute, useRouteRequests } from './routeRequest';
+import { cancelNativeRemedy, requestRoute, takeAreaRoute, useRouteRequests } from './routeRequest';
 
 export function useWorkspace(slots: string[], ids: readonly string[]) {
   const phase = useGame((game) => game.currentPhase);
@@ -35,8 +35,9 @@ export function useWorkspace(slots: string[], ids: readonly string[]) {
     const route = takeAreaRoute(slot);
     if (route !== null && areas.includes(route.area)) { select({ slot, phase, area: route.area }); setFocusRoute(route); }
   });
-  return { slot, tools, archive, areas, active, focusRoute, focused: () => { setFocusRoute(null); },
-    select: (area: WorkspaceArea) => { select({ slot, phase, area }); } };
+  const focused = useCallback(() => { setFocusRoute(null); }, [setFocusRoute]);
+  return { slot, tools, archive, areas, active, focusRoute, focused,
+    select: (area: WorkspaceArea) => { cancelNativeRemedy(); select({ slot, phase, area }); } };
 }
 
 /**
@@ -91,14 +92,26 @@ export function WorkspaceHeader({ workspace, flow = false }: { workspace: Return
   useEffect(() => {
     if (focusRoute === null) return;
     const tab = tabs.current[focusRoute.area];
-    if (focusRoute.nativeRemedy === true && reveal !== null && tab && active === focusRoute.area) {
-      // The phone resets its scroll when the pane changes. Reveal the destination after that commit.
-      reveal(tab, () => { AccessibilityInfo.announceForAccessibility(areaTitles[focusRoute.area] + ' in ' + focusRoute.slot); });
-    } else {
+    if (focusRoute.nativeRemedy === undefined) {
       tab?.focus();
+      focused();
+      return;
     }
-    focused();
-  }, [active, focusRoute, focused, reveal]);
+    if (!reveal || !tab || active !== focusRoute.area || slot !== focusRoute.slot || !nativeRemedyStillValid(focusRoute)) {
+      focused();
+      return;
+    }
+    let mounted = true;
+    const current = () => mounted && nativeRemedyStillValid(focusRoute);
+    // Wait for the destination to mount, then expose it below the pinned chrome.
+    reveal(tab, current, (opened) => {
+      if (!current()) return;
+      if (opened) AccessibilityInfo.announceForAccessibility(areaTitles[focusRoute.area] + ' in ' + focusRoute.slot);
+      cancelNativeRemedy();
+      focused();
+    });
+    return () => { mounted = false; };
+  }, [active, focusRoute, focused, reveal, slot]);
   const signal = useGame((game) => wildEncounterView(game, CONTENT)?.title ?? null);
   if (!slot || areas.length === 0) return null;
   return <View style={{ paddingHorizontal: 16, gap: 4 }}>

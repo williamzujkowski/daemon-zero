@@ -159,10 +159,21 @@ class Journey:
         self.wait(repr(expected), lambda nodes: next((node for node in nodes
             if expected in (node.get("text"), node.get("content-desc"))), None))
 
+    def menu_tap(self, test_id: str, label: str) -> None:
+        menu = self.device(resourceIdMatches=r"(^|.*/)menu-scroll$", scrollable=True)
+        item = self.device(resourceIdMatches=rf"(^|.*/){re.escape(test_id)}$")
+        for step in (menu.scroll.forward, menu.scroll.backward):
+            for _ in range(7):
+                if item.exists or not step(steps=35):
+                    break
+            if item.exists:
+                break
+        self.tap(test_id, label)
+
     def paste_fixture(self, code: str, capture_name: str | None = None) -> None:
         self.open_menu()
-        self.tap("save-open", "Saves: code transfer")
-        self.tap("save-code", "Save code")
+        self.menu_tap("save-open", "Saves: code transfer")
+        self.menu_tap("save-code", "Save code")
         self.device.set_clipboard(code, "DAEMON emulator save fixture")
         if self.device.clipboard != code:
             raise RuntimeError("The native clipboard did not return the exact fixture")
@@ -177,9 +188,9 @@ class Journey:
         ime = self.adb("shell", "dumpsys", "input_method").decode(errors="replace")
         if re.search(r"\bmInputShown=true\b", ime):
             self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        self.tap("save-import", "Import save code")
+        self.menu_tap("save-import", "Import save code")
         self.exact_text("REPLACE RUN")
-        self.tap("save-import-confirm", "Confirm Replace run from save code")
+        self.menu_tap("save-import-confirm", "Confirm Replace run from save code")
 
     def import_fixture(self, code: str) -> Progress:
         self.paste_fixture(code, "08-exact-save-paste")
@@ -198,7 +209,7 @@ class Journey:
     def remedy_snapshot(self):
         def sample(nodes):
             indexed = {node.get("resource-id", "").rsplit("/", 1)[-1]: node for node in nodes}
-            if all(key in indexed for key in ("terminal-primary-scroll", "alert-band", "sticky-chrome")):
+            if all(key in indexed for key in ("terminal-primary-scroll", "sticky-chrome")):
                 return indexed
             return None
         return self.wait("native remedy scroll and pinned alerts", sample)
@@ -212,33 +223,48 @@ class Journey:
                 break
         self.tap(f"tab-{slot}", f"{slot} pane")
 
-    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True):
-        before = self.remedy_snapshot()
-        band_height = self.bounds(before["alert-band"])[3] - self.bounds(before["alert-band"])[1]
-        for _ in range(14 if scroll else 1):
+    def reveal_in_pane(self, test_id: str, touch: bool = True, scroll: bool = True, full_height: int = 88, forward: bool = True):
+        samples = []
+        swipe_direction = 1 if forward else -1
+        for attempt in range(22 if scroll else 1):
             nodes = self.remedy_snapshot()
             left, top, right, bottom = self.bounds(nodes["terminal-primary-scroll"])
+            band = self.bounds(nodes["alert-band"]) if "alert-band" in nodes else None
             sticky = self.bounds(nodes["sticky-chrome"])
             protected_top = max(top, sticky[3]) if sticky[1] <= top + 2 else top
+            scroll_bounds = [left, top, right, bottom]
             item = nodes.get(test_id)
+            box = self.bounds(item) if item is not None else None
+            sample = {"target_px": box, "sticky_px": sticky, "band_px": band, "scroll_px": scroll_bounds}
+            samples.append(sample)
             if item is not None:
-                x1, y1, x2, y2 = self.bounds(item)
-                if y2 - y1 >= 88 and x2 - x1 >= 88 and protected_top <= y1 < y2 <= bottom:
+                x1, y1, x2, y2 = box
+                if y2 - y1 >= full_height and x2 - x1 >= 88 and protected_top <= y1 < y2 <= bottom:
                     if touch:
+                        if item.get("enabled") != "true":
+                            raise RuntimeError(f"Cannot activate disabled native target {test_id}")
                         self.adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-                    return {"target_px": [x1, y1, x2, y2], "label": item.get("content-desc"), "band_height_px": band_height,
-                            "sticky_px": sticky, "scroll_px": [left, top, right, bottom]}
+                    return {**sample, "label": item.get("content-desc")}
+                if y1 < protected_top:
+                    swipe_direction = -1
+                elif y2 > bottom - 4:
+                    swipe_direction = 1
             if not scroll:
                 break
             distance = bottom - protected_top
             if distance < 88:
-                raise RuntimeError(f"Pinned chrome leaves {distance}px below it while seeking {test_id}")
+                raise RuntimeError(f"Pinned chrome leaves {distance}px below it while seeking {test_id}. {json.dumps(sample)}")
+            if attempt == 14 and item is None:
+                swipe_direction = -1
             x = (left + right) // 2
-            start, finish = bottom - 6, protected_top + 6
-            self.adb("shell", "input", "swipe", str(x), str(start), str(x), str(finish), "350")
-        raise RuntimeError(f"Cannot expose a full native touch target for {test_id}")
+            mid = (bottom + protected_top) // 2
+            delta = min(110, distance // 3)
+            self.adb("shell", "input", "swipe", str(x), str(mid + delta * swipe_direction),
+                     str(x), str(mid - delta * swipe_direction), "550")
+        raise RuntimeError(f"Cannot expose native target {test_id}: {json.dumps(samples, separators=(',', ':'))}")
 
     def run_remedy_case(self, code: str, kind: str, profile: str) -> dict:
+        print(f"Native warning geometry: {profile}/{kind}", flush=True)
         self.paste_fixture(code)
         self.text("INSOLVENT:")
         self.text("POWER SHORTFALL:")
@@ -251,6 +277,11 @@ class Journey:
         evidence["warning_band_px"] = self.bounds(warnings["alert-band"])
         evidence["sticky_px"] = self.bounds(warnings["sticky-chrome"])
         evidence["scroll_px"] = self.bounds(warnings["terminal-primary-scroll"])
+        evidence["window_px"] = self.bounds(warnings["terminal-screen"])
+        evidence["tabs_px"] = self.bounds(warnings["terminal-tabs-scroll"])
+        frame = {"profile": profile, "kind": kind, "window": evidence["window_px"], "tabs": evidence["tabs_px"],
+                 "band": evidence["warning_band_px"], "scroll": evidence["scroll_px"]}
+        print(f"Native initial geometry: {json.dumps(frame, separators=(',', ':'))}", flush=True)
         self.capture(f"remedy-{profile}-{kind}-stack")
         if ("brownout-warning" in warnings) != (kind == "three"):
             raise RuntimeError(f"Incorrect live BROWNOUT for {kind}")
@@ -258,22 +289,27 @@ class Journey:
             for area in ("finance", "payroll") if kind == "two" else ("payroll",):
                 self.pane_tab("CORE" if slot == "CORE" else "CORP")
                 target = f"insolvency-native-remedy-{area.upper()}"
+                if kind == "three":
+                    self.reveal_in_pane(target, touch=False)
+                    group = self.remedy_snapshot().get("insolvency-native-remedies")
+                    if group is None:
+                        raise RuntimeError("PAYROLL is not visible within the insolvency remedy group")
+                    if any(self.matches(node, "insolvency-native-remedy-FINANCE", "Open FINANCE") for node in group.iter("node")):
+                        raise RuntimeError("Brownout exposed an insolvency FINANCE shortcut")
                 result = self.reveal_in_pane(target)
                 if result["label"] != f"Open {area.upper()}":
                     raise RuntimeError(f"Incorrect native accessibility label for {target}")
                 area_id = f"workspace-CORP-{area}"
                 self.wait(f"selected {area_id}", lambda nodes: next((node for node in nodes
                     if self.matches(node, area_id, f"{area.upper()} in CORP") and node.get("selected") == "true"), None))
-                evidence[f"{slot.lower()}-{area}"] = {
-                    "button": result,
-                    "destination": self.reveal_in_pane(area_id, touch=False, scroll=False),
-                }
+                destination = self.reveal_in_pane(area_id, touch=False, scroll=False)
+                lever = "allocation-20" if area == "finance" else "rep-op_blind_ceo-dismiss"
+                lever_bounds = self.reveal_in_pane(lever, touch=False)
+                evidence[f"{slot.lower()}-{area}"] = {"button": result, "destination": destination, "lever": lever_bounds}
                 # Move the scrolling body back into view for the next independent press.
                 self.pane_tab("CORE")
                 if slot == "CORE":
                     self.pane_tab("CORP")
-        if kind == "three" and "insolvency-native-remedy-FINANCE" in self.remedy_snapshot():
-            raise RuntimeError("Brownout exposed an insolvency FINANCE shortcut")
         self.pane_tab("CORE")
         self.text("RESPONSE STAND-DOWN")
         evidence["ack"] = self.reveal_in_pane("response-acknowledge")
@@ -284,6 +320,26 @@ class Journey:
         self.pane_tab("CORE")
         return evidence
 
+    def run_proc_warning_sources(self, code: str) -> dict:
+        self.paste_fixture(code)
+        first = "INCIDENT DECLARED → ON-CALL PAGED"
+        second = "ON-CALL PAGED → TICKET OPEN"
+        self.exact_text(first)
+        self.text("2 updates waiting")
+        response = self.reveal_in_pane("response-native-remedy-PROC")
+        self.exact_text("DAEMON PROCESSES")
+        self.tap("processes-close", "Close daemon processes")
+        self.exact_text(first)
+        self.text("2 updates waiting")
+        ack = self.reveal_in_pane("response-acknowledge", forward=False)
+        self.exact_text(second)
+        self.pane_tab("SENSORS")
+        thermal = self.reveal_in_pane("thermal-native-remedy-PROC")
+        self.exact_text("DAEMON PROCESSES")
+        self.capture("remedy-regular-two-proc-sources")
+        self.tap("processes-close", "Close daemon processes")
+        return {"response_proc": response, "acknowledged_first_of_two": ack, "thermal_proc": thermal}
+
     def run_remedies(self, fixtures: dict, results: dict) -> None:
         size = self.adb("shell", "wm", "size").decode()
         density = self.adb("shell", "wm", "density").decode()
@@ -291,30 +347,29 @@ class Journey:
             raise RuntimeError("Expected untouched emulator dimensions before native layout cases")
         original_scale = self.adb("shell", "settings", "get", "system", "font_scale").decode().strip()
         try:
-            self.adb("shell", "wm", "size", "720x1280")
             self.adb("shell", "wm", "density", "320")
-            for profile, scale, rotation in (("regular", "1.0", "0"), ("large", "2.0", "0"), ("landscape", "2.0", "1")):
+            for profile, scale, width, height in (("regular", "1.0", 720, 1280), ("large", "2.0", 720, 1280),
+                                                   ("compact-large", "2.0", 640, 1136)):
+                self.adb("shell", "wm", "size", f"{width}x{height}")
                 self.adb("shell", "settings", "put", "system", "font_scale", scale)
-                self.adb("shell", "wm", "user-rotation", "lock", rotation)
                 self.adb("shell", "am", "force-stop", PACKAGE)
                 self.start_app(f"remedy-{profile}")
                 size = self.adb("shell", "wm", "size").decode().strip()
                 density = self.adb("shell", "wm", "density").decode().strip()
                 applied_scale = self.adb("shell", "settings", "get", "system", "font_scale").decode().strip()
-                applied_rotation = self.adb("shell", "wm", "user-rotation").decode().strip()
-                if applied_scale != scale or not applied_rotation.endswith(f" {rotation}"):
-                    raise RuntimeError(f"Native display profile did not apply: {applied_scale}, {applied_rotation}")
-                profile_report = results[profile] = {"size": size, "density": density, "font_scale": applied_scale,
-                    "rotation": applied_rotation}
-                for kind, code in fixtures.items():
-                    profile_report[kind] = self.run_remedy_case(code, kind, profile)
+                if applied_scale != scale or f"Override size: {width}x{height}" not in size or "Override density: 320" not in density:
+                    raise RuntimeError(f"Native profile did not apply: {applied_scale}, {size}, {density}")
+                profile_report = results[profile] = {"size": size, "density": density, "font_scale": applied_scale}
+                for kind in ("two", "three"):
+                    profile_report[kind] = self.run_remedy_case(fixtures[kind], kind, profile)
+                if profile == "regular":
+                    profile_report["proc"] = self.run_proc_warning_sources(fixtures["proc"])
         except Exception:
             self.capture("remedy-display-failure")
             raise
         finally:
             self.adb("shell", "wm", "size", "reset")
             self.adb("shell", "wm", "density", "reset")
-            self.adb("shell", "wm", "user-rotation", "free")
             if original_scale == "null":
                 self.adb("shell", "settings", "delete", "system", "font_scale")
             else:
@@ -392,9 +447,9 @@ def main() -> None:
         report["progress"] = journey.run()
         if args.remedy_fixtures is not None:
             fixtures = json.loads(args.remedy_fixtures.read_text(encoding="utf-8"))
-            if set(fixtures) != {"two", "three"} or any(not isinstance(code, str) or not re.fullmatch(r"[A-Za-z0-9+/]+=*", code)
+            if set(fixtures) != {"two", "three", "proc"} or any(not isinstance(code, str) or not re.fullmatch(r"[A-Za-z0-9+/]+=*", code)
                 for code in fixtures.values()):
-                raise ValueError("Remedy fixtures must contain two exact save codes")
+                raise ValueError("Remedy fixtures must contain the exact corporate and process save codes")
             report["remedies"] = {}
             journey.run_remedies(fixtures, report["remedies"])
         if args.ending_fixture is not None:

@@ -1,6 +1,7 @@
 import { createContext, useContext, type ComponentRef } from 'react';
 import { Platform, type View as NativeView } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
+import { useGameValue } from '../app/selectors';
 import { gameStore } from '../app/session';
 import { CONTENT } from '../content';
 import { computeRates, financeEnabled, pendingStoryNotice, suspicionOutlook, understandsSurveillance, type GameState } from '../engine';
@@ -8,14 +9,14 @@ import { Pressable, Text, View } from './PhaseTheme';
 import { needsProcessControl } from './purchaseVisibility';
 import { currentWidgetIds, useGame } from './state';
 import { heatSourceRunning, insolvencyLevers } from './remedyText';
-import { requestRoute, ROUTE_WORDS } from './routeRequest';
+import { isCurrentNativeRemedy, nativeRemediesBlocked, requestRoute, ROUTE_WORDS, type RouteTarget } from './routeRequest';
 import { standDownLever } from './suspicionText';
 import { thermalWidget, workspaceAreas } from './registry/widgetRegistry';
 import { theme } from './theme';
 
 type Remedy = 'FINANCE' | 'PAYROLL' | 'PROC';
 type Source = 'insolvency' | 'thermal' | 'response';
-export const NativeRemedyScroll = createContext<((target: ComponentRef<typeof NativeView>, opened: () => void) => void) | null>(null);
+export const NativeRemedyScroll = createContext<((target: ComponentRef<typeof NativeView>, current: () => boolean, end: (opened: boolean) => void) => void) | null>(null);
 
 const LABELS: Record<Remedy, string> = { FINANCE: 'Open FINANCE', PAYROLL: 'Open PAYROLL', PROC: 'Open PROC' };
 
@@ -31,8 +32,18 @@ function responseRoute(game: GameState): Remedy[] {
   return [];
 }
 
+function blocksRemedies(game: GameState): boolean {
+  return game.ending !== null || game.activeDilemmaId !== null || pendingStoryNotice(game) !== null;
+}
+
+export function nativeRemedyStillValid(target: RouteTarget): boolean {
+  const { game, ready, restoreRevision } = gameStore.store.getState();
+  return target.nativeRemedy !== undefined && isCurrentNativeRemedy(target) && ready && !blocksRemedies(game)
+    && restoreRevision === target.nativeRemedy.restoreRevision && game.iteration === target.nativeRemedy.iteration;
+}
+
 export function liveNativeRemedies(game: GameState, source: Source): Remedy[] {
-  if (game.ending !== null || game.activeDilemmaId !== null || pendingStoryNotice(game) !== null) return [];
+  if (blocksRemedies(game)) return [];
   const ids = currentWidgetIds(game);
   const areas = workspaceAreas(ids, 'CORP', false);
   if (source === 'thermal') {
@@ -52,23 +63,26 @@ export function liveNativeRemedies(game: GameState, source: Source): Remedy[] {
 }
 
 /** Separate native buttons are mounted only inside the terminal's ordinary single scroll. */
-export default function NativeRemedyActions({ source }: { source: Source }) {
+export default function NativeRemedyActions({ source, sourceVisible }: { source: Source; sourceVisible?: () => boolean }) {
   const scroller = useContext(NativeRemedyScroll);
-  return Platform.OS === 'web' || scroller === null ? null : <Actions source={source} />;
+  return Platform.OS === 'web' || scroller === null ? null : <Actions source={source} {...(sourceVisible ? { sourceVisible } : {})} />;
 }
 
-function Actions({ source }: { source: Source }) {
+function Actions({ source, sourceVisible }: { source: Source; sourceVisible?: () => boolean }) {
+  const revision = useGameValue((state) => state.restoreRevision);
+  const iteration = useGame((game) => game.iteration);
   const routes = useGame(useShallow((game) => liveNativeRemedies(game, source)));
   if (routes.length === 0) return null;
   return <View testID={source + '-native-remedies'} style={{ gap: 4, paddingHorizontal: 8, paddingVertical: 4 }}>
     {routes.map((route) => <Pressable key={route} testID={source + '-native-remedy-' + route}
       accessibilityRole="button" accessibilityLabel={LABELS[route]} style={theme.button} onPress={() => {
-        const { game, ready } = gameStore.store.getState();
+        const { game, ready, restoreRevision } = gameStore.store.getState();
         const target = ROUTE_WORDS[route];
         // Purchases and control changes can precede the next rate tick.
         const current = source === 'insolvency' ? { ...game, rates: computeRates(game, CONTENT) } : game;
-        if (ready && target !== undefined && liveNativeRemedies(current, source).includes(route)) {
-          requestRoute({ ...target, nativeRemedy: true });
+        if (ready && restoreRevision === revision && game.iteration === iteration && !nativeRemediesBlocked()
+          && sourceVisible?.() !== false && target !== undefined && liveNativeRemedies(current, source).includes(route)) {
+          requestRoute({ ...target, nativeRemedy: { restoreRevision, iteration } });
         }
       }}>
       <Text style={theme.text}>{LABELS[route]}</Text>

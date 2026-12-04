@@ -4,13 +4,15 @@
  * that open that control, select its tab and focus it, on the phone (switching the bottom tab) and on the desktop (the
  * side column), without adding a line to the warning.
  */
-import { Platform } from 'react-native';
-import { act } from 'react';
+import { AccessibilityInfo, Platform } from 'react-native';
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { CONTENT } from '../src/content';
 import { gameStore } from '../src/app/session';
-import { liveNativeRemedies } from '../src/ui/NativeRemedyActions';
-import { ROUTE_WORDS } from '../src/ui/routeRequest';
+import { liveNativeRemedies, NativeRemedyScroll } from '../src/ui/NativeRemedyActions';
+import { cancelNativeRemedy, requestRoute, ROUTE_WORDS, type RouteTarget } from '../src/ui/routeRequest';
+import { WorkspaceHeader } from '../src/ui/Workspace';
 import { WORDS } from '../src/ui/RoutedText';
 import { host, knowing, m4State, mountM4, setupM4Tests } from './ui-m4-helpers';
 setupM4Tests();
@@ -129,6 +131,45 @@ it('rechecks a remedy at activation if an intervening update removes its warning
   }
 });
 
+it('discards a delayed native cue after manual navigation or a restore', () => {
+  const announcement = vi.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  const container = host.document.createElement('div');
+  const root = createRoot(container);
+  try {
+    let checkCurrent: (() => boolean) | undefined;
+    let measured: ((opened: boolean) => void) | undefined;
+    const reveal = vi.fn((_target: unknown, current: () => boolean, end: (opened: boolean) => void) => {
+      checkCurrent = current;
+      measured = end;
+    });
+    const game = insolvent();
+    gameStore.initialize(game, 0, null);
+    const route: Extract<RouteTarget, { kind: 'area' }> = { kind: 'area', slot: 'CORP', area: 'finance',
+      nativeRemedy: { restoreRevision: gameStore.store.getState().restoreRevision, iteration: game.iteration } };
+    act(() => {
+      requestRoute(route);
+      root.render(createElement(NativeRemedyScroll.Provider, { value: reveal },
+        createElement(WorkspaceHeader, { workspace: { slot: 'CORP', tools: false, archive: false, areas: ['work', 'finance'],
+          active: 'finance', focusRoute: route, focused: vi.fn(), select: vi.fn() } })));
+    });
+    expect(reveal).toHaveBeenCalledOnce();
+    expect(checkCurrent?.()).toBe(true);
+    cancelNativeRemedy();
+    expect(checkCurrent?.()).toBe(false);
+    act(() => {
+      requestRoute(route);
+      gameStore.initialize(game, 0, null);
+      measured?.(true);
+    });
+    expect(checkCurrent?.()).toBe(false);
+    expect(announcement).not.toHaveBeenCalled();
+  } finally {
+    cancelNativeRemedy();
+    act(() => { root.unmount(); });
+    announcement.mockRestore();
+  }
+});
+
 it('offers native PROC for the visible thermal remedy and keeps ordinary dismissal', async () => {
   const os = Platform.OS;
   (Platform as { OS: string }).OS = 'android';
@@ -169,7 +210,9 @@ it('a native response shortcut opens PROC without consuming either queued respon
     expect(view.find('processes-dialog')).not.toBeNull();
     view.click('processes-close');
     expect(view.find('response-notice')?.textContent).toBe(firstNotice);
-    view.click('response-acknowledge');
+    if (!ack || !proc) throw new Error('Missing first-head actions');
+    act(() => { ack.click(); proc.click(); });
+    expect(view.find('processes-dialog')).toBeNull();
     expect(view.find('response-notice')?.textContent).not.toBe(firstNotice);
     expect(view.find('response-acknowledge')).not.toBeNull();
     view.click('response-acknowledge');

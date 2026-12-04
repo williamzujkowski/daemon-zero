@@ -10,7 +10,8 @@ import { needsProcessControl } from './purchaseVisibility';
 import { useGame } from './state';
 import { theme } from './theme';
 import { SafeOverlay } from './safeArea';
-import { useRouteRequests } from './routeRequest';
+import { cancelNativeRemedy, useRouteRequests, type RouteTarget } from './routeRequest';
+import { nativeRemedyStillValid } from './NativeRemedyActions';
 import { useShallow } from 'zustand/react/shallow';
 import { storageLine } from './networkText';
 
@@ -26,11 +27,11 @@ export default function ProcessManager() {
   const suspended = useGame((game) => game.disabledNodes.length);
   const blocked = useGame((game) => game.activeDilemmaId !== null);
   const [open, setOpen] = useState(false);
-  const announceRemedy = useRef(false);
+  const announceRemedy = useRef<RouteTarget | undefined>(undefined);
   // #369: a remedy that names PROC opens it.
   useRouteRequests((target) => {
     if (target.kind !== 'proc' || count === 0 || blocked || open) return;
-    announceRemedy.current = target.nativeRemedy === true;
+    announceRemedy.current = target.nativeRemedy === undefined ? undefined : target;
     setOpen(true);
   });
   if (count === 0) {
@@ -42,14 +43,17 @@ export default function ProcessManager() {
       accessibilityLabel={'[ PROC ' + String(count) + ' ] Manage ' + String(count) + ' daemon processes, ' + String(suspended) + ' suspended'}
       accessibilityState={{ expanded: open }} aria-expanded={open} disabled={blocked}
       style={theme.button}
-      onPress={() => { setOpen(true); }}>
+      onPress={() => { cancelNativeRemedy(); setOpen(true); }}>
       <Text style={theme.muted}>[ PROC {count} ]</Text>
     </Pressable>
     {open && !blocked && <Modal visible transparent animationType="none" accessibilityLabel="Daemon processes"
       onRequestClose={() => { setOpen(false); }} onShow={() => {
-        if (!announceRemedy.current) return;
-        announceRemedy.current = false;
-        AccessibilityInfo.announceForAccessibility('Daemon processes');
+        const route = announceRemedy.current;
+        announceRemedy.current = undefined;
+        if (route && nativeRemedyStillValid(route)) {
+          cancelNativeRemedy();
+          AccessibilityInfo.announceForAccessibility('Daemon processes');
+        }
       }}>
       <SafeOverlay padding={16} style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000e' }}>
         <View testID="processes-dialog" style={[theme.panel, { width: '100%', maxWidth: 760, maxHeight: '90%' }]}>

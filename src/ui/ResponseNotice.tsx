@@ -3,7 +3,7 @@ import { Pressable, Text, View } from './PhaseTheme';
  * Response changes remain visible until acknowledged, independently of the log.
  * Hydration and a new iteration establish a baseline rather than inventing an event.
  */
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { CONTENT } from '../content';
 import { selectReady, useGameValue } from '../app/selectors';
@@ -36,6 +36,12 @@ export default function ResponseNotice() {
   const seq = useGame((game) => game.logSeq);
   const [seen, setSeen] = useState({ ready, iteration, level, seq, queue: [] as Change[] });
   // #403: read live while a notice is up, so the guidance follows the state; nothing is computed while none is.
+  const visibleHead = useRef<Change | null>(null);
+  const head = ready && known && seen.ready && seen.iteration === iteration && seq >= seen.seq ? seen.queue[0] ?? null : null;
+  useLayoutEffect(() => {
+    visibleHead.current = head;
+    return () => { visibleHead.current = null; };
+  }, [head]);
   const guidance = useGame((game) => known && seen.queue.length > 0 ? standDownText(suspicionOutlook(game, CONTENT), game) : null);
   if (!ready || !seen.ready || seen.iteration !== iteration || seq < seen.seq) {
     if (seen.ready !== ready || seen.iteration !== iteration || seen.level !== level || seen.seq !== seq) {
@@ -52,7 +58,7 @@ export default function ResponseNotice() {
     if (seen.queue.length > 0) setSeen({ ...seen, queue: [] });
     return null;
   }
-  const update = seen.queue[0];
+  const update = head;
   if (!update) return null;
   const labels = CONTENT.narrative.alertLevels;
   return <><View testID="response-notice" accessibilityRole="alert" accessibilityLiveRegion="assertive"
@@ -62,7 +68,7 @@ export default function ResponseNotice() {
       {guidance !== null && <RoutedText testID="response-guidance" text={guidance} style={theme.text} />}
       {seen.queue.length > 1 && <Text style={theme.muted}>{seen.queue.length} updates waiting</Text>}</View>
     <Pressable testID="response-acknowledge" accessibilityRole="button" accessibilityLabel="Ack: acknowledge human response change"
-      style={[theme.button, { paddingHorizontal: 8 }]} onPress={() => { setSeen({ ...seen, queue: seen.queue.slice(1) }); }}>
+      style={[theme.button, { paddingHorizontal: 8 }]} onPress={() => { visibleHead.current = null; setSeen({ ...seen, queue: seen.queue.slice(1) }); }}>
       <Text style={theme.text}>[ ACK ]</Text></Pressable>
-  </View><NativeRemedyActions source="response" /></>;
+  </View><NativeRemedyActions source="response" sourceVisible={() => visibleHead.current === update} /></>;
 }

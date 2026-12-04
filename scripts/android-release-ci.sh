@@ -235,8 +235,11 @@ phase_started=$(android_clock_ms)
 journey_args=("$ANDROID_EVIDENCE_DIR")
 if [[ "${ANDROID_FULL_JOURNEY:-0}" == 1 ]]; then
   timeout 90s pnpm exec tsx scripts/android-ending-fixture.ts > "$scratch/ending-fixture.json"
+  journey_args+=(--ending-fixture "$scratch/ending-fixture.json")
+fi
+if [[ "${ANDROID_WARNING_REMEDIES:-0}" == 1 ]]; then
   timeout 90s pnpm exec tsx scripts/android-remedy-fixture.ts > "$scratch/remedy-fixtures.json"
-  journey_args+=(--ending-fixture "$scratch/ending-fixture.json" --remedy-fixtures "$scratch/remedy-fixtures.json")
+  journey_args+=(--remedy-fixtures "$scratch/remedy-fixtures.json")
 fi
 journey_status=0
 timeout 5m "$scratch/driver/bin/python" scripts/android-release-journey.py "${journey_args[@]}" || journey_status=$?

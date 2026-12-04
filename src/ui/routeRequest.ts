@@ -4,10 +4,12 @@
  * desktop side column select the pane, the workspace selects and focuses its area tab, PROC opens its dialog), so a
  * route can never leave a stale selection behind.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { WorkspaceArea } from './workspaceTypes';
 
-export type RouteTarget = ({ kind: 'area'; slot: string; area: WorkspaceArea } | { kind: 'proc' }) & { nativeRemedy?: true };
+export type RouteTarget = ({ kind: 'area'; slot: string; area: WorkspaceArea } | { kind: 'proc' }) & {
+  nativeRemedy?: { restoreRevision: number; iteration: number };
+};
 
 /** The remedy words a route answers to, and where each goes. */
 export const ROUTE_WORDS: Readonly<Record<string, RouteTarget>> = {
@@ -20,8 +22,34 @@ type Listener = (target: RouteTarget) => void;
 const listeners = new Set<Listener>();
 /** An area route waits here until its pane mounts: on a phone the CORP pane exists only once its tab is selected. */
 let pending: Extract<RouteTarget, { kind: 'area' }> | null = null;
+let activeNativeRemedy: RouteTarget | undefined;
+let nativeOverlays = 0;
+
+export function cancelNativeRemedy(): void {
+  activeNativeRemedy = undefined;
+  if (pending?.nativeRemedy !== undefined) pending = null;
+}
+
+export function nativeRemediesBlocked(): boolean {
+  return nativeOverlays !== 0;
+}
+
+export function isCurrentNativeRemedy(target: RouteTarget): boolean {
+  return activeNativeRemedy === target && !nativeRemediesBlocked();
+}
+
+/** A native modal can open between acceptance and the asynchronous scroll measurement. */
+export function useNativeRemedyOverlay(blocking: boolean): void {
+  useLayoutEffect(() => {
+    if (!blocking) return;
+    nativeOverlays += 1;
+    cancelNativeRemedy();
+    return () => { nativeOverlays -= 1; };
+  }, [blocking]);
+}
 
 export function requestRoute(target: RouteTarget): void {
+  activeNativeRemedy = target.nativeRemedy !== undefined ? target : undefined;
   pending = target.kind === 'area' ? target : null;
   for (const listener of [...listeners]) listener(target);
 }

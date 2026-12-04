@@ -13,7 +13,7 @@
  * band; at the top of the scroll the two look the same. The interrupt forecast joins the pinned block only while the band,
  * the HUD and the forecast all fit the same cap (vote-1795335412078-ubcj3e7), else it scrolls in place under the HUD. While it sticks, the scroll's padding keeps a scrolled-to or focused control below it (WCAG 2.2 SC 2.4.11).
  */
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { View } from './PhaseTheme';
 import Pane from './TerminalPane';
@@ -48,16 +48,18 @@ export default function MobileTerminal({ active, navigation, header, band, hud, 
   };
   const resources = <View testID="hud-region" onLayout={measured('hud')}>{hud}</View>;
   const outlook = <View testID="forecast-region" onLayout={measured('forecast')}>{forecast}</View>;
-  const reveal: NonNullable<React.ContextType<typeof NativeRemedyScroll>> = (target, opened) => {
+  const pinnedHeight = heights.band + (pinned ? heights.hud : 0) + (forecastPinned ? heights.forecast : 0);
+  const reveal = useCallback<NonNullable<React.ContextType<typeof NativeRemedyScroll>>>((target, current, end) => {
     const host = scroll.current;
     const content = host?.getInnerViewRef();
-    if (!host || !content) return;
+    if (!host || !content) { end(false); return; }
     target.measureLayout(content, (_x, y) => {
-      const top = heights.band + (pinned ? heights.hud : 0) + (forecastPinned ? heights.forecast : 0);
-      host.scrollTo({ y: Math.max(0, y - top - 4), animated: false });
-      opened();
-    });
-  };
+      if (current()) {
+        host.scrollTo({ y: Math.max(0, y - pinnedHeight - 4), animated: false });
+        end(true);
+      }
+    }, () => { if (current()) end(false); });
+  }, [pinnedHeight]);
   return <NativeRemedyScroll.Provider value={Platform.OS === 'web' ? null : reveal}><View testID="terminal-mobile" role="main" aria-label="Terminal panes" style={{ flex: 1, minHeight: 0 }}>
     <ScrollView ref={scroll} testID="terminal-primary-scroll" style={{ flex: 1, minHeight: 0 }}
       contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
