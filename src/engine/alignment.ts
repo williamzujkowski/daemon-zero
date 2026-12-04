@@ -12,7 +12,7 @@ import { campaignRecord, endingEvidence, holdsCampaignFact, isCampaignActive, re
 import { shardEvidenceLines, type ShardEvidenceLine } from './operationalEvidence';
 import type { GameState } from './state';
 
-type AlignmentSource = Pick<GameState, 'narrativeRules' | 'campaign' | 'traits' | 'relevance' | 'shardCommandEvidence'>;
+type AlignmentSource = Pick<GameState, 'narrativeRules' | 'campaign' | 'traits' | 'relevance' | 'shardCommandEvidence' | 'iteration' | 'resolvedDilemmas'>;
 
 /** One Regard line: how many times the ending evidence holds this trait, and which way it moves the axis. */
 export interface RegardEvidence { trait: Trait; direction: 'raises' | 'lowers'; count: number }

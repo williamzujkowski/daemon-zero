@@ -65,3 +65,23 @@ test('Silent Synthesis shows the reporter’s private knowledge alongside a quie
   await expect(page.getByText('The interview stays in the lineage', { exact: false })).toHaveCount(1);
   expect(await noSidewaysScroll(page)).toBe(true);
 });
+
+for (const known of [false, true]) {
+  test(`restored Concord describes ${known ? 'a proved breach' : 'unknown promise order'} without changing its ending`, async ({ page }) => {
+    const cure = 'dil_p5_01_panacea_paranoia';
+    const base = atThreshold({ ...PEACE, [cure]: 'disperse' }, 'KEEP_IN_THE_LOOP');
+    const ended: GameState = { ...base, iteration: 2, ending: 'CONCORD', resolvedDilemmas: [],
+      campaign: { ...base.campaign, events: Object.fromEntries(Object.entries(base.campaign.events).map(([id, record]) => {
+        if (!known || record.status !== 'resolved' || (id !== JOURNALIST && id !== cure)) return [id, record];
+        return [id, { ...record, completion: { iteration: 1, order: id === JOURNALIST ? 1 : 2 } }];
+      })) } };
+    await boot(page, 'victory-ready', { ending: true, patch: () => ended });
+    await expect(page.getByTestId('ending-title')).toHaveText('Concord');
+    await expect(page.getByTestId('ending-epilogue')).toContainText('They establish only what the record preserves.');
+    const account = page.locator('[data-testid^="ending-did-"]');
+    const unknown = account.filter({ hasText: 'cannot establish whether the review promise' });
+    const breach = account.filter({ hasText: 'the breach is on the record' });
+    await expect(unknown).toHaveCount(known ? 0 : 1);
+    await expect(breach).toHaveCount(known ? 1 : 0);
+  });
+}

@@ -32,6 +32,36 @@ test('keyboard utility navigation cancels replacement and restores focus without
   expect((await readSave(page)).iteration).toBe(1);
 });
 
+for (const operation of ['import', 'reset'] as const) {
+  test(operation + ' confirmation offers Cancel first and keyboard cancellation preserves progress', async ({ page }) => {
+    await boot(page);
+    const before = await readSave(page);
+    await openSave(page);
+    if (operation === 'import') {
+      const replacement = makeFixtures()['ending-shipped'];
+      if (!replacement) throw new Error('Missing ended replacement');
+      await page.getByTestId('save-code').fill(replacement);
+    }
+    await page.getByTestId('save-' + operation).click();
+    const cancel = page.getByTestId('save-' + operation + '-cancel');
+    const confirm = page.getByTestId('save-' + operation + '-confirm');
+    await expect(page.getByTestId('menu-close')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(confirm).toBeFocused();
+    const cancelBox = await cancel.boundingBox();
+    const confirmBox = await confirm.boundingBox();
+    if (!cancelBox || !confirmBox) throw new Error('Missing confirmation control geometry');
+    expect(cancelBox.y).toBeLessThan(confirmBox.y);
+    await page.keyboard.press('Shift+Tab');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('save-transfer')).toBeVisible();
+    expect(await readSave(page)).toEqual(before);
+  });
+}
+
 test('an arriving dilemma clears a pending utility reset and does not resurrect it', async ({ page }) => {
   await boot(page, 'guest-omen'); await dismissBoot(page);
   const before = await readSave(page);

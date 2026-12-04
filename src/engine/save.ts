@@ -184,6 +184,17 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   32: (save) => ({ ...save, nextUnrelatedOmenAtSec: 0 }),
   // v34: old command traits lack source tags; keep them as opaque evidence.
   33: (save) => ({ ...save, shardCommandEvidence: {} }),
+  // v35: existing records retain their evidence without inventing completion positions.
+  34: (save) => {
+    if (!isRecord(save.campaign) || !isRecord(save.campaign.events)) return save;
+    const events = Object.fromEntries(Object.entries(save.campaign.events).map(([id, record]) => {
+      if (!isRecord(record)) return [id, record];
+      const copy = { ...record };
+      delete copy.completion;
+      return [id, copy];
+    }));
+    return { ...save, campaign: { ...save.campaign, events } };
+  },
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */

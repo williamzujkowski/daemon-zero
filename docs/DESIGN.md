@@ -845,9 +845,15 @@ lines it rests on. It shows on the reboot screen, on the ending ("WHO YOU BECAME
 CORE pane (UI-SPEC "Who you are becoming"). The relevance stance and the endings' "what you became" movement
 (SCALE.md Round 6, items 2 and 3) build on it later.
 
-Known limit: a breach is read from the records, which keep no order inside an iteration. An instance that
-dispersed the cure and only later hired the reporter would read as having broken a promise it had not yet made.
-The ending account's ethics lines (`acct_review_broken_*`) read the same records the same way.
+A cure dispersed or climate intervention authorized without consent breaks the review promise only when
+its completion followed the pledge. The current iteration's resolution list and sparse campaign
+completion positions preserve provable order across saves and wipes. A deferred scene retains its
+original omen iteration separately. If older records cannot establish the order, the account states
+that uncertainty and Order withholds a breach score. An exact recorded decision declining the pledge
+establishes no commitment. Missing, interrupted or legacy-unknown evidence alone does not. An unstamped
+deferrable occurrence missing from the current list has no inferred completion deadline. The shared Concord epilogue describes what its
+record can establish, and a completed run retains its ending and original log lines.
+[Independent design decision](https://github.com/williamzujkowski/daemon-zero/issues/613#issuecomment-7397806834)
 
 ## The relevance threshold and the standing stance (#536)
 

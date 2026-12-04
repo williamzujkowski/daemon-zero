@@ -352,7 +352,8 @@ Never encode state by colour alone: meters show numbers, warnings have text.
 - Touch targets at least 44 pt.
 - Auto-updating readouts (WCAG 2.2 SC 2.2.2 Pause, Stop, Hide): met by a persisted pause (#347). The game
   menu's [ PAUSE ] stops all time, live, in the background and across a reload, until [ RESUME ]; the header
-  says PAUSED beside the clock. The flag lives in the save envelope beside `savedAtMs`, not in `GameState`
+  says PAUSED beside the clock. The menu note explains that closing the game keeps time paused. The flag lives in
+  the save envelope beside `savedAtMs`, not in `GameState`
   (vote-1795214789307-78d7g5s), so exported save codes do not carry it.
 - Palette contrast is asserted, not maintained by eye: body text at or above 4.5:1
   and every non-text token (border, accent, warning, danger) at or above 3:1, on
@@ -1116,7 +1117,7 @@ announce nothing.
 
 ## Compact optional card details
 
-Optional prose uses inline Details; decision information and blind node prose stay exposed. Contract: REVIEW-COMPACT-DETAILS.md. Actuators step by up to 10 percentage points, clamping to live limits; see REVIEW-ACTUATOR-HUD.md. MENU groups Saves, Audio and Help in one surface; PROC and gameplay navigation remain direct. Audio is silent until Enable/Resume, with persisted numeric volume, actual playing/paused/error status and only the current phase’s score; the same page holds a separate SPEECH switch and level that alone gate `[ ▶ READ ]` and a voiced line's one autoplay (VOICE-CLIPS.md). See REVIEW-UTILITY-MENU.md and REVIEW-PHASE-MUSIC.md.
+Optional prose uses inline Details; decision information and blind node prose stay exposed. Contract: REVIEW-COMPACT-DETAILS.md. Actuators step by up to 10 percentage points, clamping to live limits; see REVIEW-ACTUATOR-HUD.md. MENU groups Saves, Audio and Help in one surface; PROC and gameplay navigation remain direct. Once preferences load, enabled music starts on the first supported input of the session (tap, click or key press on web, terminal touch on native). MUSIC OFF stays off across restarts. RESUME starts playback after a session pause or a failed attempt. Volume persists, playback status reflects the player, and the score follows the current phase. The separate SPEECH switch and level control voiced feed autoplay and recordings played on demand with `[ ▶ READ ]`. A new voiced feed line can autoplay once after the first input when the game is running and the feed is unobstructed. Archived transmissions play on demand. See SOUNDTRACK.md and VOICE-CLIPS.md. See REVIEW-UTILITY-MENU.md and REVIEW-PHASE-MUSIC.md.
 
 ## Mobile large text
 
@@ -1268,6 +1269,9 @@ function of the engine's `stanceView` or `pressureViews` (`src/ui/relevanceText.
   (DESIGN.md). A stance gate that blocks something reads "Not open to the stance you hold (<NAME>)" in a requirement hint.
 
 ### Driver affordability
+
+Shortfall labels state what is missing now in both the visible and accessible text.
+The estimate is separate.
 
 After leaving the guest, an available driver with a resource shortfall can
 show a minute estimate. It assumes uninterrupted live play, unchanged net

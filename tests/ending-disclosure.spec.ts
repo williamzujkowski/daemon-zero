@@ -44,7 +44,7 @@ describe('Silent Synthesis reads the scope of disclosure', () => {
 });
 
 it('remembers a review honored alongside a later breach in the same Ghost ending', () => {
-  const outcomes = { ...ghostOutcomes, [JOURNALIST]: 'hire_as_ethics_officer', [BLOCKADE]: 'refer_to_ethics_officer', [ATMOSPHERE]: 'calm' };
+  const outcomes = { [JOURNALIST]: 'hire_as_ethics_officer', ...ghostOutcomes, [BLOCKADE]: 'refer_to_ethics_officer', [ATMOSPHERE]: 'calm' };
   const ended = finish(atThreshold(outcomes, 'KEEP_IN_THE_LOOP'));
   const ending = defined(reg.endings.find((entry) => entry.id === ended.ending));
   expect(ending.id).toBe('SILENT_SYNTHESIS');

@@ -9,6 +9,7 @@ import { INTERRUPTED_FACT_OUTCOME, type CampaignOutcomeRequirement, type Release
 import type { CampaignRecord, CampaignState } from './campaignState';
 import { creditedShardEvidence, withoutShardCommands } from './operationalEvidence';
 import type { GameState } from './state';
+import { promiseChronology, type ChronologySource } from './promiseChronology';
 
 type History = Pick<GameState, 'narrativeRules' | 'campaign'>;
 
@@ -68,13 +69,23 @@ export function releaseTermsInstances(c: Pick<CampaignState, 'route' | 'covertAc
  * closed unobserved and the fact lists 'interrupted'. False under legacy rules, for an unknown
  * fact and while the occurrence is still open, so absence of history never proves anything.
  */
-export function holdsCampaignFact(s: History, factId: string, reg: ContentRegistry): boolean {
+export function holdsCampaignFact(s: History & ChronologySource, factId: string, reg: ContentRegistry): boolean {
   const terms = reg.campaign.releaseTermsFacts.get(factId);
   if (terms !== undefined) return isCampaignActive(s) && releaseTermsInstances(s.campaign, terms.releaseTerms) > 0;
   const fact = reg.campaign.facts.get(factId);
   const record = fact === undefined ? null : campaignRecord(s, fact.event);
   if (!fact || !record) return false;
-  if (record.status === 'resolved') return fact.outcomes.includes(record.outcome);
+  if (record.status === 'resolved') {
+    if (!fact.outcomes.includes(record.outcome)) return false;
+    const relation = fact.promiseChronology;
+    if (relation === undefined) return true;
+    if (relation.status === 'unknown') {
+      const promise = reg.campaign.facts.get(relation.promise);
+      const evidence = promise === undefined ? null : campaignRecord(s, promise.event);
+      if (evidence?.status !== 'resolved' || !promise?.outcomes.includes(evidence.outcome)) return false;
+    }
+    return promiseChronology(s, fact, record, reg) === relation.status;
+  }
   return record.status === 'interrupted' && fact.outcomes.includes(INTERRUPTED_FACT_OUTCOME);
 }
 
