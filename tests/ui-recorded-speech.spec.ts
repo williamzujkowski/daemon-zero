@@ -13,6 +13,7 @@ import { gameStore } from '../src/app/session';
 import { music } from '../src/app/musicSession';
 import { OUTPUT_SCALE } from '../src/app/outputLevel';
 import RecordedSpeech from '../src/ui/widgets/RecordedSpeech';
+import { listeningPostWidget } from '../src/ui/registry/widgetRegistry';
 import { defined } from './m7-helpers';
 import { fresh, grant, must, PHASE0, PHASE1, PHASE2, rich, choose } from './helpers';
 
@@ -41,7 +42,7 @@ async function mount(state: GameState) {
   await act(async () => {
     gameStore.initialize(state, 0, null);
     root.render(createElement(Profiler, { id: 'recorded', onRender: () => { commits += 1; } },
-      createElement(RecordedSpeech, { decoderId: decoder })));
+      createElement(RecordedSpeech)));
     await Promise.resolve();
   });
   const find = (id: string) => container.querySelector<HTMLElement>('[data-testid="' + id + '"]');
@@ -74,6 +75,14 @@ describe('recorded speech disclosure', () => {
     expect(view.find('reference-recorded-transmissions')).not.toBeNull();
   });
 
+  it('requires the live listening post even when its decoder and history are present', async () => {
+    const rebuilt = returned();
+    const view = await mount({ ...rebuilt, unlockedWidgets: rebuilt.unlockedWidgets.filter((id) => id !== listeningPostWidget) });
+    expect(view.find('reference-recorded-transmissions')).toBeNull();
+    replace(rebuilt);
+    expect(view.find('reference-recorded-transmissions')).not.toBeNull();
+  });
+
   it.each([0, 1])('reveals only outcome %s after a real wipe and Phase 2 rebuild without paying or changing state', async (index) => {
     const rebuilt = returned(index), view = await mount(rebuilt);
     const expectedFlag = defined(source.choices[index]).effects.setsNarrativeFlag;
@@ -83,7 +92,7 @@ describe('recorded speech disclosure', () => {
     expect(toggle?.getAttribute('role')).toBe('button');
     expect(toggle?.getAttribute('tabindex')).toBe('0');
     // #111: the accessible name must contain the visible '[ + ] ' prefix.
-    expect(toggle?.getAttribute('aria-label')).toBe('[ + ] RECORDED TRANSMISSIONS');
+    expect(toggle?.getAttribute('aria-label')).toBe('[ + ] EARLIER-RUN RECORDS');
     expect(toggle?.getAttribute('aria-expanded')).toBe('false');
     expect(view.find('recorded-speech-' + record.id)).toBeNull();
     expect(view.container.textContent).not.toContain(record.text);

@@ -78,8 +78,12 @@ for (const outcome of ['preserved', 'lost']) {
     await page.getByTestId('save-import').click(); await page.getByTestId('save-import-confirm').click();
     await dismissBoot(page);
     if (await page.getByTestId('tab-SENSORS').count()) await page.getByTestId('tab-SENSORS').click();
-    const toggle = page.getByTestId('reference-recorded-transmissions');
+    const toggle = page.getByRole('button', { name: /earlier-run records/i });
+    await expect(toggle).toHaveCount(1);
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const fold = await toggle.boundingBox();
+    const audio = await page.getByTestId('widget-AUDIO_WAVEFORM_AND_TRANSCRIPT_LOG').boundingBox();
+    expect(fold?.y ?? Infinity).toBeLessThan(audio?.y ?? -Infinity);
     await expect(page.getByTestId('recorded-speech-' + record.id)).toHaveCount(0);
     const before = await readSave(page);
     await toggle.focus(); await page.keyboard.press('Enter');

@@ -1,15 +1,14 @@
-/** Optional facility records belong to the decoded audio surface, never the live rotation. */
+/** Optional facility records use the decoded audio gate, never the live rotation. */
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
-import { CONTENT } from '../../content';
-import { recordedTransmissions } from '../../engine';
 import { gameStore } from '../../app/session';
 import { useSpeechPreference } from '../../app/musicSession';
 import { hasVoiceClip, playVoiceClip, setVoiceVolume, stopVoiceClip, voiceSpeaking } from '../../app/voicePlayer';
 import { Pressable, Text, View } from '../PhaseTheme';
 import ReferencePanel from '../ReferencePanel';
 import { theme } from '../theme';
+import { earlierRunRecords, sensorRecords } from '../recordedSensors';
 
 /**
  * One record and its control. The row owns the clip's lifetime because the row is what leaves
@@ -36,15 +35,15 @@ function Record({ record, audible, volume }: { record: { id: string; title: stri
   </View>;
 }
 
-export default function RecordedSpeech({ decoderId }: { decoderId: string }) {
-  const records = useStore(gameStore.store, useShallow((state) => recordedTransmissions(state.game, CONTENT, decoderId)));
+export default function RecordedSpeech() {
+  const records = useStore(gameStore.store, useShallow((state) => sensorRecords(state.game)));
   const revision = useStore(gameStore.store, (state) => String(state.restoreRevision) + ':' + String(state.game.iteration));
   const audio = useSpeechPreference();
   // Turning speech off silences a record that is already talking; each row stops its own clip when it goes.
   useEffect(() => { if (!audio.enabled) stopVoiceClip(); }, [audio.enabled]);
   useEffect(() => { setVoiceVolume(audio.volume); }, [audio.volume]);
   if (records.length === 0) return null;
-  return <ReferencePanel key={revision} id="recorded-transmissions" title="RECORDED TRANSMISSIONS">
+  return <ReferencePanel key={revision} id="recorded-transmissions" title={earlierRunRecords(records) ? 'EARLIER-RUN RECORDS' : 'RECORDED TRANSMISSIONS'}>
     {records.map((record) => <Record key={record.id} record={record} audible={audio.enabled} volume={audio.volume} />)}
   </ReferencePanel>;
 }

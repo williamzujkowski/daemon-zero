@@ -38,3 +38,20 @@ it('marks SENSORS while overheating and CORE while an omen is pending, only when
   expect(label(view, 'CORE')).toContain('an omen is pending');
   expect(label(view, 'SENSORS')).toBe('SENSORS pane');
 });
+
+it.each([PHONE, { width: 960, height: 800 }])('keeps overheating distinct from earlier-run records at $width px', async (viewport) => {
+  const view = await mountM4('cryo-preserved-returned', viewport);
+  const game = gameStore.store.getState().game;
+  const marker = () => view.find('tab-SENSORS')?.textContent;
+  expect(label(view, 'SENSORS')).toContain('earlier-run records available');
+  expect(marker()).toBe('SENSORS ◇');
+  advanceTo({ ...game, thermal: CONTENT.balance.thermalThresholdForSuspicion + 10 });
+  expect(label(view, 'SENSORS')).toContain('overheating; earlier-run records available');
+  expect(marker()).toBe('SENSORS •');
+  advanceTo(game);
+  expect(label(view, 'SENSORS')).toContain('earlier-run records available');
+  expect(marker()).toBe('SENSORS ◇');
+  view.click('tab-SENSORS');
+  expect(marker()).toBe('SENSORS');
+  expect(view.find('reference-recorded-transmissions')?.getAttribute('aria-label')).toContain('EARLIER-RUN RECORDS');
+});

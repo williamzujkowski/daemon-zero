@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 import { CONTENT } from '../content';
-import { retiredWidgets } from '../engine';
+import { retiredWidgets, type GameState } from '../engine';
 import { selectReady, useGameValue } from '../app/selectors';
 import { waitingContact } from './ContactNotice';
 import { offSlotWidgets, thermalWidget } from './registry/widgetRegistry';
@@ -27,6 +27,11 @@ function withFresh(seen: Fresh, widgets: string, active: string): Record<string,
   return marks;
 }
 
+export function sensorsOverheating(game: GameState): boolean {
+  return game.unlockedWidgets.includes(thermalWidget) && !retiredWidgets(game, CONTENT).includes(thermalWidget)
+    && game.thermal > CONTENT.balance.thermalThresholdForSuspicion;
+}
+
 export function useTabAttention(active: string): Attention {
   const ready = useGameValue(selectReady);
   const revision = useGameValue((state) => state.restoreRevision);
@@ -36,8 +41,7 @@ export function useTabAttention(active: string): Attention {
     const retired = retiredWidgets(game, CONTENT);
     return game.unlockedWidgets.filter((id) => !retired.includes(id)).join(' ');
   });
-  const overheat = useGame((game) => game.unlockedWidgets.includes(thermalWidget) && !retiredWidgets(game, CONTENT).includes(thermalWidget)
-    && game.thermal > CONTENT.balance.thermalThresholdForSuspicion);
+  const overheat = useGame(sensorsOverheating);
   const omen = useGame((game) => game.pendingDilemma !== null && game.ending === null);
   const contact = useGame((game) => waitingContact(game) !== null);
   const [seen, setSeen] = useState<Fresh>({ ready, revision, iteration, widgets, marks: {} });

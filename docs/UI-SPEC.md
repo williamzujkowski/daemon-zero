@@ -1105,9 +1105,15 @@ no costs, effects, ownership, save fields or unlock rules change.
 
 ## Replayability pilot — decoded speech and records
 
-Audio adds NEXT TRANSMISSION/FOLLOW LIVE; returned cryo outcomes appear in a
-collapsed RECORDED TRANSMISSIONS section after decoding. Unknown legacy outcomes
-are never invented. See REVIEW-REPLAYABILITY-A.md and REVIEW-REPLAYABILITY-C.md.
+Audio adds NEXT TRANSMISSION/FOLLOW LIVE. Once the listening post and decoder make
+a returning record eligible, the collapsed EARLIER-RUN RECORDS fold appears at the
+start of SENSORS (#628). Its label identifies the earlier run without revealing the
+outcome. In the phone and two-column tablet layouts, an inactive SENSORS tab marks
+available records with a neutral diamond and an accessible reason. A warning dot
+takes precedence when Sensors also needs attention, and the name retains both
+reasons. Desktop keeps the fold in the visible Sensors column. Reading is optional,
+and unknown legacy outcomes are never invented. See REVIEW-REPLAYABILITY-A.md and
+REVIEW-REPLAYABILITY-C.md for the original pilot and #628 for the placement decision.
 
 The feed follows reach (#449, DESIGN.md "Feeds"): the window is titled `Listening post`
 and shows one muted line above the decoded text naming the source this phase hears
