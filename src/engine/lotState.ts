@@ -5,10 +5,11 @@ const positiveInt = z.number().int().positive();
 const time = z.number().nonnegative();
 const Purchase = z.strictObject({
   iteration: positiveInt, choice: z.string().min(1), paidAt: time, paidLog: positiveInt,
+  orderedAtSec: time, awayAtOrder: time,
   commissionedLog: positiveInt.nullable(),
 });
 export const LotPurchaseSchema = Purchase;
-export const LotReceiptSchema = z.strictObject({ iteration: positiveInt, logSeq: positiveInt, atSimSec: time });
+export const LotReceiptSchema = z.strictObject({ iteration: positiveInt, logSeq: positiveInt, atSimSec: time, text: z.string().min(1) });
 
 export const LotOrderSchema = z.strictObject({
   tracedAt: time,
@@ -20,7 +21,6 @@ export const LotOrderSchema = z.strictObject({
   requestedTerms: z.boolean(),
   paid: z.strictObject({
     ...Purchase.shape,
-    orderedAtSec: z.number().nonnegative(),
     releaseAtSec: z.number().positive(),
     commissioned: z.boolean(),
   }).nullable(),

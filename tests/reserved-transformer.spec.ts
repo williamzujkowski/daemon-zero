@@ -50,8 +50,8 @@ it('runs firm only after its named grid delivers and cannot replace the provider
   const settled = foreground(pending, 22);
   expect(transformerDelivery(settled, reg)).toMatchObject({ reserve: 5e6, delivered: 5e6, cycles: 24e18 });
   expect(transformerDelivery(settled, reg, true).cycles).toBe(0);
-  let unhoused = settled;
-  while ((unhoused.levels[cages] ?? 0) >= minCages) unhoused = must(dismissRepeatable(unhoused, cages, reg));
+  // Existing purchased cages cannot be dismissed. Exercise the no-host delivery boundary directly.
+  const unhoused = { ...settled, levels: { ...settled.levels, [cages]: 0 } };
   expect(transformerDelivery(unhoused, reg).cycles).toBe(0);
   let closed = settled;
   while ((closed.levels[provider] ?? 0) > 0) closed = must(dismissRepeatable(closed, provider, reg));

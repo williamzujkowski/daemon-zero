@@ -14,6 +14,7 @@ import Effects from './Effects';
 import { costText } from './format';
 import CostHint from './CostHint';
 import { evidenceText, scopeText } from './evidenceText';
+import { LotOperatingTerms } from './widgets/LotWork';
 import { PilotTerms } from './PilotOffer';
 import { recallText, reviewEffectText } from './reviewText';
 import { useComputeUnit, useGame } from './state';
@@ -47,7 +48,10 @@ function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable, bloc
   return <View testID={'dilemma-card-' + choice.id + '-details'} style={{ gap: 8 }}>
     {/* The cost is in the row above, open or folded; it is not repeated here. */}
     <DisclosureText style={theme.text}>{description}</DisclosureText>
-    {delay > 0 && <Text style={theme.muted}>{String(Math.ceil(delay)) + ' foreground seconds until this traced lot can commission.'}</Text>}
+    {delay > 0 && <>
+      <Text style={theme.muted}>{String(Math.ceil(delay)) + ' foreground seconds until this traced lot can commission.'}</Text>
+      <LotOperatingTerms />
+    </>}
     {choice.qualification && <Text testID={'dilemma-choice-' + choice.id + '-evidence'} style={theme.muted}>
       Evidence: {evidenceText(choice.qualification)}</Text>}
     {choice.scope && <Text testID={'dilemma-choice-' + choice.id + '-scope'} style={theme.muted}>Scope: {scopeText(choice.scope)}</Text>}

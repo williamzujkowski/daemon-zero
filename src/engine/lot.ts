@@ -15,14 +15,15 @@ export function lotOfferAvailable(s: GameState, reg: ContentRegistry): boolean {
     && s.unlockedNodes.includes(lot.design) && !s.unlockedNodes.includes(lot.closedPackage) && (s.levels[lot.normalBuy] ?? 0) > 0;
 }
 
-export function lotDelay(s: GameState, reg: ContentRegistry, choice: string): number {
-  const lot = reg.lot;
-  const order = s.lotOrder;
-  if (!lot || !order) return 0;
+function releaseDelay(lot: NonNullable<ContentRegistry['lot']>, elapsedSec: number, choice: string): number {
   if (choice === lot.independent) return lot.independentWait;
   if (choice !== lot.shared) return 0;
-  const release = order.elapsedSec + lot.sharedWait;
-  return release > lot.holdStart + 1e-6 && release < lot.holdEnd - 1e-6 ? lot.holdEnd - order.elapsedSec : lot.sharedWait;
+  const release = elapsedSec + lot.sharedWait;
+  return release > lot.holdStart + 1e-6 && release < lot.holdEnd - 1e-6 ? lot.holdEnd - elapsedSec : lot.sharedWait;
+}
+
+export function lotDelay(s: GameState, reg: ContentRegistry, choice: string): number {
+  return reg.lot && s.lotOrder ? releaseDelay(reg.lot, s.lotOrder.elapsedSec, choice) : 0;
 }
 
 export function lotCanCommission(s: GameState, reg: ContentRegistry): boolean {
@@ -35,8 +36,9 @@ export function markLotPaid(draft: GameState, reg: ContentRegistry, scene: strin
   const lot = reg.lot;
   const order = draft.lotOrder;
   if (lot?.scene.id !== scene || choice === lot.withdraw || !order) return;
-  const purchase = { iteration: draft.iteration, choice, paidAt: draft.simTimeSec, paidLog: draft.logSeq, commissionedLog: null };
-  draft.lotOrder = { ...order, paid: { ...purchase, orderedAtSec: order.elapsedSec,
+  const purchase = { iteration: draft.iteration, choice, paidAt: draft.simTimeSec, paidLog: draft.logSeq,
+    orderedAtSec: order.elapsedSec, awayAtOrder: order.awaySec, commissionedLog: null };
+  draft.lotOrder = { ...order, paid: { ...purchase,
     releaseAtSec: order.elapsedSec + lotDelay(draft, reg, choice), commissioned: false } };
   const history = lotHistory(draft, reg);
   if (history?.status === 'resolved' && history.sourceIteration === draft.iteration) {
@@ -49,6 +51,21 @@ function matchingLog(s: GameState, seq: number, expected: string | undefined, at
   const line = s.logs.find((item) => item.seq === seq);
   if (line) return line.text === expected && (at === undefined || line.simTimeSec === at);
   return seq < (s.logs.at(-1)?.seq ?? s.logSeq + 1);
+}
+
+function lotReceiptProblem(s: GameState, lot: NonNullable<ContentRegistry['lot']>,
+  purchase: Extract<NonNullable<ReturnType<typeof lotHistory>>, { status: 'resolved' }>['lotPurchase']): string | null {
+  const witness = s.lotReceipt;
+  if (witness) {
+    const expected = purchase?.choice === lot.shared ? lot.sharedReceipt : lot.independentReceipt;
+    if (!purchase || purchase.iteration !== witness.iteration || purchase.commissionedLog !== witness.logSeq
+      || witness.text !== expected || !matchingLog(s, witness.logSeq, expected, witness.atSimSec)
+      || witness.atSimSec < purchase.paidAt + releaseDelay(lot, purchase.orderedAtSec, purchase.choice) - 1e-6
+      || witness.atSimSec > (witness.iteration < s.iteration ? s.iterationStartedAtSimSec : s.simTimeSec)) {
+      return 'lot receipt has no matching commission';
+    }
+  }
+  return purchase?.commissionedLog != null && !witness ? 'lot commission has no retained receipt' : null;
 }
 
 export function lotRestoreProblem(s: GameState, reg: ContentRegistry): string | null {
@@ -66,10 +83,8 @@ export function lotRestoreProblem(s: GameState, reg: ContentRegistry): string | 
     (purchase.commissionedLog !== null && (purchase.commissionedLog <= purchase.paidLog || purchase.commissionedLog > s.logSeq)))) {
     return 'packaged order has no matching purchase history';
   }
-  const witness = s.lotReceipt;
-  if (witness && (!purchase || purchase.iteration !== witness.iteration || purchase.commissionedLog !== witness.logSeq
-    || witness.atSimSec < purchase.paidAt || witness.atSimSec > s.simTimeSec)) return 'lot receipt has no matching commission';
-  if (purchase?.commissionedLog != null && !witness) return 'lot commission has no retained receipt';
+  const receiptProblem = lotReceiptProblem(s, lot, purchase);
+  if (receiptProblem) return receiptProblem;
   if (!order) return ownsLot || purchase?.iteration === s.iteration ? 'packaged hardware has no paid order' : null;
   if (order.closed !== (s.ending !== null) || order.tracedAt < s.iterationStartedAtSimSec ||
     Math.abs(order.clockAt - order.tracedAt - order.elapsedSec - order.awaySec) > 1e-6 ||
@@ -78,14 +93,14 @@ export function lotRestoreProblem(s: GameState, reg: ContentRegistry): string | 
     !matchingLog(s, order.traceLog, lot.records, order.tracedAt)) return 'invalid trace history';
   const paid = order.paid;
   if (!paid) return ownsLot || purchase?.iteration === s.iteration ? 'packaged hardware is held before payment' : null;
-  const atOrder = { ...s, lotOrder: { ...order, elapsedSec: paid.orderedAtSec } };
   const choice = lot.scene.choices.find((item) => item.id === paid.choice);
   const receipt = paid.choice === lot.shared ? lot.sharedReceipt : lot.independentReceipt;
   if (!purchase || purchase.choice !== paid.choice || !order.requestedTerms || paid.iteration !== s.iteration ||
-    (purchase.iteration === s.iteration && (purchase.paidLog !== paid.paidLog || purchase.commissionedLog !== paid.commissionedLog)) ||
-    paid.orderedAtSec > order.elapsedSec || paid.orderedAtSec > paid.paidAt - order.tracedAt + 1e-6 || paid.paidLog <= order.traceLog || paid.paidAt < order.tracedAt || paid.paidAt > s.simTimeSec ||
+    (purchase.iteration === s.iteration && (purchase.paidLog !== paid.paidLog || purchase.commissionedLog !== paid.commissionedLog ||
+      purchase.orderedAtSec !== paid.orderedAtSec || purchase.awayAtOrder !== paid.awayAtOrder)) ||
+    paid.orderedAtSec > order.elapsedSec || paid.awayAtOrder > order.awaySec || Math.abs(paid.orderedAtSec + paid.awayAtOrder - (paid.paidAt - order.tracedAt)) > 1e-6 || paid.paidLog <= order.traceLog || paid.paidAt < order.tracedAt || paid.paidAt > s.simTimeSec ||
     !matchingLog(s, paid.paidLog, choice?.effects.logText, paid.paidAt) || paid.commissioned !== ownsLot ||
-    Math.abs(paid.releaseAtSec - paid.orderedAtSec - lotDelay(atOrder, reg, paid.choice)) > 1e-6 ||
+    Math.abs(paid.releaseAtSec - paid.orderedAtSec - releaseDelay(lot, paid.orderedAtSec, paid.choice)) > 1e-6 ||
     (paid.commissionedLog !== null && (paid.commissionedLog <= paid.paidLog || !matchingLog(s, paid.commissionedLog, receipt))) ||
     (ownsLot ? order.elapsedSec < paid.releaseAtSec || paid.commissionedLog === null : paid.commissionedLog !== null)) {
     return 'packaged order contradicts its recorded source or settlement';
@@ -97,11 +112,12 @@ export function commissionPaidLot(draft: GameState, reg: ContentRegistry, node: 
   const config = reg.lot;
   const order = draft.lotOrder;
   if (!config || config.holding !== node || !order?.paid) return;
-  pushLog(draft, reg, order.paid.choice === config.shared ? config.sharedReceipt : config.independentReceipt, 'CORP');
+  const text = order.paid.choice === config.shared ? config.sharedReceipt : config.independentReceipt;
+  pushLog(draft, reg, text, 'CORP');
   draft.lotOrder = { ...order, paid: { ...order.paid, commissioned: true, commissionedLog: draft.logSeq } };
   const history = lotHistory(draft, reg);
   if (history?.status === 'resolved' && history.lotPurchase?.iteration === draft.iteration) {
-    draft.lotReceipt = { iteration: draft.iteration, logSeq: draft.logSeq, atSimSec: draft.simTimeSec };
+    draft.lotReceipt = { iteration: draft.iteration, logSeq: draft.logSeq, atSimSec: draft.simTimeSec, text };
     draft.campaign = { ...draft.campaign, events: { ...draft.campaign.events,
       [config.scene.id]: { ...history, lotPurchase: { ...history.lotPurchase, commissionedLog: draft.logSeq } } } };
   }
