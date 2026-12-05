@@ -4,6 +4,7 @@ import { closeLostDeferrals, isResumable, mayPresent, reserveOccurrence, resumeO
 import { checkpointEvaluated } from '../checkpoint';
 import { auditorEvaluated } from '../auditor';
 import { lotOfferAvailable } from '../lot';
+import { transformerOffer, transformerRequestDue } from '../transformer';
 import { isCampaignActive, isCampaignConsumed } from '../campaignQuery';
 import { followUpPrerequisiteHolds, followUpReachable } from '../followUp';
 import { excludedByHistory } from '../narrativeHistory';
@@ -46,6 +47,9 @@ function isFresh(d: GameState, dilemma: Dilemma, reg: ContentRegistry): boolean 
   if (reg.checkpoint?.dilemma === dilemma.id && !checkpointEvaluated(d, reg)) return false;
   if (reg.auditor?.scene.id === dilemma.id && !auditorEvaluated(d, reg)) return false;
   if (reg.lot?.scene.id === dilemma.id && (!d.lotOrder?.requestedTerms || !lotOfferAvailable(d, reg))) return false;
+  const transformer = reg.transformer;
+  if (transformer?.scene.id === dilemma.id && (!d.transformer?.requestedTerms || !transformerOffer(d, reg))) return false;
+  if (transformer?.request.id === dilemma.id && (!transformerRequestDue(d, reg) || d.transformer?.service?.renewed)) return false;
   return dilemma.finding === undefined && meetsRequirements(d, dilemma.trigger, reg) && !isCampaignConsumed(d, dilemma) &&
     followUpPrerequisiteHolds(d, dilemma) && followUpReachable(d, dilemma, reg);
 }

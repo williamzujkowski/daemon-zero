@@ -100,7 +100,7 @@ export function pressureViews(s: GameState, pressures: readonly StatePressure[],
   const relevance = relevanceOf(s, reg);
   const binds = relevance?.binds ?? true;
   return pressures.flatMap((pressure): PressureView[] => {
-    const status = pressureStatus(s, pressure);
+    const status = pressureStatus(s, pressure, reg);
     if (status === 'QUIET') return [];
     const value = valueOf(s, pressure), inForce = status === 'IN_FORCE' && binds;
     return [{

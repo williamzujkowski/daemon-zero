@@ -71,8 +71,9 @@ export function recordResolution(d: GameState, dilemma: Dilemma | undefined, cho
  * later iteration of an already-active campaign (content converted it since) keeps no source iteration.
  */
 export function legacyRecord(s: GameState, event: Dilemma, reg: ContentRegistry): CampaignRecord | null {
-  // These operations were never legacy scenes. Bare IDs cannot prove an investigation or a paid order.
-  if (event.id === reg.auditor?.scene.id || event.id === reg.lot?.scene.id) return null;
+  // These operations were never legacy scenes. Bare IDs cannot prove a current or historical transaction.
+  if (event.id === reg.auditor?.scene.id || event.id === reg.lot?.scene.id ||
+    event.id === reg.transformer?.scene.id || event.id === reg.transformer?.request.id) return null;
   // A follow-up never existed outside campaign rules, so no legacy evidence can prove one (NH-06).
   if (event.followUp !== undefined) return null;
   // A recovery review exists only under campaign rules, which record it when it resolves, so no

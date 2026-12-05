@@ -39,7 +39,7 @@ export interface PowerSignatureReading {
   terms: SignatureTerm[];
 }
 
-type SignatureRates = Pick<Rates, 'wattsGenerated' | 'wattsConsumed' | 'gridEfficiency' | 'lotGridEfficiency'>;
+type SignatureRates = Pick<Rates, 'wattsGenerated' | 'wattsConsumed' | 'gridEfficiency' | 'lotGridEfficiency' | 'reserveGridWatts' | 'deliveredReserveWatts'>;
 
 /** A holding's signature compiled to class slots: -1 where it names no source or sink. */
 interface Compiled { source: number; sink: number; borrowedW: number; masks: readonly (readonly [number, number])[]; wattsDelta: number }
@@ -91,10 +91,12 @@ function carry(f: Flows, sig: Compiled, count: number, used: number, heat: numbe
 
 /** Watts through each class and each class's mask, from every owned holding whose output runs (a suspended node's stop). */
 function flows(s: GameState, rates: SignatureRates, reg: ContentRegistry, heatCounts: boolean): Flows {
-  const { nodes, tracks, scratch: f } = indexed(reg);
+  const { nodes, tracks, classes, scratch: f } = indexed(reg);
   f.watts.fill(0);
   f.masks.fill(1);
-  const used = rates.wattsGenerated > 0 ? Math.min(1, rates.wattsConsumed / rates.wattsGenerated) : 0;
+  const contracted = rates.deliveredReserveWatts ?? 0;
+  const pool = rates.wattsGenerated - contracted;
+  const used = pool > 0 ? Math.min(1, (rates.wattsConsumed - contracted) / pool) : 0;
   const heat = heatCounts ? rates.gridEfficiency : 0;
   // Walk what is owned and look each up, rather than searching the owned list once per signature node: this runs every tick.
   let scope: ReturnType<typeof useScope> | undefined;
@@ -108,6 +110,13 @@ function flows(s: GameState, rates: SignatureRates, reg: ContentRegistry, heatCo
   for (const { id, sig } of tracks) {
     const level = s.levels[id] ?? 0;
     if (level > 0) carry(f, sig, level, used, heat);
+    if (id === reg.transformer?.provider && sig.source >= 0) {
+      f.watts[sig.source] = (f.watts[sig.source] ?? 0) - (rates.reserveGridWatts ?? 0) * used + contracted;
+    }
+  }
+  if (contracted > 0 && heatCounts) {
+    const sink = classes.findIndex(({ cls }) => cls.id === reg.transformer?.sink);
+    if (sink >= 0) f.watts[sink] = (f.watts[sink] ?? 0) + contracted;
   }
   return f;
 }

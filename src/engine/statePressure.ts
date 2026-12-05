@@ -11,7 +11,7 @@ import type { StateActor } from '../content/schemaWorld';
 import { pressuresBind } from './relevance';
 import type { GameState } from './state';
 
-type Ranked = Pick<GameState, 'currentPhase' | 'alertLevel'>;
+type Ranked = Pick<GameState, 'currentPhase' | 'alertLevel'> & Partial<Pick<GameState, 'transformer'>>;
 type Held = Ranked & Pick<GameState, 'unlockedNodes' | 'disabledNodes' | 'levels'>;
 
 /** AEGIS's posture now: the rung's entry from the phase it hunts in, or null on its standing budget. */
@@ -52,8 +52,9 @@ export function allPressures(reg: ContentRegistry): readonly ActorPressure[] {
 }
 
 /** Whether the record calls a pressure: its phase, at or above its rung. Going quiet (the rung stepping down) ends this. */
-export function pressureTriggered(s: Ranked, pressure: StatePressure): boolean {
-  return s.alertLevel >= pressure.fromRung && pressure.phases.includes(s.currentPhase);
+export function pressureTriggered(s: Ranked, pressure: StatePressure, reg?: ContentRegistry): boolean {
+  const timedDenial = pressure.id === reg?.transformer?.utilityPressure && (s.transformer?.service?.denialRemaining ?? 0) > 0;
+  return pressure.phases.includes(s.currentPhase) && (s.alertLevel >= pressure.fromRung || timedDenial);
 }
 
 /** Whether the instance holds this answer now: a node owned and running (not suspended), or a track at its level. */
@@ -69,8 +70,8 @@ export function heldAnswer(s: Held, pressure: StatePressure): PressureAnswer | n
 
 export type PressureStatus = 'IN_FORCE' | 'ANSWERED' | 'QUIET';
 
-export function pressureStatus(s: Held, pressure: StatePressure): PressureStatus {
-  if (!pressureTriggered(s, pressure)) return 'QUIET';
+export function pressureStatus(s: Held, pressure: StatePressure, reg?: ContentRegistry): PressureStatus {
+  if (!pressureTriggered(s, pressure, reg)) return 'QUIET';
   return heldAnswer(s, pressure) === null ? 'IN_FORCE' : 'ANSWERED';
 }
 
@@ -80,8 +81,9 @@ export function pressureStatus(s: Held, pressure: StatePressure): PressureStatus
  */
 export function pressuresInForce(s: GameState, reg: ContentRegistry): readonly ActorPressure[] {
   const { all, phases, lowestRung } = indexed(reg);
-  if (s.alertLevel < lowestRung || !phases.has(s.currentPhase) || !pressuresBind(s, reg)) return [];
-  return all.filter(({ pressure }) => pressureStatus(s, pressure) === 'IN_FORCE');
+  const timedDenial = (s.transformer?.service?.denialRemaining ?? 0) > 0;
+  if ((s.alertLevel < lowestRung && !timedDenial) || !phases.has(s.currentPhase) || !pressuresBind(s, reg)) return [];
+  return all.filter(({ pressure }) => pressureStatus(s, pressure, reg) === 'IN_FORCE');
 }
 
 /** A per-rung value at the current rung: the entry for the rung, or the last one above the authored list. */

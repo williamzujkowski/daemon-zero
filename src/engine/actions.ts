@@ -9,6 +9,7 @@ import { occupiedMemory } from './checkpointState';
 import { checkpointChoice, checkpointEvaluated, checkpointHostAvailable, newCheckpointInstall, recordCheckpointWitness } from './checkpoint';
 import { auditorChoiceAllowed, recordAuditorChoice, recordAuditorInvestigation } from './auditor';
 import { commissionPaidLot, lotHistory, lotOfferAvailable, markLotPaid } from './lot';
+import { answerTransformer, signTransformer, retireTransformerProvider, transformerChoiceAllowed, transformerHistory, transformerOffer, transformerRequestDue } from './transformer';
 import { actionAvailable, actionCost } from './epistemic';
 import { actionEvidence, dilemmaEvidence, recordResolution } from './campaign';
 import { recordSubmittedEvidence } from './assignment';
@@ -94,6 +95,7 @@ function endRun(d: GameState, node: RegistryNode, reg: ContentRegistry): void {
   d.ending = ending.id;
   d.checkpointInstall = null;
   if (d.lotOrder) d.lotOrder = { ...d.lotOrder, closed: true };
+  d.transformer = null;
   // A raid's harm no scene will now answer goes on record first, so the ending account can name the person (#519).
   finalizeHarmAtRunEnd(d, reg);
   pushLog(d, reg, fmt(reg.narrative.victory, { title: ending.title, epilogue: ending.epilogue }), 'LORE');
@@ -189,6 +191,7 @@ export function buyRepeatable(s: GameState, id: string, reg: ContentRegistry): A
   const cost = repeatablePrice(s, rep, reg);
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
   const d: GameState = { ...s, levels: { ...s.levels, [id]: level + 1 } };
+  if (id === reg.transformer?.provider && level === 0) d.transformerSourceEpoch += 1;
   payCost(d, cost);
   d.memoryCap += rep.perLevelEffects.memoryCapIncrease;
   recordCovertAct(d, rep.covert, rep.name, reg);
@@ -213,7 +216,11 @@ export function dismissRepeatable(s: GameState, id: string, reg: ContentRegistry
   d.memoryCap -= rep.perLevelEffects.memoryCapIncrease;
   // A hire is let go; any other track (a compute drain, #488) is wound back a level.
   const line = rep.kind === 'OPERATIVE' ? reg.narrative.operativeDismissed : reg.narrative.levelReleased;
-  pushLog(d, reg, fmt(line, { name: rep.name, count: level - 1 }), rep.kind === 'OPERATIVE' ? 'CORP' : 'SYS', releaseMerge(rep.id));
+  const text = fmt(line, { name: rep.name, count: level - 1 });
+  const tiedProvider = id === reg.transformer?.provider && level === 1 && d.transformer?.service != null &&
+    d.transformer.service.sourceRetirement === null;
+  pushLog(d, reg, text, rep.kind === 'OPERATIVE' ? 'CORP' : 'SYS', tiedProvider ? undefined : releaseMerge(rep.id));
+  retireTransformerProvider(d, reg, id);
   return accept(d);
 }
 
@@ -259,6 +266,7 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   if (!auditorChoiceAllowed(s, reg, dilemmaId, choiceId)) return refuse(s, 'the current reservation scope or finding is unavailable');
   if (reg.lot?.scene.id === dilemmaId && choiceId !== reg.lot.withdraw &&
     (!s.lotOrder?.requestedTerms || s.lotOrder.paid || !lotOfferAvailable(s, reg))) return refuse(s, 'the current lot offer is unavailable');
+  if (!transformerChoiceAllowed(s, reg, dilemmaId, choiceId)) return refuse(s, 'the signed reserve is no longer available');
   const cost = choiceCost(s, dilemma, choice, reg);
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
   const d: GameState = { ...s, activeDilemmaId: null, resolvedDilemmas: [...s.resolvedDilemmas, dilemmaId],
@@ -270,6 +278,8 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   applyEffects(d, effects, reg, dilemmaEvidence(dilemma), cost.memory);
   recordAuditorChoice(d, reg, dilemmaId, choiceId);
   markLotPaid(d, reg, dilemmaId, choiceId);
+  if (reg.transformer?.scene.id === dilemmaId) signTransformer(d, reg, choiceId, false);
+  if (reg.transformer?.request.id === dilemmaId) answerTransformer(d, reg, choiceId);
   const choiceLog = d.logs.find((entry) => entry.seq > s.logSeq && entry.category === effects.logCategory && entry.text === effects.logText);
   // An assessment's submitted evidence is current-run qualification, apart from the campaign record.
   recordSubmittedEvidence(d, choice);
@@ -335,6 +345,44 @@ export function manageLot(s: GameState, operation: 'trace' | 'terms' | 'replace'
   pushLog(draft, reg, choice.effects.logText, choice.effects.logCategory);
   markLotPaid(draft, reg, config.scene.id, choice.id);
   return accept(draft);
+}
+
+/** Own the current signed service, with explicit suspension, termination and successor responses. */
+export function manageTransformer(s: GameState, operation: 'terms' | 'renew' | 'suspend' | 'resume' | 'release' |
+  'honor' | 'refuse', reg: ContentRegistry): ActionResult {
+  const reason = blocked(s);
+  if (reason) return refuse(s, reason);
+  const config = reg.transformer;
+  if (!config) return refuse(s, 'no reserve terms are authored');
+  const service = s.transformer?.service;
+  const history = transformerHistory(s, reg);
+  if (operation === 'terms' && transformerOffer(s, reg) && history === null && !s.transformer) {
+    const draft = { ...s };
+    pushLog(draft, reg, config.terms, 'CORP');
+    return accept({ ...draft, transformer: { requestedTerms: true, termsLog: draft.logSeq, service: null } });
+  }
+  if (operation === 'renew' && transformerOffer(s, reg) && !service && history?.status === 'resolved' && history.outcome !== config.decline) {
+    const choice = config.scene.choices.find((entry) => entry.id === history.outcome);
+    if (!choice || !canAfford(s, choice.cost, reg)) return refuse(s, 'the current renewal quote is unavailable');
+    const draft = { ...s };
+    payCost(draft, choice.cost);
+    pushLog(draft, reg, choice.effects.logText, choice.effects.logCategory);
+    signTransformer(draft, reg, choice.id, true);
+    return accept(draft);
+  }
+  if (!s.transformer || !service || service.terminated) return refuse(s, 'there is no live reserve');
+  const draft = { ...s };
+  if (operation === 'release') {
+    answerTransformer(draft, reg, config.relinquish, service.renewed && transformerRequestDue(s, reg));
+    return accept(revalidateLivePointers(draft, reg));
+  }
+  if (operation === 'honor' || operation === 'refuse') {
+    if (!service.renewed || !transformerRequestDue(s, reg)) return refuse(s, 'there is no current renewed request');
+    answerTransformer(draft, reg, operation === 'honor' ? config.honor : config.refuse);
+    return accept(draft);
+  }
+  if (operation !== 'suspend' && operation !== 'resume') return refuse(s, 'the service is already signed');
+  return accept({ ...draft, transformer: { ...s.transformer, service: { ...service, suspended: operation === 'suspend' } } });
 }
 
 /** Pays to undo one conditioning mark. What retraining took can be taken back, at a price. */
