@@ -1,10 +1,14 @@
-import { Component, useLayoutEffect, type PropsWithChildren } from 'react';
+import { Component, useEffect, type PropsWithChildren } from 'react';
 import { selectReady, useGameValue } from '../app/selectors';
 
 const browser = globalThis as unknown as {
   document?: { getElementById(id: string): { hasAttribute(name: string): boolean } | null };
   dispatchEvent(event: object): void;
   Event: new (name: string) => object;
+  MessageChannel: new () => {
+    port1: { onmessage: (() => void) | null; close(): void };
+    port2: { postMessage(message: null): void; close(): void };
+  };
 };
 
 function signal(name: 'ready' | 'failed'): void {
@@ -30,9 +34,22 @@ class StartupBoundary extends Component<PropsWithChildren, { failed: boolean }> 
 
 function CommittedTerminal({ children }: PropsWithChildren) {
   const ready = useGameValue(selectReady);
-  useLayoutEffect(() => {
-    // The terminal and any restoration notice have joined this React commit.
-    if (ready && browser.document !== undefined) signal('ready');
+  useEffect(() => {
+    if (!ready || browser.document === undefined) return;
+    // Let React finish handling descendant commit failures. An abandoned
+    // terminal unmounts and cancels the pending handoff before the next task.
+    const { port1, port2 } = new browser.MessageChannel();
+    const cancel = () => {
+      port1.onmessage = null;
+      port1.close();
+      port2.close();
+    };
+    port1.onmessage = () => {
+      cancel();
+      signal('ready');
+    };
+    port2.postMessage(null);
+    return cancel;
   }, [ready]);
   return children;
 }

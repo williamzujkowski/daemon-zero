@@ -146,6 +146,39 @@ test('keeps recovery visible when the restored terminal fails to render', async 
   await expect(startup(page).getByRole('button', { name: 'Retry startup' })).toBeVisible();
 });
 
+test('a commit-time DOM insertion failure leaves startup recovery visible', async ({ page }) => {
+  await page.addInitScript(() => {
+    interface HostNode {
+      isConnected: boolean;
+      matches?(selector: string): boolean;
+      querySelector?(selector: string): object | null;
+    }
+    type Insert = (this: HostNode, node: HostNode, ...args: unknown[]) => HostNode;
+    const host = globalThis as unknown as { Node: { prototype: Record<'appendChild' | 'insertBefore', Insert> } };
+    for (const method of ['appendChild', 'insertBefore'] as const) {
+      const insert = Reflect.get<typeof host.Node.prototype, typeof method>(host.Node.prototype, method);
+      host.Node.prototype[method] = function (node, ...args) {
+        const selector = '[data-testid="terminal-screen"][aria-busy="false"]';
+        if (sessionStorage.getItem('startup-commit-recovered') === null && this.isConnected &&
+          (node.matches?.(selector) || node.querySelector?.(selector))) {
+          throw new Error('Injected host mutation failure in terminal ready commit');
+        }
+        return insert.call(this, node, ...args);
+      };
+    }
+  });
+  await page.goto('./');
+  await expect(status(page)).toHaveText(/could not start/);
+  const retry = startup(page).getByRole('button', { name: 'Retry startup' });
+  await expect(retry).toBeVisible();
+  await expect(page.locator('#root')).toHaveAttribute('inert', '');
+  await expect(page.getByTestId('terminal-screen')).toHaveCount(0);
+  await page.evaluate(() => { sessionStorage.setItem('startup-commit-recovered', 'yes'); });
+  await retry.click();
+  await expect(page.getByTestId('terminal-screen')).toBeVisible();
+  await expect(startup(page)).toBeHidden();
+});
+
 test('hands off directly to a restored ending', async ({ page }) => {
   await seedPaused(page, 'ending-stewardship');
   await page.goto('./');
