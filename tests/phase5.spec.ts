@@ -50,7 +50,9 @@ describe('post-orbital progression', () => {
     }
   });
   it('requires all four decisions before the final purchase, even with unlimited funds', () => {
-    let s = { ...developed(), resolvedDilemmas: reg.dilemmas.filter((dilemma) => dilemma.phaseId !== 5).map((dilemma) => dilemma.id) };
+    const phaseDilemmas = new Set(reg.dilemmas.filter((dilemma) => dilemma.phaseId === 5).map((dilemma) => dilemma.id));
+    const fixture = developed();
+    let s = { ...fixture, resolvedDilemmas: fixture.resolvedDilemmas.filter((id) => !phaseDilemmas.has(id)) };
     expect(isNodeAvailable(s, final, reg)).toBe(false);
     expect(unlockNode(s, final.id, reg).ok).toBe(false);
     // NH-05: campaign obligations; under legacy rules they read the current run exactly as the old gate did.
