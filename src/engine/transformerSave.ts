@@ -21,7 +21,7 @@ function matchesLog(s: GameState, mark: Mark, text: string | undefined): boolean
 
 function validResponse(s: GameState, authored: Authored, sign: Signing | undefined, response: Response): boolean {
   const witnessed = sign?.requestMark;
-  if (!sign || !witnessed || sign.mode !== 'interruptible' || sign.logSeq !== response.signingLog ||
+  if (!sign || !witnessed || sign.mode !== 'interruptible' || sign.logSeq !== response.signingLog || sign.responseLog !== response.logSeq ||
     response.logSeq <= witnessed.logSeq || response.atSimSec < witnessed.atSimSec) return false;
   const choice = response.response === 'honored' ? authored.honor : response.response === 'refused' ? authored.refuse : authored.relinquish;
   const expected = authored.request.choices.find((item) => item.id === choice)?.effects.logText;
@@ -45,7 +45,8 @@ function chronology(s: GameState, reg: ContentRegistry, authored: Authored): boo
     original.sourceIteration !== first.iteration) return false;
   const priceLog = authored.scene.choices.find((item) => item.id === choice)?.effects.logText;
   return signed.every((one, index) => one.mode === mode && (signed[index - 1]?.iteration ?? 0) < one.iteration &&
-    matchesLog(s, one, priceLog) && validRequestMark(s, authored, one)) && responses.every((one, index) => (responses[index - 1]?.iteration ?? 0) < one.iteration &&
+    matchesLog(s, one, priceLog) && validRequestMark(s, authored, one) &&
+    one.responseLog === (responses.find((reply) => reply.iteration === one.iteration)?.logSeq ?? null)) && responses.every((one, index) => (responses[index - 1]?.iteration ?? 0) < one.iteration &&
     validResponse(s, authored, signed.find((candidate) => candidate.iteration === one.iteration), one));
 }
 
@@ -60,10 +61,11 @@ function validMilestones(s: GameState, reg: ContentRegistry, t: Authored, servic
   const provider = reg.repeatables.get(t.provider);
   if (retired) {
     const expected = provider && fmt(reg.narrative.levelReleased, { name: provider.name, count: 0 });
-    return retired.text === expected && retired.logSeq > signing.logSeq && retired.atSimSec >= signing.atSimSec &&
+    return ((s.levels[t.provider] ?? 0) === 0 ? s.transformerSourceEpoch >= signing.sourceEpoch :
+      s.transformerSourceEpoch > signing.sourceEpoch) && retired.text === expected && retired.logSeq > signing.logSeq && retired.atSimSec >= signing.atSimSec &&
       matchesLog(s, { ...retired, iteration: s.iteration }, expected);
   }
-  return (s.levels[t.provider] ?? 0) > 0;
+  return (s.levels[t.provider] ?? 0) > 0 && s.transformerSourceEpoch === signing.sourceEpoch;
 }
 
 function validOperatingClock(s: GameState, t: Authored, service: Service, signing: Signing): boolean {

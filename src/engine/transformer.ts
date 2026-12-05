@@ -66,7 +66,7 @@ export function signTransformer(draft: GameState, reg: ContentRegistry, choice: 
   if (!t || choice === t.decline) return;
   const mode = choice === t.firm ? 'firm' : 'interruptible';
   draft.transformerSignings = [...draft.transformerSignings, { iteration: draft.iteration, mode,
-    logSeq: draft.logSeq, atSimSec: draft.simTimeSec, requestMark: null }];
+    logSeq: draft.logSeq, sourceEpoch: draft.transformerSourceEpoch, atSimSec: draft.simTimeSec, requestMark: null, responseLog: null }];
   draft.transformer = { requestedTerms: true, service: { mode, renewed, signingLog: draft.logSeq, sourceRetirement: null, firmReady: null, requestWitness: null, curtailedCycles: 0,
     operatingClock: { clockAt: draft.simTimeSec, firm: 0, useful: 0, idle: 0, away: 0 },
     suspended: false, terminated: false, firmRemaining: mode === 'firm' ? t.firmWaitSec : 0,
@@ -97,6 +97,8 @@ export function answerTransformer(draft: GameState, reg: ContentRegistry, choice
     // The modal already wrote this same response before this helper ran.
     if (effects) {
       if (draft.logs[0]?.text !== effects.logText) pushLog(draft, reg, effects.logText, effects.logCategory);
+      draft.transformerSignings = draft.transformerSignings.map((signed) =>
+        signed.iteration === draft.iteration ? { ...signed, responseLog: draft.logSeq } : signed);
       draft.transformerResponses = [...draft.transformerResponses, { iteration: draft.iteration, response,
         signingLog: service.signingLog, logSeq: draft.logSeq, atSimSec, text: effects.logText }];
     }

@@ -6,7 +6,7 @@ const iteration = z.number().int().positive();
 const logSeq = z.number().int().positive();
 const Mark = z.strictObject({ logSeq, atSimSec: duration, text: z.string().min(1) });
 const mode = z.enum(['interruptible', 'firm']);
-export const TransformerSigningSchema = z.strictObject({ iteration, mode, logSeq, atSimSec: duration, requestMark: Mark.nullable() });
+export const TransformerSigningSchema = z.strictObject({ iteration, mode, logSeq, sourceEpoch: z.number().int().nonnegative(), atSimSec: duration, requestMark: Mark.nullable(), responseLog: logSeq.nullable() });
 export const TransformerResponseSchema = z.strictObject({
   iteration, signingLog: logSeq, logSeq, atSimSec: duration, text: z.string().min(1),
   response: z.enum(['honored', 'refused', 'relinquished']),

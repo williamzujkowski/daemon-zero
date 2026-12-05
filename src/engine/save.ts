@@ -202,7 +202,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   35: (save) => ({ ...save, checkpointInstall: null, checkpointWitness: null }),
   36: (save) => ({ ...save, auditorInvestigation: null, auditorReceipt: null }),
   37: (save) => ({ ...save, lotOrder: null, lotReceipt: null }),
-  38: (save) => ({ ...save, transformer: null, transformerSignings: [], transformerResponses: [] }),
+  38: (save) => ({ ...save, transformer: null, transformerSourceEpoch: 0, transformerSignings: [], transformerResponses: [] }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */

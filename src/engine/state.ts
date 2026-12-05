@@ -119,6 +119,7 @@ export const GameStateSchema = z.strictObject({
   lotOrder: LotOrderSchema.nullable(),
   lotReceipt: LotReceiptSchema.nullable(),
   transformer: TransformerStateSchema.nullable(),
+  transformerSourceEpoch: count,
   transformerSignings: z.array(TransformerSigningSchema),
   transformerResponses: z.array(TransformerResponseSchema),
   epistemicDrift: percent,
@@ -255,9 +256,9 @@ function initialSwarmState(): Pick<GameState, 'epistemicDrift' | 'narrativeFlags
 }
 
 /** A new game is a new campaign under legacy rules; activateCampaignRules is the only way in. */
-function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder' | 'lotReceipt' | 'transformer' | 'transformerSignings' | 'transformerResponses'> {
+function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder' | 'lotReceipt' | 'transformer' | 'transformerSourceEpoch' | 'transformerSignings' | 'transformerResponses'> {
   return { narrativeRules: 'legacy', campaign: inactiveCampaign(), routine: initialRoutine(), access: guestAccess(),
-    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null, lotReceipt: null, transformer: null, transformerSignings: [], transformerResponses: [] };
+    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null, lotReceipt: null, transformer: null, transformerSourceEpoch: 0, transformerSignings: [], transformerResponses: [] };
 }
 
 function defaultActuators(reg: ContentRegistry): GameState['actuators'] {

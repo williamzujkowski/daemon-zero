@@ -191,6 +191,7 @@ export function buyRepeatable(s: GameState, id: string, reg: ContentRegistry): A
   const cost = repeatablePrice(s, rep, reg);
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
   const d: GameState = { ...s, levels: { ...s.levels, [id]: level + 1 } };
+  if (id === reg.transformer?.provider && level === 0) d.transformerSourceEpoch += 1;
   payCost(d, cost);
   d.memoryCap += rep.perLevelEffects.memoryCapIncrease;
   recordCovertAct(d, rep.covert, rep.name, reg);

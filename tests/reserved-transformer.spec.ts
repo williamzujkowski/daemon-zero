@@ -64,6 +64,12 @@ it('runs firm only after its named grid delivers and cannot replace the provider
   expect(transformerDelivery(closed, reg).cycles).toBe(0);
   const anotherTie = must(buyRepeatable(closed, provider, reg));
   expect(transformerDelivery(anotherTie, reg)).toMatchObject({ reserve: 0, delivered: 0, cycles: 0 });
+  const replaced = anotherTie.transformer;
+  const tied = replaced?.service;
+  if (!replaced || !tied) throw new Error('missing old reserve');
+  expect(importSave(exportSave(anotherTie), reg).transformer).toEqual(replaced);
+  expect(() => importSave(exportSave({ ...anotherTie, transformer: { ...replaced,
+    service: { ...tied, sourceRetirement: null } } }), reg)).toThrow(/contradicts its signed terms or response/);
 });
 
 it('charges the actually signed choice then enforces an acknowledged stop across save and resume', () => {
@@ -135,6 +141,11 @@ it('can relinquish the still queued request without inventing a modal response',
   }
   expect(queued.pendingDilemma?.id).toBe(request.id);
   expect(queued.activeDilemmaId).toBeNull();
+  const past = wipe(queued, reg, 'qualification');
+  const falseAnswer = { ...past, transformerResponses: [{ iteration: queued.iteration, response: 'refused' as const,
+    signingLog: queued.transformerSignings[0]?.logSeq ?? 1, logSeq: queued.logSeq, atSimSec: queued.simTimeSec,
+    text: request.choices.find((option) => option.id === refuse)?.effects.logText ?? '' }] };
+  expect(() => importSave(exportSave(falseAnswer), reg)).toThrow(/no matching signed terms or observation/);
   const left = must(manageTransformer(queued, 'release', reg));
   const restored = importSave(exportSave(left), reg);
   expect(restored.pendingDilemma).toBeNull();
