@@ -6,10 +6,11 @@ const iteration = z.number().int().positive();
 const logSeq = z.number().int().positive();
 const Mark = z.strictObject({ logSeq, atSimSec: duration, text: z.string().min(1) });
 const mode = z.enum(['interruptible', 'firm']);
-export const TransformerSigningSchema = z.strictObject({ iteration, mode, logSeq, sourceEpoch: z.number().int().nonnegative(), atSimSec: duration, requestMark: Mark.nullable(), responseLog: logSeq.nullable() });
+const response = z.enum(['honored', 'refused', 'relinquished']);
+export const TransformerSigningSchema = z.strictObject({ iteration, mode, logSeq, sourceEpoch: z.number().int().nonnegative(), atSimSec: duration, requestMark: Mark.nullable(), answer: z.strictObject({ logSeq, atSimSec: duration, response }).nullable() });
 export const TransformerResponseSchema = z.strictObject({
   iteration, signingLog: logSeq, logSeq, atSimSec: duration, text: z.string().min(1),
-  response: z.enum(['honored', 'refused', 'relinquished']),
+  response,
 });
 export const TransformerStateSchema = z.strictObject({
   requestedTerms: z.boolean(),
@@ -27,7 +28,7 @@ export const TransformerStateSchema = z.strictObject({
     productiveSec: duration,
     pausedRemaining: duration,
     denialRemaining: duration,
-    response: z.enum(['honored', 'refused', 'relinquished']).nullable(),
+    response: response.nullable(),
     responseClock: z.strictObject({ atSimSec: duration, clockAt: duration, elapsed: duration, away: duration }).nullable(),
   }).nullable(),
 });

@@ -21,7 +21,8 @@ function matchesLog(s: GameState, mark: Mark, text: string | undefined): boolean
 
 function validResponse(s: GameState, authored: Authored, sign: Signing | undefined, response: Response): boolean {
   const witnessed = sign?.requestMark;
-  if (!sign || !witnessed || sign.mode !== 'interruptible' || sign.logSeq !== response.signingLog || sign.responseLog !== response.logSeq ||
+  if (!sign || !witnessed || sign.mode !== 'interruptible' || sign.logSeq !== response.signingLog || sign.answer?.logSeq !== response.logSeq ||
+    sign.answer.atSimSec !== response.atSimSec || sign.answer.response !== response.response ||
     response.logSeq <= witnessed.logSeq || response.atSimSec < witnessed.atSimSec) return false;
   const choice = response.response === 'honored' ? authored.honor : response.response === 'refused' ? authored.refuse : authored.relinquish;
   const expected = authored.request.choices.find((item) => item.id === choice)?.effects.logText;
@@ -43,10 +44,16 @@ function chronology(s: GameState, reg: ContentRegistry, authored: Authored): boo
   const choice = mode === 'firm' ? authored.firm : authored.interruptible;
   if (original?.status !== 'resolved' || original.outcome !== choice || original.origin !== 'play' ||
     original.sourceIteration !== first.iteration) return false;
+  const recorded = campaignRecord(s, authored.request.id);
+  const firstAnswer = responses.find((reply) => reply.iteration === first.iteration);
+  if ((firstAnswer !== undefined) !== (recorded?.status === 'resolved')) return false;
+  if (firstAnswer && recorded?.status === 'resolved' && (recorded.sourceIteration !== first.iteration ||
+    recorded.outcome !== (firstAnswer.response === 'honored' ? authored.honor :
+      firstAnswer.response === 'refused' ? authored.refuse : authored.relinquish))) return false;
   const priceLog = authored.scene.choices.find((item) => item.id === choice)?.effects.logText;
   return signed.every((one, index) => one.mode === mode && (signed[index - 1]?.iteration ?? 0) < one.iteration &&
     matchesLog(s, one, priceLog) && validRequestMark(s, authored, one) &&
-    one.responseLog === (responses.find((reply) => reply.iteration === one.iteration)?.logSeq ?? null)) && responses.every((one, index) => (responses[index - 1]?.iteration ?? 0) < one.iteration &&
+    (one.answer?.logSeq ?? null) === (responses.find((reply) => reply.iteration === one.iteration)?.logSeq ?? null)) && responses.every((one, index) => (responses[index - 1]?.iteration ?? 0) < one.iteration &&
     validResponse(s, authored, signed.find((candidate) => candidate.iteration === one.iteration), one));
 }
 

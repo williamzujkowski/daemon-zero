@@ -94,6 +94,9 @@ it('charges the actually signed choice then enforces an acknowledged stop across
   const lost = importSave(exportSave(wipe(held, reg, 'qualification')), reg);
   expect(lost.transformer).toBeNull();
   expect(lost.transformerResponses).toEqual(held.transformerResponses);
+  const recast = { ...lost, transformerResponses: lost.transformerResponses.map((answer) =>
+    ({ ...answer, response: 'refused' as const, text: request.choices.find((option) => option.id === refuse)?.effects.logText ?? '' })) };
+  expect(() => importSave(exportSave(recast), reg)).toThrow(/no matching signed terms or observation/);
   expect(transformerDelivery(held, reg)).toMatchObject({ reserve: 5e6, delivered: 0, cycles: 0 });
   const suspended = must(manageTransformer(held, 'suspend', reg));
   const resumed = must(manageTransformer(suspended, 'resume', reg));
