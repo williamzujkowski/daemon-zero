@@ -4,6 +4,7 @@ import { acknowledgeStory } from '../../src/engine/sim/acknowledgeStory';
 import { depart } from '../departure-helpers';
 import { must, rich } from '../helpers';
 import { leased } from '../lawful-helpers';
+import { campaignMoment } from './atlas/campaignSaves';
 import { boot, dismissBoot, expect, openChoices, openSave, readSave, test } from './helpers';
 
 test('public controls explain the partner scope and pay one authenticated repair', async ({ page }) => {
@@ -37,4 +38,34 @@ test('public controls explain the partner scope and pay one authenticated repair
   await expect(work).toContainText(config.repairReceipt);
   const state = await readSave(page);
   expect(Number(state.capital)).toBeGreaterThan(28e6);
+});
+
+test('a public reader can archive the finding after opening the unavailable repair terms', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'The public exit is covered at the narrower viewport.');
+  const config = CONTENT.auditor;
+  if (!config) throw new Error('Missing audit content');
+  const code = exportSave({ ...campaignMoment('phase-3-mid'), cycles: 3e18, understanding: 650_000, capital: 0 });
+  await boot(page);
+  await openSave(page);
+  const input = page.getByTestId('save-code');
+  await input.fill(code);
+  await expect(input).toHaveValue(code);
+  await page.getByTestId('save-import').click();
+  await page.getByTestId('save-import-confirm').click();
+  await dismissBoot(page);
+  await page.getByTestId('tab-NETWORK').click();
+  const work = page.getByTestId('auditor-work');
+  await work.getByTestId(config.inspect).click();
+  await work.getByTestId(config.reproduce).click();
+  await expect(work).toContainText('no current repair authorization');
+  await page.clock.runFor(50_000);
+  await openChoices(page);
+  const blocked = page.getByTestId('dilemma-choice-' + config.repair);
+  await expect(blocked).toBeDisabled();
+  await expect(blocked).toHaveAccessibleName(/Current reservation scope is unavailable/);
+  const archival = page.getByTestId('dilemma-card-' + config.archive + '-toggle');
+  if (await archival.getAttribute('aria-expanded') !== 'true') await archival.click();
+  await page.getByTestId('dilemma-choice-' + config.archive).click();
+  await dismissBoot(page);
+  await expect(work).toContainText('archived without an intervention or report');
 });

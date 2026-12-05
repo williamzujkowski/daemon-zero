@@ -37,7 +37,6 @@ function investigationValid(s: GameState, reg: ContentRegistry, authored: Author
 function decisionValid(s: GameState, authored: Authored, record: NonNullable<ReturnType<typeof auditorHistory>>): boolean {
   if (record.status !== 'resolved') return true;
   const proof = record.auditorDecision;
-  if (record.outcome === authored.archive) return proof === undefined;
   if (!proof || record.origin !== 'play' ||
     record.sourceIteration !== proof.iteration || proof.iteration > s.iteration || proof.evaluationSeq >= proof.logSeq) return false;
   if (record.outcome === authored.repair && proof.order !== authored.order) return false;

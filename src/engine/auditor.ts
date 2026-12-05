@@ -67,7 +67,7 @@ export function auditorChoiceAllowed(s: GameState, reg: ContentRegistry, scene: 
 
 export function recordAuditorChoice(draft: GameState, reg: ContentRegistry, scene: string, choice: string): void {
   const authored = reg.auditor;
-  if (!authored || authored.scene.id !== scene || choice === authored.archive) return;
+  if (!authored || authored.scene.id !== scene) return;
   const event = auditorHistory(draft, reg);
   const evaluation = draft.auditorInvestigation?.evaluation;
   if (event?.status !== 'resolved' || !evaluation) return;
