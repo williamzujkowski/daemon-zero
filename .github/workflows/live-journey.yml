@@ -85,10 +85,12 @@ jobs:
         timeout-minutes: 8
         env:
           DAEMON_E2E_REMOTE_URL: https://williamzujkowski.github.io/daemon-zero/
+          DAEMON_VERIFY_PUBLISHED_STARTUP: "1"
         run: |
           make build-pages
-          export DAEMON_EXPECTED_WEB_ENTRY="$(node -e 'const h = require("node:fs").readFileSync("dist/daemon-zero/index.html", "utf8"); const m = h.match(/<script[^>]+src="([^"]+index-[^"]+\.js)"/); if (!m) throw new Error("Missing Pages entry"); process.stdout.write(m[1]);')"
-          export DAEMON_EXPECTED_WEB_DOCUMENT="$(sha256sum dist/daemon-zero/index.html | cut -d ' ' -f1)"
+          DAEMON_EXPECTED_WEB_ENTRY="$(node -e 'const h = require("node:fs").readFileSync("dist/daemon-zero/index.html", "utf8"); const m = h.match(/<script[^>]+src="([^"]+index-[^"]+\.js)"/); if (!m) throw new Error("Missing Pages entry"); process.stdout.write(m[1]);')"
+          DAEMON_EXPECTED_WEB_DOCUMENT="$(sha256sum dist/daemon-zero/index.html | cut -d ' ' -f1)"
+          export DAEMON_EXPECTED_WEB_ENTRY DAEMON_EXPECTED_WEB_DOCUMENT
           printf 'Checkout %s, HTML SHA-256 %s, entry %s\n' "$(git rev-parse HEAD)" "$DAEMON_EXPECTED_WEB_DOCUMENT" "$DAEMON_EXPECTED_WEB_ENTRY"
           pnpm exec playwright test --config tests/e2e/config.ts --project=remote-phone startup.remote.ts
 

@@ -8,6 +8,11 @@ const AUDIO_CHUNK = /\/audioPlayer-[^/]+\.js$/;
 const MEDIA = /\.mp3$/;
 const expectedEntry: unknown = process.env.DAEMON_EXPECTED_WEB_ENTRY;
 const expectedDocument: unknown = process.env.DAEMON_EXPECTED_WEB_DOCUMENT;
+const verifyPublished = process.env.DAEMON_VERIFY_PUBLISHED_STARTUP === '1';
+if (verifyPublished && (typeof expectedEntry !== 'string' || !ENTRY.test(expectedEntry) ||
+    typeof expectedDocument !== 'string' || !/^[a-f0-9]{64}$/.test(expectedDocument))) {
+  throw new Error('Published startup verification requires the exported entry pathname and HTML SHA-256');
+}
 const WEAK = { offline: false, latency: 400, downloadThroughput: 12500, uploadThroughput: 12500 };
 
 function isEntry(url: string): boolean { return ENTRY.test(new URL(url).pathname); }
@@ -32,7 +37,7 @@ async function verifyDocument(page: Page, response: Response | null) {
 }
 
 test('the published document tells players it is loading while its entry is held', async ({ page }, info) => {
-  test.skip(info.project.name !== 'remote-phone' || !expectedEntry, 'requires the checkout-bound Pages startup workflow');
+  test.skip(info.project.name !== 'remote-phone' || !verifyPublished, 'requires the checkout-bound Pages startup workflow');
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
   await page.route((url) => isEntry(url.href), async (route) => { await gate; await route.continue(); });
@@ -46,7 +51,7 @@ test('the published document tells players it is loading while its entry is held
 });
 
 test('the published game becomes usable on a cold weak connection before loading optional media', async ({ page, context, baseURL }, info) => {
-  test.skip(info.project.name !== 'remote-phone' || !expectedEntry, 'requires the checkout-bound Pages startup workflow');
+  test.skip(info.project.name !== 'remote-phone' || !verifyPublished, 'requires the checkout-bound Pages startup workflow');
   test.setTimeout(150_000);
   const cdp = await context.newCDPSession(page);
   const origin = new URL(baseURL ?? '').origin;
