@@ -20,7 +20,10 @@ export const integrateCheckpoint: TickSystem = (draft, { reg, dormant, dt }) => 
     const verified = checkpointCycleFraction(draft, reg, config.host, 'verified');
     const adjacent = checkpointCycleFraction(draft, reg, config.host, 'adjacent');
     if (verified <= adjacent) return;
+    const witness = draft.checkpointWitness;
+    if (!witness) return;
     pushLog(draft, reg, config.receipt, 'LORE');
+    draft.checkpointWitness = { ...witness, completionLog: { seq: draft.logSeq, text: config.receipt, atSimSec: draft.simTimeSec } };
     const checkpointVerification = { iteration: draft.iteration, usefulSec: install.usefulSec,
       interruptedSec: config.interruptionSec, loggedAt: draft.logSeq };
     draft.campaign = { ...draft.campaign, events: { ...draft.campaign.events,

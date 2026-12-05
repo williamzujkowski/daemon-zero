@@ -132,8 +132,9 @@ describe('the borrowed checkpoint', () => {
     const event = earlyWipe.campaign.events[dilemma];
     if (event?.status !== 'resolved') throw new Error('missing historical decision');
     const invented = { ...earlyWipe, campaign: { ...earlyWipe.campaign, events: { ...earlyWipe.campaign.events, [dilemma]: {
-      ...event, checkpointVerification: { iteration: active.iteration, usefulSec: 120, interruptedSec: 20, loggedAt: earlyWipe.logSeq },
+      ...event, checkpointVerification: { iteration: active.iteration, usefulSec: 120, interruptedSec: 20, loggedAt: active.logSeq },
     } } } };
+    expect(earlyWipe.logs.some((line) => line.seq === active.logSeq)).toBe(false);
     expect(() => importSave(exportSave(invented), content)).toThrow(/no matching completed verification/);
     const witness = active.checkpointWitness;
     if (!witness) throw new Error('missing actual witness');

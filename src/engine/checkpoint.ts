@@ -78,14 +78,16 @@ function verificationProblem(s: GameState, reg: ContentRegistry): boolean {
     const proof = record.checkpointVerification;
     const config = reg.checkpoint;
     const witness = s.checkpointWitness;
+    const retained = witness?.completionLog;
     const log = s.logs.find((entry) => entry.seq === proof.loggedAt);
     if (!config || id !== config.dilemma || record.outcome === config.archive || record.sourceIteration !== proof.iteration ||
       proof.iteration > s.iteration ||
       witness?.evaluation == null || witness.evaluation > proof.iteration || proof.usefulSec !== config.verifyAfterSec ||
-      proof.interruptedSec !== config.interruptionSec || proof.loggedAt > s.logSeq || (log && log.text !== config.receipt) ||
+      proof.interruptedSec !== config.interruptionSec || !retained || retained.seq !== proof.loggedAt || proof.loggedAt > s.logSeq
+      || retained.text !== config.receipt || retained.atSimSec > s.simTimeSec || (log && (log.text !== retained.text || log.simTimeSec !== retained.atSimSec)) ||
       (proof.iteration === s.iteration && s.ending === null && s.checkpointInstall?.interruptionSec !== 0)) return true;
   }
-  return false;
+  return s.checkpointWitness?.completionLog != null && checkpointReceipt(s, reg) === null;
 }
 
 export function checkpointRestoreProblem(s: GameState, reg: ContentRegistry): string | null {
@@ -113,7 +115,7 @@ export function recordCheckpointWitness(draft: GameState, reg: ContentRegistry, 
   const witness = draft.checkpointWitness;
   if (config?.inspect === action) {
     draft.checkpointWitness = witness ? { ...witness, lastInspection: draft.iteration }
-      : { inspection: draft.iteration, evaluation: null, lastInspection: draft.iteration, lastEvaluation: null };
+      : { inspection: draft.iteration, evaluation: null, lastInspection: draft.iteration, lastEvaluation: null, completionLog: null };
   }
   if (config?.evaluate === action && witness) {
     draft.checkpointWitness = { ...witness, evaluation: witness.evaluation ?? draft.iteration, lastEvaluation: draft.iteration };

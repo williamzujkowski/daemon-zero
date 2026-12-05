@@ -8,6 +8,11 @@ export const CheckpointWitnessSchema = z.strictObject({
   evaluation: iteration.nullable(),
   lastInspection: iteration,
   lastEvaluation: iteration.nullable(),
+  completionLog: z.strictObject({
+    seq: z.number().int().positive(),
+    text: z.string().min(1),
+    atSimSec: z.number().nonnegative(),
+  }).nullable(),
 });
 export const CheckpointVerificationSchema = z.strictObject({
   iteration,
