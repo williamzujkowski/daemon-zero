@@ -59,6 +59,12 @@ it('validly repairs a current order once and records a separately observed confi
   const archived = must(answer({ ...offer, capital: 0, cycles: 0, understanding: 0 }, archive));
   expect(archived.capital).toBe(0);
   expect(archived.campaign.events[scene]).toMatchObject({ status: 'resolved', outcome: archive });
+  expect(importSave(exportSave(archived), registry).auditorReceipt).toBeNull();
+  const privateBatch = must(answer(offer, privateUse));
+  const priorActs = offer.campaign.covertActs.find((entry) => entry.iteration === offer.iteration);
+  const currentActs = privateBatch.campaign.covertActs.find((entry) => entry.iteration === offer.iteration);
+  expect(currentActs?.count).toBe((priorActs?.count ?? 0) + 1);
+  expect(currentActs?.breaks).toContain('SEIZED_CAPACITY');
   const valid = resumed.auditorReceipt;
   if (!valid) throw new Error('missing observed receipt');
   const event = fixed.campaign.events[scene];
@@ -98,6 +104,10 @@ it('rejects an order definition that points at public reach or does not charge t
 
 it('requires the paid witnessed scope on import and closes an offer that loses its link at presentation', () => {
   const linked = authorized();
+  const forgedArchive: GameState = { ...linked, resolvedDilemmas: [...linked.resolvedDilemmas, scene],
+    campaign: { ...linked.campaign, events: { ...linked.campaign.events,
+      [scene]: { status: 'resolved', outcome: archive, sourceIteration: linked.iteration, origin: 'play' } } } };
+  expect(() => importSave(exportSave(forgedArchive), registry)).toThrow(/no matching investigation or order/);
   const forgedCounters = { ...linked, actionCounts: { ...linked.actionCounts, [inspect]: 1, [reproduce]: 1 } };
   expect(() => importSave(exportSave(forgedCounters), registry)).toThrow(/no valid current investigation/);
 
