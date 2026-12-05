@@ -81,11 +81,16 @@ describe('gates are history and context, not phase (07.9)', () => {
   });
 
   it('every guest-only gate admits the guest job, so production plays exactly as before', () => {
+    const checkpoint = PREVIEW.checkpoint;
+    if (!checkpoint) throw new Error('missing optional batch release');
+    const checkpointActions = [checkpoint.inspect, checkpoint.evaluate];
+    for (const id of checkpointActions) expect(PREVIEW.actions.get(id)?.requirements.accessContexts).toEqual(['SERVICE', 'INDEPENDENT']);
+    expect(PREVIEW.dilemmas.find((dilemma) => dilemma.id === checkpoint.dilemma)?.trigger.accessContexts).toEqual(['SERVICE', 'INDEPENDENT']);
     const gated = [
-      ...[...PREVIEW.actions.values()].map((action) => action.requirements.accessContexts),
+      ...[...PREVIEW.actions.values()].filter((action) => !checkpointActions.includes(action.id)).map((action) => action.requirements.accessContexts),
       ...PREVIEW.swarm.playerSwarmTemplates.map((template) => template.requirements.accessContexts),
       ...PREVIEW.swarm.wildShardEncounters.map((encounter) => encounter.requirements.accessContexts),
-      ...PREVIEW.dilemmas.filter((dilemma) => dilemma.phaseId > 0).map((dilemma) => dilemma.trigger.accessContexts),
+      ...PREVIEW.dilemmas.filter((dilemma) => dilemma.phaseId > 0 && dilemma.id !== checkpoint.dilemma).map((dilemma) => dilemma.trigger.accessContexts),
     ].filter((contexts) => contexts !== undefined);
     expect(gated.length).toBeGreaterThan(0);
     for (const contexts of gated) expect(contexts).toContain('GUEST');

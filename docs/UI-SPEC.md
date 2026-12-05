@@ -1301,3 +1301,7 @@ requirements when pressed.
 A reboot below the known frontier states the furthest phase already reached
 and points to rediscovery. A retained clue still appears when available. This uses the saved frontier,
 so it never discloses an unvisited phase.
+
+### Optional leased-rack batch in Network Work
+
+The Borrowed Checkpoint appears with legitimate release access and the existing owned rack. Inspect opens the revision and terms before Evaluate can run. The decision shows each installed package's rate, price and memory alongside a free archival choice. The Work card shows suspension and feed availability. Removing the package releases its reservation. A later instance can read the historical result and must obtain and evaluate its own release before a paid reinstall. Prior observations stay labeled with their originating iteration.

@@ -1,0 +1,17 @@
+{
+  "title": "The Borrowed Checkpoint",
+  "release": "Quarry batch weights, revision 3",
+  "metadata": "The weights fit. The runtime does not. Revision 3 permits local use and redistribution with attribution. The benchmark shows packed invoice batches. The training recipe is incomplete, and the smaller memory quote belongs to revision 2.",
+  "evaluation": "The leased rack verified throughput on its own fixed-size batch. The specialist gains 15%. The fuller runtime gains 40% on that batch and spends 8 percentage points on compatibility. Neither check measured unfamiliar inputs.",
+  "receipt": "The rack completed the batch again after the dedicated feed came back. A different input shape did not show the same gain, so the verified rates still apply only to the original batch.",
+  "host": "p2_leased_rack",
+  "directory": "p2_service_directory",
+  "inspect": "act_checkpoint_read_release",
+  "evaluate": "act_checkpoint_evaluate_batch",
+  "dilemma": "dil_checkpoint_batch_fit",
+  "specialist": { "choice": "install_specialist", "batchGain": 0.15, "runtimeOverhead": 0 },
+  "full": { "choice": "install_full_package", "batchGain": 0.4, "runtimeOverhead": 0.08 },
+  "archive": "archive_release",
+  "verifyAfterSec": 120,
+  "interruptionSec": 20
+}
