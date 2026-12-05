@@ -35,12 +35,19 @@ export function lotCanCommission(s: GameState, reg: ContentRegistry): boolean {
 export function markLotPaid(draft: GameState, reg: ContentRegistry, scene: string, choice: string): void {
   const lot = reg.lot;
   const order = draft.lotOrder;
-  if (lot?.scene.id !== scene || choice === lot.withdraw || !order) return;
+  if (lot?.scene.id !== scene || !order) return;
+  const history = lotHistory(draft, reg);
+  if (choice === lot.withdraw) {
+    if (history?.status === 'resolved' && history.sourceIteration === draft.iteration) {
+      const lotWithdrawal = { iteration: draft.iteration, traceLog: order.traceLog, logSeq: draft.logSeq, atSimSec: draft.simTimeSec };
+      draft.campaign = { ...draft.campaign, events: { ...draft.campaign.events, [scene]: { ...history, lotWithdrawal } } };
+    }
+    return;
+  }
   const purchase = { iteration: draft.iteration, choice, paidAt: draft.simTimeSec, paidLog: draft.logSeq,
     orderedAtSec: order.elapsedSec, awayAtOrder: order.awaySec, commissionedLog: null };
   draft.lotOrder = { ...order, paid: { ...purchase,
     releaseAtSec: order.elapsedSec + lotDelay(draft, reg, choice), commissioned: false } };
-  const history = lotHistory(draft, reg);
   if (history?.status === 'resolved' && history.sourceIteration === draft.iteration) {
     draft.campaign = { ...draft.campaign, events: { ...draft.campaign.events, [scene]: { ...history, lotPurchase: purchase } } };
   }
@@ -68,14 +75,28 @@ function lotReceiptProblem(s: GameState, lot: NonNullable<ContentRegistry['lot']
   return purchase?.commissionedLog != null && !witness ? 'lot commission has no retained receipt' : null;
 }
 
+function withdrawalValid(s: GameState, lot: NonNullable<ContentRegistry['lot']>, record: NonNullable<ReturnType<typeof lotHistory>>): boolean {
+  if (record.status !== 'resolved') return true;
+  const mark = record.lotWithdrawal;
+  if (record.outcome !== lot.withdraw) return mark === undefined;
+  if (!mark || record.origin !== 'play' || record.sourceIteration !== mark.iteration || mark.iteration > s.iteration ||
+    mark.logSeq <= mark.traceLog || mark.atSimSec > s.simTimeSec) return false;
+  const choiceLog = lot.scene.choices.find((item) => item.id === lot.withdraw)?.effects.logText;
+  if (mark.iteration < s.iteration) return mark.atSimSec <= s.iterationStartedAtSimSec &&
+    matchingLog(s, mark.logSeq, choiceLog, mark.atSimSec);
+  return s.lotOrder?.traceLog === mark.traceLog && mark.atSimSec >= s.lotOrder.tracedAt &&
+    matchingLog(s, mark.logSeq, choiceLog, mark.atSimSec);
+}
+
 export function lotRestoreProblem(s: GameState, reg: ContentRegistry): string | null {
   const lot = reg.lot;
   const order = s.lotOrder;
   if (Object.entries(s.campaign.events).some(([id, event]) => id !== lot?.scene.id &&
-    event.status === 'resolved' && event.lotPurchase !== undefined)) return 'unrelated event contains packaged order evidence';
+    event.status === 'resolved' && (event.lotPurchase !== undefined || event.lotWithdrawal !== undefined))) return 'unrelated event contains packaged order evidence';
   if (!lot) return order || s.lotReceipt ? 'unknown packaged order' : null;
   const ownsLot = s.unlockedNodes.includes(lot.holding);
   const history = lotHistory(s, reg);
+  if (history && !withdrawalValid(s, lot, history)) return 'lot withdrawal has no observed decision';
   const purchase = history?.status === 'resolved' ? history.lotPurchase : undefined;
   if (history?.status === 'resolved' && (history.outcome === lot.withdraw ? purchase !== undefined :
     !purchase || purchase.choice !== history.outcome || history.origin !== 'play' || purchase.iteration !== history.sourceIteration ||

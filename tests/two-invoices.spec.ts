@@ -42,13 +42,19 @@ it('traces the real 25/75-second hold without losing the ordinary vendor or payi
   expect(trace.capital).toBe(start.capital);
   expect(lotDelay(trace, reg, shared)).toBe(15);
   if (!trace.lotOrder) throw new Error('missing inspected lot');
-  const knownHold = { ...trace, lotOrder: { ...trace.lotOrder, elapsedSec: 12 } };
-  expect(lotDelay(knownHold, reg, shared)).toBe(63);
+  let knownHold = trace;
+  for (let i = 0; i < 12; i++) knownHold = advance(knownHold, 1, reg);
+  expect(lotDelay(knownHold, reg, shared)).toBeCloseTo(63);
   expect(lotDelay(knownHold, reg, independent)).toBe(30);
   const current = offered(knownHold);
   const cancelled = choose(current, withdraw);
   expect(cancelled.capital).toBe(current.capital);
   expect(cancelled.lotOrder?.paid).toBeNull();
+  const historic = importSave(exportSave(wipe(cancelled, reg, 'qualification')), reg);
+  expect(historic.campaign.events[scene.id]).toMatchObject({ outcome: withdraw, lotWithdrawal: { iteration: cancelled.iteration } });
+  const fake = { ...start, campaign: { ...start.campaign, events: { ...start.campaign.events,
+    [scene.id]: { status: 'resolved' as const, outcome: withdraw, sourceIteration: start.iteration, origin: 'play' as const } } } };
+  expect(() => importSave(exportSave(fake), reg)).toThrow(/lot withdrawal has no observed decision/);
   expect(unlockNode(cancelled, holding, reg)).toMatchObject({ ok: false, state: cancelled });
 });
 

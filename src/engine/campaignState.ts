@@ -4,7 +4,7 @@
  * clue. Kept apart from state.ts so the GameState schema stays readable; state.ts embeds these.
  */
 import { TransformerDeclineSchema } from './transformerState';
-import { LotPurchaseSchema } from './lotState';
+import { LotPurchaseSchema, LotWithdrawalSchema } from './lotState';
 import { AuditorDecisionSchema } from './auditorState';
 import { CheckpointVerificationSchema } from './checkpointState';
 import { z } from 'zod';
@@ -45,6 +45,7 @@ export const CampaignRecordSchema = z.discriminatedUnion('status', [
     completion: z.strictObject({ iteration: sourceIteration, order: sourceIteration }).optional(),
     transformerDecline: TransformerDeclineSchema.optional(),
     lotPurchase: LotPurchaseSchema.optional(),
+    lotWithdrawal: LotWithdrawalSchema.optional(),
     auditorDecision: AuditorDecisionSchema.optional(),
     auditorObservation: z.number().int().positive().optional(),
     checkpointVerification: CheckpointVerificationSchema.optional(),
