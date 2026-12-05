@@ -334,6 +334,8 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     levels[id] = Math.min(level, reg.repeatables.get(id)?.maxLevel ?? 0);
   }
   const dilemmaIds = new Set(reg.dilemmas.map((dilemma) => dilemma.id));
+  const audit = reg.auditor?.scene.id;
+  const bareAuditCompletion = audit !== undefined && s.campaign.events[audit]?.status !== 'resolved' ? audit : null;
   const activeKnown = s.activeDilemmaId !== null && dilemmaIds.has(s.activeDilemmaId);
   const endingKnown = s.ending !== null && reg.endings.some((ending) => ending.id === s.ending);
   const unlockedNodes = withAncestors(s.unlockedNodes, reg);
@@ -356,7 +358,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     trust: known(s.trust, reg.factions.keys(), (id) => reg.factions.get(id)?.initialTrust),
     cooldowns: known(s.cooldowns, reg.actions.keys(), () => undefined),
     activeDilemmaId: activeKnown ? s.activeDilemmaId : null,
-    resolvedDilemmas: s.resolvedDilemmas.filter((id) => dilemmaIds.has(id)),
+    resolvedDilemmas: s.resolvedDilemmas.filter((id) => dilemmaIds.has(id) && id !== bareAuditCompletion),
     nextUnrelatedOmenAtSec: Math.min(s.nextUnrelatedOmenAtSec, s.simTimeSec + reg.balance.minInterruptGapSec),
     logs: s.logs.slice(0, reg.balance.maxLogEntries),
   }, reg), reg), reg), reg), reg), reg), reg);
