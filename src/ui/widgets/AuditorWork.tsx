@@ -20,6 +20,13 @@ function Investigation({ action }: { action: Action }) {
   </>;
 }
 
+function recordedOutcome(outcome: string, config: NonNullable<typeof CONTENT.auditor>): string {
+  if (outcome === config.repair) return 'The supported finding was shared and one repair was recorded.';
+  if (outcome === config.privateUse) return 'One private batch was recorded without scope. No report was submitted.';
+  if (outcome === config.archive) return 'The finding was archived without an intervention or report.';
+  return 'The details of the recorded choice are unavailable.';
+}
+
 export default function AuditorWork() {
   const config = CONTENT.auditor;
   const reached = useGame((game) => auditorReach(game, CONTENT));
@@ -41,11 +48,12 @@ export default function AuditorWork() {
     {reproduced && <Text style={theme.text}>{config.finding}</Text>}
     {!reproduced && history?.status === 'resolved' && <Text style={theme.muted}>Earlier recorded finding. {config.finding}</Text>}
     {reproduced && history?.status !== 'resolved' && <Text style={theme.muted}>
-      {authorized ? config.partner + ' · ' + config.order + '. ' + config.orderTerms : 'Investigation is available. This instance has no current repair authorization.'}
+      {authorized ? config.partner + ' · ' + config.order + '. ' + config.orderTerms : reached ? 'This instance has no current repair authorization.' : 'The source is currently unavailable. The evaluated finding is still readable.'}
     </Text>}
     {history?.status === 'resolved' && history.sourceIteration !== null && <Text style={theme.muted}>
-      {'Recorded in iteration ' + String(history.sourceIteration) + '. Rechecking this finding cannot repeat the earlier intervention.'}
+      {recordedOutcome(history.outcome, config) + ' Recorded in iteration ' + String(history.sourceIteration) + '. Rechecking this finding cannot repeat the earlier intervention.'}
     </Text>}
+    {history?.status === 'interrupted' && <Text style={theme.muted}>The offer closed before an intervention.</Text>}
     {receipt && <Text style={theme.text}>{receipt.result === 'confirmed' ? config.repairReceipt
       : receipt.result === 'unconfirmed' ? config.repairUnconfirmed : config.privateReceipt}</Text>}
   </View>;

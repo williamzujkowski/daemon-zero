@@ -1,5 +1,6 @@
 /** The counterparty response can be observed only after a current audited decision and foreground resume. */
 import { auditorAuthorized, auditorHistory, auditorReach } from '../auditor';
+import type { AuditorReceipt } from '../auditorState';
 import { pushLog } from '../util';
 import type { TickSystem } from './types';
 
@@ -9,7 +10,8 @@ export const observeAuditorReceipt: TickSystem = (draft, { reg, dormant }) => {
   const occurrence = auditorHistory(draft, reg);
   if (!authored || occurrence?.status !== 'resolved' || occurrence.sourceIteration !== draft.iteration) return;
 
-  let result;
+  if (!occurrence.auditorDecision) return;
+  let result: AuditorReceipt['result'];
   if (occurrence.outcome === authored.repair) result = auditorAuthorized(draft, reg) ? 'confirmed' : 'unconfirmed';
   else if (occurrence.outcome === authored.privateUse && auditorReach(draft, reg)) result = 'discrepancy';
   else return;

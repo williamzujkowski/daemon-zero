@@ -4,6 +4,7 @@
  * policy, and resume a deferred occurrence once access returns. Nothing here chooses a branch, and
  * every function is inert under legacy rules.
  */
+import { auditorEvaluated } from './auditor';
 import { recordOwedHarm } from './raidOutcome';
 import type { ContentRegistry } from '../content/registry';
 import type { Dilemma } from '../content/schema';
@@ -63,6 +64,7 @@ function governedScene(s: Occurrence, id: string | null | undefined, reg: Conten
 export function structuralFailure(s: GameState, dilemma: Dilemma | undefined, reg: ContentRegistry): 'context' | 'access' | null {
   const event = governedScene(s, dilemma?.id, reg);
   if (!event) return null;
+  if (event.id === reg.auditor?.scene.id && !auditorEvaluated(s, reg)) return 'access';
   if (!contextHolds(s, event, reg)) return 'context';
   return accessHolds(s, event, reg) ? null : 'access';
 }
