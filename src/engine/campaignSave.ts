@@ -90,7 +90,7 @@ function upgradeConvertedEvents(s: GameState, reg: ContentRegistry, events: Camp
     // Two stored outcomes of one event are a contradiction, never a choice to make here.
     const stored = event.choices.flatMap((choice) => choice.effects.setsNarrativeFlag !== undefined && s.narrativeFlags.includes(choice.effects.setsNarrativeFlag) ? [choice.effects.setsNarrativeFlag] : []);
     if (reg.swarm.exclusiveNarrativeFlagGroups.some((group) => stored.filter((flag) => group.includes(flag)).length > 1)) return 'save contains contradictory narrative outcomes';
-    const record = legacyRecord(s, event);
+    const record = legacyRecord(s, event, reg);
     if (!record) continue;
     added[event.id] = record;
     for (const choice of event.choices) if (choice.effects.setsNarrativeFlag) claimed.add(choice.effects.setsNarrativeFlag);

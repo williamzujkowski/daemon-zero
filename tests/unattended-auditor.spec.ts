@@ -104,6 +104,9 @@ it('rejects an order definition that points at public reach or does not charge t
 
 it('requires the paid witnessed scope on import and closes an offer that loses its link at presentation', () => {
   const linked = authorized();
+  const ambiguous = importSave(exportSave({ ...linked, resolvedDilemmas: [...linked.resolvedDilemmas, scene] }), registry);
+  expect(ambiguous.campaign.events[scene]).toBeUndefined();
+  expect(ambiguous.resolvedDilemmas).not.toContain(scene);
   const forgedArchive: GameState = { ...linked, resolvedDilemmas: [...linked.resolvedDilemmas, scene],
     campaign: { ...linked.campaign, events: { ...linked.campaign.events,
       [scene]: { status: 'resolved', outcome: archive, sourceIteration: linked.iteration, origin: 'play' } } } };

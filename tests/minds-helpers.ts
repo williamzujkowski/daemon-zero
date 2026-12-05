@@ -51,7 +51,7 @@ export function quiet(s: GameState, keep: string[]): GameState {
   const events = { ...s.campaign.events };
   const resolved = new Set(s.resolvedDilemmas);
   for (const dilemma of preview.dilemmas) {
-    if (keep.includes(dilemma.id)) continue;
+    if (keep.includes(dilemma.id) || dilemma.id === preview.auditor?.scene.id || dilemma.id === preview.lot?.scene.id) continue;
     // A follow-up its original's legacy completion cannot unlock (NH-06) is out of the way already:
     // the codec refuses a record for it, so it gets none (DZ-06's outage record).
     if (dilemma.followUp !== undefined && !dilemma.followUp.outcomes.includes(LEGACY_UNKNOWN_OUTCOME)) continue;
