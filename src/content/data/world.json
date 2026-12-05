@@ -280,6 +280,7 @@
       { "id": "wafers", "name": "Silicon wafers", "selfSupplyNode": "p4_crystal_growth_works",
         "tell": "Wafers start as silicon metal, 4.0 of the world's 4.6 Mt of it made in China, grown into crystals in quartz crucibles." },
       { "id": "advanced_packaging", "name": "Advanced packaging", "selfSupplyNode": "p4_advanced_packaging_line",
+        "importedBy": ["p4_packaged_batch_lot"],
         "tell": "TSMC's CoWoS lines, about 70,000 wafers a month in 2025, are the queue every accelerator waits in." },
       { "id": "hbm", "name": "High-bandwidth memory", "selfSupplyNode": "p4_hbm_stacking_line",
         "tell": "Three vendors make all HBM: SK hynix 57%, Samsung 22% and Micron 21% (Q3 2025)." },

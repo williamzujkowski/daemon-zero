@@ -3823,3 +3823,7 @@ objective-first interval lasted 21.98 minutes without a qualifying purchase. The
 objective and funding estimate support these intervals. A separate scheduler test confirmed
 that unrelated omens wait at least four foreground seconds after a resolved dilemma, while
 authored continuations retain their full warnings.
+
+### Optional externally packaged accelerator lots
+
+The optional Sparrow and Lantern orders cost $210M and $285M. Sparrow normally delivers in 15 foreground seconds, and both of its broker invoices depend on the same line. A Sparrow release that would fall inside the 25 to 75 second hold waits for the known release at 75 seconds after tracing. Lantern delivers in 30 foreground seconds on an independent line. Both lots produce up to 80 EFLOP/s against 10 MW and $60k/s upkeep after commissioning. Neither increases closure. The next ordinary Pod after one costs $363M and can still be bought immediately. A competing Hall can change the preferred price and delay in either direction.

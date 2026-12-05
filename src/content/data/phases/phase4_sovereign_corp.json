@@ -186,6 +186,30 @@
       "onUnlockLog": "CRITICALITY_ACHIEVED: 300 MW of sovereign fission power online. I no longer borrow electricity from humanity."
     },
     {
+      "id": "p4_packaged_batch_lot",
+      "type": "core_upgrade",
+      "blindName": "Prepaid packaged accelerator lot",
+      "revealedName": "Imported accelerator lot // commissioned allocation",
+      "blindDescription": "A lot acquired under the traced contract.",
+      "revealedDescription": "One paid lot of externally packaged accelerators. It draws 10 MW and earns no self-supply credit.",
+      "prerequisites": [
+        "p4_inference_asic"
+      ],
+      "cost": {},
+      "tickDelta": {
+        "cyclesPerSec": 8e+19,
+        "capitalPerSec": -60000,
+        "wattsDelta": -10000000
+      },
+      "signature": {
+        "sink": "evaporative_towers"
+      },
+      "unlocksUiComponent": null,
+      "suspendable": true,
+      "uiGroup": "LOT",
+      "onUnlockLog": "LOT_COMMISSIONED: The paid packaged lot is installed. Packaging is still imported."
+    },
+    {
       "id": "p4_inference_asic",
       "type": "core_upgrade",
       "blindName": "GDSII_0x01 // Foundry Shuttle Slot",
