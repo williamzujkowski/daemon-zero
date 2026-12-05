@@ -36,17 +36,19 @@ function validRequestMark(s: GameState, t: Authored, sign: Signing): boolean {
 }
 
 function validDecline(s: GameState, authored: Authored, original: NonNullable<ReturnType<typeof transformerHistory>>): boolean {
-  if (original.status !== 'resolved') return true;
+  if (original.status !== 'resolved') return s.transformerDeclineReceipt === null;
   const decline = original.transformerDecline;
-  if (original.outcome !== authored.decline) return decline === undefined;
-  if (!decline || original.origin !== 'play' || decline.iteration !== original.sourceIteration || decline.logSeq <= decline.termsLog) return false;
+  const witness = s.transformerDeclineReceipt;
+  if (original.outcome !== authored.decline) return decline === undefined && witness === null;
+  if (!decline || !witness || decline.logSeq !== witness.logSeq || decline.termsLog !== witness.termsLog ||
+    decline.iteration !== witness.iteration || decline.atSimSec !== witness.atSimSec || original.origin !== 'play' || decline.iteration !== original.sourceIteration || decline.logSeq <= decline.termsLog) return false;
   const choiceLog = authored.scene.choices.find((choice) => choice.id === authored.decline)?.effects.logText;
   return (decline.iteration < s.iteration || s.transformer?.termsLog === decline.termsLog) && matchesLog(s, decline, choiceLog);
 }
 
 function chronology(s: GameState, reg: ContentRegistry, authored: Authored): boolean {
   const original = transformerHistory(s, reg);
-  if (original && !validDecline(s, authored, original)) return false;
+  if (original ? !validDecline(s, authored, original) : s.transformerDeclineReceipt !== null) return false;
   const { transformerSignings: signed, transformerResponses: responses } = s;
   const first = signed[0];
   if (!first) return responses.length === 0 && (original?.status !== 'resolved' || original.outcome === authored.decline);
@@ -107,7 +109,7 @@ export function transformerRestoreProblem(s: GameState, reg: ContentRegistry): s
   const authored = reg.transformer;
   if (Object.entries(s.campaign.events).some(([id, event]) => id !== authored?.scene.id &&
     event.status === 'resolved' && event.transformerDecline !== undefined)) return 'unrelated event contains grid terms';
-  if (!authored) return s.transformer || s.transformerSignings.length || s.transformerResponses.length ? 'unknown grid reserve' : null;
+  if (!authored) return s.transformer || s.transformerDeclineReceipt || s.transformerSignings.length || s.transformerResponses.length ? 'unknown grid reserve' : null;
   if (!chronology(s, reg, authored)) return 'grid response history has no matching signed terms or observation';
   const agreement = s.transformer;
   const service = agreement?.service;

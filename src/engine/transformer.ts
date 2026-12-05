@@ -69,6 +69,7 @@ export function signTransformer(draft: GameState, reg: ContentRegistry, choice: 
     const original = transformerHistory(draft, reg);
     if (original?.status === 'resolved' && termsLog != null) {
       const transformerDecline = { iteration: draft.iteration, termsLog, logSeq: draft.logSeq, atSimSec: draft.simTimeSec };
+      draft.transformerDeclineReceipt = transformerDecline;
       draft.campaign = { ...draft.campaign, events: { ...draft.campaign.events, [t.scene.id]: { ...original, transformerDecline } } };
     }
     return;
