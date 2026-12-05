@@ -8,7 +8,7 @@ export { occupiedMemory } from './checkpointState';
 export { checkpointActionAllowed, checkpointChoice, checkpointCycleFraction, checkpointEvaluated, checkpointHistory, checkpointHostAvailable, checkpointReceipt } from './checkpoint';
 export { auditorAuthorized, auditorChoiceAllowed, auditorHistory, auditorReach } from './auditor';
 export { lotCanCommission, lotDelay, lotHistory, lotOfferAvailable } from './lot';
-export { transformerChoiceAllowed, transformerDelivery, transformerHistory, transformerOffer, transformerRequestDue } from './transformer';
+export { transformerChoiceAllowed, transformerDelivery, transformerHistory, transformerOffer, transformerRefusalEnforcement, transformerRequestDue } from './transformer';
 export * from './conditioning';
 export { DIAL_STEP, steppedValue } from './dialSteps';
 export { dialRaiseTrace, dialStepTrace } from './dialTrace';

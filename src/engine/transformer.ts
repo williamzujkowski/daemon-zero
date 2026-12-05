@@ -1,6 +1,8 @@
 /** One named connection, one physical reserve and the fulfilled output of its existing load. */
 import type { ContentRegistry } from '../content/registry';
 import { campaignRecord, isCampaignActive } from './campaignQuery';
+import { pressuresBind } from './relevance';
+import { allPressures, heldAnswer } from './statePressure';
 import type { GameState } from './state';
 
 export function transformerHistory(s: GameState, reg: ContentRegistry) {
@@ -44,6 +46,13 @@ export function transformerChoiceAllowed(s: GameState, reg: ContentRegistry, sce
   if (t.scene.id === scene) return choice === t.decline || (s.transformer?.requestedTerms === true && transformerOffer(s, reg));
   if (t.request.id === scene) return transformerRequestDue(s, reg);
   return true;
+}
+
+/** The refusal consequence uses the same jurisdiction and exemption as ordinary new filings. */
+export function transformerRefusalEnforcement(s: GameState, reg: ContentRegistry): 'binding' | 'exempt' | 'out_of_reach' {
+  const pressure = allPressures(reg).find((entry) => entry.pressure.id === reg.transformer?.utilityPressure)?.pressure;
+  if (!pressure?.phases.includes(s.currentPhase) || !pressuresBind(s, reg)) return 'out_of_reach';
+  return heldAnswer(s, pressure) ? 'exempt' : 'binding';
 }
 
 export function signTransformer(draft: GameState, reg: ContentRegistry, choice: string, renewed: boolean): void {

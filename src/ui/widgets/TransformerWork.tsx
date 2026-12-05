@@ -1,6 +1,6 @@
 /** Observe the actual operation and respond to a real current grid contract. */
 import { CONTENT } from '../../content';
-import { manageTransformer, transformerDelivery, transformerHistory, transformerOffer, transformerRequestDue } from '../../engine';
+import { manageTransformer, transformerDelivery, transformerHistory, transformerOffer, transformerRefusalEnforcement, transformerRequestDue } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import { Pressable, Text, View } from '../PhaseTheme';
 import { useGame } from '../state';
@@ -22,7 +22,8 @@ export default function TransformerWork() {
   const reserve = useGame((game) => transformerDelivery(game, CONTENT).reserve);
   const conduct = useGame((game) => game.transformerResponses.at(-1));
   const active = useGame((game) => transformerDelivery(game, CONTENT).delivered);
-  if (!config || (!eligible && !agreement)) return null;
+  const enforcement = useGame((game) => transformerRefusalEnforcement(game, CONTENT));
+  if (!config || (!eligible && !agreement && !history)) return null;
   const service = agreement?.service;
   return <View style={theme.panel} testID="transformer-work">
     <Text accessibilityRole="header" style={theme.heading}>{config.title}</Text>
@@ -38,6 +39,9 @@ export default function TransformerWork() {
     {service?.denialRemaining ? <Text style={theme.muted}>{String(Math.ceil(service.denialRemaining)) + ' foreground seconds of refusal record. Scope and exemptions govern enforcement.'}</Text> : null}
     {service && !service.terminated && <>
       {callDue && <Text style={theme.text}>The signed curtailment request is due.</Text>}
+      {callDue && <Text style={theme.muted}>{enforcement === 'binding' ? 'Refusal blocks new ties where the utility currently has jurisdiction.' :
+        enforcement === 'exempt' ? 'An existing exemption would let new filings through. The refusal would still be recorded.' :
+          'The utility cannot enforce a pause on current filings. The refusal would still be recorded.'}</Text>}
       {callDue && service.renewed && <>
         <Button operation="honor" label="Honor the 30-second stop" />
         <Button operation="refuse" label="Refuse the request" />

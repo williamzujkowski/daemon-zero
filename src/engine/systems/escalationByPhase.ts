@@ -20,7 +20,7 @@ function announcePosture(d: GameState, reg: ContentRegistry, rung: number): void
 
 /** Why a pressure left force: past the relevance threshold it still stands but no longer binds (#536), else answered or lifted. */
 function outOfForceLog(d: GameState, reg: ContentRegistry, { actor, pressure }: ActorPressure, binding: boolean): string {
-  const status = pressureStatus(d, pressure);
+  const status = pressureStatus(d, pressure, reg);
   if (!binding && status === 'IN_FORCE') return fmt(reg.world.relevance.unboundLog, { actor: actor.name });
   return status === 'ANSWERED' ? pressure.answerLog : pressure.liftLog;
 }
