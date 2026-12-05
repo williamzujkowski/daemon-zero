@@ -5,6 +5,7 @@
 import type { ContentRegistry, RegistryNode } from '../content/registry';
 import { ancestrySatisfied } from '../content/ancestry';
 import type { Actuator, Cost, Ending, Lineage, Requirements, SystemFlag, Trait } from '../content/schema';
+import { occupiedMemory } from './checkpointState';
 import { checkpointCycleFraction } from './checkpoint';
 import type { GameState } from './state';
 import { epistemicRequirementFailures, meetsEpistemicRequirements } from './epistemicRequirements';
@@ -163,7 +164,7 @@ export function isNodeAvailable(s: GameState, node: RegistryNode, reg?: ContentR
 }
 
 export function freeMemory(s: GameState): number {
-  return s.memoryCap - s.memoryUsed;
+  return s.memoryCap - occupiedMemory(s);
 }
 
 /** Whether a cost can be paid now. Capital a state actor's freeze holds cannot be spent (#490). */

@@ -36,7 +36,8 @@ export default function CheckpointWork() {
   const config = CONTENT.checkpoint;
   const unit = useComputeUnit();
   const history = useGame((game) => checkpointHistory(game, CONTENT));
-  const priorReceipt = useGame((game) => game.checkpointReceiptIteration);
+  const priorReceipt = useGame((game) => game.checkpointReceipt);
+  const witness = useGame((game) => game.checkpointWitness);
   const installed = useGame((game) => game.checkpointInstall);
   const host = useGame((game) => checkpointHostAvailable(game, CONTENT));
   const firstCopy = useGame((game) => config !== null && checkpointActionAllowed(game, CONTENT, config.inspect));
@@ -46,14 +47,16 @@ export default function CheckpointWork() {
   const reinstall = useGame((game) => choice !== undefined && checkpointEvaluated(game, CONTENT) && canAfford(game, choice.cost, CONTENT));
   const gain = useGame((game) => config !== null && host ? checkpointCycleFraction(game, CONTENT, config.host) : 0);
   const stage = useGame((game) => game.currentPhase);
-  if (!config || stage < 2 || (!firstCopy && !copySeen && history?.status !== 'resolved')) return null;
+  if (!config || stage < 2 || (!firstCopy && !copySeen && !witness && history?.status !== 'resolved')) return null;
   const inspect = CONTENT.actions.get(config.inspect);
   const evaluate = CONTENT.actions.get(config.evaluate);
   const archived = history?.status === 'resolved' && history.outcome === config.archive;
   return <View style={theme.panel} testID="checkpoint-work">
     <Text accessibilityRole="header" style={theme.heading}>{config.title}</Text>
     {!copySeen && !archived && inspect !== undefined && <Investigation action={inspect} />}
-    {copySeen && <Text style={theme.text}>{config.metadata}</Text>}
+    {copySeen && <Text style={theme.text}>{config.release}. {config.metadata}</Text>}
+    {!copySeen && witness && <Text style={theme.text}>{'Earlier iteration ' + String(witness.inspection) + ' · ' + config.release + '. ' + config.metadata}</Text>}
+    {!evaluated && witness?.evaluation != null && <Text style={theme.muted}>{'Earlier evaluation, iteration ' + String(witness.evaluation) + ' · ' + config.evaluation}</Text>}
     {copySeen && !evaluated && !archived && evaluate !== undefined && <Investigation action={evaluate} />}
     {evaluated && <Text style={theme.text}>{config.evaluation}</Text>}
     {archived && <Text style={theme.muted}>The earlier evaluation was archived without an installation.</Text>}
@@ -63,11 +66,11 @@ export default function CheckpointWork() {
       <Text style={theme.text}>{choice.label}. Reserved: {costText({ ...choice.cost, cycles: 0, understanding: 0 }, false, unit)}.</Text>
       <Text style={theme.muted}>{installed.suspended ? 'Suspended. Memory stays reserved.' : !host ? 'Leased rack is unavailable.'
         : (installed.interruptionSec ?? 0) > 0 ? 'Dedicated batch feed is undergoing maintenance.'
-        : Math.round(gain * 100) + '% extra capacity on the measured rack batch before current operating and revenue scaling.'}</Text>
+        : String(Math.round(gain * 100)) + '% extra capacity on the measured rack batch before current operating and revenue scaling.'}</Text>
       <Operation operation={installed.suspended ? 'resume' : 'suspend'} label={installed.suspended ? 'Resume the package' : 'Suspend the package'}
         available={!installed.suspended || host} />
       <Operation operation="uninstall" label="Remove the installed package and release its memory" />
     </>}
-    {priorReceipt !== null && <Text style={theme.text}>{'Iteration ' + String(priorReceipt) + ' · ' + config.receipt}</Text>}
+    {priorReceipt !== null && <Text style={theme.text}>{'Iteration ' + String(priorReceipt.iteration) + ' · ' + config.receipt}</Text>}
   </View>;
 }

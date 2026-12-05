@@ -46,4 +46,5 @@ test('Network Work explains the release before evaluation and restores a suspend
   const restored = await readSave(page);
   expect(restored.checkpointInstall).toEqual(paid.checkpointInstall);
   expect(restored.memoryUsed).toEqual(paid.memoryUsed);
+  expect(restored.checkpointWitness).toEqual(paid.checkpointWitness);
 });

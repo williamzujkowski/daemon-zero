@@ -26,7 +26,8 @@ export function checkpointActionAllowed(s: GameState, reg: ContentRegistry, acti
   const currentScope = s.currentPhase === 2 || record?.status === 'resolved';
   if (!currentScope || record?.status === 'interrupted' || (record?.status === 'resolved' && record.outcome === config.archive)) return false;
   return action === config.inspect
-    ? hasUsableNode(s, reg, config.directory)
+    ? hasUsableNode(s, reg, config.directory) && s.unlockedNodes.some((id) =>
+      reg.nodes.get(id)?.systemFlags.includes('NETWORK_ACCESS') === true && hasUsableNode(s, reg, id))
     : (s.actionCounts[config.inspect] ?? 0) === 1;
 }
 
@@ -42,8 +43,8 @@ export function checkpointChoice(s: GameState, reg: ContentRegistry) {
   return reg.dilemmas.find((event) => event.id === config.dilemma)?.choices.find((choice) => choice.id === history.outcome);
 }
 
-export function newCheckpointInstall(choice: string): CheckpointInstall {
-  return { choice, attached: true, suspended: false, usefulSec: 0, interruptionSec: null };
+export function newCheckpointInstall(choice: string, reservedBytes: number): CheckpointInstall {
+  return { choice, attached: true, reservedBytes, suspended: false, usefulSec: 0, interruptionSec: null };
 }
 
 /** Additional useful cycle fraction on the identified host, before its existing physical and financial scaling. */
@@ -57,23 +58,42 @@ export function checkpointCycleFraction(s: GameState, reg: ContentRegistry, host
 
 export function checkpointRestoreProblem(s: GameState, reg: ContentRegistry): string | null {
   const config = reg.checkpoint;
-  if (!config) return s.checkpointInstall || s.checkpointReceiptIteration !== null ? 'unknown batch installation' : null;
+  if (!config) return s.checkpointInstall || s.checkpointReceipt || s.checkpointWitness ? 'unknown batch installation' : null;
   const inspected = s.actionCounts[config.inspect] ?? 0;
   const evaluated = s.actionCounts[config.evaluate] ?? 0;
   const record = checkpointHistory(s, reg);
   if (inspected > 1 || evaluated > inspected || (inspected > 0 && !s.unlockedNodes.includes(config.directory))) {
     return 'batch evaluation has no valid release witness';
   }
-  if (s.checkpointReceiptIteration !== null &&
-    (record?.status !== 'resolved' || record.outcome === config.archive || record.sourceIteration !== s.checkpointReceiptIteration)) {
-    return 'batch receipt has no matching historic installation';
-  }
+  const witness = s.checkpointWitness;
+  if ((witness && (witness.inspection > s.iteration || (witness.evaluation !== null &&
+    (witness.evaluation < witness.inspection || witness.evaluation > s.iteration)))) || (inspected > 0 && !witness) ||
+    (evaluated > 0 && witness?.evaluation == null)) return 'batch release witness has inconsistent history';
   if ((s.activeDilemmaId === config.dilemma || s.pendingDilemma?.id === config.dilemma)
     && (evaluated !== 1 || !s.unlockedNodes.includes(config.host))) return 'batch decision has no current rack evaluation';
+  const receipt = s.checkpointReceipt;
   const install = s.checkpointInstall;
+  if (receipt && (record?.status !== 'resolved' || record.outcome === config.archive || record.sourceIteration !== receipt.iteration ||
+    witness?.evaluation == null || witness.evaluation > receipt.iteration || receipt.usefulSec !== config.verifyAfterSec ||
+    receipt.interruptedSec !== config.interruptionSec ||
+    (receipt.iteration === s.iteration && s.ending === null && install?.interruptionSec !== 0))) {
+    return 'batch receipt has no matching completed verification';
+  }
   if (install === null) return null;
   const choice = checkpointChoice(s, reg);
-  return !choice || evaluated !== 1 || choice.id !== install.choice || !s.unlockedNodes.includes(config.host)
-    || (install.attached && s.memoryUsed < choice.cost.memory) || install.usefulSec > config.verifyAfterSec || (install.interruptionSec ?? 0) > config.interruptionSec
+  return s.ending !== null || !choice || evaluated !== 1 || choice.id !== install.choice || !s.unlockedNodes.includes(config.host)
+    || install.reservedBytes !== (install.attached ? choice.cost.memory : 0) || install.usefulSec > config.verifyAfterSec
+    || (install.interruptionSec !== null && (install.usefulSec !== config.verifyAfterSec || install.interruptionSec > config.interruptionSec))
     ? 'batch installation has no valid current evaluation, rack or reservation' : null;
+}
+
+export function recordCheckpointWitness(draft: GameState, reg: ContentRegistry, action: string): void {
+  const config = reg.checkpoint;
+  if (config?.inspect === action && draft.checkpointWitness === null) {
+    draft.checkpointWitness = { inspection: draft.iteration, evaluation: null };
+  }
+  const witness = draft.checkpointWitness;
+  if (config?.evaluate === action && witness && witness.evaluation === null) {
+    draft.checkpointWitness = { ...witness, evaluation: draft.iteration };
+  }
 }

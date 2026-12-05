@@ -17,6 +17,11 @@ export function checkCheckpoint(reg: ContentRegistry): string[] {
     action.group !== 'CHECKPOINT' || action.tickDelta !== undefined || action.effects.grantsTrait !== undefined)) {
     problems.push('checkpoint needs two distinct one-use, trait-neutral investigations');
   }
+  const [inspect, evaluation] = actions;
+  if (!inspect || !evaluation || Object.values(inspect.cost).some((amount) => amount > 0)
+    || evaluation.cost.cycles <= 0 || evaluation.cost.understanding <= 0) {
+    problems.push('checkpoint needs a free inspection and a priced evaluation');
+  }
   const scene = reg.dilemmas.find((entry) => entry.id === config.dilemma);
   const expected = [config.specialist.choice, config.full.choice, config.archive];
   const quotes = expected.map((id) => scene?.choices.find((choice) => choice.id === id));

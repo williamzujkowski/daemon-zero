@@ -6,7 +6,7 @@ import type { TickSystem } from './types';
 export const integrateCheckpoint: TickSystem = (draft, { reg, dormant, dt }) => {
   const config = reg.checkpoint;
   const install = draft.checkpointInstall;
-  if (!config || !install || dormant || draft.checkpointReceiptIteration !== null) return;
+  if (!config || !install || dormant || draft.checkpointReceipt !== null) return;
   const occurrence = checkpointHistory(draft, reg);
   if (occurrence?.status !== 'resolved' || occurrence.sourceIteration !== draft.iteration) return;
 
@@ -20,7 +20,7 @@ export const integrateCheckpoint: TickSystem = (draft, { reg, dormant, dt }) => 
     const verified = checkpointCycleFraction(draft, reg, config.host, 'verified');
     const adjacent = checkpointCycleFraction(draft, reg, config.host, 'adjacent');
     if (verified <= adjacent) return;
-    draft.checkpointReceiptIteration = draft.iteration;
+    draft.checkpointReceipt = { iteration: draft.iteration, usefulSec: install.usefulSec, interruptedSec: config.interruptionSec };
     pushLog(draft, reg, config.receipt, 'LORE');
     return;
   }

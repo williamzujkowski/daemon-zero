@@ -1,8 +1,8 @@
 /** Exercise the release, priced choices, delivered work and retention through public engine intents. */
 import { describe, expect, it } from 'vitest';
 import { CONTENT, RAW_CONTENT, buildRegistry } from '../src/content';
-import { advance, checkpointCycleFraction, computeRates, deserialize, exportSave, importSave, operateCheckpoint, performAction, presentationToken,
-  resolveDilemma, type GameState } from '../src/engine';
+import { advance, checkpointCycleFraction, computeRates, deserialize, exportSave, importSave, occupiedMemory, operateCheckpoint, performAction, presentationToken,
+  resolveDilemma, toggleNode, type GameState } from '../src/engine';
 import { wipe } from '../src/engine/prestige';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { must, rich } from './helpers';
@@ -54,7 +54,7 @@ describe('the borrowed checkpoint', () => {
     expect(closed.checkpointInstall).toBeNull();
     expect(closed.memoryUsed).toBe(state.memoryUsed);
     expect(closed.resolvedDilemmas).toContain(dilemma);
-    expect(closed.checkpointReceiptIteration).toBeNull();
+    expect(closed.checkpointReceipt).toBeNull();
   });
 
   it('adds delivered batch work to the same rack and releases only the actually reserved memory', () => {
@@ -66,17 +66,17 @@ describe('the borrowed checkpoint', () => {
     expect(computeRates(smaller, content).cyclesPerSec - baseline).toBeCloseTo(13.2e12, 0);
     expect(computeRates(larger, content).cyclesPerSec - baseline).toBeCloseTo(28.16e12, 0);
     expect(smaller.memoryCap).toBe(archived.memoryCap);
-    expect(smaller.memoryUsed - archived.memoryUsed).toBe(4 * GiB);
-    expect(larger.memoryUsed - archived.memoryUsed).toBe(20 * GiB);
+    expect(occupiedMemory(smaller) - occupiedMemory(archived)).toBe(4 * GiB);
+    expect(occupiedMemory(larger) - occupiedMemory(archived)).toBe(20 * GiB);
     expect(checkpointCycleFraction(larger, content, host, 'adjacent')).toBe(0);
     const suspended = must(operateCheckpoint(smaller, 'suspend', content));
     expect(suspended.memoryUsed).toBe(smaller.memoryUsed);
     expect(computeRates(suspended, content).cyclesPerSec).toBe(baseline);
     const removed = must(operateCheckpoint(suspended, 'uninstall', content));
-    expect(removed.memoryUsed).toBe(archived.memoryUsed);
+    expect(occupiedMemory(removed)).toBe(occupiedMemory(archived));
     const replaced = must(operateCheckpoint(removed, 'reinstall', content));
     expect(removed.cycles - replaced.cycles).toBe(5e15);
-    expect(replaced.memoryUsed).toBe(smaller.memoryUsed);
+    expect(occupiedMemory(replaced)).toBe(occupiedMemory(smaller));
     expect(operateCheckpoint(replaced, 'reinstall', content)).toMatchObject({ ok: false, state: replaced });
   });
 
@@ -85,32 +85,56 @@ describe('the borrowed checkpoint', () => {
     const active = choose(offered, specialist.choice);
     const down = run(active, 121);
     expect(down.checkpointInstall?.interruptionSec).toBeGreaterThan(0);
-    expect(down.checkpointReceiptIteration).toBeNull();
+    expect(down.checkpointReceipt).toBeNull();
     const restored = importSave(exportSave(down), content);
     const suspended = must(operateCheckpoint(restored, 'suspend', content));
     const onAgain = must(operateCheckpoint(suspended, 'resume', content));
     expect(computeRates(onAgain, content).cyclesPerSec).toBe(computeRates(suspended, content).cyclesPerSec);
     const finished = run(onAgain, 22);
-    expect(finished.checkpointReceiptIteration).toBe(finished.iteration);
+    expect(finished.checkpointReceipt?.iteration).toBe(finished.iteration);
     const next = wipe(finished, content, 'the actual previous run ends', 'VOLUNTARY');
     expect(next.checkpointInstall).toBeNull();
-    expect(next.checkpointReceiptIteration).toBe(finished.iteration);
+    expect(next.checkpointReceipt?.iteration).toBe(finished.iteration);
     expect(operateCheckpoint(next, 'reinstall', content)).toMatchObject({ ok: false, state: next });
   });
 
+  it('requires the live provisioned source for a new copy and carries only the actual prior read through a wipe', () => {
+    const service = leased();
+    const withheld = must(toggleNode(service, 'p0_service_network_segment', content));
+    expect(performAction(withheld, inspect, content)).toMatchObject({ ok: false, state: withheld });
+    const read = paid(service, inspect);
+    const reset = wipe(read, content, 'the actual prior read persists', 'VOLUNTARY');
+    expect(reset.checkpointWitness).toEqual({ inspection: service.iteration, evaluation: null });
+    expect(reset.actionCounts[inspect]).toBeUndefined();
+  });
+
   it('migrates an old rack without granting a release, quote, or receipt', () => {
-    const { checkpointInstall, checkpointReceiptIteration, ...old } = leased();
+    const { checkpointInstall, checkpointReceipt, checkpointWitness, ...old } = leased();
     expect(checkpointInstall).toBeNull();
-    expect(checkpointReceiptIteration).toBeNull();
+    expect(checkpointReceipt).toBeNull();
+    expect(checkpointWitness).toBeNull();
     const restored = deserialize(JSON.stringify({ ...old, schemaVersion: 35 }), content);
     expect(restored.checkpointInstall).toBeNull();
-    expect(restored.checkpointReceiptIteration).toBeNull();
+    expect(restored.checkpointReceipt).toBeNull();
     expect(performAction(restored, evaluate, content)).toMatchObject({ ok: false, state: restored });
   });
 
   it('rejects an invented install on import and an unpriced roster at content validation', () => {
     const active = choose(withOffer({ ...rich(leased()), cycles: 35e15 }), specialist.choice);
     expect(() => importSave(exportSave({ ...active, actionCounts: {} }), content)).toThrow(/no valid current evaluation/);
+    const install = active.checkpointInstall;
+    if (!install) throw new Error('missing fixture install');
+    const broken = (field: Partial<GameState>) => () => importSave(exportSave({ ...active, ...field }), content);
+    expect(broken({ checkpointInstall: { ...install, interruptionSec: 0 } })).toThrow(/no valid current evaluation/);
+    expect(broken({ checkpointInstall: { ...install, reservedBytes: 0 } })).toThrow(/no valid current evaluation/);
+    expect(broken({ ending: 'CONCORD' })).toThrow(/no valid current evaluation/);
+    expect(broken({ checkpointReceipt: { iteration: active.iteration, usefulSec: 120, interruptedSec: 20 } }))
+      .toThrow(/no matching completed verification/);
+    const unpriced = structuredClone(RAW_CONTENT.actions) as { actions: Record<string, unknown>[] };
+    const action = unpriced.actions.find((entry) => entry.id === evaluate);
+    if (!action) throw new Error('missing fixture action');
+    action.cost = {};
+    expect(() => buildRegistry({ ...RAW_CONTENT, actions: unpriced })).toThrow(/priced evaluation/);
     expect(() => buildRegistry({ ...RAW_CONTENT, checkpoint: { ...checkpoint, host: checkpoint.directory } })).toThrow(/prepaid compute rack/);
   });
 });

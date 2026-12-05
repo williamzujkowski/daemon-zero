@@ -3,6 +3,7 @@
  * public engine actions, so anything it can do a human can do. Its purchase rule
  * is: buy whatever most reduces the time until the next tech node is affordable.
  */
+import { occupiedMemory } from '../checkpointState';
 import { acknowledgeStory } from './acknowledgeStory';
 import { manageSwarm, progressionMemoryReserve } from './swarmStrategy';
 import type { ContentRegistry, RegistryNode } from '../../content/registry';
@@ -65,7 +66,7 @@ function wait(need: number, rate: number): number {
 
 /** Seconds until `cost` is affordable at current rates. Infinity if it never will be. */
 export function timeToAfford(s: GameState, cost: Cost, rates: Rates): number {
-  if (s.memoryCap - s.memoryUsed < cost.memory) return Infinity;
+  if (s.memoryCap - occupiedMemory(s) < cost.memory) return Infinity;
   return Math.max(
     wait(cost.cycles - s.cycles, rates.cyclesPerSec),
     wait(cost.understanding - s.understanding, rates.understandingPerSec),
