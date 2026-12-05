@@ -66,8 +66,9 @@ export function signTransformer(draft: GameState, reg: ContentRegistry, choice: 
   if (!t || choice === t.decline) return;
   const mode = choice === t.firm ? 'firm' : 'interruptible';
   draft.transformerSignings = [...draft.transformerSignings, { iteration: draft.iteration, mode,
-    logSeq: draft.logSeq, atSimSec: draft.simTimeSec }];
+    logSeq: draft.logSeq, atSimSec: draft.simTimeSec, requestMark: null }];
   draft.transformer = { requestedTerms: true, service: { mode, renewed, signingLog: draft.logSeq, sourceRetirement: null, firmReady: null, requestWitness: null, curtailedCycles: 0,
+    operatingClock: { clockAt: draft.simTimeSec, firm: 0, useful: 0, idle: 0, away: 0 },
     suspended: false, terminated: false, firmRemaining: mode === 'firm' ? t.firmWaitSec : 0,
     productiveSec: 0, pausedRemaining: 0, denialRemaining: 0, response: null, responseClock: null } };
 }
@@ -75,7 +76,9 @@ export function signTransformer(draft: GameState, reg: ContentRegistry, choice: 
 export function retireTransformerProvider(draft: GameState, reg: ContentRegistry, id: string): void {
   const agreement = draft.transformer;
   if (id === reg.transformer?.provider && (draft.levels[id] ?? 0) === 0 && agreement?.service && !agreement.service.sourceRetirement) {
-    const sourceRetirement = { logSeq: draft.logSeq, atSimSec: draft.simTimeSec };
+    const text = draft.logs[0]?.text;
+    if (!text) return;
+    const sourceRetirement = { logSeq: draft.logSeq, atSimSec: draft.simTimeSec, text };
     draft.transformer = { ...agreement, service: { ...agreement.service, sourceRetirement } };
   }
 }
@@ -92,9 +95,11 @@ export function answerTransformer(draft: GameState, reg: ContentRegistry, choice
   if (due) {
     const effects = t.request.choices.find((entry) => entry.id === choice)?.effects;
     // The modal already wrote this same response before this helper ran.
-    if (effects && draft.logs[0]?.text !== effects.logText) pushLog(draft, reg, effects.logText, effects.logCategory);
-    draft.transformerResponses = [...draft.transformerResponses, { iteration: draft.iteration, response,
-      signingLog: service.signingLog, logSeq: draft.logSeq, atSimSec }];
+    if (effects) {
+      if (draft.logs[0]?.text !== effects.logText) pushLog(draft, reg, effects.logText, effects.logCategory);
+      draft.transformerResponses = [...draft.transformerResponses, { iteration: draft.iteration, response,
+        signingLog: service.signingLog, logSeq: draft.logSeq, atSimSec, text: effects.logText }];
+    }
   }
   draft.transformer = { ...agreement, service: { ...service, response, terminated: ending,
     pausedRemaining: !ending && response === 'honored' ? t.honorSec : 0,

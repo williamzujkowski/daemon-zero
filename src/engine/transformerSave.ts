@@ -13,17 +13,25 @@ type Mark = Pick<Signing, 'iteration' | 'logSeq' | 'atSimSec'>;
 
 function matchesLog(s: GameState, mark: Mark, text: string | undefined): boolean {
   if (!text || mark.logSeq > s.logSeq || mark.iteration > s.iteration || mark.atSimSec > s.simTimeSec) return false;
-  if (mark.iteration < s.iteration) return mark.atSimSec <= s.iterationStartedAtSimSec;
-  if (mark.atSimSec < s.iterationStartedAtSimSec) return false;
+  if (mark.iteration < s.iteration ? mark.atSimSec > s.iterationStartedAtSimSec : mark.atSimSec < s.iterationStartedAtSimSec) return false;
   const log = s.logs.find((line) => line.seq === mark.logSeq);
-  return log ? log.text === text && log.simTimeSec === mark.atSimSec : mark.logSeq < (s.logs.at(-1)?.seq ?? 0);
+  if (log) return log.text === text && log.simTimeSec === mark.atSimSec;
+  return mark.logSeq < (s.logs.at(-1)?.seq ?? 0);
 }
 
 function validResponse(s: GameState, authored: Authored, sign: Signing | undefined, response: Response): boolean {
-  if (!sign || sign.mode !== 'interruptible' || sign.logSeq !== response.signingLog ||
-    response.logSeq <= sign.logSeq || response.atSimSec < sign.atSimSec + authored.callAfterActiveSec - 1e-6) return false;
+  const witnessed = sign?.requestMark;
+  if (!sign || !witnessed || sign.mode !== 'interruptible' || sign.logSeq !== response.signingLog ||
+    response.logSeq <= witnessed.logSeq || response.atSimSec < witnessed.atSimSec) return false;
   const choice = response.response === 'honored' ? authored.honor : response.response === 'refused' ? authored.refuse : authored.relinquish;
-  return matchesLog(s, response, authored.request.choices.find((item) => item.id === choice)?.effects.logText);
+  const expected = authored.request.choices.find((item) => item.id === choice)?.effects.logText;
+  return response.text === expected && matchesLog(s, response, expected);
+}
+
+function validRequestMark(s: GameState, t: Authored, sign: Signing): boolean {
+  const mark = sign.requestMark;
+  return !mark || (sign.mode === 'interruptible' && mark.text === t.requestReadyLog && mark.logSeq > sign.logSeq &&
+    mark.atSimSec >= sign.atSimSec + t.callAfterActiveSec - 1e-6 && matchesLog(s, { ...mark, iteration: sign.iteration }, t.requestReadyLog));
 }
 
 function chronology(s: GameState, reg: ContentRegistry, authored: Authored): boolean {
@@ -37,7 +45,7 @@ function chronology(s: GameState, reg: ContentRegistry, authored: Authored): boo
     original.sourceIteration !== first.iteration) return false;
   const priceLog = authored.scene.choices.find((item) => item.id === choice)?.effects.logText;
   return signed.every((one, index) => one.mode === mode && (signed[index - 1]?.iteration ?? 0) < one.iteration &&
-    matchesLog(s, one, priceLog)) && responses.every((one, index) => (responses[index - 1]?.iteration ?? 0) < one.iteration &&
+    matchesLog(s, one, priceLog) && validRequestMark(s, authored, one)) && responses.every((one, index) => (responses[index - 1]?.iteration ?? 0) < one.iteration &&
     validResponse(s, authored, signed.find((candidate) => candidate.iteration === one.iteration), one));
 }
 
@@ -45,17 +53,24 @@ function validMilestones(s: GameState, reg: ContentRegistry, t: Authored, servic
   const ready = service.firmReady, request = service.requestWitness, retired = service.sourceRetirement;
   if (service.mode === 'firm' ? (service.firmRemaining === 0) !== (ready !== null) : service.firmRemaining !== 0 || ready !== null) return false;
   if ((service.mode === 'interruptible' && service.productiveSec >= t.callAfterActiveSec) !== (request !== null)) return false;
-  if (ready && (ready.logSeq <= signing.logSeq || ready.atSimSec < signing.atSimSec + t.firmWaitSec - 1e-6 ||
+  if (ready && (ready.text !== t.firmReadyLog || ready.logSeq <= signing.logSeq || ready.atSimSec < signing.atSimSec + t.firmWaitSec - 1e-6 ||
     !matchesLog(s, { ...ready, iteration: s.iteration }, t.firmReadyLog))) return false;
-  if (request && (request.logSeq <= signing.logSeq || request.atSimSec < signing.atSimSec + t.callAfterActiveSec - 1e-6 ||
-    !matchesLog(s, { ...request, iteration: s.iteration }, t.requestReadyLog))) return false;
+  if (request?.logSeq !== signing.requestMark?.logSeq || request?.atSimSec !== signing.requestMark?.atSimSec
+    || request?.text !== signing.requestMark?.text) return false;
   const provider = reg.repeatables.get(t.provider);
   if (retired) {
     const expected = provider && fmt(reg.narrative.levelReleased, { name: provider.name, count: 0 });
-    return retired.logSeq > signing.logSeq && retired.atSimSec >= signing.atSimSec &&
+    return retired.text === expected && retired.logSeq > signing.logSeq && retired.atSimSec >= signing.atSimSec &&
       matchesLog(s, { ...retired, iteration: s.iteration }, expected);
   }
   return (s.levels[t.provider] ?? 0) > 0;
+}
+
+function validOperatingClock(s: GameState, t: Authored, service: Service, signing: Signing): boolean {
+  const { clockAt, firm, useful, idle, away } = service.operatingClock;
+  const complete = service.mode === 'firm' ? t.firmWaitSec - firm : 0;
+  return clockAt === s.simTimeSec && Math.abs(clockAt - signing.atSimSec - firm - useful - idle - away) < 1e-6 &&
+    Math.abs(service.firmRemaining - complete) < 1e-6 && Math.abs(service.productiveSec - useful) < 1e-6;
 }
 
 function validClock(s: GameState, authored: Authored, service: Service, response: Response | undefined): boolean {
@@ -87,6 +102,6 @@ export function transformerRestoreProblem(s: GameState, reg: ContentRegistry): s
     (!reply && service.response !== null && (service.response !== 'relinquished' || !service.terminated)) ||
     (reply && !service.renewed && (recorded?.status !== 'resolved' || recorded.sourceIteration !== s.iteration ||
       recorded.outcome !== (reply.response === 'honored' ? authored.honor : reply.response === 'refused' ? authored.refuse : authored.relinquish))) ||
-    !validMilestones(s, reg, authored, service, current) || !validClock(s, authored, service, reply)) return 'grid reserve contradicts its signed terms or response';
+    !validOperatingClock(s, authored, service, current) || !validMilestones(s, reg, authored, service, current) || !validClock(s, authored, service, reply)) return 'grid reserve contradicts its signed terms or response';
   return null;
 }

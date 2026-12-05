@@ -49,7 +49,7 @@ it('runs firm only after its named grid delivers and cannot replace the provider
   const initial = pending.transformer;
   const quoted = initial?.service;
   if (!initial || !quoted) throw new Error('missing initial signed service');
-  expect(() => importSave(exportSave({ ...pending, transformer: { ...initial, service: { ...quoted, firmRemaining: 0 } } }), reg))
+  expect(() => importSave(exportSave({ ...pending, transformer: { ...initial, service: { ...quoted, firmRemaining: 0.1 } } }), reg))
     .toThrow(/contradicts its signed terms or response/);
   expect(transformerDelivery(pending, reg)).toMatchObject({ reserve: 5e6, delivered: 0, cycles: 0 });
   const settled = foreground(pending, 22);
@@ -70,6 +70,11 @@ it('charges the actually signed choice then enforces an acknowledged stop across
   const choice = waitFor(must(manageTransformer(connected, 'terms', reg)), scene.id);
   const signed = choose(choice, scene.id, interruptible);
   expect(choice.capital - signed.capital).toBe(25e6);
+  const signedAgreement = signed.transformer;
+  const signedService = signedAgreement?.service;
+  if (!signedAgreement || !signedService) throw new Error('missing interruptible service');
+  expect(() => importSave(exportSave({ ...signed, transformer: { ...signedAgreement,
+    service: { ...signedService, productiveSec: 59.9 } } }), reg)).toThrow(/contradicts its signed terms or response/);
   const call = waitFor(signed, request.id);
   const paidStop = choose(call, request.id, honor);
   const held = importSave(exportSave(paidStop), reg);
@@ -118,7 +123,7 @@ it('blocks a real new tie only while an unexempt refusal is enforceable', () => 
 
 it('cannot import an answer to a contract nobody signed', () => {
   const invented = { ...connected, transformerResponses: [{ iteration: connected.iteration, response: 'refused' as const,
-    signingLog: 1, logSeq: connected.logSeq, atSimSec: connected.simTimeSec }] };
+    signingLog: 1, logSeq: connected.logSeq, atSimSec: connected.simTimeSec, text: 'fabricated' }] };
   expect(() => importSave(exportSave(invented), reg)).toThrow(/no matching signed terms or observation/);
 });
 

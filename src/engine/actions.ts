@@ -370,7 +370,7 @@ export function manageTransformer(s: GameState, operation: 'terms' | 'renew' | '
   if (!s.transformer || !service || service.terminated) return refuse(s, 'there is no live reserve');
   const draft = { ...s };
   if (operation === 'release') {
-    answerTransformer(draft, reg, config.relinquish, false);
+    answerTransformer(draft, reg, config.relinquish, service.renewed && transformerRequestDue(s, reg));
     return accept(revalidateLivePointers(draft, reg));
   }
   if (operation === 'honor' || operation === 'refuse') {
