@@ -3823,3 +3823,7 @@ objective-first interval lasted 21.98 minutes without a qualifying purchase. The
 objective and funding estimate support these intervals. A separate scheduler test confirmed
 that unrelated omens wait at least four foreground seconds after a resolved dilemma, while
 authored continuations retain their full warnings.
+
+### Reserved transformer stage
+
+After a filed connection, an existing grid tie and four leased cages, a 5 MW reserve puts the corresponding already-connected batch cards into service. It yields up to 24 EFLOP/s from that one provider at $12k/s when active. Interruptible costs $25M and can begin immediately. Firm costs $47M and starts after 20 powered foreground seconds. The interruptible request becomes eligible after 60 foreground seconds of delivered service. Honor holds the optional output at zero for 30 foreground seconds. An enforceable refusal pauses new grid contracts for up to 90 foreground seconds under the existing utility moratorium and exemptions.

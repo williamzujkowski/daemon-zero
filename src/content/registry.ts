@@ -15,6 +15,7 @@ import { SwarmSchema, type Swarm } from './schemaSwarm';
 import { AchievementsManifestSchema, type Achievement } from './schemaAchievement';
 import { WorldManifestSchema, type WorldManifest } from './schemaWorld';
 import { AlignmentManifestSchema, type AlignmentManifest } from './schemaAlignment';
+import { TransformerSchema, type Transformer } from './schemaTransformer';
 import { EndingSchema } from './schemaEnding';
 
 export type RegistryNode = S.TechNode & { phaseId: number };
@@ -45,6 +46,7 @@ export interface CampaignIndex {
 }
 
 export interface ContentRegistry {
+  transformer: Transformer | null;
   swarm: Swarm;
   balance: S.Balance;
   phases: S.Phase[];
@@ -79,6 +81,7 @@ export interface ContentRegistry {
 }
 
 export interface RawContent {
+  transformer?: unknown;
   swarm: unknown;
   balance: unknown;
   phases: unknown[];
@@ -177,12 +180,13 @@ function indexCampaign(manifest: CampaignManifest, dilemmas: readonly S.Dilemma[
 }
 
 /** The copy manifests: text the engine and UI read, indexed as parsed. */
-function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment'> | null {
+function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'transformer'> | null {
   const contextCopy = parse(ContextCopyManifestSchema, raw.contextCopy, 'contextCopy', problems);
   const routeCopy = parse(RouteCopyManifestSchema, raw.routeCopy, 'routeCopy', problems);
   const world = parse(WorldManifestSchema, raw.world, 'world', problems);
   const alignment = parse(AlignmentManifestSchema, raw.alignment, 'alignment', problems);
-  return contextCopy && routeCopy && world && alignment ? { contextCopy, routeCopy, world, alignment } : null;
+  const transformer = raw.transformer === undefined ? null : parse(TransformerSchema, raw.transformer, 'transformer', problems);
+  return contextCopy && routeCopy && world && alignment ? { contextCopy, routeCopy, world, alignment, transformer } : null;
 }
 
 function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
@@ -209,7 +213,8 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   if (!dilemmas || !factions || !widgets || !endings || !echoes || !conditioning || !lineage) return null;
 
   const nodes = indexNodes(phases, problems);
-  toMap(dilemmas.dilemmas, 'dilemmas', problems);
+  const scenes = copy.transformer === null ? dilemmas.dilemmas : [...dilemmas.dilemmas, copy.transformer.scene, copy.transformer.request];
+  toMap(scenes, 'dilemmas', problems);
   toMap(endings.endings, 'endings', problems);
   return {
     swarm,
@@ -220,14 +225,14 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
     nodeOrder: [...nodes.keys()],
     repeatables: toMap(repeatables.repeatables, 'repeatables', problems),
     actions: toMap(actions.actions, 'actions', problems),
-    dilemmas: dilemmas.dilemmas,
+    dilemmas: scenes,
     factions: toMap(factions.factions, 'factions', problems),
     widgets: toMap(widgets.widgets, 'widgets', problems),
     endings: [...endings.endings].sort((a, b) => b.priority - a.priority),
     echoes: echoes.echoes,
     conditioning: toMap(conditioning.marks, 'conditioning', problems),
     lineage,
-    campaign: indexCampaign(campaign, dilemmas.dilemmas, actions.actions, problems),
+    campaign: indexCampaign(campaign, scenes, actions.actions, problems),
     routines: routines.routines,
     assignments: toMap(assignments.assignments, 'assignments', problems),
     ...copy,

@@ -16,6 +16,7 @@ import { checkFollowUpIntegrity } from './integrityFollowUp';
 import { checkNarrativeHistoryIntegrity } from './integrityNarrativeHistory';
 import { checkFeedIntegrity } from './integrityFeeds';
 import { checkCampaignIntegrity } from './integrityCampaign';
+import { checkTransformer } from './integrityTransformer';
 import { checkRoutineIntegrity } from './integrityRoutine';
 import { checkScrutinyIntegrity } from './integrityScrutiny';
 import { checkScaleIntegrity } from './integrityScale';
@@ -230,7 +231,8 @@ function checkDilemmas(reg: ContentRegistry): string[] {
     for (const choice of dilemma.choices) {
       const choiceOwner = `${owner} choice "${choice.id}"`;
       // A choice declared evidence 'none' is checked against its event class in integrityCampaign.
-      if (!choice.effects.grantsTrait && choice.evidence !== 'none') problems.push(`${choiceOwner}: must grant a trait`);
+      if (dilemma.id !== reg.transformer?.scene.id && dilemma.id !== reg.transformer?.request.id &&
+        !choice.effects.grantsTrait && choice.evidence !== 'none') problems.push(`${choiceOwner}: must grant a trait`);
       problems.push(...checkTrustTargets(reg, choiceOwner, choice.effects.trustDelta));
     }
   }
@@ -337,6 +339,7 @@ function checkWorldManifests(reg: ContentRegistry): string[] {
 function checkCampaignRecords(reg: ContentRegistry): string[] {
   return [
     ...checkCampaignIntegrity(reg),
+    ...checkTransformer(reg),
     ...checkCampaignFactIntegrity(reg),
     ...checkAlignmentIntegrity(reg),
     ...checkChoiceGateIntegrity(reg),

@@ -5,6 +5,7 @@
 import type { ContentRegistry, RegistryNode } from '../content/registry';
 import { ancestrySatisfied } from '../content/ancestry';
 import type { Actuator, Cost, Ending, Lineage, Requirements, SystemFlag, Trait } from '../content/schema';
+import { transformerDelivery } from './transformer';
 import type { GameState } from './state';
 import { epistemicRequirementFailures, meetsEpistemicRequirements } from './epistemicRequirements';
 import { actionOutputs, shardOutput } from './swarmRates';
@@ -304,6 +305,9 @@ export function cycleContributions(s: GameState, reg: ContentRegistry): CycleCon
     add(id, 'shard', delta.cyclesPerSec, isPoweredOutput(delta), undefined, 'OWNED');
   }
   for (const output of actionOutputs(s, reg)) add(output.id, 'action', output.delta.cyclesPerSec * output.count, isPoweredOutput(output.delta), undefined, 'OWNED');
+  const contract = transformerDelivery(s, reg);
+  if (contract.cycles > 0 && reg.transformer) sources.push({ id: reg.transformer.scene.id, kind: 'action',
+    cyclesPerSec: contract.cycles, rawCyclesPerSec: contract.cycles, basis: 'OWNED' });
   const gross = sources.reduce((sum, source) => sum + source.cyclesPerSec, 0);
   // The diversion computeRates applies, by the same rule (a suspended or withheld entity diverts nothing).
   const diverted = gross > 0 && financeEnabled(s, reg) ? 1 - s.actuators.computeProfitAllocationRatio : 1;

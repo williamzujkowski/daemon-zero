@@ -1,6 +1,7 @@
 import type { ContentRegistry } from '../../content/registry';
 import type { Dilemma } from '../../content/schema';
-import { closeLostDeferrals, isResumable, mayPresent, reserveOccurrence, resumeOccurrence } from '../campaignLifecycle';
+import { closeLostDeferrals, interruptOccurrence, isResumable, mayPresent, reserveOccurrence, resumeOccurrence } from '../campaignLifecycle';
+import { transformerOffer, transformerRequestDue } from '../transformer';
 import { isCampaignActive, isCampaignConsumed } from '../campaignQuery';
 import { followUpPrerequisiteHolds, followUpReachable } from '../followUp';
 import { excludedByHistory } from '../narrativeHistory';
@@ -26,6 +27,10 @@ function firePending(d: GameState, pending: NonNullable<GameState['pendingDilemm
   const due = reg.dilemmas.find((dilemma) => dilemma.id === pending.id);
   d.pendingDilemma = null;
   // Structure first: a reserved occurrence that cannot be presented takes its policy, not a silent drop.
+  if (due && reg.transformer?.request.id === due.id && !transformerRequestDue(d, reg)) {
+    interruptOccurrence(d, due.id, reg, 0);
+    return;
+  }
   if (!due || !mayPresent(d, due, reg) || excludedByHistory(d, due, reg)) return;
   d.activeDilemmaId = due.id;
   d.presentationSeq += 1;
@@ -40,6 +45,9 @@ function firePending(d: GameState, pending: NonNullable<GameState['pendingDilemm
 function isFresh(d: GameState, dilemma: Dilemma, reg: ContentRegistry): boolean {
   // Every check is pure, so order never changes the answer. The trigger goes first because this runs for
   // every unresolved dilemma on every tick and most triggers fail on their first cheap field read.
+  const transformer = reg.transformer;
+  if (transformer?.scene.id === dilemma.id && (!d.transformer?.requestedTerms || !transformerOffer(d, reg))) return false;
+  if (transformer?.request.id === dilemma.id && (!transformerRequestDue(d, reg) || d.transformer?.service?.renewed)) return false;
   return dilemma.finding === undefined && meetsRequirements(d, dilemma.trigger, reg) && !isCampaignConsumed(d, dilemma) &&
     followUpPrerequisiteHolds(d, dilemma) && followUpReachable(d, dilemma, reg);
 }

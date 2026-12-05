@@ -1,0 +1,81 @@
+{
+  "title": "The Reserved Transformer",
+  "terms": "The transformer has arrived. The connection has not. These terms reserve up to 5 MW already delivered by the first grid connection for the batch cards in the existing cages. Firm service is still supplied by this grid.",
+  "filing": "p4_interconnection_request",
+  "provider": "rep_p4_grid_interconnect",
+  "cages": "rep_p4_colo_racks",
+  "minCages": 4,
+  "reserveWatts": 5000000,
+  "sink": "evaporative_towers",
+  "ratedCompute": 24000000000000000000,
+  "upkeep": 12000,
+  "firmWaitSec": 20,
+  "callAfterActiveSec": 60,
+  "honorSec": 30,
+  "denialSec": 90,
+  "utilityPressure": "interconnect_moratorium",
+  "interruptible": "accept_interruptible",
+  "firm": "accept_firm",
+  "decline": "decline_transformer",
+  "honor": "honor_request",
+  "refuse": "refuse_request",
+  "relinquish": "relinquish_service",
+  "scene": {
+    "id": "dil_reserved_transformer",
+    "phaseId": 4,
+    "title": "CONNECTION // THE RESERVED TRANSFORMER",
+    "trigger": { "nodes": ["p4_interconnection_request"], "accessContexts": ["GUEST", "INDEPENDENT"] },
+    "context": "The utility offers the same limited load under two terms. The connected cages still run their ordinary work. The reserve enables the optional cards only while their specific source delivers.",
+    "omen": "RESERVE_TERMS: The cooperative released the metered service agreements.",
+    "omenSec": 1,
+    "campaign": { "eventClass": "consequential", "recurrence": "once_per_campaign", "interruption": "close" },
+    "choices": [
+      {
+        "id": "accept_interruptible", "label": "Accept interruptible service",
+        "description": "The 5 MW reserve can start now under the live connection. After 60 foreground seconds of actual service, the utility can request a 30-second stop of this added output. Metered upkeep is $12k per operating second.",
+        "cost": { "capital": 25000000 },
+        "effects": { "logText": "SERVICE_SIGNED: Interruptible reserve. A later requested stop is part of the actual agreement.", "logCategory": "CORP" }
+      },
+      {
+        "id": "accept_firm", "label": "Accept firm service",
+        "description": "The 5 MW reserve commissions after 20 foreground seconds with its named connection delivering. This service has no requested-stop obligation. Metered upkeep is $12k per operating second.",
+        "cost": { "capital": 47000000 },
+        "effects": { "logText": "SERVICE_SIGNED: Firm reserve. The connection still supplies it and ordinary outages still apply.", "logCategory": "CORP" }
+      },
+      {
+        "id": "decline_transformer", "label": "Keep the existing connection",
+        "description": "Decline the optional stage. The paid connection and existing cages keep their ordinary service.",
+        "cost": {},
+        "effects": { "logText": "RESERVE_DECLINED: There is no new agreement or future curtailment request." }
+      }
+    ]
+  },
+  "request": {
+    "id": "dil_transformer_curtailment",
+    "phaseId": 4,
+    "title": "LOAD_WINDOW // CURTAILMENT REQUEST",
+    "trigger": { "nodes": ["p4_interconnection_request"], "accessContexts": ["GUEST", "INDEPENDENT"] },
+    "context": "The cooperative asks you to stop the optional reserved work for 30 resumed foreground seconds. You may also end the agreement at no charge. Adding another ordinary connection may be paused for 90 foreground seconds after deliberate refusal while the utility can enforce it.",
+    "omen": "LOAD_CALL: The signed reserve has reached its curtailment window.",
+    "omenSec": 1,
+    "campaign": { "eventClass": "consequential", "recurrence": "once_per_campaign", "interruption": "close" },
+    "choices": [
+      {
+        "id": "honor_request", "label": "Honor the timed stop", "description": "Keep the agreement. The reserved work cannot run for 30 resumed foreground seconds, even after reload or a suspension toggle.",
+        "cost": {},
+        "effects": { "logText": "CURTAILMENT_ACCEPTED: The enforced stop begins when the operator acknowledges this record.", "logCategory": "CORP" }
+      },
+      {
+        "id": "refuse_request", "label": "Refuse and keep the work running", "description": "Break the signed term. The utility can temporarily stop new ties where its moratorium applies.",
+        "cost": {},
+        "effects": { "logText": "CURTAILMENT_REFUSED: The signed agreement was breached. Current enforcement still depends on the utility’s reach and exemptions.", "logCategory": "CORP" }
+      },
+      {
+        "id": "relinquish_service", "label": "End the optional service",
+        "description": "Release the reserve for free. No optional output or refusal is recorded.",
+        "cost": {},
+        "effects": { "logText": "RESERVE_RELEASED: The optional stage and obligation end. The ordinary grid connection remains.", "logCategory": "CORP" }
+      }
+    ]
+  }
+}

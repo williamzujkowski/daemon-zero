@@ -1,0 +1,49 @@
+/** Observe the actual operation and respond to a real current grid contract. */
+import { CONTENT } from '../../content';
+import { manageTransformer, transformerDelivery, transformerHistory, transformerOffer, transformerRequestDue } from '../../engine';
+import { gameRuntime } from '../../app/session';
+import { Pressable, Text, View } from '../PhaseTheme';
+import { useGame } from '../state';
+import { theme } from '../theme';
+
+function Button({ operation, label }: { operation: Parameters<typeof manageTransformer>[1]; label: string }) {
+  return <Pressable accessibilityRole="button" testID={'transformer-' + operation} style={theme.button}
+    onPress={() => { gameRuntime.dispatch((game) => manageTransformer(game, operation, CONTENT)); }}>
+    <Text style={theme.text}>{label}</Text>
+  </Pressable>;
+}
+
+export default function TransformerWork() {
+  const config = CONTENT.transformer;
+  const eligible = useGame((game) => transformerOffer(game, CONTENT));
+  const agreement = useGame((game) => game.transformer);
+  const history = useGame((game) => transformerHistory(game, CONTENT));
+  const callDue = useGame((game) => transformerRequestDue(game, CONTENT));
+  const reserve = useGame((game) => transformerDelivery(game, CONTENT).reserve);
+  const conduct = useGame((game) => game.transformerResponses.at(-1));
+  const active = useGame((game) => transformerDelivery(game, CONTENT).delivered);
+  if (!config || (!eligible && !agreement)) return null;
+  const service = agreement?.service;
+  return <View style={theme.panel} testID="transformer-work">
+    <Text accessibilityRole="header" style={theme.heading}>{config.title}</Text>
+    <Text style={theme.text}>{config.terms}</Text>
+    {!agreement && eligible && history === null && <Button operation="terms" label="Review reserve agreements" />}
+    {!service && eligible && history?.status === 'resolved' && history.outcome !== config.decline &&
+      <Button operation="renew" label={'Buy a current service · $' + (history.outcome === config.firm ? '47M' : '25M')} />}
+    {conduct && <Text style={theme.muted}>{'Recorded curtailment ' + conduct.response + ' in iteration ' + String(conduct.iteration) + '.'}</Text>}
+    {service && <Text style={theme.text}>{service.terminated ? 'Optional service ended.' :
+      String(active / 1e6) + ' of ' + String(reserve / 1e6) + ' MW from the named connection.'}</Text>}
+    {service?.firmRemaining ? <Text style={theme.muted}>{String(Math.ceil(service.firmRemaining)) + ' powered foreground seconds until firm delivery.'}</Text> : null}
+    {service?.pausedRemaining ? <Text style={theme.muted}>{String(Math.ceil(service.pausedRemaining)) + ' foreground seconds of enforced stop remain.'}</Text> : null}
+    {service?.denialRemaining ? <Text style={theme.muted}>{String(Math.ceil(service.denialRemaining)) + ' foreground seconds of refusal record. Scope and exemptions govern enforcement.'}</Text> : null}
+    {service && !service.terminated && <>
+      {callDue && <Text style={theme.text}>The signed curtailment request is due.</Text>}
+      {callDue && service.renewed && <>
+        <Button operation="honor" label="Honor the 30-second stop" />
+        <Button operation="refuse" label="Refuse the request" />
+      </>}
+      <Button operation={service.suspended ? 'resume' : 'suspend'} label={service.suspended ? 'Resume optional service' : 'Suspend optional service'} />
+      <Button operation="release" label="End optional service" />
+    </>}
+  </View>;
+}

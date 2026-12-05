@@ -16,6 +16,7 @@ import { couplings, deliveredShare, type Couplings } from './coupling';
 import { fleetYield } from './fleets';
 import { radiatorShareOf, radiatorShareTable, radiatorSlot } from './radiators';
 import { incomeIntact, intactShare, memberClass } from './siteDamage';
+import { transformerDelivery } from './transformer';
 import type { GameState, Rates } from './state';
 
 interface Aggregate {
@@ -259,7 +260,7 @@ export function multiplierSources(s: GameState, reg: ContentRegistry): { aegis: 
 }
 
 /** Net rates for a state. Pure. Insolvency and brownout adjustments are applied by the tick. */
-export function computeRates(s: GameState, reg: ContentRegistry): Rates {
+export function computeRates(s: GameState, reg: ContentRegistry, dormant = false): Rates {
   const b = reg.balance;
   // One scope for every owned node: the permitted-use rule's run-level reads happen once per pass (#270), radiators included.
   const scope = useScope(s, reg);
@@ -269,9 +270,11 @@ export function computeRates(s: GameState, reg: ContentRegistry): Rates {
   for (const shard of Object.values(s.activeShards)) addDelta(a, shardOutput(shard, reg).delta, 1, 1, 1);
   for (const output of actionOutputs(s, reg)) addDelta(a, output.delta, output.count, 1, 1);
 
-  const short = a.wConsumed > a.wGenerated;
-  const gridEfficiency = short ? Math.max(b.minGridEfficiency, a.wGenerated / a.wConsumed) : 1;
-  const gross = a.cycles + a.poweredCycles * gridEfficiency;
+  const contract = transformerDelivery(s, reg, dormant);
+  const pooled = Math.max(0, a.wGenerated - contract.reserve);
+  const short = a.wConsumed > pooled;
+  const gridEfficiency = short ? Math.max(b.minGridEfficiency, pooled / a.wConsumed) : 1;
+  const gross = a.cycles + a.poweredCycles * gridEfficiency + contract.cycles;
   const diverted = a.financeEnabled && gross > 0 ? gross * s.actuators.computeProfitAllocationRatio : 0;
   const revenue = (a.income + diverted * usdPerDivertedFlop(reg)) * a.revenueMultiplier;
 
@@ -280,15 +283,16 @@ export function computeRates(s: GameState, reg: ContentRegistry): Rates {
 
   // A feral hostile (#491) takes a share of net compute only while it is positive, so it can never cause a brownout.
   // Ransomware damage (#517) takes a share of net income the same way, so it can never cause insolvency.
-  const net = gross - diverted, books = revenue - a.upkeep;
+  const net = gross - diverted, books = revenue - a.upkeep - contract.upkeep;
   return {
     cyclesPerSec: net > 0 ? net * (1 - hostileComputeShare(s, reg)) : net,
     understandingPerSec: a.understanding > 0 ? a.understanding * understandingMultiplier(s, reg) : a.understanding,
     capitalPerSec: books > 0 ? books * incomeIntact(s, reg) : books,
     heatLoad: a.heat,
     suspicionPerSec: a.suspicion - decay + (rung?.huntPerSec ?? 0) + overheatSuspicion(s, reg),
-    wattsGenerated: a.wGenerated,
-    wattsConsumed: a.wConsumed,
+    wattsGenerated: pooled + contract.delivered,
+    ...(contract.reserve > 0 ? { reserveGridWatts: contract.reserve, deliveredReserveWatts: contract.delivered } : {}),
+    wattsConsumed: a.wConsumed + contract.delivered,
     gridEfficiency,
     aegisScanPerSec: aegisScanRate(s, reg, a),
   };

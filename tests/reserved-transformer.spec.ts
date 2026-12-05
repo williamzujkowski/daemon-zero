@@ -1,0 +1,96 @@
+/** Normal connected datacenter work supports an optional agreement whose stop affects delivered compute. */
+import { beforeAll, expect, it } from 'vitest';
+import { CONTENT } from '../src/content';
+import { advance, buyRepeatable, computeRates, dismissRepeatable, exportSave, importSave, manageTransformer, presentationToken,
+  resolveDilemma, toggleNode, transformerDelivery, type GameState } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
+import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
+import { campaignMoment } from './e2e/atlas/campaignSaves';
+import { must } from './helpers';
+
+const reg = CONTENT;
+const config = reg.transformer;
+if (!config) throw new Error('missing authored grid reserve');
+const { provider, cages, minCages, scene, request, interruptible, firm, honor, refuse } = config;
+
+let connected: GameState;
+beforeAll(() => {
+  const base = campaignMoment('phase-4-mid');
+  connected = { ...base, capital: 750e6, suspicion: 0, alertLevel: 0 };
+  if (!connected.levels[provider]) connected = must(buyRepeatable(connected, provider, reg));
+  while ((connected.levels[cages] ?? 0) < minCages) connected = must(buyRepeatable(connected, cages, reg));
+}, 60_000);
+
+function waitFor(s: GameState, id: string): GameState {
+  let game = s;
+  for (let i = 0; i < 180 && game.activeDilemmaId !== id; i++) {
+    game = game.activeDilemmaId === null ? advance(game, 1, reg) : acknowledgeStory(IDLE_POLICY.step(game, reg));
+  }
+  expect(game.activeDilemmaId).toBe(id);
+  return game;
+}
+
+function choose(s: GameState, id: string, choice: string): GameState {
+  const presentation = presentationToken(s);
+  if (presentation === null) throw new Error('missing grid choice');
+  return acknowledgeStory(must(resolveDilemma(s, id, choice, reg, presentation)));
+}
+
+function foreground(s: GameState, seconds: number): GameState {
+  let s2 = s;
+  for (let i = 0; i < seconds; i++) s2 = s2.activeDilemmaId === null ? advance(s2, 1, reg) : acknowledgeStory(IDLE_POLICY.step(s2, reg));
+  return s2;
+}
+
+it('runs firm only after its named grid delivers and cannot replace the provider with other watts', () => {
+  const choice = waitFor(must(manageTransformer(connected, 'terms', reg)), scene.id);
+  const pending = choose(choice, scene.id, firm);
+  expect(choice.capital - pending.capital).toBe(47e6);
+  expect(transformerDelivery(pending, reg)).toMatchObject({ reserve: 5e6, delivered: 0, cycles: 0 });
+  const settled = foreground(pending, 22);
+  expect(transformerDelivery(settled, reg)).toMatchObject({ reserve: 5e6, delivered: 5e6, cycles: 24e18 });
+  expect(transformerDelivery(settled, reg, true).cycles).toBe(0);
+  let closed = settled;
+  while ((closed.levels[provider] ?? 0) > 0) closed = must(dismissRepeatable(closed, provider, reg));
+  expect(computeRates(closed, reg).wattsGenerated).toBeGreaterThan(0);
+  expect(transformerDelivery(closed, reg).cycles).toBe(0);
+});
+
+it('charges the actually signed choice then enforces an acknowledged stop across save and resume', () => {
+  const choice = waitFor(must(manageTransformer(connected, 'terms', reg)), scene.id);
+  const signed = choose(choice, scene.id, interruptible);
+  expect(choice.capital - signed.capital).toBe(25e6);
+  const call = waitFor(signed, request.id);
+  const paidStop = choose(call, request.id, honor);
+  const held = importSave(exportSave(paidStop), reg);
+  expect(transformerDelivery(held, reg)).toMatchObject({ reserve: 5e6, delivered: 0, cycles: 0 });
+  const suspended = must(manageTransformer(held, 'suspend', reg));
+  const resumed = must(manageTransformer(suspended, 'resume', reg));
+  expect(transformerDelivery(resumed, reg).cycles).toBe(0);
+  const after = foreground(resumed, 31);
+  expect(transformerDelivery(after, reg).cycles).toBe(24e18);
+  const recordedRefusal = choose(call, request.id, refuse);
+  expect(transformerDelivery(recordedRefusal, reg).cycles).toBe(24e18);
+  expect(recordedRefusal.transformer?.service?.denialRemaining).toBe(90);
+  const released = must(manageTransformer(recordedRefusal, 'release', reg));
+  expect(released.transformer?.service?.denialRemaining).toBe(90);
+  expect(transformerDelivery(released, reg).cycles).toBe(0);
+});
+
+it('blocks a real new tie only while an unexempt refusal is enforceable', () => {
+  let state = connected.unlockedNodes.includes('p4_k_street_lobbyists') && !connected.disabledNodes.includes('p4_k_street_lobbyists')
+    ? must(toggleNode(connected, 'p4_k_street_lobbyists', reg)) : connected;
+  while ((state.levels.op_k_street_lobbyist ?? 0) >= 2) state = must(dismissRepeatable(state, 'op_k_street_lobbyist', reg));
+  expect(buyRepeatable(state, provider, reg).ok).toBe(true);
+  const offer = waitFor(must(manageTransformer(state, 'terms', reg)), scene.id);
+  const call = waitFor(choose(offer, scene.id, interruptible), request.id);
+  const refused = choose(call, request.id, refuse);
+  expect(buyRepeatable(refused, provider, reg)).toMatchObject({ ok: false, reason: expect.stringContaining('state utility commission') });
+  if (refused.unlockedNodes.includes('p4_k_street_lobbyists')) {
+    const answered = must(toggleNode(refused, 'p4_k_street_lobbyists', reg));
+    expect(buyRepeatable(answered, provider, reg).ok).toBe(true);
+  }
+  const elapsed = foreground(refused, 91);
+  expect(elapsed.transformer?.service?.denialRemaining).toBe(0);
+  expect(buyRepeatable(elapsed, provider, reg).ok).toBe(true);
+});

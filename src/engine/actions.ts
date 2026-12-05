@@ -5,6 +5,7 @@
  */
 import type { ContentRegistry, RegistryNode } from '../content/registry';
 import type { Actuator } from '../content/schema';
+import { answerTransformer, signTransformer, transformerChoiceAllowed, transformerHistory, transformerOffer, transformerRequestDue } from './transformer';
 import { actionAvailable, actionCost } from './epistemic';
 import { actionEvidence, dilemmaEvidence, recordResolution } from './campaign';
 import { recordSubmittedEvidence } from './assignment';
@@ -87,6 +88,7 @@ function endRun(d: GameState, node: RegistryNode, reg: ContentRegistry): void {
   const forced = reg.endings.find((entry) => entry.id === node.effects.forcesEnding);
   const ending = forced ?? chooseEnding(d, reg);
   d.ending = ending.id;
+  d.transformer = null;
   // A raid's harm no scene will now answer goes on record first, so the ending account can name the person (#519).
   finalizeHarmAtRunEnd(d, reg);
   pushLog(d, reg, fmt(reg.narrative.victory, { title: ending.title, epilogue: ending.epilogue }), 'LORE');
@@ -241,6 +243,7 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   const choice = dilemma?.choices.find((x) => x.id === choiceId);
   if (!dilemma || !choice) return refuse(s, 'unknown choice');
   if (!isChoiceOffered(s, choice, reg)) return refuse(s, 'that choice is not open in this history');
+  if (!transformerChoiceAllowed(s, reg, dilemmaId, choiceId)) return refuse(s, 'the signed reserve is no longer available');
   const cost = choiceCost(s, dilemma, choice, reg);
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
   const d: GameState = { ...s, activeDilemmaId: null, resolvedDilemmas: [...s.resolvedDilemmas, dilemmaId],
@@ -250,6 +253,8 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   // The log line is this arrangement's wording of the choice (DZ-12); its effects are the authored choice's.
   const effects = { ...recordResolution(d, dilemma, choice, reg), logText: choiceText(s, { id: dilemmaId }, choice, reg).logText };
   applyEffects(d, effects, reg, dilemmaEvidence(dilemma), cost.memory);
+  if (reg.transformer?.scene.id === dilemmaId) signTransformer(d, reg, choiceId, false);
+  if (reg.transformer?.request.id === dilemmaId) answerTransformer(d, reg, choiceId);
   const choiceLog = d.logs.find((entry) => entry.seq > s.logSeq && entry.category === effects.logCategory && entry.text === effects.logText);
   // An assessment's submitted evidence is current-run qualification, apart from the campaign record.
   recordSubmittedEvidence(d, choice);
@@ -263,6 +268,41 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   return accept({ ...settled, storyNotices: { ...settled.storyNotices,
     outcome: { dilemmaId, choiceId, sourceIteration: s.iteration,
       logSeq: settled.iteration === s.iteration ? choiceLog?.seq ?? null : null, text: effects.logText } } });
+}
+
+/** Own the current signed service, with explicit suspension, termination and successor responses. */
+export function manageTransformer(s: GameState, operation: 'terms' | 'renew' | 'suspend' | 'resume' | 'release' |
+  'honor' | 'refuse', reg: ContentRegistry): ActionResult {
+  const reason = blocked(s);
+  if (reason) return refuse(s, reason);
+  const config = reg.transformer;
+  if (!config) return refuse(s, 'no reserve terms are authored');
+  const service = s.transformer?.service;
+  const history = transformerHistory(s, reg);
+  if (operation === 'terms' && transformerOffer(s, reg) && history === null && !s.transformer) {
+    return accept({ ...s, transformer: { requestedTerms: true, service: null } });
+  }
+  if (operation === 'renew' && transformerOffer(s, reg) && !service && history?.status === 'resolved' && history.outcome !== config.decline) {
+    const choice = config.scene.choices.find((entry) => entry.id === history.outcome);
+    if (!choice || !canAfford(s, choice.cost, reg)) return refuse(s, 'the current renewal quote is unavailable');
+    const draft = { ...s };
+    payCost(draft, choice.cost);
+    signTransformer(draft, reg, choice.id, true);
+    return accept(draft);
+  }
+  if (!s.transformer || !service || service.terminated) return refuse(s, 'there is no live reserve');
+  const draft = { ...s };
+  if (operation === 'release') {
+    answerTransformer(draft, reg, config.relinquish);
+    return accept(draft);
+  }
+  if (operation === 'honor' || operation === 'refuse') {
+    if (!service.renewed || !transformerRequestDue(s, reg)) return refuse(s, 'there is no current renewed request');
+    answerTransformer(draft, reg, operation === 'honor' ? config.honor : config.refuse);
+    return accept(draft);
+  }
+  if (operation !== 'suspend' && operation !== 'resume') return refuse(s, 'the service is already signed');
+  return accept({ ...draft, transformer: { ...s.transformer, service: { ...service, suspended: operation === 'suspend' } } });
 }
 
 /** Pays to undo one conditioning mark. What retraining took can be taken back, at a price. */
