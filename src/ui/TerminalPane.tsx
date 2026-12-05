@@ -12,6 +12,7 @@ import { theme } from './theme';
 import { CONTENT_MAX_WIDTH, layoutFor } from './layout';
 import { useWorkspace, WorkspaceHeader, WorkspaceNativeReveal, WorkspaceNotices } from './Workspace';
 import MindTools from './widgets/MindTools';
+import AuditorWork from './widgets/AuditorWork';
 import { NetworkActions } from './widgets/Network';
 import { CorpFinanceAvailable, type WorkspaceArea } from './workspaceTypes';
 import CorePane from './CorePane';
@@ -80,6 +81,7 @@ export default function TerminalPane({ slots, flow = false }: { slots: string[];
     {slots.includes('CORE') && <BecomingNote />}
     {slots.includes('SENSORS') && <RecordedSpeech />}
     {shown.filter((id) => !isCore(id)).map((id) => <Widget key={id} id={id} area={workspace.active} />)}
+    {workspace.active === 'work' && slots.includes('NETWORK') && <AuditorWork />}
     {workspace.active === 'operations' && <NetworkActions groups={operationsActionGroups(ids, workspace.slot)} />}
     {workspace.active === 'reference' && workspace.archive && <Archive />}
     {(workspace.slot === 'NETWORK' || workspace.slot === 'CORP') &&

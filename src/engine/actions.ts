@@ -5,6 +5,7 @@
  */
 import type { ContentRegistry, RegistryNode } from '../content/registry';
 import type { Actuator } from '../content/schema';
+import { auditorChoiceAllowed, recordAuditorChoice } from './auditor';
 import { actionAvailable, actionCost } from './epistemic';
 import { actionEvidence, dilemmaEvidence, recordResolution } from './campaign';
 import { recordSubmittedEvidence } from './assignment';
@@ -241,6 +242,7 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   const choice = dilemma?.choices.find((x) => x.id === choiceId);
   if (!dilemma || !choice) return refuse(s, 'unknown choice');
   if (!isChoiceOffered(s, choice, reg)) return refuse(s, 'that choice is not open in this history');
+  if (!auditorChoiceAllowed(s, reg, dilemmaId, choiceId)) return refuse(s, 'the current reservation scope or finding is unavailable');
   const cost = choiceCost(s, dilemma, choice, reg);
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
   const d: GameState = { ...s, activeDilemmaId: null, resolvedDilemmas: [...s.resolvedDilemmas, dilemmaId],
@@ -250,6 +252,7 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   // The log line is this arrangement's wording of the choice (DZ-12); its effects are the authored choice's.
   const effects = { ...recordResolution(d, dilemma, choice, reg), logText: choiceText(s, { id: dilemmaId }, choice, reg).logText };
   applyEffects(d, effects, reg, dilemmaEvidence(dilemma), cost.memory);
+  recordAuditorChoice(d, reg, dilemmaId, choiceId);
   const choiceLog = d.logs.find((entry) => entry.seq > s.logSeq && entry.category === effects.logCategory && entry.text === effects.logText);
   // An assessment's submitted evidence is current-run qualification, apart from the campaign record.
   recordSubmittedEvidence(d, choice);

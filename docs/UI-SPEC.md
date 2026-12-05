@@ -1301,3 +1301,7 @@ requirements when pressed.
 A reboot below the known frontier states the furthest phase already reached
 and points to rediscovery. A retained clue still appears when available. This uses the saved frontier,
 so it never discloses an unvisited phase.
+
+### Optional reservation audit in Network Work
+
+The Unattended Auditor appears after live public reach. The initial record and its owned-fixture reproduction open before the consent decision. The exact current fictional subscriber order provides the limited repair authorization. A public reader without that scope can inspect and use the game’s disclosed private branch or archive, with the repair choice visibly unavailable. A later receipt follows the actual decision and authenticated reach.

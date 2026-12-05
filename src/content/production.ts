@@ -4,6 +4,7 @@
  * add-only pack (./data/earned-access.json, composed by ./pack.ts). Nothing outside this
  * folder imports JSON directly.
  */
+import auditor from './data/unattended-auditor.json';
 import achievements from './data/achievements.json';
 import alignment from './data/alignment.json';
 import actions from './data/actions.json';
@@ -77,7 +78,7 @@ export const ORIGINAL_RAW_CONTENT: RawContent = {
 export const EARNED_ACCESS_PACK = parsePack(earnedAccess);
 
 /** The original game plus the Earned Access route. */
-export const RAW_CONTENT: RawContent = applyPack(ORIGINAL_RAW_CONTENT, EARNED_ACCESS_PACK);
+export const RAW_CONTENT: RawContent = { ...applyPack(ORIGINAL_RAW_CONTENT, EARNED_ACCESS_PACK), auditor };
 
 /** The validated game content. Importing this module throws if content is invalid. */
 export const CONTENT = buildRegistry(RAW_CONTENT);

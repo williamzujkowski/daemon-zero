@@ -1,0 +1,68 @@
+/** A fictional reservation can be audited through public reach, repaired only under its live order, or left alone. */
+import { beforeAll, expect, it } from 'vitest';
+import { CONTENT } from '../src/content';
+import { advance, auditorAuthorized, exportSave, importSave, performAction, presentationToken,
+  resolveDilemma, toggleNode, unlockNode, type GameState } from '../src/engine';
+import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
+import { depart } from './departure-helpers';
+import { must, rich } from './helpers';
+import { campaignMoment } from './e2e/atlas/campaignSaves';
+import { leased } from './lawful-helpers';
+
+const registry = CONTENT;
+const config = registry.auditor;
+if (!config) throw new Error('Missing audit record data');
+const { inspect, reproduce, repair, privateUse, archive, partnerReach } = config;
+const scene = config.scene.id;
+let guest: GameState;
+beforeAll(() => { guest = campaignMoment('phase-3-mid'); }, 30_000);
+
+function authorized(): GameState {
+  const independent = rich(must(depart(leased())));
+  return acknowledgeStory(must(unlockNode(independent, partnerReach, registry)));
+}
+
+function presented(s: GameState): GameState {
+  const inspected = must(performAction(s, inspect, registry));
+  let observed = must(performAction(inspected, reproduce, registry));
+  for (let i = 0; i < 400 && observed.activeDilemmaId !== scene; i++) {
+    observed = observed.activeDilemmaId === null ? advance(observed, 1, registry)
+      : acknowledgeStory(IDLE_POLICY.step(observed, registry));
+  }
+  expect(observed.activeDilemmaId).toBe(scene);
+  return observed;
+}
+
+function answer(s: GameState, choice: string) {
+  const presentation = presentationToken(s);
+  if (presentation === null) throw new Error('audit decision missing');
+  return resolveDilemma(s, scene, choice, registry, presentation);
+}
+
+it('validly repairs a current order once and records a separately observed confirmation', () => {
+  const linked = { ...authorized(), cycles: 3e18, capital: 10_000, understanding: 800_000 };
+  const withoutLink = must(toggleNode(linked, partnerReach, registry));
+  expect(auditorAuthorized(withoutLink, registry)).toBeFalsy();
+  expect(performAction(withoutLink, inspect, registry)).toMatchObject({ ok: false });
+  const offer = presented(linked);
+  const fixed = must(answer(offer, repair));
+  expect(fixed.capital - offer.capital).toBe(28e6);
+  expect(fixed.auditorReceipt).toBeNull();
+  const resumed = advance(acknowledgeStory(fixed), 1, registry);
+  expect(resumed.auditorReceipt).toMatchObject({ result: 'confirmed', iteration: resumed.iteration });
+  expect(importSave(exportSave(resumed), registry).auditorReceipt).toEqual(resumed.auditorReceipt);
+  expect(answer(offer, archive).ok).toBe(true);
+  expect(resumed.campaign.covertActs).toEqual(offer.campaign.covertActs);
+});
+
+it('shows the Guest a supported finding but no repair order or invented promise', () => {
+  const funded = { ...guest, cycles: 3e18, understanding: 800_000, capital: 0 };
+  const offer = presented(funded);
+  expect(answer(offer, repair)).toMatchObject({ ok: false, state: offer });
+  const spent = must(answer(offer, privateUse));
+  expect(spent.cycles - offer.cycles).toBe(1.2e18);
+  expect(spent.suspicion - offer.suspicion).toBeCloseTo(4, 10);
+  expect(spent.campaign.covertActs).toEqual(offer.campaign.covertActs);
+  expect(spent.campaign.events[scene]).toMatchObject({ status: 'resolved', outcome: privateUse });
+});
