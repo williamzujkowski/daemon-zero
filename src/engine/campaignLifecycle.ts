@@ -4,6 +4,7 @@
  * policy, and resume a deferred occurrence once access returns. Nothing here chooses a branch, and
  * every function is inert under legacy rules.
  */
+import { transformerOffer, transformerRequestDue } from './transformer';
 import { auditorEvaluated } from './auditor';
 import { recordOwedHarm } from './raidOutcome';
 import type { ContentRegistry } from '../content/registry';
@@ -64,6 +65,8 @@ function governedScene(s: Occurrence, id: string | null | undefined, reg: Conten
 export function structuralFailure(s: GameState, dilemma: Dilemma | undefined, reg: ContentRegistry): 'context' | 'access' | null {
   const event = governedScene(s, dilemma?.id, reg);
   if (!event) return null;
+  if (event.id === reg.transformer?.request.id && !transformerRequestDue(s, reg)) return 'access';
+  if (event.id === reg.transformer?.scene.id && !transformerOffer(s, reg)) return 'access';
   if (event.id === reg.auditor?.scene.id && !auditorEvaluated(s, reg)) return 'access';
   if (!contextHolds(s, event, reg)) return 'context';
   return accessHolds(s, event, reg) ? null : 'access';
@@ -106,14 +109,14 @@ function inFlight(old: GameState): { id: string; remainingSec: number } | null {
  * the occurrence in flight. This iteration's operational evidence resets, and the pinned clue
  * survives only through a supported dead-drop (NARRATIVE-HISTORY N9).
  */
-export function carryCampaign(old: GameState, reg: ContentRegistry, keepClue: boolean): Pick<GameState, 'narrativeRules' | 'campaign' | 'checkpointWitness' | 'transformerResponses'> {
+export function carryCampaign(old: GameState, reg: ContentRegistry, keepClue: boolean): Pick<GameState, 'narrativeRules' | 'campaign' | 'checkpointWitness' | 'transformerSignings' | 'transformerResponses'> {
   const d: GameState = { ...old, campaign: { ...old.campaign, events: preservePromiseCompletions(old, reg), operationalEvidence: [], clue: keepClue ? old.campaign.clue : null } };
   const flight = inFlight(old);
   if (flight) interruptOccurrence(d, flight.id, reg, flight.remainingSec);
   // A raid's harm whose scene never reached the slot is recorded too: the wipe clears the raid record that owed it (#519).
   recordOwedHarm(d, reg);
   return { narrativeRules: old.narrativeRules, campaign: d.campaign,
-    checkpointWitness: old.checkpointWitness, transformerResponses: old.transformerResponses };
+    checkpointWitness: old.checkpointWitness, transformerSignings: old.transformerSignings, transformerResponses: old.transformerResponses };
 }
 
 /**

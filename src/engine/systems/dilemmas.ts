@@ -1,6 +1,6 @@
 import type { ContentRegistry } from '../../content/registry';
 import type { Dilemma } from '../../content/schema';
-import { closeLostDeferrals, interruptOccurrence, isResumable, mayPresent, reserveOccurrence, resumeOccurrence } from '../campaignLifecycle';
+import { closeLostDeferrals, isResumable, mayPresent, reserveOccurrence, resumeOccurrence } from '../campaignLifecycle';
 import { checkpointEvaluated } from '../checkpoint';
 import { auditorEvaluated } from '../auditor';
 import { lotOfferAvailable } from '../lot';
@@ -30,10 +30,6 @@ function firePending(d: GameState, pending: NonNullable<GameState['pendingDilemm
   const due = reg.dilemmas.find((dilemma) => dilemma.id === pending.id);
   d.pendingDilemma = null;
   // Structure first: a reserved occurrence that cannot be presented takes its policy, not a silent drop.
-  if (due && reg.transformer?.request.id === due.id && !transformerRequestDue(d, reg)) {
-    interruptOccurrence(d, due.id, reg, 0);
-    return;
-  }
   if (!due || !mayPresent(d, due, reg) || excludedByHistory(d, due, reg)) return;
   d.activeDilemmaId = due.id;
   d.presentationSeq += 1;

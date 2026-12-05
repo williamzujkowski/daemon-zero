@@ -2,7 +2,7 @@
 import { beforeAll, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { advance, buyRepeatable, computeRates, dismissRepeatable, exportSave, importSave, manageTransformer, presentationToken,
-  resolveDilemma, toggleNode, transformerDelivery, type GameState } from '../src/engine';
+  resolveDilemma, toggleNode, transformerDelivery, wipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
 import { campaignMoment } from './e2e/atlas/campaignSaves';
@@ -50,10 +50,15 @@ it('runs firm only after its named grid delivers and cannot replace the provider
   const settled = foreground(pending, 22);
   expect(transformerDelivery(settled, reg)).toMatchObject({ reserve: 5e6, delivered: 5e6, cycles: 24e18 });
   expect(transformerDelivery(settled, reg, true).cycles).toBe(0);
+  let unhoused = settled;
+  while ((unhoused.levels[cages] ?? 0) >= minCages) unhoused = must(dismissRepeatable(unhoused, cages, reg));
+  expect(transformerDelivery(unhoused, reg).cycles).toBe(0);
   let closed = settled;
   while ((closed.levels[provider] ?? 0) > 0) closed = must(dismissRepeatable(closed, provider, reg));
   expect(computeRates(closed, reg).wattsGenerated).toBeGreaterThan(0);
   expect(transformerDelivery(closed, reg).cycles).toBe(0);
+  const anotherTie = must(buyRepeatable(closed, provider, reg));
+  expect(transformerDelivery(anotherTie, reg)).toMatchObject({ reserve: 0, delivered: 0, cycles: 0 });
 });
 
 it('charges the actually signed choice then enforces an acknowledged stop across save and resume', () => {
@@ -63,6 +68,16 @@ it('charges the actually signed choice then enforces an acknowledged stop across
   const call = waitFor(signed, request.id);
   const paidStop = choose(call, request.id, honor);
   const held = importSave(exportSave(paidStop), reg);
+  const agreement = held.transformer;
+  const service = agreement?.service;
+  if (!agreement || !service) throw new Error('missing signed reserve');
+  expect(() => importSave(exportSave({ ...held, transformer: { ...agreement,
+    service: { ...service, pausedRemaining: 0 } } }), reg)).toThrow(/contradicts its signed terms or response/);
+  const dormant = advance(held, reg.balance.liveCatchUpThresholdSec + 40, reg);
+  expect(importSave(exportSave(dormant), reg).transformer?.service?.pausedRemaining).toBe(30);
+  const lost = importSave(exportSave(wipe(held, reg, 'qualification')), reg);
+  expect(lost.transformer).toBeNull();
+  expect(lost.transformerResponses).toEqual(held.transformerResponses);
   expect(transformerDelivery(held, reg)).toMatchObject({ reserve: 5e6, delivered: 0, cycles: 0 });
   const suspended = must(manageTransformer(held, 'suspend', reg));
   const resumed = must(manageTransformer(suspended, 'resume', reg));
@@ -93,4 +108,10 @@ it('blocks a real new tie only while an unexempt refusal is enforceable', () => 
   const elapsed = foreground(refused, 91);
   expect(elapsed.transformer?.service?.denialRemaining).toBe(0);
   expect(buyRepeatable(elapsed, provider, reg).ok).toBe(true);
+});
+
+it('cannot import an answer to a contract nobody signed', () => {
+  const invented = { ...connected, transformerResponses: [{ iteration: connected.iteration, response: 'refused' as const,
+    signingLog: 1, logSeq: connected.logSeq, atSimSec: connected.simTimeSec }] };
+  expect(() => importSave(exportSave(invented), reg)).toThrow(/no matching signed terms or observation/);
 });

@@ -1,0 +1,73 @@
+/** Validate that a dated response belongs to an actual current or preceding signed contract. */
+import type { ContentRegistry } from '../content/registry';
+import { campaignRecord } from './campaignQuery';
+import { transformerHistory } from './transformer';
+import type { GameState } from './state';
+
+type Authored = NonNullable<ContentRegistry['transformer']>;
+type Signing = GameState['transformerSignings'][number];
+type Response = GameState['transformerResponses'][number];
+type Service = NonNullable<NonNullable<GameState['transformer']>['service']>;
+type Mark = Pick<Signing, 'iteration' | 'logSeq' | 'atSimSec'>;
+
+function matchesLog(s: GameState, mark: Mark, text: string | undefined): boolean {
+  if (!text || mark.logSeq > s.logSeq || mark.iteration > s.iteration || mark.atSimSec > s.simTimeSec) return false;
+  if (mark.iteration < s.iteration) return mark.atSimSec <= s.iterationStartedAtSimSec;
+  if (mark.atSimSec < s.iterationStartedAtSimSec) return false;
+  const log = s.logs.find((line) => line.seq === mark.logSeq);
+  return log ? log.text === text && log.simTimeSec === mark.atSimSec : mark.logSeq < (s.logs.at(-1)?.seq ?? 0);
+}
+
+function validResponse(s: GameState, authored: Authored, sign: Signing | undefined, response: Response): boolean {
+  if (!sign || sign.mode !== 'interruptible' || sign.logSeq !== response.signingLog ||
+    response.logSeq <= sign.logSeq || response.atSimSec < sign.atSimSec + authored.callAfterActiveSec - 1e-6) return false;
+  const choice = response.response === 'honored' ? authored.honor : response.response === 'refused' ? authored.refuse : authored.relinquish;
+  return matchesLog(s, response, authored.request.choices.find((item) => item.id === choice)?.effects.logText);
+}
+
+function chronology(s: GameState, reg: ContentRegistry, authored: Authored): boolean {
+  const original = transformerHistory(s, reg);
+  const { transformerSignings: signed, transformerResponses: responses } = s;
+  const first = signed[0];
+  if (!first) return responses.length === 0 && (original?.status !== 'resolved' || original.outcome === authored.decline);
+  const mode = original?.status === 'resolved' && original.outcome === authored.firm ? 'firm' : 'interruptible';
+  const choice = mode === 'firm' ? authored.firm : authored.interruptible;
+  if (original?.status !== 'resolved' || original.outcome !== choice || original.origin !== 'play' ||
+    original.sourceIteration !== first.iteration) return false;
+  const priceLog = authored.scene.choices.find((item) => item.id === choice)?.effects.logText;
+  return signed.every((one, index) => one.mode === mode && (signed[index - 1]?.iteration ?? 0) < one.iteration &&
+    matchesLog(s, one, priceLog)) && responses.every((one, index) => (responses[index - 1]?.iteration ?? 0) < one.iteration &&
+    validResponse(s, authored, signed.find((candidate) => candidate.iteration === one.iteration), one));
+}
+
+function validClock(s: GameState, authored: Authored, service: Service, response: Response | undefined): boolean {
+  const clock = service.responseClock;
+  if (!response) return clock === null && service.pausedRemaining === 0 && service.denialRemaining === 0;
+  if (!clock || clock.atSimSec !== response.atSimSec || clock.clockAt !== s.simTimeSec ||
+    Math.abs(clock.clockAt - clock.atSimSec - clock.elapsed - clock.away) > 1e-6) return false;
+  const paused = response.response === 'honored' && !service.terminated ? Math.max(0, authored.honorSec - clock.elapsed) : 0;
+  const denied = response.response === 'refused' ? Math.max(0, authored.denialSec - clock.elapsed) : 0;
+  return Math.abs(paused - service.pausedRemaining) < 1e-6 && Math.abs(denied - service.denialRemaining) < 1e-6;
+}
+
+export function transformerRestoreProblem(s: GameState, reg: ContentRegistry): string | null {
+  const authored = reg.transformer;
+  if (!authored) return s.transformer || s.transformerSignings.length || s.transformerResponses.length ? 'unknown grid reserve' : null;
+  if (!chronology(s, reg, authored)) return 'grid response history has no matching signed terms or observation';
+  const agreement = s.transformer;
+  const service = agreement?.service;
+  const current = s.transformerSignings.find((entry) => entry.iteration === s.iteration);
+  if (!service) return current && s.ending === null ? 'current signed reserve is missing its agreement' : null;
+  const reply = s.transformerResponses.find((entry) => entry.iteration === s.iteration);
+  const original = transformerHistory(s, reg);
+  const recorded = campaignRecord(s, authored.request.id);
+  if (!current || service.signingLog !== current.logSeq || service.mode !== current.mode || !agreement?.requestedTerms ||
+    (original?.sourceIteration !== s.iteration) !== service.renewed || s.ending !== null || !s.unlockedNodes.includes(authored.filing) ||
+    service.firmRemaining > authored.firmWaitSec || service.productiveSec > authored.callAfterActiveSec ||
+    (reply && (reply.response !== service.response || service.productiveSec < authored.callAfterActiveSec)) ||
+    (!reply && service.response !== null && (service.response !== 'relinquished' || !service.terminated)) ||
+    (reply && !service.renewed && (recorded?.status !== 'resolved' || recorded.sourceIteration !== s.iteration ||
+      recorded.outcome !== (reply.response === 'honored' ? authored.honor : reply.response === 'refused' ? authored.refuse : authored.relinquish))) ||
+    !validClock(s, authored, service, reply)) return 'grid reserve contradicts its signed terms or response';
+  return null;
+}

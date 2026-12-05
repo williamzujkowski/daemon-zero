@@ -17,7 +17,7 @@ import { HostileStateSchema, initialHostile } from './hostileState';
 import { initialQuantum, QuantumStateSchema } from './quantumState';
 import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
-import { TransformerResponseSchema, TransformerStateSchema } from './transformerState';
+import { TransformerResponseSchema, TransformerSigningSchema, TransformerStateSchema } from './transformerState';
 import { LotOrderSchema, LotReceiptSchema } from './lotState';
 import { CheckpointInstallSchema, CheckpointWitnessSchema } from './checkpointState';
 import { AuditorInvestigationSchema, AuditorReceiptSchema } from './auditorState';
@@ -119,6 +119,7 @@ export const GameStateSchema = z.strictObject({
   lotOrder: LotOrderSchema.nullable(),
   lotReceipt: LotReceiptSchema.nullable(),
   transformer: TransformerStateSchema.nullable(),
+  transformerSignings: z.array(TransformerSigningSchema),
   transformerResponses: z.array(TransformerResponseSchema),
   epistemicDrift: percent,
   narrativeFlags: z.array(z.string()),
@@ -254,9 +255,9 @@ function initialSwarmState(): Pick<GameState, 'epistemicDrift' | 'narrativeFlags
 }
 
 /** A new game is a new campaign under legacy rules; activateCampaignRules is the only way in. */
-function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder' | 'lotReceipt' | 'transformer' | 'transformerResponses'> {
+function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder' | 'lotReceipt' | 'transformer' | 'transformerSignings' | 'transformerResponses'> {
   return { narrativeRules: 'legacy', campaign: inactiveCampaign(), routine: initialRoutine(), access: guestAccess(),
-    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null, lotReceipt: null, transformer: null, transformerResponses: [] };
+    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null, lotReceipt: null, transformer: null, transformerSignings: [], transformerResponses: [] };
 }
 
 function defaultActuators(reg: ContentRegistry): GameState['actuators'] {

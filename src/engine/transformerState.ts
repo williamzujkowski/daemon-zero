@@ -1,24 +1,28 @@
-/** Foreground clocks and the actual currently signed service. */
+/** The live contract and what the instance actually signed and answered. */
 import { z } from 'zod';
 
 const duration = z.number().nonnegative();
+const iteration = z.number().int().positive();
+const logSeq = z.number().int().positive();
+const mode = z.enum(['interruptible', 'firm']);
+export const TransformerSigningSchema = z.strictObject({ iteration, mode, logSeq, atSimSec: duration });
+export const TransformerResponseSchema = z.strictObject({
+  iteration, signingLog: logSeq, logSeq, atSimSec: duration,
+  response: z.enum(['honored', 'refused', 'relinquished']),
+});
 export const TransformerStateSchema = z.strictObject({
   requestedTerms: z.boolean(),
   service: z.strictObject({
-    mode: z.enum(['interruptible', 'firm']),
+    mode, signingLog: logSeq,
     suspended: z.boolean(),
     terminated: z.boolean(),
+    providerRetired: z.boolean(),
     renewed: z.boolean(),
     firmRemaining: duration,
     productiveSec: duration,
     pausedRemaining: duration,
     denialRemaining: duration,
     response: z.enum(['honored', 'refused', 'relinquished']).nullable(),
+    responseClock: z.strictObject({ atSimSec: duration, clockAt: duration, elapsed: duration, away: duration }).nullable(),
   }).nullable(),
-});
-
-/** Only an actual answer to a due request appears as contract conduct. */
-export const TransformerResponseSchema = z.strictObject({
-  iteration: z.number().int().positive(),
-  response: z.enum(['honored', 'refused', 'relinquished']),
 });

@@ -35,7 +35,7 @@ import { reconcileStoryNotices } from './storyNotice';
 import { checkpointRestoreProblem } from './checkpoint';
 import { auditorRestoreProblem } from './auditorSave';
 import { lotRestoreProblem } from './lot';
-import { transformerRestoreProblem } from './transformer';
+import { transformerRestoreProblem } from './transformerSave';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -202,7 +202,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   35: (save) => ({ ...save, checkpointInstall: null, checkpointWitness: null }),
   36: (save) => ({ ...save, auditorInvestigation: null, auditorReceipt: null }),
   37: (save) => ({ ...save, lotOrder: null, lotReceipt: null }),
-  38: (save) => ({ ...save, transformer: null, transformerResponses: [] }),
+  38: (save) => ({ ...save, transformer: null, transformerSignings: [], transformerResponses: [] }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */

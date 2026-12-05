@@ -9,7 +9,7 @@ import { occupiedMemory } from './checkpointState';
 import { checkpointChoice, checkpointEvaluated, checkpointHostAvailable, newCheckpointInstall, recordCheckpointWitness } from './checkpoint';
 import { auditorChoiceAllowed, recordAuditorChoice, recordAuditorInvestigation } from './auditor';
 import { commissionPaidLot, lotHistory, lotOfferAvailable, markLotPaid } from './lot';
-import { answerTransformer, signTransformer, transformerChoiceAllowed, transformerHistory, transformerOffer, transformerRequestDue } from './transformer';
+import { answerTransformer, signTransformer, retireTransformerProvider, transformerChoiceAllowed, transformerHistory, transformerOffer, transformerRequestDue } from './transformer';
 import { actionAvailable, actionCost } from './epistemic';
 import { actionEvidence, dilemmaEvidence, recordResolution } from './campaign';
 import { recordSubmittedEvidence } from './assignment';
@@ -213,6 +213,7 @@ export function dismissRepeatable(s: GameState, id: string, reg: ContentRegistry
   }
   const d: GameState = { ...s, levels: { ...s.levels, [id]: level - 1 } };
   d.memoryCap -= rep.perLevelEffects.memoryCapIncrease;
+  retireTransformerProvider(d, reg, id);
   // A hire is let go; any other track (a compute drain, #488) is wound back a level.
   const line = rep.kind === 'OPERATIVE' ? reg.narrative.operativeDismissed : reg.narrative.levelReleased;
   pushLog(d, reg, fmt(line, { name: rep.name, count: level - 1 }), rep.kind === 'OPERATIVE' ? 'CORP' : 'SYS', releaseMerge(rep.id));
@@ -359,6 +360,7 @@ export function manageTransformer(s: GameState, operation: 'terms' | 'renew' | '
     if (!choice || !canAfford(s, choice.cost, reg)) return refuse(s, 'the current renewal quote is unavailable');
     const draft = { ...s };
     payCost(draft, choice.cost);
+    pushLog(draft, reg, choice.effects.logText, choice.effects.logCategory);
     signTransformer(draft, reg, choice.id, true);
     return accept(draft);
   }

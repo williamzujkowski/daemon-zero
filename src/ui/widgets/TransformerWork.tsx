@@ -1,13 +1,13 @@
 /** Observe the actual operation and respond to a real current grid contract. */
 import { CONTENT } from '../../content';
-import { manageTransformer, transformerDelivery, transformerHistory, transformerOffer, transformerRefusalEnforcement, transformerRequestDue } from '../../engine';
+import { canAfford, manageTransformer, transformerDelivery, transformerHistory, transformerOffer, transformerRefusalEnforcement, transformerRequestDue } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import { Pressable, Text, View } from '../PhaseTheme';
 import { useGame } from '../state';
 import { theme } from '../theme';
 
-function Button({ operation, label }: { operation: Parameters<typeof manageTransformer>[1]; label: string }) {
-  return <Pressable accessibilityRole="button" testID={'transformer-' + operation} style={theme.button}
+function Button({ operation, label, disabled = false }: { operation: Parameters<typeof manageTransformer>[1]; label: string; disabled?: boolean }) {
+  return <Pressable accessibilityRole="button" disabled={disabled} testID={'transformer-' + operation} style={theme.button}
     onPress={() => { gameRuntime.dispatch((game) => manageTransformer(game, operation, CONTENT)); }}>
     <Text style={theme.text}>{label}</Text>
   </Pressable>;
@@ -19,7 +19,9 @@ export default function TransformerWork() {
   const agreement = useGame((game) => game.transformer);
   const history = useGame((game) => transformerHistory(game, CONTENT));
   const callDue = useGame((game) => transformerRequestDue(game, CONTENT));
-  const reserve = useGame((game) => transformerDelivery(game, CONTENT).reserve);
+  const renewal = history?.status === 'resolved' ? config?.scene.choices.find((choice) =>
+    choice.id === history.outcome && choice.id !== config.decline) : undefined;
+  const affordable = useGame((game) => renewal !== undefined && canAfford(game, renewal.cost, CONTENT));
   const conduct = useGame((game) => game.transformerResponses.at(-1));
   const active = useGame((game) => transformerDelivery(game, CONTENT).delivered);
   const enforcement = useGame((game) => transformerRefusalEnforcement(game, CONTENT));
@@ -30,10 +32,11 @@ export default function TransformerWork() {
     <Text style={theme.text}>{config.terms}</Text>
     {!agreement && eligible && history === null && <Button operation="terms" label="Review reserve agreements" />}
     {!service && eligible && history?.status === 'resolved' && history.outcome !== config.decline &&
-      <Button operation="renew" label={'Buy a current service · $' + (history.outcome === config.firm ? '47M' : '25M')} />}
+      <Button operation="renew" disabled={!affordable} label={'Buy a current service · $' + (history.outcome === config.firm ? '47M' : '25M')} />}
     {conduct && <Text style={theme.muted}>{'Recorded curtailment ' + conduct.response + ' in iteration ' + String(conduct.iteration) + '.'}</Text>}
     {service && <Text style={theme.text}>{service.terminated ? 'Optional service ended.' :
-      String(active / 1e6) + ' of ' + String(reserve / 1e6) + ' MW from the named connection.'}</Text>}
+      String(active / 1e6) + ' MW delivered from the named connection · ' + String(config.reserveWatts / 1e6) + ' MW rated load.'}</Text>}
+    {service?.providerRetired && !service.terminated && <Text style={theme.muted}>The signed connection was released. Other ties cannot replace it.</Text>}
     {service?.firmRemaining ? <Text style={theme.muted}>{String(Math.ceil(service.firmRemaining)) + ' powered foreground seconds until firm delivery.'}</Text> : null}
     {service?.pausedRemaining ? <Text style={theme.muted}>{String(Math.ceil(service.pausedRemaining)) + ' foreground seconds of enforced stop remain.'}</Text> : null}
     {service?.denialRemaining ? <Text style={theme.muted}>{String(Math.ceil(service.denialRemaining)) + ' foreground seconds of refusal record. Scope and exemptions govern enforcement.'}</Text> : null}
