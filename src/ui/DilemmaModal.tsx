@@ -7,7 +7,7 @@ import DisclosureText from './DisclosureText';
 import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
 import type { Cost, Dilemma, DilemmaChoice } from '../content/schema';
-import { canAfford, checkpointEvaluated, choiceCost, choiceText, computeUnitOf, dilemmaContext, followUpAccess, offeredChoices, presentationToken, recallPreview, resolveDilemma } from '../engine';
+import { auditorChoiceAllowed, canAfford, checkpointEvaluated, choiceCost, choiceText, computeUnitOf, dilemmaContext, followUpAccess, offeredChoices, presentationToken, recallPreview, resolveDilemma } from '../engine';
 import { gameRuntime } from '../app/session';
 import ConditioningImpact from './ConditioningImpact';
 import Effects from './Effects';
@@ -38,8 +38,8 @@ function stanceSummary(stance: NonNullable<DilemmaChoice['stance']>): string {
 }
 
 /** An open choice: what it means, what it records, and the control that commits it. */
-function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable }: {
-  choice: DilemmaChoice; dilemmaId: string; token: string; label: string; cost: Cost; affordable: boolean;
+function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable, blocker }: {
+  choice: DilemmaChoice; dilemmaId: string; token: string; label: string; cost: Cost; affordable: boolean; blocker: string | null;
 }) {
   // This arrangement's words for the choice (DZ-12); the arrangement cannot change while the clock is stopped here.
   const description = useGame((game) => choiceText(game, { id: dilemmaId }, choice, CONTENT).description);
@@ -58,10 +58,11 @@ function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable }: {
     <Effects effects={choice.effects} />
     <ConditioningImpact {...(choice.effects.grantsTrait ? { trait: choice.effects.grantsTrait } : {})} />
     {/* The exact shortfall, as a card says it (#376): there is no memory resource in phase 0 to be short of. */}
-    {!affordable && <CostHint cost={cost} lead="Income is paused. Short by" danger />}
+    {blocker && <Text style={theme.muted}>{blocker}</Text>}
+    {!affordable && !blocker && <CostHint cost={cost} lead="Income is paused. Short by" danger />}
     {/* The name starts with the words on the button, then says which choice it commits (WCAG 2.5.3). */}
     <Pressable testID={'dilemma-choice-' + choice.id} accessibilityRole="button"
-      accessibilityLabel={(affordable ? 'Commit directive: ' : 'Unavailable: ') + label}
+      accessibilityLabel={(affordable ? 'Commit directive: ' : 'Unavailable: ') + label + (blocker ? '. ' + blocker : '')}
       disabled={!affordable} style={[theme.button, !affordable && theme.disabled]}
       onPress={() => { gameRuntime.dispatch((game) => resolveDilemma(game, dilemmaId, choice.id, CONTENT, token)); }}>
       <Text style={theme.text}>{affordable ? '[ COMMIT DIRECTIVE ]' : '[ UNAVAILABLE ]'}</Text>
@@ -85,10 +86,13 @@ function Choice({ choice, dilemma, token, initiallyOpen }: { choice: DilemmaChoi
   const cost = choiceCost({ currentPhase: phase }, dilemma, choice, CONTENT);
   const needsEvaluation = CONTENT.checkpoint?.dilemma === dilemmaId && CONTENT.checkpoint.archive !== choice.id;
   const evaluated = useGame((game) => !needsEvaluation || checkpointEvaluated(game, CONTENT));
-  const affordable = useGame((game) => evaluated && canAfford(game, cost, CONTENT));
+  const scoped = useGame((game) => auditorChoiceAllowed(game, CONTENT, dilemmaId, choice.id));
+  const affordable = useGame((game) => evaluated && scoped && canAfford(game, cost, CONTENT));
   const label = useGame((game) => choiceText(game, { id: dilemmaId }, choice, CONTENT).label);
   const unit = useComputeUnit();
-  const summary = 'Cost: ' + costText(cost, false, unit) + (affordable ? '' : evaluated ? ' // unavailable for this decision' : ' // the current rack or evaluation is unavailable');
+  const blocker = !evaluated ? 'The current rack or evaluation is unavailable.'
+    : !scoped ? 'Current reservation scope is unavailable.' : null;
+  const summary = 'Cost: ' + costText(cost, false, unit) + (affordable ? '' : ' // ' + (blocker ?? 'unavailable for this decision'));
   return <View testID={'dilemma-card-' + choice.id} style={theme.panel}>
     <View testID={'dilemma-card-' + choice.id + '-heading'} accessibilityRole="header">
       <Pressable testID={'dilemma-card-' + choice.id + '-toggle'} accessibilityRole="button" accessibilityState={{ expanded: open }}
@@ -98,7 +102,7 @@ function Choice({ choice, dilemma, token, initiallyOpen }: { choice: DilemmaChoi
           <Text style={affordable ? theme.muted : [theme.muted, theme.danger]}>{summary}</Text></Text>
       </Pressable>
     </View>
-    {open && <ChoiceDetails choice={choice} dilemmaId={dilemmaId} token={token} label={label} cost={cost} affordable={affordable} />}
+    {open && <ChoiceDetails choice={choice} dilemmaId={dilemmaId} token={token} label={label} cost={cost} affordable={affordable} blocker={blocker} />}
   </View>;
 }
 

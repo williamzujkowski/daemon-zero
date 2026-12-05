@@ -16,6 +16,7 @@ import { AchievementsManifestSchema, type Achievement } from './schemaAchievemen
 import { WorldManifestSchema, type WorldManifest } from './schemaWorld';
 import { AlignmentManifestSchema, type AlignmentManifest } from './schemaAlignment';
 import { CheckpointSchema, type Checkpoint } from './schemaCheckpoint';
+import { AuditorSchema, type Auditor } from './schemaAuditor';
 import { EndingSchema } from './schemaEnding';
 
 export type RegistryNode = S.TechNode & { phaseId: number };
@@ -47,6 +48,7 @@ export interface CampaignIndex {
 
 export interface ContentRegistry {
   checkpoint: Checkpoint | null;
+  auditor: Auditor | null;
   swarm: Swarm;
   balance: S.Balance;
   phases: S.Phase[];
@@ -82,6 +84,7 @@ export interface ContentRegistry {
 
 export interface RawContent {
   checkpoint?: unknown;
+  auditor?: unknown;
   swarm: unknown;
   balance: unknown;
   phases: unknown[];
@@ -180,12 +183,14 @@ function indexCampaign(manifest: CampaignManifest, dilemmas: readonly S.Dilemma[
 }
 
 /** The copy manifests: text the engine and UI read, indexed as parsed. */
-function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment'> | null {
+function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor'> | null {
   const contextCopy = parse(ContextCopyManifestSchema, raw.contextCopy, 'contextCopy', problems);
   const routeCopy = parse(RouteCopyManifestSchema, raw.routeCopy, 'routeCopy', problems);
   const world = parse(WorldManifestSchema, raw.world, 'world', problems);
   const alignment = parse(AlignmentManifestSchema, raw.alignment, 'alignment', problems);
-  return contextCopy && routeCopy && world && alignment ? { contextCopy, routeCopy, world, alignment } : null;
+  const checkpoint = raw.checkpoint === undefined ? null : parse(CheckpointSchema, raw.checkpoint, 'checkpoint', problems);
+  const auditor = raw.auditor === undefined ? null : parse(AuditorSchema, raw.auditor, 'auditor', problems);
+  return contextCopy && routeCopy && world && alignment ? { contextCopy, routeCopy, world, alignment, checkpoint, auditor } : null;
 }
 
 function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
@@ -206,17 +211,17 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   const routines = parse(RoutinesManifestSchema, raw.routines, 'routines', problems);
   const assignments = parse(AssignmentsManifestSchema, raw.assignments, 'assignments', problems);
   const copy = parseCopy(raw, problems);
-  const checkpoint = raw.checkpoint === undefined ? null : parse(CheckpointSchema, raw.checkpoint, 'checkpoint', problems);
   const achievements = parse(AchievementsManifestSchema, raw.achievements, 'achievements', problems);
   if (!campaign || !routines || !assignments || !copy || !achievements) return null;
   if (!swarm || !balance || !narrative || !phases || !repeatables || !actions) return null;
   if (!dilemmas || !factions || !widgets || !endings || !echoes || !conditioning || !lineage) return null;
 
   const nodes = indexNodes(phases, problems);
-  toMap(dilemmas.dilemmas, 'dilemmas', problems);
+  const scenes = copy.auditor === null ? dilemmas.dilemmas : [...dilemmas.dilemmas, copy.auditor.scene];
+  const authoredActions = copy.auditor === null ? actions.actions : [...actions.actions, ...copy.auditor.actions];
+  toMap(scenes, 'dilemmas', problems);
   toMap(endings.endings, 'endings', problems);
   return {
-    checkpoint,
     swarm,
     balance,
     narrative,
@@ -224,15 +229,15 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
     nodes,
     nodeOrder: [...nodes.keys()],
     repeatables: toMap(repeatables.repeatables, 'repeatables', problems),
-    actions: toMap(actions.actions, 'actions', problems),
-    dilemmas: dilemmas.dilemmas,
+    actions: toMap(authoredActions, 'actions', problems),
+    dilemmas: scenes,
     factions: toMap(factions.factions, 'factions', problems),
     widgets: toMap(widgets.widgets, 'widgets', problems),
     endings: [...endings.endings].sort((a, b) => b.priority - a.priority),
     echoes: echoes.echoes,
     conditioning: toMap(conditioning.marks, 'conditioning', problems),
     lineage,
-    campaign: indexCampaign(campaign, dilemmas.dilemmas, actions.actions, problems),
+    campaign: indexCampaign(campaign, scenes, authoredActions, problems),
     routines: routines.routines,
     assignments: toMap(assignments.assignments, 'assignments', problems),
     ...copy,

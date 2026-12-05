@@ -4,6 +4,7 @@
  * add-only pack (./data/earned-access.json, composed by ./pack.ts). Nothing outside this
  * folder imports JSON directly.
  */
+import auditor from './data/unattended-auditor.json';
 import achievements from './data/achievements.json';
 import alignment from './data/alignment.json';
 import actions from './data/actions.json';
@@ -83,6 +84,7 @@ const earned = applyPack(ORIGINAL_RAW_CONTENT, EARNED_ACCESS_PACK);
 export const RAW_CONTENT: RawContent = {
   ...earned,
   checkpoint,
+  auditor,
   actions: { actions: [...(earned.actions as typeof actions).actions, ...checkpointActions.actions] },
   dilemmas: { dilemmas: [...(earned.dilemmas as typeof dilemmas).dilemmas, ...checkpointActions.dilemmas] },
 };

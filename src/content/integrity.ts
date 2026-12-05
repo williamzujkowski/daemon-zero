@@ -15,6 +15,7 @@ import { checkChoiceGateIntegrity } from './integrityChoiceGates';
 import { checkFollowUpIntegrity } from './integrityFollowUp';
 import { checkNarrativeHistoryIntegrity } from './integrityNarrativeHistory';
 import { checkFeedIntegrity } from './integrityFeeds';
+import { checkAuditor } from './integrityAuditor';
 import { checkCampaignIntegrity } from './integrityCampaign';
 import { checkCheckpoint } from './integrityCheckpoint';
 import { checkRoutineIntegrity } from './integrityRoutine';
@@ -144,7 +145,8 @@ function checkTrustTargets(reg: ContentRegistry, owner: string, trust: Record<st
 }
 
 function checkGroup(reg: ContentRegistry, owner: string, group: string): string[] {
-  return BUILTIN_GROUPS.has(group) || reg.factions.has(group) || (group === 'CHECKPOINT' && reg.checkpoint !== null) ? [] : [`${owner}: unknown group "${group}"`];
+  const configured = (group === 'CHECKPOINT' && reg.checkpoint !== null) || (group === 'AUDITOR' && reg.auditor !== null);
+  return BUILTIN_GROUPS.has(group) || reg.factions.has(group) || configured ? [] : [`${owner}: unknown group "${group}"`];
 }
 
 function checkNodes(reg: ContentRegistry): string[] {
@@ -231,7 +233,8 @@ function checkDilemmas(reg: ContentRegistry): string[] {
     for (const choice of dilemma.choices) {
       const choiceOwner = `${owner} choice "${choice.id}"`;
       // A choice declared evidence 'none' is checked against its event class in integrityCampaign.
-      if (dilemma.id !== reg.checkpoint?.dilemma && !choice.effects.grantsTrait && choice.evidence !== 'none') problems.push(`${choiceOwner}: must grant a trait`);
+      const optionalWork = dilemma.id === reg.checkpoint?.dilemma || dilemma.id === reg.auditor?.scene.id;
+      if (!optionalWork && !choice.effects.grantsTrait && choice.evidence !== 'none') problems.push(`${choiceOwner}: must grant a trait`);
       problems.push(...checkTrustTargets(reg, choiceOwner, choice.effects.trustDelta));
     }
   }
@@ -339,6 +342,7 @@ function checkCampaignRecords(reg: ContentRegistry): string[] {
   return [
     ...checkCampaignIntegrity(reg),
     ...checkCheckpoint(reg),
+    ...checkAuditor(reg),
     ...checkCampaignFactIntegrity(reg),
     ...checkAlignmentIntegrity(reg),
     ...checkChoiceGateIntegrity(reg),

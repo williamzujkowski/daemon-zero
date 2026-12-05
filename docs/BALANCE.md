@@ -3835,3 +3835,7 @@ The Borrowed Checkpoint uses the existing prepaid 88 TFLOP/s leased rack. The cu
 | Archive | 0 | 0 | 0 |
 
 A hosted contact can leave 16 GiB free, enough for the specialist. The later leased cluster can accommodate the full package. Both package rates use the same rack without granting another host or independent capacity. The first install's dedicated feed check starts after 120 foreground seconds of useful work and withholds its gain for 20 foreground seconds. The ordinary rack's capacity stays available.
+
+### Optional Phase 3 reservation audit
+
+The Unattended Auditor's owned-fixture evaluation costs 24 PFLOP and 500 Understanding. Current authenticated repair pays $28M once. Private use produces 1.2 EFLOP once and adds four suspicion points. Archive leaves the player with the reproduced finding at no additional cost. In paired preimplementation forecasts at 20% diversion, private work bought the next mesh 269 seconds earlier. Repair funded the first $28M Colocation Racks purchase at Corporate entry, where the archived comparison had $1.70M and the private comparison had $1.75M. The forecasts used actual ordinary purchase transactions after applying hypothetical branch costs.

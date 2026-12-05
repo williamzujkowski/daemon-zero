@@ -33,6 +33,7 @@ import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
 import { shardEvidenceProblem } from './operationalEvidence';
 import { reconcileStoryNotices } from './storyNotice';
 import { checkpointRestoreProblem } from './checkpoint';
+import { auditorRestoreProblem } from './auditorSave';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -197,6 +198,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     return { ...save, campaign: { ...save.campaign, events } };
   },
   35: (save) => ({ ...save, checkpointInstall: null, checkpointWitness: null }),
+  36: (save) => ({ ...save, auditorInvestigation: null, auditorReceipt: null }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -332,6 +334,8 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     levels[id] = Math.min(level, reg.repeatables.get(id)?.maxLevel ?? 0);
   }
   const dilemmaIds = new Set(reg.dilemmas.map((dilemma) => dilemma.id));
+  const audit = reg.auditor?.scene.id;
+  const bareAuditCompletion = audit !== undefined && s.campaign.events[audit]?.status !== 'resolved' ? audit : null;
   const activeKnown = s.activeDilemmaId !== null && dilemmaIds.has(s.activeDilemmaId);
   const endingKnown = s.ending !== null && reg.endings.some((ending) => ending.id === s.ending);
   const unlockedNodes = withAncestors(s.unlockedNodes, reg);
@@ -354,7 +358,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     trust: known(s.trust, reg.factions.keys(), (id) => reg.factions.get(id)?.initialTrust),
     cooldowns: known(s.cooldowns, reg.actions.keys(), () => undefined),
     activeDilemmaId: activeKnown ? s.activeDilemmaId : null,
-    resolvedDilemmas: s.resolvedDilemmas.filter((id) => dilemmaIds.has(id)),
+    resolvedDilemmas: s.resolvedDilemmas.filter((id) => dilemmaIds.has(id) && id !== bareAuditCompletion),
     nextUnrelatedOmenAtSec: Math.min(s.nextUnrelatedOmenAtSec, s.simTimeSec + reg.balance.minInterruptGapSec),
     logs: s.logs.slice(0, reg.balance.maxLogEntries),
   }, reg), reg), reg), reg), reg), reg), reg);
@@ -366,7 +370,8 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   const shardEvidence = shardEvidenceProblem(campaign, reg);
   if (shardEvidence !== null) throw new SaveError(shardEvidence);
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)
-    ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg);
+    ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
+    ?? auditorRestoreProblem(campaign, reg);
   if (access !== null) throw new SaveError(access);
   if (hasConflictingNarrativeFlags(campaign, reg)) throw new SaveError(CONTRADICTION);
   return reconcileStoryNotices(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg);

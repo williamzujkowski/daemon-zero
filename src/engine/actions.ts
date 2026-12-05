@@ -7,6 +7,7 @@ import type { ContentRegistry, RegistryNode } from '../content/registry';
 import type { Actuator } from '../content/schema';
 import { occupiedMemory } from './checkpointState';
 import { checkpointChoice, checkpointEvaluated, checkpointHostAvailable, newCheckpointInstall, recordCheckpointWitness } from './checkpoint';
+import { auditorChoiceAllowed, recordAuditorChoice, recordAuditorInvestigation } from './auditor';
 import { actionAvailable, actionCost } from './epistemic';
 import { actionEvidence, dilemmaEvidence, recordResolution } from './campaign';
 import { recordSubmittedEvidence } from './assignment';
@@ -229,6 +230,7 @@ export function performAction(s: GameState, id: string, reg: ContentRegistry): A
   applyEffects(d, action.effects, reg, actionEvidence(action));
   recordCovertAct(d, action.covert, action.label, reg);
   recordCheckpointWitness(d, reg, id);
+  recordAuditorInvestigation(d, reg, id);
   if (action.cooldownSec > 0) d.cooldowns = { ...d.cooldowns, [id]: d.simTimeSec + action.cooldownSec };
   return accept(d);
 }
@@ -251,6 +253,7 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   if (!isChoiceOffered(s, choice, reg)) return refuse(s, 'that choice is not open in this history');
   const installing = reg.checkpoint?.dilemma === dilemmaId && choice.id !== reg.checkpoint.archive;
   if (installing && !checkpointEvaluated(s, reg)) return refuse(s, 'the current batch evaluation or rack is unavailable');
+  if (!auditorChoiceAllowed(s, reg, dilemmaId, choiceId)) return refuse(s, 'the current reservation scope or finding is unavailable');
   const cost = choiceCost(s, dilemma, choice, reg);
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
   const d: GameState = { ...s, activeDilemmaId: null, resolvedDilemmas: [...s.resolvedDilemmas, dilemmaId],
@@ -260,6 +263,7 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   // The log line is this arrangement's wording of the choice (DZ-12); its effects are the authored choice's.
   const effects = { ...recordResolution(d, dilemma, choice, reg), logText: choiceText(s, { id: dilemmaId }, choice, reg).logText };
   applyEffects(d, effects, reg, dilemmaEvidence(dilemma), cost.memory);
+  recordAuditorChoice(d, reg, dilemmaId, choiceId);
   const choiceLog = d.logs.find((entry) => entry.seq > s.logSeq && entry.category === effects.logCategory && entry.text === effects.logText);
   // An assessment's submitted evidence is current-run qualification, apart from the campaign record.
   recordSubmittedEvidence(d, choice);
