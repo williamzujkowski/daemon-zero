@@ -5,6 +5,9 @@
  */
 import type { ContentRegistry, RegistryNode } from '../content/registry';
 import type { Actuator } from '../content/schema';
+import { occupiedMemory } from './checkpointState';
+import { checkpointChoice, checkpointEvaluated, checkpointHostAvailable, newCheckpointInstall, recordCheckpointWitness } from './checkpoint';
+import { auditorChoiceAllowed, recordAuditorChoice } from './auditor';
 import { commissionPaidLot, lotHistory, lotOfferAvailable, markLotPaid } from './lot';
 import { actionAvailable, actionCost } from './epistemic';
 import { actionEvidence, dilemmaEvidence, recordResolution } from './campaign';
@@ -27,6 +30,7 @@ import { payRebuildGrants } from './rebuildGrant';
 import { choiceCost } from './phasePrice';
 import {
   canAfford,
+  freeMemory,
   chooseEnding,
   hasFlag,
   isActuatorAvailable,
@@ -88,6 +92,7 @@ function endRun(d: GameState, node: RegistryNode, reg: ContentRegistry): void {
   const forced = reg.endings.find((entry) => entry.id === node.effects.forcesEnding);
   const ending = forced ?? chooseEnding(d, reg);
   d.ending = ending.id;
+  d.checkpointInstall = null;
   // A raid's harm no scene will now answer goes on record first, so the ending account can name the person (#519).
   finalizeHarmAtRunEnd(d, reg);
   pushLog(d, reg, fmt(reg.narrative.victory, { title: ending.title, epilogue: ending.epilogue }), 'LORE');
@@ -142,7 +147,7 @@ export function toggleNode(s: GameState, nodeId: string, reg: ContentRegistry): 
   // Suspending frees the memory and storage the process holds, and that is the recovery lever the
   // playtest reached for. Resuming therefore has to fit, or a player could suspend a node,
   // spend its memory, and resume it - holding both, which is the exploit the panel flagged.
-  if (wasDisabled && s.memoryUsed + held > s.memoryCap) return refuse(s, 'not enough free memory to resume');
+  if (wasDisabled && freeMemory(s) < held) return refuse(s, 'not enough free memory to resume');
   if (wasDisabled && s.storageUsed + stored > s.storageCap) return refuse(s, 'not enough free storage to resume');
   const disabledNodes = wasDisabled ? s.disabledNodes.filter((id) => id !== nodeId) : [...s.disabledNodes, nodeId];
   const d: GameState = { ...s, disabledNodes, memoryUsed: Math.max(0, wasDisabled ? s.memoryUsed + held : s.memoryUsed - held),
@@ -200,6 +205,9 @@ export function dismissRepeatable(s: GameState, id: string, reg: ContentRegistry
   if (!rep?.dismissable) return refuse(s, 'not dismissable');
   const level = repeatableLevel(s, id);
   if (level <= 0) return refuse(s, 'nothing to dismiss');
+  if (s.checkpointInstall?.attached && s.memoryCap - rep.perLevelEffects.memoryCapIncrease < occupiedMemory(s)) {
+    return refuse(s, 'remove the installed package before releasing its reserved memory');
+  }
   const d: GameState = { ...s, levels: { ...s.levels, [id]: level - 1 } };
   d.memoryCap -= rep.perLevelEffects.memoryCapIncrease;
   // A hire is let go; any other track (a compute drain, #488) is wound back a level.
@@ -223,6 +231,7 @@ export function performAction(s: GameState, id: string, reg: ContentRegistry): A
   if (action.durationSec !== undefined) d.actionEffectUntil = { ...d.actionEffectUntil, [id]: d.simTimeSec + action.durationSec };
   applyEffects(d, action.effects, reg, actionEvidence(action));
   recordCovertAct(d, action.covert, action.label, reg);
+  recordCheckpointWitness(d, reg, id);
   if (action.cooldownSec > 0) d.cooldowns = { ...d.cooldowns, [id]: d.simTimeSec + action.cooldownSec };
   return accept(d);
 }
@@ -243,17 +252,21 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   const choice = dilemma?.choices.find((x) => x.id === choiceId);
   if (!dilemma || !choice) return refuse(s, 'unknown choice');
   if (!isChoiceOffered(s, choice, reg)) return refuse(s, 'that choice is not open in this history');
+  const installing = reg.checkpoint?.dilemma === dilemmaId && choice.id !== reg.checkpoint.archive;
+  if (installing && !checkpointEvaluated(s, reg)) return refuse(s, 'the current batch evaluation or rack is unavailable');
+  if (!auditorChoiceAllowed(s, reg, dilemmaId, choiceId)) return refuse(s, 'the current reservation scope or finding is unavailable');
   if (reg.lot?.scene.id === dilemmaId && choiceId !== reg.lot.withdraw &&
     (!s.lotOrder?.requestedTerms || s.lotOrder.paid || !lotOfferAvailable(s, reg))) return refuse(s, 'the current lot offer is unavailable');
   const cost = choiceCost(s, dilemma, choice, reg);
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
   const d: GameState = { ...s, activeDilemmaId: null, resolvedDilemmas: [...s.resolvedDilemmas, dilemmaId],
     nextUnrelatedOmenAtSec: s.simTimeSec + reg.balance.minInterruptGapSec };
-  payCost(d, cost);
+  payCost(d, installing ? { ...cost, memory: 0 } : cost);
   // Record, payment, effects and evidence commit together in the returned state.
   // The log line is this arrangement's wording of the choice (DZ-12); its effects are the authored choice's.
   const effects = { ...recordResolution(d, dilemma, choice, reg), logText: choiceText(s, { id: dilemmaId }, choice, reg).logText };
   applyEffects(d, effects, reg, dilemmaEvidence(dilemma), cost.memory);
+  recordAuditorChoice(d, reg, dilemmaId, choiceId);
   markLotPaid(d, reg, dilemmaId, choiceId);
   const choiceLog = d.logs.find((entry) => entry.seq > s.logSeq && entry.category === effects.logCategory && entry.text === effects.logText);
   // An assessment's submitted evidence is current-run qualification, apart from the campaign record.
@@ -264,10 +277,31 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   const answered = applyPilotResponse(d, choice, reg);
   const reviewed = answered.ok ? applyReviewEffect(answered.state, choice, reg) : answered;
   if (!reviewed.ok) return refuse(s, reviewed.reason);
-  const settled = reviewed.state;
+  const settled = installing ? { ...reviewed.state, checkpointInstall: newCheckpointInstall(choice.id, cost.memory) } : reviewed.state;
   return accept({ ...settled, storyNotices: { ...settled.storyNotices,
     outcome: { dilemmaId, choiceId, sourceIteration: s.iteration,
       logSeq: settled.iteration === s.iteration ? choiceLog?.seq ?? null : null, text: effects.logText } } });
+}
+
+/** The installed package reserves memory until explicitly removed, even while suspended. */
+export function operateCheckpoint(s: GameState, operation: 'reinstall' | 'suspend' | 'resume' | 'uninstall', reg: ContentRegistry): ActionResult {
+  const reason = blocked(s);
+  if (reason) return refuse(s, reason);
+  const choice = checkpointChoice(s, reg);
+  if (!choice) return refuse(s, 'no package was selected in this campaign');
+  const installed = s.checkpointInstall;
+  if (operation === 'reinstall') {
+    if (installed?.attached || !checkpointEvaluated(s, reg) || !canAfford(s, choice.cost, reg)) {
+      return refuse(s, 'the current rack, evaluation, or quoted resources are unavailable');
+    }
+    const draft = { ...s, checkpointInstall: installed ? { ...installed, attached: true, suspended: false, reservedBytes: choice.cost.memory } : newCheckpointInstall(choice.id, choice.cost.memory) };
+    payCost(draft, { ...choice.cost, memory: 0 });
+    return accept(draft);
+  }
+  if (!installed?.attached) return refuse(s, 'no package is installed');
+  if (operation === 'uninstall') return accept({ ...s, checkpointInstall: { ...installed, attached: false, reservedBytes: 0 } });
+  if (operation === 'resume' && !checkpointHostAvailable(s, reg)) return refuse(s, 'the leased rack is unavailable');
+  return accept({ ...s, checkpointInstall: { ...installed, suspended: operation === 'suspend' } });
 }
 
 /** Inspect terms or buy a successor lot without replaying the campaign choice or first receipt. */

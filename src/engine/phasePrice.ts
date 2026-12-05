@@ -30,7 +30,7 @@ export function tierCost(s: Pick<GameState, 'currentPhase'>, cost: Cost, tier: n
 }
 
 /** A choice's listed price carried into the current phase. Charge and display this, never `choice.cost`. */
-export function choiceCost(s: Pick<GameState, 'currentPhase'>, dilemma: Pick<Dilemma, 'phaseId'>, choice: Pick<DilemmaChoice, 'cost'>,
+export function choiceCost(s: Pick<GameState, 'currentPhase'>, dilemma: Pick<Dilemma, 'phaseId'> & Partial<Pick<Dilemma, 'id'>>, choice: Pick<DilemmaChoice, 'cost'>,
   reg: ContentRegistry): Cost {
-  return priceInPhase(reg, choice.cost, dilemma.phaseId, s.currentPhase);
+  return reg.checkpoint?.dilemma === dilemma.id ? choice.cost : priceInPhase(reg, choice.cost, dilemma.phaseId, s.currentPhase);
 }

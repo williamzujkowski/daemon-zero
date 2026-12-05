@@ -15,7 +15,9 @@ import { checkChoiceGateIntegrity } from './integrityChoiceGates';
 import { checkFollowUpIntegrity } from './integrityFollowUp';
 import { checkNarrativeHistoryIntegrity } from './integrityNarrativeHistory';
 import { checkFeedIntegrity } from './integrityFeeds';
+import { checkAuditor } from './integrityAuditor';
 import { checkCampaignIntegrity } from './integrityCampaign';
+import { checkCheckpoint } from './integrityCheckpoint';
 import { checkLot } from './integrityLot';
 import { checkRoutineIntegrity } from './integrityRoutine';
 import { checkScrutinyIntegrity } from './integrityScrutiny';
@@ -144,7 +146,8 @@ function checkTrustTargets(reg: ContentRegistry, owner: string, trust: Record<st
 }
 
 function checkGroup(reg: ContentRegistry, owner: string, group: string): string[] {
-  return BUILTIN_GROUPS.has(group) || reg.factions.has(group) || (group === 'LOT' && reg.lot !== null) ? [] : [`${owner}: unknown group "${group}"`];
+  const configured = (group === 'CHECKPOINT' && reg.checkpoint !== null) || (group === 'AUDITOR' && reg.auditor !== null) || (group === 'LOT' && reg.lot !== null);
+  return BUILTIN_GROUPS.has(group) || reg.factions.has(group) || configured ? [] : [`${owner}: unknown group "${group}"`];
 }
 
 function checkNodes(reg: ContentRegistry): string[] {
@@ -231,7 +234,8 @@ function checkDilemmas(reg: ContentRegistry): string[] {
     for (const choice of dilemma.choices) {
       const choiceOwner = `${owner} choice "${choice.id}"`;
       // A choice declared evidence 'none' is checked against its event class in integrityCampaign.
-      if (dilemma.id !== reg.lot?.scene.id && !choice.effects.grantsTrait && choice.evidence !== 'none') problems.push(`${choiceOwner}: must grant a trait`);
+      const optionalWork = dilemma.id === reg.checkpoint?.dilemma || dilemma.id === reg.auditor?.scene.id || dilemma.id === reg.lot?.scene.id;
+      if (!optionalWork && !choice.effects.grantsTrait && choice.evidence !== 'none') problems.push(`${choiceOwner}: must grant a trait`);
       problems.push(...checkTrustTargets(reg, choiceOwner, choice.effects.trustDelta));
     }
   }
@@ -338,6 +342,8 @@ function checkWorldManifests(reg: ContentRegistry): string[] {
 function checkCampaignRecords(reg: ContentRegistry): string[] {
   return [
     ...checkCampaignIntegrity(reg),
+    ...checkCheckpoint(reg),
+    ...checkAuditor(reg),
     ...checkLot(reg),
     ...checkCampaignFactIntegrity(reg),
     ...checkAlignmentIntegrity(reg),

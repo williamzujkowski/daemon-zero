@@ -50,7 +50,10 @@ describe('shipped content', () => {
       expect(free, dilemma.id).toBe(true);
       // The one exception (nexus vote trait-rule-free-choices): a free answer that declares evidence 'none' grants
       // nothing. Integrity limits it to review, receipt, requalification and offer scenes (integrityCampaign.ts).
-      expect(dilemma.choices.every((c) => c.effects.grantsTrait !== undefined || c.evidence === 'none'), dilemma.id).toBe(true);
+      const valid = (dilemma.id === reg.checkpoint?.dilemma || dilemma.id === reg.auditor?.scene.id || dilemma.id === reg.lot?.scene.id)
+        ? dilemma.choices.every((choice) => choice.effects.grantsTrait === undefined)
+        : dilemma.choices.every((choice) => choice.effects.grantsTrait !== undefined || choice.evidence === 'none');
+      expect(valid, dilemma.id).toBe(true);
     }
   });
 });

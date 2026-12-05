@@ -1,3 +1,4 @@
+import { depart } from './departure-helpers';
 // @vitest-environment happy-dom
 /**
  * #273: no action is available in the engine without a control on screen. For every action, the
@@ -12,9 +13,10 @@ import { CONTENT } from '../src/content';
 import type { Action } from '../src/content/schema';
 import type { RegistryNode } from '../src/content/registry';
 import { WidgetSlotSchema } from '../src/content/schema';
-import { actionAvailable, createInitialState, unlockNode, type GameState } from '../src/engine';
+import { actionAvailable, createInitialState, performAction, unlockNode, type GameState } from '../src/engine';
 import { gameStore } from '../src/app/session';
-import { guestParents, rich } from './helpers';
+import { leased } from './lawful-helpers';
+import { guestParents, must, rich } from './helpers';
 import { host, mountM4, setupM4Tests } from './ui-m4-helpers';
 setupM4Tests();
 
@@ -56,7 +58,21 @@ function openers(action: Action): (RegistryNode | undefined)[] {
 }
 
 /** The state right after the last purchase the action needs, every purchase made by the engine. */
+function auditorHost(action: Action): GameState {
+  const config = CONTENT.auditor;
+  if (!config) throw new Error('missing optional auditor');
+  const independent = rich(must(depart(leased())));
+  const linked = acknowledgeStory(must(unlockNode(independent, config.partnerReach, CONTENT)));
+  return action.id === config.reproduce ? must(performAction(linked, config.inspect, CONTENT)) : linked;
+}
+
 function earliest(action: Action, opener: RegistryNode | undefined): GameState {
+  if (action.group === 'AUDITOR') return auditorHost(action);
+  if (action.group === 'CHECKPOINT') {
+    const rack = { ...leased(), cycles: 35e15, understanding: 5000 };
+    const inspect = CONTENT.checkpoint?.inspect;
+    return inspect !== undefined && action.id !== inspect ? must(performAction(rack, inspect, CONTENT)) : rack;
+  }
   // Earlier phases first: a phase's hardware is offered only until the run moves past it.
   const wanted = [...closure([...gateNodes(action), ...(opener ? [opener.id] : [])])]
     .sort((left, right) => (CONTENT.nodes.get(left)?.phaseId ?? 0) - (CONTENT.nodes.get(right)?.phaseId ?? 0));
@@ -96,7 +112,7 @@ function sweep(id: string): HTMLElement | null {
   return null;
 }
 
-const CASES = [...CONTENT.actions.values()].flatMap((action) => openers(action)
+const CASES = [...CONTENT.actions.values()].flatMap((action) => (['AUDITOR', 'CHECKPOINT'].includes(action.group) ? [undefined] : openers(action))
   .map((opener) => [action.id + (opener ? ' via ' + opener.id : ''), action, opener] as const));
 
 describe('every action has a control the moment the engine allows it', () => {
@@ -109,7 +125,7 @@ describe('every action has a control the moment the engine allows it', () => {
     expect(actionAvailable(state, action, CONTENT)).toBe(true);
     const view = await mountM4('tick-0');
     await act(async () => { gameStore.initialize(state, 0, null); await Promise.resolve(); });
-    const control = sweep('action-' + action.id);
+    const control = sweep(['AUDITOR', 'CHECKPOINT'].includes(action.group) ? action.id : 'action-' + action.id);
     expect(control, 'no control on screen for ' + action.id).not.toBeNull();
     expect(control?.getAttribute('aria-disabled')).not.toBe('true');
     act(() => { control?.click(); });
