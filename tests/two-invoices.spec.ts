@@ -58,10 +58,19 @@ it('pays for and commissions one actual imported lot after a foreground release'
   const paid = choose(current, independent);
   expect(current.capital - paid.capital).toBe(285e6);
   expect(paid.unlockedNodes).not.toContain(holding);
-  if (!paid.lotOrder?.paid) throw new Error('missing paid lot');
-  expect(() => importSave(exportSave({ ...paid, lotOrder: { ...paid.lotOrder,
-    paid: { ...paid.lotOrder.paid, releaseAtSec: paid.lotOrder.paid.releaseAtSec - 2 } } }), reg))
+  const order = paid.lotOrder;
+  const settlement = order?.paid;
+  if (!order || !settlement) throw new Error('missing paid lot');
+  expect(() => importSave(exportSave({ ...paid, lotOrder: { ...order,
+    paid: { ...settlement, releaseAtSec: settlement.releaseAtSec - 2 } } }), reg))
     .toThrow(/recorded source or settlement/);
+  const dormant = advance(paid, reg.balance.liveCatchUpThresholdSec + 40, reg);
+  expect(lotCanCommission(dormant, reg)).toBe(false);
+  const dormantOrder = dormant.lotOrder;
+  const dueAt = dormantOrder?.paid?.releaseAtSec;
+  if (dueAt === undefined || !dormantOrder) throw new Error('missing dormant lot');
+  expect(() => importSave(exportSave({ ...dormant, lotOrder: { ...dormantOrder,
+    elapsedSec: dueAt } }), reg)).toThrow(/invalid trace history/);
   const woundUp = importSave(exportSave(wipe(paid, reg, 'qualification')), reg);
   expect(woundUp.lotOrder).toBeNull();
   expect(woundUp.campaign.events[scene.id]).toMatchObject({ outcome: independent,
