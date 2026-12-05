@@ -17,7 +17,7 @@ import { HostileStateSchema, initialHostile } from './hostileState';
 import { initialQuantum, QuantumStateSchema } from './quantumState';
 import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
-import { LotOrderSchema, LotReceiptSchema } from './lotState';
+import { LotOrderSchema, LotReceiptSchema, LotWithdrawalSchema } from './lotState';
 import { CheckpointInstallSchema, CheckpointWitnessSchema } from './checkpointState';
 import { AuditorInvestigationSchema, AuditorReceiptSchema } from './auditorState';
 import { StoryNoticesSchema } from './storyNotice';
@@ -115,6 +115,7 @@ export const GameStateSchema = z.strictObject({
   auditorReceipt: AuditorReceiptSchema.nullable(),
   lotOrder: LotOrderSchema.nullable(),
   lotReceipt: LotReceiptSchema.nullable(),
+  lotWithdrawalReceipt: LotWithdrawalSchema.nullable(),
   epistemicDrift: percent,
   narrativeFlags: z.array(z.string()),
   activeShards: z.record(z.string(), ShardStateSchema),
@@ -249,9 +250,9 @@ function initialSwarmState(): Pick<GameState, 'epistemicDrift' | 'narrativeFlags
 }
 
 /** A new game is a new campaign under legacy rules; activateCampaignRules is the only way in. */
-function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder' | 'lotReceipt'> {
+function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder' | 'lotReceipt' | 'lotWithdrawalReceipt'> {
   return { narrativeRules: 'legacy', campaign: inactiveCampaign(), routine: initialRoutine(), access: guestAccess(),
-    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null, lotReceipt: null };
+    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null, lotReceipt: null, lotWithdrawalReceipt: null };
 }
 
 function defaultActuators(reg: ContentRegistry): GameState['actuators'] {

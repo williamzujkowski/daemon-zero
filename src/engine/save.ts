@@ -200,7 +200,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   },
   35: (save) => ({ ...save, checkpointInstall: null, checkpointWitness: null }),
   36: (save) => ({ ...save, auditorInvestigation: null, auditorReceipt: null }),
-  37: (save) => ({ ...save, lotOrder: null, lotReceipt: null }),
+  37: (save) => ({ ...save, lotOrder: null, lotReceipt: null, lotWithdrawalReceipt: null }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -336,9 +336,10 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     levels[id] = Math.min(level, reg.repeatables.get(id)?.maxLevel ?? 0);
   }
   const dilemmaIds = new Set(reg.dilemmas.map((dilemma) => dilemma.id));
+  const unwitnessedLotPointer = s.lotOrder?.requestedTerms !== true ? reg.lot?.scene.id : undefined;
   const bareOperationalCompletions = [reg.auditor?.scene.id, reg.lot?.scene.id].filter((id) =>
     id !== undefined && s.campaign.events[id]?.status !== 'resolved');
-  const activeKnown = s.activeDilemmaId !== null && dilemmaIds.has(s.activeDilemmaId);
+  const activeKnown = s.activeDilemmaId !== null && s.activeDilemmaId !== unwitnessedLotPointer && dilemmaIds.has(s.activeDilemmaId);
   const endingKnown = s.ending !== null && reg.endings.some((ending) => ending.id === s.ending);
   const unlockedNodes = withAncestors(s.unlockedNodes, reg);
   // The windows this iteration's route unlocked are restored as owned hardware's are (#555): a save released before
@@ -349,7 +350,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     alertLevel: Math.min(s.alertLevel, reg.balance.escalation.length),
     announcedEscalation: reconcileAnnounced(s.announcedEscalation, reg),
     announcedFinale: s.announcedFinale.filter((id) => reg.world.finale.beats.some((beat) => beat.id === id)),
-    pendingDilemma: s.pendingDilemma !== null && dilemmaIds.has(s.pendingDilemma.id) ? s.pendingDilemma : null,
+    pendingDilemma: s.pendingDilemma !== null && s.pendingDilemma.id !== unwitnessedLotPointer && dilemmaIds.has(s.pendingDilemma.id) ? s.pendingDilemma : null,
     conditioning: s.conditioning.filter((id) => reg.conditioning.has(id)),
     legacy: reconcileLegacy(s.legacy, reg),
     ending: endingKnown ? s.ending : null,
