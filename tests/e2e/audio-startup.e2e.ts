@@ -1,7 +1,7 @@
 /** Observe the exported startup script and optional audio at the browser network boundary. */
 import { test as networkTest, type Page } from '@playwright/test';
 import { CONTENT } from '../../src/content';
-import { boot, dismissBoot, expect, fixtureCode, observeMusicMedia, openSave, press, scoreFlowing, test, voiceClipsPlaying } from './helpers';
+import { boot, dismissBoot, expect, fixtureCode, musicMediaState, observeMusicMedia, openSave, press, scoreFlowing, test, voiceClipsPlaying } from './helpers';
 
 const backend = /\/audioPlayer-[^/]+\.js$/;
 const voiceOnly = { version: 2, enabled: false, volume: 30, speechEnabled: true, speechVolume: 30 };
@@ -214,6 +214,27 @@ test('a phase purchase during slow playback setup only starts the new phase scor
   } finally { release(); }
 });
 
+async function visibleVoiceId(page: Page): Promise<string> {
+  const text = await page.getByTestId('decoded-speech').textContent();
+  const clip = CONTENT.narrative.ambientChatter.find((line) => line.text === text);
+  if (!clip) throw new Error('Expected a recorded visible line');
+  return clip.id;
+}
+
+function voiceResponse(page: Page, clipId: string) {
+  return page.waitForResponse((response) =>
+    response.ok() && response.url().includes('/audio/voice/') && response.url().includes('/' + clipId + '.'));
+}
+
+async function expectVoiceProgress(page: Page, source: string): Promise<void> {
+  // play() clears the element's paused flag before bytes arrive or its playhead moves.
+  await expect.poll(async () => {
+    const media = await musicMediaState(page);
+    return media.source === source ? media.time : 0;
+  }).toBeGreaterThan(0.05);
+  expect(await musicMediaState(page)).toMatchObject({ source, active: 1, count: 1 });
+}
+
 test('a temporary menu hold defers a still-visible line until the menu closes', async ({ page }) => {
   const release = await holdBackend(page);
   const requests: string[] = [];
@@ -224,6 +245,7 @@ test('a temporary menu hold defers a still-visible line until the menu closes', 
     await observeMusicMedia(page);
     await boot(page, 'decoded-omen', { audio: voiceOnly, heard: [] });
     await openSpeech(page);
+    const clip = await visibleVoiceId(page);
     await expect(page.getByTestId('speech-stop')).toBeVisible();
     await page.getByTestId('menu-open').click();
     const loaded = page.waitForResponse((response) => backend.test(response.url()) && response.ok());
@@ -231,9 +253,11 @@ test('a temporary menu hold defers a still-visible line until the menu closes', 
     await loaded;
     await expect(page.getByTestId('speech-stop')).toHaveCount(0);
     expect(requests).toEqual([]);
+    const response = voiceResponse(page, clip);
     await page.getByTestId('menu-close').click();
-    await expect.poll(() => voiceClipsPlaying(page)).toBe(1);
-    expect(requests).toHaveLength(1);
+    const delivered = await response;
+    await expectVoiceProgress(page, delivered.url());
+    expect(requests).toEqual([delivered.url()]);
   } finally { release(); }
 });
 
@@ -247,6 +271,7 @@ test('a still-visible unheard line waits through speech off and starts on re-ena
     await observeMusicMedia(page);
     await boot(page, 'decoded-omen', { audio: voiceOnly, heard: [] });
     await openSpeech(page);
+    const clip = await visibleVoiceId(page);
     await expect(page.getByTestId('speech-stop')).toBeVisible();
     await openAudio(page);
     await page.getByTestId('speech-toggle').click();
@@ -255,10 +280,12 @@ test('a still-visible unheard line waits through speech off and starts on re-ena
     await loaded;
     await expect(page.getByTestId('speech-status')).toContainText('Speech is off');
     expect(media).toEqual([]);
+    const response = voiceResponse(page, clip);
     await page.getByTestId('speech-toggle').click();
     await page.getByTestId('menu-close').click();
-    await expect.poll(() => voiceClipsPlaying(page)).toBe(1);
-    expect(media).toHaveLength(1);
+    const delivered = await response;
+    await expectVoiceProgress(page, delivered.url());
+    expect(media).toEqual([delivered.url()]);
   } finally { release(); }
 });
 
