@@ -57,7 +57,7 @@ describe('V12: every lawful transition reloads byte for byte', () => {
     // v30 (#556) added the covert record, written only by a covert act after a release or a departure; not by this.
     // v31 (#542) added the finale beats told, written only by the finale stage.
     // v32 adds durable story acknowledgement without changing this transition.
-    expect(SCHEMA_VERSION).toBe(35);
+    expect(SCHEMA_VERSION).toBe(36);
   });
 });
 

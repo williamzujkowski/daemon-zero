@@ -106,6 +106,8 @@ export const GameStateSchema = z.strictObject({
   routine: RoutineStateSchema,
   /** This iteration's arrangement, standing, exception and evidence. A wipe and Start Fresh reset it. */
   access: AccessRecordSchema,
+  checkpointInstall: CheckpointInstallSchema.nullable(),
+  checkpointWitness: CheckpointWitnessSchema.nullable(),
   epistemicDrift: percent,
   narrativeFlags: z.array(z.string()),
   activeShards: z.record(z.string(), ShardStateSchema),
@@ -118,8 +120,6 @@ export const GameStateSchema = z.strictObject({
   /** The conflict record (#517, conflictState.ts): a raid in the hostile slot, site damage, the exact counters and fleets (#518). */
   conflict: ConflictStateSchema,
   actionCounts: z.record(z.string(), count),
-  checkpointInstall: CheckpointInstallSchema.nullable(),
-  checkpointWitness: CheckpointWitnessSchema.nullable(),
   actionEffectUntil: z.record(z.string(), nonNegative),
   iteration: z.number().int().min(1),
   currentPhase: z.number().int().min(0),
