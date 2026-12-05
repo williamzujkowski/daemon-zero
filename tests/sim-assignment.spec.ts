@@ -53,6 +53,10 @@ describe('ignoring the offer keeps the original route exactly (V29)', () => {
     expect(WITHOUT.assignments.size).toBe(0);
     // Nightly Regression's two assessments, the two scope reviews and the two pilot offers (DZ-03, DZ-04), and the batch review (#274).
     expect(gated.size).toBe(6);
-    expect(WITHOUT.dilemmas.length).toBe(PREVIEW.dilemmas.length - 7);
+    const removed = PREVIEW.dilemmas.filter(({ id }) => !WITHOUT.dilemmas.some((scene) => scene.id === id));
+    const optionalBatch = PREVIEW.checkpoint?.dilemma;
+    expect(optionalBatch).toBeDefined();
+    expect(removed.some(({ id }) => id === optionalBatch)).toBe(true);
+    expect(removed.filter(({ id }) => id !== optionalBatch)).toHaveLength(7);
   });
 });
