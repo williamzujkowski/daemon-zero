@@ -9,6 +9,7 @@ const Purchase = z.strictObject({
   commissionedLog: positiveInt.nullable(),
 });
 export const LotPurchaseSchema = Purchase;
+export const LotWithdrawalSchema = z.strictObject({ iteration: positiveInt, traceLog: positiveInt, logSeq: positiveInt, atSimSec: time });
 export const LotReceiptSchema = z.strictObject({ iteration: positiveInt, logSeq: positiveInt, atSimSec: time, text: z.string().min(1) });
 
 export const LotOrderSchema = z.strictObject({
