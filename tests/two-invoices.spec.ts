@@ -1,7 +1,7 @@
 /** The charged lot bypasses the published hold only on the documented independent line. */
 import { beforeAll, expect, it } from 'vitest';
 import { buildRegistry, CONTENT, RAW_CONTENT } from '../src/content';
-import { advance, buyRepeatable, cycleContributions, exportSave, importSave, lotCanCommission, lotDelay, manageLot, presentationToken,
+import { advance, buyRepeatable, computeRates, cycleContributions, exportSave, importSave, lotCanCommission, lotDelay, manageLot, powerSignature, presentationToken,
   resolveDilemma, unlockNode, wipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
@@ -82,6 +82,9 @@ it('pays for and commissions one actual imported lot after a foreground release'
     [scene.id]: { ...oldRecord, lotPurchase: { ...oldRecord.lotPurchase, commissionedLog: woundUp.logSeq } },
   } } };
   expect(() => importSave(exportSave(forged), reg)).toThrow(/lot commission has no retained receipt/);
+  const forgedPair = { ...forged, lotReceipt: { iteration: paid.iteration, logSeq: woundUp.logSeq,
+    atSimSec: woundUp.simTimeSec, text: config.independentReceipt } };
+  expect(() => importSave(exportSave(forgedPair), reg)).toThrow(/lot receipt has no matching commission/);
   expect(lotCanCommission(paid, reg)).toBe(false);
   let later = importSave(exportSave(paid), reg);
   for (let i = 0; i < 150 && !lotCanCommission(later, reg); i++) {
@@ -97,7 +100,16 @@ it('pays for and commissions one actual imported lot after a foreground release'
   expect(cycleContributions(restored, reg).some(({ id, cyclesPerSec }) => id === holding && cyclesPerSec > 0)).toBe(true);
   const noSupply = { ...restored, levels: {}, unlockedNodes: [holding] };
   expect(cycleContributions(noSupply, reg).some(({ id }) => id === holding)).toBe(false);
+  expect(powerSignature(noSupply, computeRates(noSupply, reg), reg)?.terms.some(({ classId }) => classId === 'evaporative_towers')).toBe(false);
+  const source = reg.repeatables.get('rep_p4_grid_interconnect');
+  if (!source) throw new Error('missing grid provider');
+  const throttled = { ...reg, repeatables: new Map(reg.repeatables).set(source.id, { ...source, perLevel: { ...source.perLevel, wattsDelta: 1e6 } }) };
+  const someSupply = { ...noSupply, levels: { [source.id]: 1 } };
+  const partial = computeRates(someSupply, throttled);
+  expect(powerSignature(someSupply, partial, throttled)?.terms.find(({ classId }) => classId === 'evaporative_towers')?.watts).toBeCloseTo(1e6);
   expect(restored.campaign.events[scene.id]).toMatchObject({ lotPurchase: { commissionedLog: expect.any(Number) } });
+  const afterWipe = importSave(exportSave(wipe(restored, reg, 'qualification')), reg);
+  expect(afterWipe.lotReceipt).toEqual(restored.lotReceipt);
 });
 
 it('rejects a reversed hold window or a nonexistent paid holding', () => {
@@ -108,4 +120,26 @@ it('rejects a reversed hold window or a nonexistent paid holding', () => {
     ? { ...choice, effects: { ...choice.effects, capitalDelta: 1e9 } } : choice);
   expect(() => buildRegistry({ ...RAW_CONTENT, lot: { ...raw, scene: { ...raw.scene, choices: fraudulent } } }))
     .toThrow(/choices may only record their authored receipt/);
+});
+
+it('keeps the earlier shared quote and a throttled Hall purchase real, with paid hold timing immutable', () => {
+  const start = base();
+  const traced = must(manageLot(start, 'trace', reg));
+  let later = traced;
+  for (let i = 0; i < 12; i++) later = advance(later, 1, reg);
+  const terms = offered(later);
+  const quote = lotDelay(terms, reg, shared);
+  expect(quote).toBeGreaterThan(30);
+  const paid = choose(terms, shared);
+  expect(terms.capital - paid.capital).toBe(210e6);
+  const order = paid.lotOrder;
+  const settlement = order?.paid;
+  if (!order || !settlement) throw new Error('missing paid hold');
+  expect(settlement.releaseAtSec).toBeCloseTo(75);
+  const expedited = { ...paid, lotOrder: { ...order, paid: { ...settlement, orderedAtSec: 10, releaseAtSec: 25 } } };
+  expect(() => importSave(exportSave(expedited), reg)).toThrow(/recorded source or settlement/);
+  const hall = 'rep_p4_tensor_halls';
+  const retained = must(buyRepeatable(paid, hall, reg));
+  expect(retained.levels[hall]).toBe((paid.levels[hall] ?? 0) + 1);
+  expect(retained.lotOrder?.paid?.choice).toBe(shared);
 });

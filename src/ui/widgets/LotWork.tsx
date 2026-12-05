@@ -5,6 +5,7 @@ import { gameRuntime } from '../../app/session';
 import { Pressable, Text, View } from '../PhaseTheme';
 import { useComputeUnit, useGame } from '../state';
 import { costText } from '../format';
+import { computeRateText } from '../rateText';
 import { theme } from '../theme';
 
 function Button({ operation, label, disabled = false }: { operation: Parameters<typeof manageLot>[1]; label: string; disabled?: boolean }) {
@@ -12,6 +13,16 @@ function Button({ operation, label, disabled = false }: { operation: Parameters<
     onPress={() => { gameRuntime.dispatch((game) => manageLot(game, operation, CONTENT)); }}>
     <Text style={theme.text}>{label}</Text>
   </Pressable>;
+}
+
+export function LotOperatingTerms() {
+  const config = CONTENT.lot;
+  const unit = useComputeUnit();
+  const holding = config && CONTENT.nodes.get(config.holding);
+  if (!holding) return null;
+  return <Text style={theme.muted}>{computeRateText(holding.tickDelta.cyclesPerSec, unit) +
+    ' rated · ' + String(-holding.tickDelta.wattsDelta / 1e6) + ' MW · $' +
+    String(-holding.tickDelta.capitalPerSec / 1e3) + 'k/s upkeep. The lot idles at zero supplied power.'}</Text>;
 }
 
 export default function LotWork() {
@@ -23,6 +34,7 @@ export default function LotWork() {
   const replacement = history?.status === 'resolved' && history.outcome !== config?.withdraw
     ? config?.scene.choices.find((choice) => choice.id === history.outcome) : undefined;
   const payable = useGame((game) => replacement !== undefined && canAfford(game, replacement.cost, CONTENT));
+  const actual = useGame((game) => game.rates.lotGridEfficiency ?? 0);
   const heldInactive = useGame((game) => config !== null && game.disabledNodes.includes(config.holding));
   const ready = useGame((game) => lotCanCommission(game, CONTENT));
   const shared = useGame((game) => config ? Math.ceil(lotDelay(game, CONTENT, config.shared)) : 0);
@@ -32,6 +44,7 @@ export default function LotWork() {
     <Text accessibilityRole="header" style={theme.heading}>{config.title}</Text>
     {order === null && reachable && <Button operation="trace" label="Trace the supplied records" />}
     {order && <Text style={theme.text}>{config.records} {config.issue}</Text>}
+    {order && <LotOperatingTerms />}
     {order && !order.paid && history === null && <>
       <Text style={theme.muted}>{'Current shared release: ' + String(shared) + ' s. Independent release: ' + String(config.independentWait) + ' s.'}</Text>
       {!order.requestedTerms && reachable && <Button operation="terms" label="Review the two optional orders" />}
@@ -51,6 +64,8 @@ export default function LotWork() {
       : order.closed ? 'This order closed before it was commissioned.'
       : ready ? 'The paid lot has cleared. Commissioning is already paid.'
       : 'Prepaid. ' + String(Math.max(0, Math.ceil(order.paid.releaseAtSec - order.elapsedSec))) + ' foreground seconds remain.'}</Text>}
+    {order?.paid?.commissioned && !order.closed && !heldInactive && actual === 0 &&
+      <Text style={theme.muted}>Owned lot idle. The working grid supplies no power.</Text>}
     {ready && <Button operation="commission" label="Commission the prepaid lot" />}
     {order?.paid?.commissioned && !order.closed && <Pressable accessibilityRole="button" testID="lot-toggle" style={theme.button}
       onPress={() => { gameRuntime.dispatch((game) => toggleNode(game, config.holding, CONTENT)); }}>

@@ -39,7 +39,7 @@ export interface PowerSignatureReading {
   terms: SignatureTerm[];
 }
 
-type SignatureRates = Pick<Rates, 'wattsGenerated' | 'wattsConsumed' | 'gridEfficiency'>;
+type SignatureRates = Pick<Rates, 'wattsGenerated' | 'wattsConsumed' | 'gridEfficiency' | 'lotGridEfficiency'>;
 
 /** A holding's signature compiled to class slots: -1 where it names no source or sink. */
 interface Compiled { source: number; sink: number; borrowedW: number; masks: readonly (readonly [number, number])[]; wattsDelta: number }
@@ -102,7 +102,8 @@ function flows(s: GameState, rates: SignatureRates, reg: ContentRegistry, heatCo
     const entry = nodes.get(id);
     if (entry === undefined) continue;
     scope ??= useScope(s, reg);
-    if (nodeOutputScaleIn(scope, entry.node) !== null) carry(f, entry.sig, 1, used, heat);
+    const nodeHeat = heatCounts && id === reg.lot?.holding ? rates.lotGridEfficiency ?? heat : heat;
+    if (nodeOutputScaleIn(scope, entry.node) !== null) carry(f, entry.sig, 1, used, nodeHeat);
   }
   for (const { id, sig } of tracks) {
     const level = s.levels[id] ?? 0;
