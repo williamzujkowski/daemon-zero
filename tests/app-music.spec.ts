@@ -99,6 +99,26 @@ describe('soundtrack foundation', () => {
     h.stop();
   });
 
+  it('replaces a failed web player only when recovery is requested', async () => {
+    const h = harness();
+    Object.assign(h.player, { recreateAfterError: true });
+    await settle();
+    h.controller.toggle();
+    await settle();
+    const first = h.backend.createMusicPlayer.mock.calls[0]?.[1];
+    h.status(false, true);
+    expect(h.player.remove).not.toHaveBeenCalled();
+    expect(h.controller.state.getState().status).toContain('Try Resume');
+    h.controller.resume();
+    await settle();
+    expect(h.player.remove).toHaveBeenCalledOnce();
+    expect(h.backend.createMusicPlayer).toHaveBeenCalledTimes(2);
+    h.status(true);
+    first?.(false, true);
+    expect(h.controller.state.getState()).toMatchObject({ playing: true, status: '' });
+    h.stop();
+  });
+
   it('rejects malformed/unbounded preferences and persists presentation settings independently', async () => {
     const storage = memoryStorage(); const preferences = audioPreferences(storage);
     for (const raw of ['oops', '{}', 'x'.repeat(257), '{"version":1,"enabled":true,"volume":101}', '{"version":1,"enabled":true,"volume":20,"extra":1}']) {

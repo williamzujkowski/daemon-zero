@@ -24,12 +24,17 @@ export interface AutoplayGate {
   unlocked: boolean;
 }
 
+export interface PendingAutoplay {
+  allowed(): boolean;
+  defer(): void;
+}
+
 export interface AutoplayPorts {
   hasClip(id: string): boolean;
   /** Whether any clip, autoplayed or read, is talking now. */
   talking(): boolean;
   /** Start a clip; `started` runs when it is first heard. */
-  play(id: string, volume: number, started: () => void): void;
+  play(id: string, volume: number, started: () => void, pending: PendingAutoplay): void;
   /** Persist the heard set. */
   remember(heard: ReadonlySet<string>): void;
 }
@@ -100,11 +105,18 @@ export class VoiceAutoplay {
     const id = this.queue.shift();
     if (id === undefined) return;
     try {
-      this.ports.play(id, this.gate.speechVolume, () => { this.markHeard(id); });
+      this.ports.play(id, this.gate.speechVolume, () => { this.markHeard(id); }, {
+        allowed: () => this.open() && this.shown.has(id) && !this.heard.has(id),
+        defer: () => { this.defer(id); },
+      });
     } catch {
       // A clip that cannot even start stays unheard and out of the queue: it is tried again the
       // next time the feed shows it, never in a loop.
     }
+  }
+
+  private defer(id: string): void {
+    if (this.shown.has(id) && !this.heard.has(id) && !this.queue.includes(id)) this.queue.unshift(id);
   }
 
   private open(): boolean {

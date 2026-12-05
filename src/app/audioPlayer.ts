@@ -1,6 +1,8 @@
 /** SDK-compatible local music playback. Recording and background playback remain disabled. */
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { Platform } from 'react-native';
 import { sourceFor } from './musicSources';
+import { voiceSources } from './voiceSources';
 import { heldBy } from './pauseSignal';
 import { trackFor, type MusicPhase } from './musicTracks';
 import type { MusicPlayer, MusicStatus } from './musicController';
@@ -43,8 +45,15 @@ export function createMusicPlayer(phase: MusicPhase, changed: MusicStatus): Musi
   const subscription = player.addListener('playbackStatusUpdate', (status) => {
     changed(status.playing && !status.isBuffering, Boolean(status.error), heldBy(status));
   });
-  return { play: () => { player.play(); }, pause: () => { player.pause(); },
+  return { recreateAfterError: Platform.OS === 'web', play: () => { player.play(); }, pause: () => { player.pause(); },
     volume: (value) => { player.volume = value; },
     position: () => player.currentTime, duration: () => player.duration,
     remove: () => { subscription.remove(); releasePlayer(player); } };
+}
+
+/** Select a committed local voice asset only after playback is requested. */
+export function createVoiceAudioPlayer(id: string) {
+  const source = Object.hasOwn(voiceSources, id) ? voiceSources[id] : undefined;
+  if (source === undefined) throw new Error('No recorded voice clip');
+  return createAudioPlayer(source, { updateInterval: 250, allowsExternalPlayback: false });
 }

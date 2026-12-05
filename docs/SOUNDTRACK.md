@@ -180,6 +180,9 @@ a credited artist, so there is no credit to show and none was invented.
   tap that lands before the stored preference has loaded still gets a second chance, and
   once the score has started a tap never restarts it: after a pause, only Play or
   `[ RESUME MUSIC ]` does. With music off nothing starts at all.
+  The web export loads the playback implementation only when requested. If a delayed
+  or failed load prevents playback, `[ RESUME MUSIC ]` retries. Native uses its existing
+  playback backend and terminal touch. Neither path loads the full media catalogue.
 - **Pause** is a pause for this session: the state the Audio page already had, "Music is
   paused. Resume to start listening." with `[ RESUME MUSIC ]`. It is **not** a preference
   change. The in-app switch `[ MUSIC ON/OFF ]` is one, and it is stored; a headset button is

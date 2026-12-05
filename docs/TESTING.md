@@ -561,6 +561,19 @@ navigation):
 - fails on any console warning or error, uncaught page error, failed request, HTTP status of
   400 or more, or request to another origin.
 
+After the intended commit is deployed, the hosted startup check binds the exported HTML and its
+entry script to a new export of that checkout and then opens the actual Pages URL:
+
+```bash
+gh workflow run live-journey.yml --ref main -f verify_published_startup=true
+```
+
+The check uses clean Chromium phone-size contexts. It holds the deployed entry once to inspect
+the startup shell, then uses an un-intercepted cold navigation at 12,500 B/s with 400 ms of CDP
+request latency and 2× CPU throttling. It executes one game instruction, checks the optional
+audio request order and first score response, and keeps screenshots and resource timing for
+three days. The run records its checkout SHA, startup HTML SHA-256 and hashed entry.
+
 Why the reload is judged that way: when loading the save fails, `GameRuntime.load()` starts a
 fresh run and disables saving, but the terminal still renders and the old save stays in
 storage. So "a save exists after the reload" proves nothing. A fresh run shows no cycle
@@ -1829,3 +1842,18 @@ processing unless a rerun has a specific supporting reason.
 
 - [Sequential extended run](https://github.com/williamzujkowski/daemon-zero/actions/runs/47087582217)
 - [Overlap extended run](https://github.com/williamzujkowski/daemon-zero/actions/runs/47089724580)
+
+## Production startup
+
+Run `make e2e E2E_ARGS=startup.e2e` for the root export and
+`make e2e-pages E2E_ARGS=startup.e2e` for the Pages subpath. These cases
+hold or fail the actual production entry request, inject startup execution
+and rendering failures, and exercise keyboard retry, restored endings, and
+the storage adapter’s safe fallback. The storage cases use synchronous
+browser storage errors and check preserved source bytes and restored progress.
+
+The Metro web template supplies the static startup shell. Its delayed message
+only reports that startup is taking longer. A document-owned script failure or
+startup error offers one explicit reload from the last saved progress. The
+terminal takes over after React commits the restored state. The startup
+listeners retire at that point.

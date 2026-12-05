@@ -22,6 +22,7 @@ vi.mock('../src/app/pauseSignal', async (original) => {
 import type * as PauseSignal from '../src/app/pauseSignal';
 import { hasVoiceClip, onVoiceActivity, playVoiceClip, setVoiceVolume, stopVoiceClip, voiceSpeaking } from '../src/app/voicePlayer';
 import { voiceSources } from '../src/app/voiceSources';
+import voiceClipIds from '../src/app/voiceClipIds.json';
 import { OUTPUT_SCALE } from '../src/app/outputLevel';
 import { CONTENT } from '../src/content';
 
@@ -39,7 +40,9 @@ function stubListener() {
 describe('voice clip playback', () => {
   it('bundles exactly the clips the manifest declares', () => {
     for (const clip of manifest.clips) expect(hasVoiceClip(clip.id), clip.id).toBe(true);
-    expect(Object.keys(voiceSources).sort()).toEqual(manifest.clips.map((clip) => clip.id).sort());
+    const expected = manifest.clips.map((clip) => clip.id).sort();
+    expect(Object.keys(voiceSources).sort()).toEqual(expected);
+    expect([...voiceClipIds].sort()).toEqual(expected);
   });
 
   it('voices every feed line through its source\'s rung of the fidelity ladder, and the harness not at all (#462)', () => {

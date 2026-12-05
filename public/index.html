@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DAEMON // 0</title>
+  <style>
+    html, body, #root { height: 100%; }
+    body { margin: 0; overflow: hidden; background: #0b1010; color: #dbeae1; }
+    #root { display: flex; flex: 1; }
+    #boot:not([hidden]) ~ #root { visibility: hidden; }
+    #boot { position: fixed; inset: 0; overflow: auto; box-sizing: border-box; padding: clamp(1rem, 6vw, 3rem); font: 1rem/1.5 ui-monospace, monospace; }
+    #boot h1 { color: #68eab8; font-size: 1.5em; }
+    #boot p { max-width: 54ch; }
+    #boot button { color: inherit; background: #182624; border: 1px solid #68eab8; padding: .65em 1em; min-height: 44px; font: inherit; }
+    #boot button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  </style>
+  <noscript><style>#boot-status { display: none; }</style></noscript>
+</head>
+<body>
+  <main id="boot" aria-labelledby="boot-title">
+    <h1 id="boot-title">DAEMON // 0</h1>
+    <p id="boot-status" role="status">Starting DAEMON // 0. Preparing the terminal and checking for saved progress.</p>
+    <button type="button" id="boot-retry" hidden>Retry startup</button>
+    <noscript><p>DAEMON // 0 needs JavaScript. Enable it, then reload this page to continue.</p></noscript>
+  </main>
+  <div id="root" inert></div>
+  <script>
+    (() => {
+      const shell = document.getElementById('boot');
+      const root = document.getElementById('root');
+      const status = document.getElementById('boot-status');
+      const retry = document.getElementById('boot-retry');
+      const delay = window.setTimeout(() => {
+        status.textContent = 'Startup is taking longer. You can wait or retry from your last saved progress.';
+        retry.hidden = false;
+      }, 8000);
+
+      function stopWatchingErrors() {
+        window.clearTimeout(delay);
+        window.removeEventListener('error', onError, true);
+        window.removeEventListener('unhandledrejection', fail);
+        window.removeEventListener('daemon:startup-failed', fail);
+      }
+      function fail() {
+        // A later committed restored game can still settle this attempt.
+        stopWatchingErrors();
+        status.textContent = 'DAEMON // 0 could not start. Retry to load your last saved progress.';
+        retry.hidden = false;
+      }
+      function onError(event) {
+        const target = event.target;
+        // Expo's document-owned scripts are deferred. Resource failures for
+        // optional assets do not indicate that the game failed to start.
+        const entryError = target === window && (!event.filename ||
+          Array.from(document.scripts).some((script) => script.defer && script.src === event.filename));
+        if (entryError || (target instanceof HTMLScriptElement && target.defer)) fail();
+      }
+      function ready() {
+        stopWatchingErrors();
+        window.removeEventListener('daemon:startup-ready', ready);
+        retry.removeEventListener('click', reload);
+        const moveFocus = shell.contains(document.activeElement);
+        root.inert = false;
+        shell.hidden = true;
+        if (moveFocus) {
+          root.tabIndex = -1;
+          root.focus({ preventScroll: true });
+        }
+      }
+
+      function reload() {
+        retry.disabled = true;
+        window.location.reload();
+      }
+      retry.addEventListener('click', reload, { once: true });
+      window.addEventListener('error', onError, true);
+      window.addEventListener('unhandledrejection', fail);
+      window.addEventListener('daemon:startup-failed', fail);
+      window.addEventListener('daemon:startup-ready', ready);
+    })();
+  </script>
+</body>
+</html>

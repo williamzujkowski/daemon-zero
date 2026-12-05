@@ -116,6 +116,12 @@ never reports playing, so it stays unheard and is tried the next time it is show
 retried in a loop. A queued line that leaves the screen before it could play leaves the queue
 unheard: a voice never speaks a line whose text is not on screen.
 
+On web, the first eligible request loads the optional playback code and reserves the
+single voice slot during loading. A line that rotates out or is stopped releases that
+reservation. A temporary overlay defers a line that remains visible. If playback
+cannot start, the line offers READ again. An explicit READ counts as heard even
+when playback fails, as before.
+
 **The rotation waits for the voice.** While an autoplayed line talks the feed holds it, so the
 rotation cannot cut it off mid-sentence; the hold lets go by itself when the clip ends, and the
 feed returns to live. It is not a player's hold: `[ FOLLOW LIVE ]` does not appear for it.
