@@ -183,13 +183,14 @@ function indexCampaign(manifest: CampaignManifest, dilemmas: readonly S.Dilemma[
 }
 
 /** The copy manifests: text the engine and UI read, indexed as parsed. */
-function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'auditor'> | null {
+function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor'> | null {
   const contextCopy = parse(ContextCopyManifestSchema, raw.contextCopy, 'contextCopy', problems);
   const routeCopy = parse(RouteCopyManifestSchema, raw.routeCopy, 'routeCopy', problems);
   const world = parse(WorldManifestSchema, raw.world, 'world', problems);
   const alignment = parse(AlignmentManifestSchema, raw.alignment, 'alignment', problems);
+  const checkpoint = raw.checkpoint === undefined ? null : parse(CheckpointSchema, raw.checkpoint, 'checkpoint', problems);
   const auditor = raw.auditor === undefined ? null : parse(AuditorSchema, raw.auditor, 'auditor', problems);
-  return contextCopy && routeCopy && world && alignment ? { contextCopy, routeCopy, world, alignment, auditor } : null;
+  return contextCopy && routeCopy && world && alignment ? { contextCopy, routeCopy, world, alignment, checkpoint, auditor } : null;
 }
 
 function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
@@ -210,7 +211,6 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   const routines = parse(RoutinesManifestSchema, raw.routines, 'routines', problems);
   const assignments = parse(AssignmentsManifestSchema, raw.assignments, 'assignments', problems);
   const copy = parseCopy(raw, problems);
-  const checkpoint = raw.checkpoint === undefined ? null : parse(CheckpointSchema, raw.checkpoint, 'checkpoint', problems);
   const achievements = parse(AchievementsManifestSchema, raw.achievements, 'achievements', problems);
   if (!campaign || !routines || !assignments || !copy || !achievements) return null;
   if (!swarm || !balance || !narrative || !phases || !repeatables || !actions) return null;
@@ -222,7 +222,6 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   toMap(scenes, 'dilemmas', problems);
   toMap(endings.endings, 'endings', problems);
   return {
-    checkpoint,
     swarm,
     balance,
     narrative,

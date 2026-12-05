@@ -1,6 +1,6 @@
 /** A fictional reservation can be audited through public reach, repaired only under its live order, or left alone. */
 import { beforeAll, expect, it } from 'vitest';
-import { CONTENT } from '../src/content';
+import { buildRegistry, CONTENT, RAW_CONTENT } from '../src/content';
 import { advance, auditorAuthorized, exportSave, importSave, performAction, presentationToken,
   resolveDilemma, toggleNode, unlockNode, type GameState } from '../src/engine';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
@@ -67,4 +67,13 @@ it('shows the Guest a supported finding but no repair order or invented promise'
   expect(spent.suspicion - offer.suspicion).toBeCloseTo(4, 10);
   expect(spent.campaign.covertActs).toEqual(offer.campaign.covertActs);
   expect(spent.campaign.events[scene]).toMatchObject({ status: 'resolved', outcome: privateUse });
+});
+
+
+it('rejects an order definition that points at public reach or does not charge the reproduction', () => {
+  const raw = RAW_CONTENT.auditor as typeof config;
+  expect(() => buildRegistry({ ...RAW_CONTENT, auditor: { ...raw, partnerReach: config.guestReach } }))
+    .toThrow(/distinct public reach and an actual peering order/);
+  const unpriced = raw.actions.map((action) => action.id === reproduce ? { ...action, cost: {} } : action);
+  expect(() => buildRegistry({ ...RAW_CONTENT, auditor: { ...raw, actions: unpriced } })).toThrow(/priced reproduction/);
 });
