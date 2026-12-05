@@ -59,7 +59,8 @@ describe('second-pass interface', () => {
     expect(view.find('processes-dialog')?.textContent).toContain(host.revealedName);
     view.click('processes-close');
     expect(view.find('thermal-meter')).not.toBeNull();
-    expect(view.container.querySelectorAll('[data-testid="audit-unreadable"]')).toHaveLength(1);
+    expect(view.find('widget-AUDIT_TRACE_MONITOR')).toBeNull();
+    expect(view.container.querySelectorAll('[data-testid="hud-audit-activity"]')).toHaveLength(1);
     act(() => { gameStore.initialize(knowing(m4State('thermal-unlocked')), 0, null); });
     expect(view.container.querySelectorAll('[data-testid="suspicion-meter"]')).toHaveLength(1);
     expect(view.find('audit-unreadable')).toBeNull();

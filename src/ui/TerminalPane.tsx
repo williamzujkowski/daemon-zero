@@ -3,7 +3,7 @@ import { Text, View } from './PhaseTheme';
 import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { CONTENT } from '../content';
 import { palette } from './theme';
-import { compareWidgetPresentation, drawsOwnPanel, guestPinnedWidgets, operationsActionGroups, referenceWidgets, widgetRegistry, workspaceWidgetVisible } from './registry/widgetRegistry';
+import { compareWidgetPresentation, drawsOwnPanel, guestPinnedWidgets, operationsActionGroups, referenceWidgets, resourceWidgets, widgetRegistry, workspaceWidgetVisible } from './registry/widgetRegistry';
 import ReferencePanel from './ReferencePanel';
 import { HeadingLevel, SECTION_LEVEL } from './headingLevel';
 import { useGame, useWidgetIds } from './state';
@@ -20,6 +20,7 @@ import UnitsNote from './UnitsNote';
 import BecomingNote from './Becoming';
 import PhoneStory from './PhoneStory';
 import RouteObjective from './RouteObjective';
+import { useBlindAuditStatus } from './BlindAuditStatus';
 
 /**
  * The opening is "log plus manual control" (docs/UI-SPEC.md), but before the first
@@ -62,9 +63,10 @@ export default function TerminalPane({ slots, flow = false }: { slots: string[];
   const phase = useGame((game) => game.currentPhase);
   const phaseSlot = CONTENT.phases.find((entry) => entry.phaseId === phase)?.uiSlot ?? '';
   const workspace = useWorkspace(slots, ids);
+  const blindAuditInHud = useBlindAuditStatus();
   const pinned = slots.includes('CORE') && phase === CONTENT.phases[0]?.phaseId
     ? ids.filter((id) => guestPinnedWidgets.includes(id)) : [];
-  const shown = ids.filter((id) => !pinned.includes(id) && drawsOwnPanel(id, ids) && slots.includes(CONTENT.widgets.get(id)?.slot ?? '') &&
+  const shown = ids.filter((id) => !pinned.includes(id) && (!blindAuditInHud || id !== resourceWidgets.understanding) && drawsOwnPanel(id, ids) && slots.includes(CONTENT.widgets.get(id)?.slot ?? '') &&
     (!workspace.slot || workspaceWidgetVisible(id, workspace.active))).sort(compareWidgetPresentation);
   // CORE's own widgets take their place in CorePane's order; other slots sharing the pane follow it. No layout shares
   // CORE's pane today (the phone shows one slot per tab, the columns give CORE its own), so the split changes no order.

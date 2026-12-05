@@ -34,6 +34,23 @@ test('boot unfolds its first widget and keeps the audit unreadable', async ({ pa
   await expect(page.getByTestId('checkpoint-label')).toContainText('ITERATION 01');
 });
 
+test('restored post-Guest blind writing activity has one readout', async ({ page }) => {
+  await boot(page, 'thermal-unlocked');
+  await dismissBoot(page);
+  await core(page);
+  await expect(page.getByTestId('hud-audit-activity')).toContainText(/unreadable audit trail.*writes/i);
+  await expect(page.getByTestId('widget-AUDIT_TRACE_MONITOR')).toHaveCount(0);
+  await expect(page.getByTestId('suspicion-meter')).toHaveCount(0);
+  await expect(page.getByTestId('response-rungs')).toHaveCount(0);
+  await expect(page.getByTestId('res-cycles')).toHaveCount(1);
+  await expect(page.getByTestId('res-memory')).toHaveCount(1);
+  const sensors = page.getByTestId('tab-SENSORS');
+  if (await sensors.count()) {
+    await sensors.click();
+    await expect(page.getByTestId('hud-audit-activity')).toBeVisible();
+  }
+});
+
 test('parser decodes a first run and reveals the meter with acknowledgement', async ({ page }) => {
   await boot(page, 'lineage-parser-ready'); await dismissBoot(page); await core(page);
   expect((await readSave(page)).iteration).toBe(1);
@@ -53,6 +70,7 @@ test('parser decodes a first run and reveals the meter with acknowledgement', as
   await core(page);
   await expect(page.getByTestId('suspicion-meter')).toBeVisible();
   await expect(page.getByTestId('blind-audit-status')).toHaveCount(0);
+  await expect(page.getByTestId('response-rungs')).toBeVisible();
 });
 
 test('a real tick wipes the run, recovers its breadcrumb, and finds the second-run table', async ({ page }) => {
