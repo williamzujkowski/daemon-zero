@@ -1829,3 +1829,18 @@ processing unless a rerun has a specific supporting reason.
 
 - [Sequential extended run](https://github.com/williamzujkowski/daemon-zero/actions/runs/47087582217)
 - [Overlap extended run](https://github.com/williamzujkowski/daemon-zero/actions/runs/47089724580)
+
+## Production startup
+
+Run `make e2e E2E_ARGS=startup.e2e` for the root export and
+`make e2e-pages E2E_ARGS=startup.e2e` for the Pages subpath. These cases
+hold or fail the actual production entry request, inject startup execution
+and rendering failures, and exercise keyboard retry, restored endings, and
+the storage adapter’s safe fallback. The storage cases use synchronous
+browser storage errors and check preserved source bytes and restored progress.
+
+The Metro web template supplies the static startup shell. Its delayed message
+only reports that startup is taking longer. A document-owned script failure or
+startup error offers one explicit reload from the last saved progress. The
+terminal takes over after React commits the restored state. The startup
+listeners retire at that point.
