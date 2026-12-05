@@ -1,5 +1,6 @@
 /** Track contract performance in foreground time and account for absence without spending it. */
-import { transformerDelivery } from '../transformer';
+import { transformerDelivery, transformerHoused } from '../transformer';
+import { pushLog } from '../util';
 import type { TickSystem } from './types';
 
 export const advanceTransformer: TickSystem = (draft, { reg, dt, dormant }) => {
@@ -9,12 +10,26 @@ export const advanceTransformer: TickSystem = (draft, { reg, dt, dormant }) => {
   if (!authored || !agreement || !service) return;
   const delivery = transformerDelivery(draft, reg, dormant);
   const old = service.responseClock;
+  const live = dormant ? 0 : dt;
   const responseClock = old === null ? null : { ...old, clockAt: draft.simTimeSec,
-    elapsed: old.elapsed + (dormant ? 0 : dt), away: old.away + (dormant ? dt : 0) };
+    elapsed: old.elapsed + live, away: old.away + (dormant ? dt : 0) };
   const elapsed = responseClock?.elapsed ?? 0;
-  draft.transformer = { ...agreement, service: { ...service, responseClock,
-    firmRemaining: Math.max(0, service.firmRemaining - (!dormant && delivery.reserve > 0 ? dt : 0)),
-    productiveSec: Math.min(authored.callAfterActiveSec, service.productiveSec + (delivery.delivered > 0 ? dt : 0)),
+  const firmRemaining = Math.max(0, service.firmRemaining - (delivery.reserve > 0 ? live : 0));
+  const productiveSec = Math.min(authored.callAfterActiveSec, service.productiveSec + (delivery.delivered > 0 ? live : 0));
+  let { firmReady, requestWitness, curtailedCycles } = service;
+  if (service.mode === 'firm' && service.firmRemaining > 0 && firmRemaining === 0) {
+    pushLog(draft, reg, authored.firmReadyLog, 'CORP');
+    firmReady = { logSeq: draft.logSeq, atSimSec: draft.simTimeSec };
+  }
+  if (service.mode === 'interruptible' && !requestWitness && productiveSec >= authored.callAfterActiveSec) {
+    pushLog(draft, reg, authored.requestReadyLog, 'CORP');
+    requestWitness = { logSeq: draft.logSeq, atSimSec: draft.simTimeSec };
+  }
+  if (service.pausedRemaining > 0 && !service.suspended && transformerHoused(draft, authored)) {
+    curtailedCycles += authored.ratedCompute * (delivery.reserve / authored.reserveWatts) * Math.min(live, service.pausedRemaining);
+  }
+  draft.transformer = { ...agreement, service: { ...service, responseClock, firmReady, requestWitness, curtailedCycles,
+    firmRemaining, productiveSec,
     pausedRemaining: service.response === 'honored' && !service.terminated ? Math.max(0, authored.honorSec - elapsed) : 0,
     denialRemaining: service.response === 'refused' ? Math.max(0, authored.denialSec - elapsed) : 0,
   } };

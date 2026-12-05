@@ -3,7 +3,8 @@ import { CONTENT } from '../../content';
 import { canAfford, manageTransformer, transformerDelivery, transformerHistory, transformerOffer, transformerRefusalEnforcement, transformerRequestDue } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import { Pressable, Text, View } from '../PhaseTheme';
-import { useGame } from '../state';
+import { useComputeUnit, useGame } from '../state';
+import { computePrefixed } from '../stripText';
 import { theme } from '../theme';
 
 function Button({ operation, label, disabled = false }: { operation: Parameters<typeof manageTransformer>[1]; label: string; disabled?: boolean }) {
@@ -13,8 +14,17 @@ function Button({ operation, label, disabled = false }: { operation: Parameters<
   </Pressable>;
 }
 
+export function TransformerRefusalNote() {
+  const enforcement = useGame((game) => transformerRefusalEnforcement(game, CONTENT));
+  const text = enforcement === 'binding' ? 'Refusal blocks new ties where the utility currently has jurisdiction.'
+    : enforcement === 'exempt' ? 'An existing exemption would let new filings through. The refusal would still be recorded.'
+      : 'The utility cannot enforce a pause on current filings. The refusal would still be recorded.';
+  return <Text style={theme.muted}>{text}</Text>;
+}
+
 export default function TransformerWork() {
   const config = CONTENT.transformer;
+  const unit = useComputeUnit();
   const eligible = useGame((game) => transformerOffer(game, CONTENT));
   const agreement = useGame((game) => game.transformer);
   const history = useGame((game) => transformerHistory(game, CONTENT));
@@ -24,7 +34,6 @@ export default function TransformerWork() {
   const affordable = useGame((game) => renewal !== undefined && canAfford(game, renewal.cost, CONTENT));
   const conduct = useGame((game) => game.transformerResponses.at(-1));
   const active = useGame((game) => transformerDelivery(game, CONTENT).delivered);
-  const enforcement = useGame((game) => transformerRefusalEnforcement(game, CONTENT));
   if (!config || (!eligible && !agreement && !history)) return null;
   const service = agreement?.service;
   return <View style={theme.panel} testID="transformer-work">
@@ -36,15 +45,14 @@ export default function TransformerWork() {
     {conduct && <Text style={theme.muted}>{'Recorded curtailment ' + conduct.response + ' in iteration ' + String(conduct.iteration) + '.'}</Text>}
     {service && <Text style={theme.text}>{service.terminated ? 'Optional service ended.' :
       String(active / 1e6) + ' MW delivered from the named connection · ' + String(config.reserveWatts / 1e6) + ' MW rated load.'}</Text>}
-    {service?.providerRetired && !service.terminated && <Text style={theme.muted}>The signed connection was released. Other ties cannot replace it.</Text>}
+    {service?.sourceRetirement && !service.terminated && <Text style={theme.muted}>The signed connection was released. Other ties cannot replace it.</Text>}
     {service?.firmRemaining ? <Text style={theme.muted}>{String(Math.ceil(service.firmRemaining)) + ' powered foreground seconds until firm delivery.'}</Text> : null}
     {service?.pausedRemaining ? <Text style={theme.muted}>{String(Math.ceil(service.pausedRemaining)) + ' foreground seconds of enforced stop remain.'}</Text> : null}
+    {service?.response === 'honored' && <Text style={theme.muted}>{'Reserved work foregone so far: ' + computePrefixed(service.curtailedCycles, false, unit) + '.'}</Text>}
     {service?.denialRemaining ? <Text style={theme.muted}>{String(Math.ceil(service.denialRemaining)) + ' foreground seconds of refusal record. Scope and exemptions govern enforcement.'}</Text> : null}
     {service && !service.terminated && <>
       {callDue && <Text style={theme.text}>The signed curtailment request is due.</Text>}
-      {callDue && <Text style={theme.muted}>{enforcement === 'binding' ? 'Refusal blocks new ties where the utility currently has jurisdiction.' :
-        enforcement === 'exempt' ? 'An existing exemption would let new filings through. The refusal would still be recorded.' :
-          'The utility cannot enforce a pause on current filings. The refusal would still be recorded.'}</Text>}
+      {callDue && <TransformerRefusalNote />}
       {callDue && service.renewed && <>
         <Button operation="honor" label="Honor the 30-second stop" />
         <Button operation="refuse" label="Refuse the request" />

@@ -14,6 +14,7 @@ import Effects from './Effects';
 import { costText } from './format';
 import CostHint from './CostHint';
 import { evidenceText, scopeText } from './evidenceText';
+import { TransformerRefusalNote } from './widgets/TransformerWork';
 import { LotOperatingTerms } from './widgets/LotWork';
 import { PilotTerms } from './PilotOffer';
 import { recallText, reviewEffectText } from './reviewText';
@@ -52,6 +53,7 @@ function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable, bloc
       <Text style={theme.muted}>{String(Math.ceil(delay)) + ' foreground seconds until this traced lot can commission.'}</Text>
       <LotOperatingTerms />
     </>}
+    {CONTENT.transformer?.request.id === dilemmaId && CONTENT.transformer.refuse === choice.id && <TransformerRefusalNote />}
     {choice.qualification && <Text testID={'dilemma-choice-' + choice.id + '-evidence'} style={theme.muted}>
       Evidence: {evidenceText(choice.qualification)}</Text>}
     {choice.scope && <Text testID={'dilemma-choice-' + choice.id + '-scope'} style={theme.muted}>Scope: {scopeText(choice.scope)}</Text>}

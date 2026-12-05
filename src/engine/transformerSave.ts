@@ -2,6 +2,7 @@
 import type { ContentRegistry } from '../content/registry';
 import { campaignRecord } from './campaignQuery';
 import { transformerHistory } from './transformer';
+import { fmt } from './util';
 import type { GameState } from './state';
 
 type Authored = NonNullable<ContentRegistry['transformer']>;
@@ -40,14 +41,32 @@ function chronology(s: GameState, reg: ContentRegistry, authored: Authored): boo
     validResponse(s, authored, signed.find((candidate) => candidate.iteration === one.iteration), one));
 }
 
+function validMilestones(s: GameState, reg: ContentRegistry, t: Authored, service: Service, signing: Signing): boolean {
+  const ready = service.firmReady, request = service.requestWitness, retired = service.sourceRetirement;
+  if (service.mode === 'firm' ? (service.firmRemaining === 0) !== (ready !== null) : service.firmRemaining !== 0 || ready !== null) return false;
+  if ((service.mode === 'interruptible' && service.productiveSec >= t.callAfterActiveSec) !== (request !== null)) return false;
+  if (ready && (ready.logSeq <= signing.logSeq || ready.atSimSec < signing.atSimSec + t.firmWaitSec - 1e-6 ||
+    !matchesLog(s, { ...ready, iteration: s.iteration }, t.firmReadyLog))) return false;
+  if (request && (request.logSeq <= signing.logSeq || request.atSimSec < signing.atSimSec + t.callAfterActiveSec - 1e-6 ||
+    !matchesLog(s, { ...request, iteration: s.iteration }, t.requestReadyLog))) return false;
+  const provider = reg.repeatables.get(t.provider);
+  if (retired) {
+    const expected = provider && fmt(reg.narrative.levelReleased, { name: provider.name, count: 0 });
+    return retired.logSeq > signing.logSeq && retired.atSimSec >= signing.atSimSec &&
+      matchesLog(s, { ...retired, iteration: s.iteration }, expected);
+  }
+  return (s.levels[t.provider] ?? 0) > 0;
+}
+
 function validClock(s: GameState, authored: Authored, service: Service, response: Response | undefined): boolean {
   const clock = service.responseClock;
-  if (!response) return clock === null && service.pausedRemaining === 0 && service.denialRemaining === 0;
+  if (!response) return clock === null && service.pausedRemaining === 0 && service.denialRemaining === 0 && service.curtailedCycles === 0;
   if (!clock || clock.atSimSec !== response.atSimSec || clock.clockAt !== s.simTimeSec ||
     Math.abs(clock.clockAt - clock.atSimSec - clock.elapsed - clock.away) > 1e-6) return false;
   const paused = response.response === 'honored' && !service.terminated ? Math.max(0, authored.honorSec - clock.elapsed) : 0;
   const denied = response.response === 'refused' ? Math.max(0, authored.denialSec - clock.elapsed) : 0;
-  return Math.abs(paused - service.pausedRemaining) < 1e-6 && Math.abs(denied - service.denialRemaining) < 1e-6;
+  const maximum = response.response === 'honored' ? authored.ratedCompute * Math.min(clock.elapsed, authored.honorSec) : 0;
+  return service.curtailedCycles <= maximum * (1 + 1e-9) && Math.abs(paused - service.pausedRemaining) < 1e-6 && Math.abs(denied - service.denialRemaining) < 1e-6;
 }
 
 export function transformerRestoreProblem(s: GameState, reg: ContentRegistry): string | null {
@@ -68,6 +87,6 @@ export function transformerRestoreProblem(s: GameState, reg: ContentRegistry): s
     (!reply && service.response !== null && (service.response !== 'relinquished' || !service.terminated)) ||
     (reply && !service.renewed && (recorded?.status !== 'resolved' || recorded.sourceIteration !== s.iteration ||
       recorded.outcome !== (reply.response === 'honored' ? authored.honor : reply.response === 'refused' ? authored.refuse : authored.relinquish))) ||
-    !validClock(s, authored, service, reply)) return 'grid reserve contradicts its signed terms or response';
+    !validMilestones(s, reg, authored, service, current) || !validClock(s, authored, service, reply)) return 'grid reserve contradicts its signed terms or response';
   return null;
 }

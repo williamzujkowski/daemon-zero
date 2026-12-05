@@ -33,9 +33,9 @@ test('the connected reserve exposes its true terms and persists the chosen servi
     await expect(panel).toContainText('powered foreground seconds until firm delivery');
     await page.clock.runFor(21_000);
   }
-  await expect(panel).toContainText('5 of 5 MW');
+  await expect(panel).toContainText('5 MW delivered from the named connection · 5 MW rated load');
   await panel.getByTestId('transformer-suspend').click();
-  await expect(panel).toContainText('0 of 5 MW');
+  await expect(panel).toContainText('0 MW delivered from the named connection · 5 MW rated load');
   const paid = await readSave(page);
   await page.reload();
   await dismissBoot(page);

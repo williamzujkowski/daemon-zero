@@ -46,6 +46,11 @@ it('runs firm only after its named grid delivers and cannot replace the provider
   const choice = waitFor(must(manageTransformer(connected, 'terms', reg)), scene.id);
   const pending = choose(choice, scene.id, firm);
   expect(choice.capital - pending.capital).toBe(47e6);
+  const initial = pending.transformer;
+  const quoted = initial?.service;
+  if (!initial || !quoted) throw new Error('missing initial signed service');
+  expect(() => importSave(exportSave({ ...pending, transformer: { ...initial, service: { ...quoted, firmRemaining: 0 } } }), reg))
+    .toThrow(/contradicts its signed terms or response/);
   expect(transformerDelivery(pending, reg)).toMatchObject({ reserve: 5e6, delivered: 0, cycles: 0 });
   const settled = foreground(pending, 22);
   expect(transformerDelivery(settled, reg)).toMatchObject({ reserve: 5e6, delivered: 5e6, cycles: 24e18 });
@@ -84,6 +89,7 @@ it('charges the actually signed choice then enforces an acknowledged stop across
   expect(transformerDelivery(resumed, reg).cycles).toBe(0);
   const after = foreground(resumed, 31);
   expect(transformerDelivery(after, reg).cycles).toBe(24e18);
+  expect(after.transformer?.service?.curtailedCycles).toBeGreaterThan(0);
   const recordedRefusal = choose(call, request.id, refuse);
   expect(transformerDelivery(recordedRefusal, reg).cycles).toBe(24e18);
   expect(recordedRefusal.transformer?.service?.denialRemaining).toBe(90);
@@ -114,4 +120,20 @@ it('cannot import an answer to a contract nobody signed', () => {
   const invented = { ...connected, transformerResponses: [{ iteration: connected.iteration, response: 'refused' as const,
     signingLog: 1, logSeq: connected.logSeq, atSimSec: connected.simTimeSec }] };
   expect(() => importSave(exportSave(invented), reg)).toThrow(/no matching signed terms or observation/);
+});
+
+it('can relinquish the still queued request without inventing a modal response', () => {
+  const offer = waitFor(must(manageTransformer(connected, 'terms', reg)), scene.id);
+  let queued = choose(offer, scene.id, interruptible);
+  for (let i = 0; i < 1800 && queued.pendingDilemma?.id !== request.id; i++) {
+    queued = queued.activeDilemmaId === null ? advance(queued, 0.1, reg) : acknowledgeStory(IDLE_POLICY.step(queued, reg));
+  }
+  expect(queued.pendingDilemma?.id).toBe(request.id);
+  expect(queued.activeDilemmaId).toBeNull();
+  const left = must(manageTransformer(queued, 'release', reg));
+  const restored = importSave(exportSave(left), reg);
+  expect(restored.pendingDilemma).toBeNull();
+  expect(restored.transformerResponses).toEqual([]);
+  expect(restored.campaign.events[request.id]).toMatchObject({ status: 'interrupted' });
+  expect(transformerDelivery(restored, reg).cycles).toBe(0);
 });

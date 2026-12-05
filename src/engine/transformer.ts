@@ -23,12 +23,16 @@ function namedWatts(s: GameState, reg: ContentRegistry): number {
   return Math.max(0, reg.repeatables.get(t.provider)?.perLevel.wattsDelta ?? 0);
 }
 
+export function transformerHoused(s: GameState, authored: NonNullable<ContentRegistry['transformer']>): boolean {
+  return (s.levels[authored.cages] ?? 0) >= authored.minCages;
+}
+
 export function transformerDelivery(s: GameState, reg: ContentRegistry, dormant = false) {
   const t = reg.transformer;
   const service = s.transformer?.service;
   if (!t || !service || service.terminated || s.ending !== null) return { reserve: 0, delivered: 0, cycles: 0, upkeep: 0 };
-  const reserve = service.providerRetired ? 0 : Math.min(t.reserveWatts, namedWatts(s, reg));
-  const housed = (s.levels[t.cages] ?? 0) >= t.minCages;
+  const reserve = service.sourceRetirement !== null ? 0 : Math.min(t.reserveWatts, namedWatts(s, reg));
+  const housed = transformerHoused(s, t);
   const running = housed && !dormant && !service.suspended && service.firmRemaining <= 0 && service.pausedRemaining <= 0;
   const delivered = running ? reserve : 0;
   const share = delivered / t.reserveWatts;
@@ -39,7 +43,7 @@ export function transformerRequestDue(s: GameState, reg: ContentRegistry): boole
   const service = s.transformer?.service;
   const t = reg.transformer;
   return !!t && !!service && !service.terminated && service.mode === 'interruptible' && service.response === null &&
-    service.productiveSec >= t.callAfterActiveSec;
+    service.requestWitness !== null && service.productiveSec >= t.callAfterActiveSec;
 }
 
 export function transformerChoiceAllowed(s: GameState, reg: ContentRegistry, scene: string, choice: string): boolean {
@@ -63,24 +67,25 @@ export function signTransformer(draft: GameState, reg: ContentRegistry, choice: 
   const mode = choice === t.firm ? 'firm' : 'interruptible';
   draft.transformerSignings = [...draft.transformerSignings, { iteration: draft.iteration, mode,
     logSeq: draft.logSeq, atSimSec: draft.simTimeSec }];
-  draft.transformer = { requestedTerms: true, service: { mode, renewed, signingLog: draft.logSeq, providerRetired: false,
+  draft.transformer = { requestedTerms: true, service: { mode, renewed, signingLog: draft.logSeq, sourceRetirement: null, firmReady: null, requestWitness: null, curtailedCycles: 0,
     suspended: false, terminated: false, firmRemaining: mode === 'firm' ? t.firmWaitSec : 0,
     productiveSec: 0, pausedRemaining: 0, denialRemaining: 0, response: null, responseClock: null } };
 }
 
 export function retireTransformerProvider(draft: GameState, reg: ContentRegistry, id: string): void {
   const agreement = draft.transformer;
-  if (id === reg.transformer?.provider && (draft.levels[id] ?? 0) === 0 && agreement?.service) {
-    draft.transformer = { ...agreement, service: { ...agreement.service, providerRetired: true } };
+  if (id === reg.transformer?.provider && (draft.levels[id] ?? 0) === 0 && agreement?.service && !agreement.service.sourceRetirement) {
+    const sourceRetirement = { logSeq: draft.logSeq, atSimSec: draft.simTimeSec };
+    draft.transformer = { ...agreement, service: { ...agreement.service, sourceRetirement } };
   }
 }
 
-export function answerTransformer(draft: GameState, reg: ContentRegistry, choice: string): void {
+export function answerTransformer(draft: GameState, reg: ContentRegistry, choice: string, witnessed = true): void {
   const t = reg.transformer;
   const agreement = draft.transformer;
   const service = agreement?.service;
   if (!t || !agreement || !service) return;
-  const due = transformerRequestDue(draft, reg);
+  const due = witnessed && transformerRequestDue(draft, reg);
   const ending = choice === t.relinquish;
   const response = ending ? service.response ?? 'relinquished' : choice === t.honor ? 'honored' : 'refused';
   const atSimSec = draft.simTimeSec;

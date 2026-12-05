@@ -213,10 +213,13 @@ export function dismissRepeatable(s: GameState, id: string, reg: ContentRegistry
   }
   const d: GameState = { ...s, levels: { ...s.levels, [id]: level - 1 } };
   d.memoryCap -= rep.perLevelEffects.memoryCapIncrease;
-  retireTransformerProvider(d, reg, id);
   // A hire is let go; any other track (a compute drain, #488) is wound back a level.
   const line = rep.kind === 'OPERATIVE' ? reg.narrative.operativeDismissed : reg.narrative.levelReleased;
-  pushLog(d, reg, fmt(line, { name: rep.name, count: level - 1 }), rep.kind === 'OPERATIVE' ? 'CORP' : 'SYS', releaseMerge(rep.id));
+  const text = fmt(line, { name: rep.name, count: level - 1 });
+  const tiedProvider = id === reg.transformer?.provider && level === 1 && d.transformer?.service != null &&
+    d.transformer.service.sourceRetirement === null;
+  pushLog(d, reg, text, rep.kind === 'OPERATIVE' ? 'CORP' : 'SYS', tiedProvider ? undefined : releaseMerge(rep.id));
+  retireTransformerProvider(d, reg, id);
   return accept(d);
 }
 
@@ -367,8 +370,8 @@ export function manageTransformer(s: GameState, operation: 'terms' | 'renew' | '
   if (!s.transformer || !service || service.terminated) return refuse(s, 'there is no live reserve');
   const draft = { ...s };
   if (operation === 'release') {
-    answerTransformer(draft, reg, config.relinquish);
-    return accept(draft);
+    answerTransformer(draft, reg, config.relinquish, false);
+    return accept(revalidateLivePointers(draft, reg));
   }
   if (operation === 'honor' || operation === 'refuse') {
     if (!service.renewed || !transformerRequestDue(s, reg)) return refuse(s, 'there is no current renewed request');

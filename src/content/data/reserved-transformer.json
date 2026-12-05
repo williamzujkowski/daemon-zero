@@ -1,6 +1,6 @@
 {
   "title": "The Reserved Transformer",
-  "terms": "The transformer has arrived. The connection has not. These terms reserve up to 5 MW already delivered by the first grid connection for the batch cards in the existing cages. Firm service is still supplied by this grid.",
+  "terms": "The transformer has arrived. The connection has not. These terms reserve up to 5 MW already delivered by the first grid connection for the batch cards in the existing cages. Firm service is still supplied by this grid. The reserve does no work while you are away.",
   "filing": "p4_interconnection_request",
   "provider": "rep_p4_grid_interconnect",
   "cages": "rep_p4_colo_racks",
@@ -12,6 +12,8 @@
   "firmWaitSec": 20,
   "callAfterActiveSec": 60,
   "honorSec": 30,
+  "firmReadyLog": "RESERVE_READY: The named feeder sustained 20 foreground seconds of powered commissioning.",
+  "requestReadyLog": "CURTAILMENT_ELIGIBLE: The load meter recorded 60 foreground seconds of delivered work.",
   "denialSec": 90,
   "utilityPressure": "interconnect_moratorium",
   "interruptible": "accept_interruptible",

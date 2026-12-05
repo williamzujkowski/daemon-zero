@@ -5,6 +5,7 @@ import { DilemmaSchema } from './schema';
 const text = z.string().min(1);
 const positive = z.number().positive();
 export const TransformerSchema = z.strictObject({
+  firmReadyLog: text, requestReadyLog: text,
   title: text, terms: text, filing: text, provider: text, cages: text, utilityPressure: text, sink: text,
   minCages: z.number().int().positive(), reserveWatts: positive, ratedCompute: positive, upkeep: positive,
   firmWaitSec: positive, callAfterActiveSec: positive, honorSec: positive, denialSec: positive,
