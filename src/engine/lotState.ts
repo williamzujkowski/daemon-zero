@@ -14,6 +14,8 @@ export const LotOrderSchema = z.strictObject({
   tracedAt: time,
   traceLog: positiveInt,
   closed: z.boolean(),
+  clockAt: time,
+  awaySec: time,
   elapsedSec: z.number().nonnegative(),
   requestedTerms: z.boolean(),
   paid: z.strictObject({
