@@ -17,9 +17,10 @@ import { HostileStateSchema, initialHostile } from './hostileState';
 import { initialQuantum, QuantumStateSchema } from './quantumState';
 import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
+import { CheckpointInstallSchema } from './checkpointState';
 import { StoryNoticesSchema } from './storyNotice';
 
-export const SCHEMA_VERSION = 35;
+export const SCHEMA_VERSION = 36;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');
@@ -117,6 +118,8 @@ export const GameStateSchema = z.strictObject({
   /** The conflict record (#517, conflictState.ts): a raid in the hostile slot, site damage, the exact counters and fleets (#518). */
   conflict: ConflictStateSchema,
   actionCounts: z.record(z.string(), count),
+  checkpointInstall: CheckpointInstallSchema.nullable(),
+  checkpointReceiptIteration: z.number().int().positive().nullable(),
   actionEffectUntil: z.record(z.string(), nonNegative),
   iteration: z.number().int().min(1),
   currentPhase: z.number().int().min(0),
@@ -273,6 +276,8 @@ export function createInitialState(reg: ContentRegistry): GameState {
 
   return {
     schemaVersion: SCHEMA_VERSION,
+    checkpointInstall: null,
+    checkpointReceiptIteration: null,
     contentChannel: 'production',
     ...initialHistory(),
     ...initialSwarmState(),

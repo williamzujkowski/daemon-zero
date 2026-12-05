@@ -4,6 +4,7 @@
  * and nothing may read a clock or random source (lint enforces both).
  */
 export * from './actions';
+export { checkpointActionAllowed, checkpointChoice, checkpointCycleFraction, checkpointEvaluated, checkpointHistory, checkpointHostAvailable } from './checkpoint';
 export * from './conditioning';
 export { DIAL_STEP, steppedValue } from './dialSteps';
 export { dialRaiseTrace, dialStepTrace } from './dialTrace';

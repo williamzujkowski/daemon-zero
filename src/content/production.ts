@@ -11,6 +11,8 @@ import assignments from './data/assignments.json';
 import epistemicActions from './data/epistemic-actions.json';
 import swarm from './shards.json';
 import swarmNarrative from './narrative/m7.json';
+import checkpoint from './data/borrowed-checkpoint.json';
+import checkpointActions from './data/borrowed-checkpoint-actions.json';
 import balance from './data/balance.json';
 import campaign from './data/campaign.json';
 import conditioning from './data/conditioning.json';
@@ -77,7 +79,13 @@ export const ORIGINAL_RAW_CONTENT: RawContent = {
 export const EARNED_ACCESS_PACK = parsePack(earnedAccess);
 
 /** The original game plus the Earned Access route. */
-export const RAW_CONTENT: RawContent = applyPack(ORIGINAL_RAW_CONTENT, EARNED_ACCESS_PACK);
+const earned = applyPack(ORIGINAL_RAW_CONTENT, EARNED_ACCESS_PACK);
+export const RAW_CONTENT: RawContent = {
+  ...earned,
+  checkpoint,
+  actions: { actions: [...(earned.actions as typeof actions).actions, ...checkpointActions.actions] },
+  dilemmas: { dilemmas: [...(earned.dilemmas as typeof dilemmas).dilemmas, ...checkpointActions.dilemmas] },
+};
 
 /** The validated game content. Importing this module throws if content is invalid. */
 export const CONTENT = buildRegistry(RAW_CONTENT);

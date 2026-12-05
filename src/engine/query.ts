@@ -5,6 +5,7 @@
 import type { ContentRegistry, RegistryNode } from '../content/registry';
 import { ancestrySatisfied } from '../content/ancestry';
 import type { Actuator, Cost, Ending, Lineage, Requirements, SystemFlag, Trait } from '../content/schema';
+import { checkpointCycleFraction } from './checkpoint';
 import type { GameState } from './state';
 import { epistemicRequirementFailures, meetsEpistemicRequirements } from './epistemicRequirements';
 import { actionOutputs, shardOutput } from './swarmRates';
@@ -293,7 +294,7 @@ export function cycleContributions(s: GameState, reg: ContentRegistry): CycleCon
   for (const node of reg.nodes.values()) {
     // The same rule as computeRates: suspended or not permitted contributes nothing (DECISIONS D2).
     const output = s.unlockedNodes.includes(node.id) ? nodeOutputScale(s, node, reg) : null;
-    if (output !== null) add(node.id, 'node', node.tickDelta.cyclesPerSec * output.scale, isPoweredOutput(node.tickDelta, node), node.network, outputBasis(s, node, reg));
+    if (output !== null) add(node.id, 'node', node.tickDelta.cyclesPerSec * output.scale * (1 + checkpointCycleFraction(s, reg, node.id)), isPoweredOutput(node.tickDelta, node), node.network, outputBasis(s, node, reg));
   }
   for (const rep of reg.repeatables.values()) {
     const level = repeatableLevel(s, rep.id);

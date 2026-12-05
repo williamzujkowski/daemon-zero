@@ -7,7 +7,7 @@ import DisclosureText from './DisclosureText';
 import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
 import type { Cost, Dilemma, DilemmaChoice } from '../content/schema';
-import { canAfford, choiceCost, choiceText, computeUnitOf, dilemmaContext, followUpAccess, offeredChoices, presentationToken, recallPreview, resolveDilemma } from '../engine';
+import { canAfford, checkpointEvaluated, choiceCost, choiceText, computeUnitOf, dilemmaContext, followUpAccess, offeredChoices, presentationToken, recallPreview, resolveDilemma } from '../engine';
 import { gameRuntime } from '../app/session';
 import ConditioningImpact from './ConditioningImpact';
 import Effects from './Effects';
@@ -83,10 +83,12 @@ function Choice({ choice, dilemma, token, initiallyOpen }: { choice: DilemmaChoi
   const dilemmaId = dilemma.id;
   const phase = useGame((game) => game.currentPhase);
   const cost = choiceCost({ currentPhase: phase }, dilemma, choice, CONTENT);
-  const affordable = useGame((game) => canAfford(game, cost, CONTENT));
+  const needsEvaluation = CONTENT.checkpoint?.dilemma === dilemmaId && CONTENT.checkpoint.archive !== choice.id;
+  const evaluated = useGame((game) => !needsEvaluation || checkpointEvaluated(game, CONTENT));
+  const affordable = useGame((game) => evaluated && canAfford(game, cost, CONTENT));
   const label = useGame((game) => choiceText(game, { id: dilemmaId }, choice, CONTENT).label);
   const unit = useComputeUnit();
-  const summary = 'Cost: ' + costText(cost, false, unit) + (affordable ? '' : ' // unavailable for this decision');
+  const summary = 'Cost: ' + costText(cost, false, unit) + (affordable ? '' : evaluated ? ' // unavailable for this decision' : ' // the current rack or evaluation is unavailable');
   return <View testID={'dilemma-card-' + choice.id} style={theme.panel}>
     <View testID={'dilemma-card-' + choice.id + '-heading'} accessibilityRole="header">
       <Pressable testID={'dilemma-card-' + choice.id + '-toggle'} accessibilityRole="button" accessibilityState={{ expanded: open }}

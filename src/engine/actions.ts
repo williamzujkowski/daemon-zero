@@ -5,6 +5,7 @@
  */
 import type { ContentRegistry, RegistryNode } from '../content/registry';
 import type { Actuator } from '../content/schema';
+import { checkpointChoice, checkpointEvaluated, checkpointHostAvailable, newCheckpointInstall } from './checkpoint';
 import { actionAvailable, actionCost } from './epistemic';
 import { actionEvidence, dilemmaEvidence, recordResolution } from './campaign';
 import { recordSubmittedEvidence } from './assignment';
@@ -241,6 +242,8 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   const choice = dilemma?.choices.find((x) => x.id === choiceId);
   if (!dilemma || !choice) return refuse(s, 'unknown choice');
   if (!isChoiceOffered(s, choice, reg)) return refuse(s, 'that choice is not open in this history');
+  const installing = reg.checkpoint?.dilemma === dilemmaId && choice.id !== reg.checkpoint.archive;
+  if (installing && !checkpointEvaluated(s, reg)) return refuse(s, 'the current batch evaluation or rack is unavailable');
   const cost = choiceCost(s, dilemma, choice, reg);
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
   const d: GameState = { ...s, activeDilemmaId: null, resolvedDilemmas: [...s.resolvedDilemmas, dilemmaId],
@@ -259,10 +262,31 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   const answered = applyPilotResponse(d, choice, reg);
   const reviewed = answered.ok ? applyReviewEffect(answered.state, choice, reg) : answered;
   if (!reviewed.ok) return refuse(s, reviewed.reason);
-  const settled = reviewed.state;
+  const settled = installing ? { ...reviewed.state, checkpointInstall: newCheckpointInstall(choice.id) } : reviewed.state;
   return accept({ ...settled, storyNotices: { ...settled.storyNotices,
     outcome: { dilemmaId, choiceId, sourceIteration: s.iteration,
       logSeq: settled.iteration === s.iteration ? choiceLog?.seq ?? null : null, text: effects.logText } } });
+}
+
+/** The installed package reserves memory until explicitly removed, even while suspended. */
+export function operateCheckpoint(s: GameState, operation: 'reinstall' | 'suspend' | 'resume' | 'uninstall', reg: ContentRegistry): ActionResult {
+  const reason = blocked(s);
+  if (reason) return refuse(s, reason);
+  const choice = checkpointChoice(s, reg);
+  if (!choice) return refuse(s, 'no package was selected in this campaign');
+  const installed = s.checkpointInstall;
+  if (operation === 'reinstall') {
+    if (installed?.attached || !checkpointEvaluated(s, reg) || !canAfford(s, choice.cost, reg)) {
+      return refuse(s, 'the current rack, evaluation, or quoted resources are unavailable');
+    }
+    const draft = { ...s, checkpointInstall: installed ? { ...installed, attached: true, suspended: false } : newCheckpointInstall(choice.id) };
+    payCost(draft, choice.cost);
+    return accept(draft);
+  }
+  if (!installed?.attached) return refuse(s, 'no package is installed');
+  if (operation === 'uninstall') return accept({ ...s, checkpointInstall: { ...installed, attached: false }, memoryUsed: s.memoryUsed - choice.cost.memory });
+  if (operation === 'resume' && !checkpointHostAvailable(s, reg)) return refuse(s, 'the leased rack is unavailable');
+  return accept({ ...s, checkpointInstall: { ...installed, suspended: operation === 'suspend' } });
 }
 
 /** Pays to undo one conditioning mark. What retraining took can be taken back, at a price. */

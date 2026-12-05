@@ -9,6 +9,7 @@ import { computeRates } from './rates';
 import type { GameState } from './state';
 import { pendingStoryNotice } from './storyNotice';
 import { applySwarmTickDeltas, evaluateShardMutationsAndEncounters } from './systems/evaluateSwarmAndEpistemic';
+import { integrateCheckpoint } from './systems/checkpoint';
 import { evaluateDilemmas } from './systems/dilemmas';
 import { scheduleRoutineActivity } from './systems/routine';
 import { relayLoggedFeed } from './systems/feedLog';
@@ -62,6 +63,7 @@ export const TICK_PIPELINE: readonly TickSystem[] = [
   integrateFleetDrift,
   integrateRepair,
   integrateFleetRebuild,
+  integrateCheckpoint,
   evaluateDilemmas,
   // After dilemmas, so a story scheduled this tick takes the narrative channel before routine.
   scheduleRoutineActivity,

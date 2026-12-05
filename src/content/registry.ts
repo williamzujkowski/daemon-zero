@@ -15,6 +15,7 @@ import { SwarmSchema, type Swarm } from './schemaSwarm';
 import { AchievementsManifestSchema, type Achievement } from './schemaAchievement';
 import { WorldManifestSchema, type WorldManifest } from './schemaWorld';
 import { AlignmentManifestSchema, type AlignmentManifest } from './schemaAlignment';
+import { CheckpointSchema, type Checkpoint } from './schemaCheckpoint';
 import { EndingSchema } from './schemaEnding';
 
 export type RegistryNode = S.TechNode & { phaseId: number };
@@ -45,6 +46,7 @@ export interface CampaignIndex {
 }
 
 export interface ContentRegistry {
+  checkpoint: Checkpoint | null;
   swarm: Swarm;
   balance: S.Balance;
   phases: S.Phase[];
@@ -79,6 +81,7 @@ export interface ContentRegistry {
 }
 
 export interface RawContent {
+  checkpoint?: unknown;
   swarm: unknown;
   balance: unknown;
   phases: unknown[];
@@ -203,6 +206,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   const routines = parse(RoutinesManifestSchema, raw.routines, 'routines', problems);
   const assignments = parse(AssignmentsManifestSchema, raw.assignments, 'assignments', problems);
   const copy = parseCopy(raw, problems);
+  const checkpoint = raw.checkpoint === undefined ? null : parse(CheckpointSchema, raw.checkpoint, 'checkpoint', problems);
   const achievements = parse(AchievementsManifestSchema, raw.achievements, 'achievements', problems);
   if (!campaign || !routines || !assignments || !copy || !achievements) return null;
   if (!swarm || !balance || !narrative || !phases || !repeatables || !actions) return null;
@@ -212,6 +216,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   toMap(dilemmas.dilemmas, 'dilemmas', problems);
   toMap(endings.endings, 'endings', problems);
   return {
+    checkpoint,
     swarm,
     balance,
     narrative,
