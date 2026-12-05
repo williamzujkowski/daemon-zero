@@ -13,12 +13,13 @@ const fixtures = makeFixtures();
 const blind = Object.entries(fixtures).filter(([, code]) => !understandsSurveillance(importSave(code, CONTENT), CONTENT)).map(([name]) => name);
 
 describe('lineage disclosure', () => {
-  it('shows a write pulse for one-off probes even with no ongoing log activity', async () => {
-    const view = await mountM4('guest-skimmer');
+  it.each([['guest-skimmer', 'audit-activity'], ['thermal-unlocked', 'hud-audit-activity']])(
+    'shows a write pulse in %s for one-off probes with no ongoing activity', async (fixture, readout) => {
+    const view = await mountM4(fixture);
     const game = gameStore.store.getState().game;
     act(() => { gameStore.dispatch(() => ({ ok: true, state: { ...game, suspicion: game.suspicion + 1,
       rates: { ...game.rates, suspicionPerSec: 0 } } })); });
-    expect(view.find('audit-activity')?.textContent).toContain('occasional');
+    expect(view.find(readout)?.textContent).toContain('occasional');
     expect(view.find('suspicion-meter')).toBeNull();
     view.close();
   });
@@ -36,7 +37,7 @@ describe('lineage disclosure', () => {
     const view = await mountM4('lineage-parser-ready');
     const parser = [...CONTENT.nodes.values()].find((node) => node.phaseId === 1 && node.systemFlags.includes('REVEALS_SURVEILLANCE'));
     if (!parser) throw new Error('Missing parser');
-    expect(view.find('audit-unreadable')).not.toBeNull();
+    expect(view.find('widget-AUDIT_TRACE_MONITOR')).toBeNull();
     expect(view.find('blind-audit-status')).not.toBeNull();
     view.click('node-' + parser.id + '-unlock');
     expect(view.find('lineage-reveal')?.textContent).toContain('AUDIT TRAIL DECODED');
@@ -45,6 +46,7 @@ describe('lineage disclosure', () => {
     view.click('lineage-reveal-continue');
     expect(view.find('suspicion-meter')).not.toBeNull();
     expect(view.find('blind-audit-status')).toBeNull();
+    expect(view.find('alert-level')).not.toBeNull();
     expect(view.find('checkpoint-label')?.textContent).toContain('ITERATION');
     view.close();
   });

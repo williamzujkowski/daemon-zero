@@ -397,7 +397,7 @@ Every interactive element gets a stable `testID` (React Native Web renders it as
 | Widget root | `widget-{WIDGET_ID}` |
 | Tabs | `tab-{SLOT}` |
 | Actuator controls | `fan-setting`, `fan-decrease`, `fan-increase`, `skim-setting`, `skim-decrease`, `skim-increase` |
-| Unreadable audit trail (before `understandsSurveillance`) | `audit-unreadable`, `audit-activity`; `suspicion-meter`, `response-rungs` and `response-notice` are absent |
+| Unreadable audit trail (before `understandsSurveillance`) | Guest console shows `audit-unreadable` and `audit-activity`. After Guest, the top status shows `hud-audit-activity` once, with no repeat card in CORE (#625). `suspicion-meter`, `response-rungs` and `response-notice` are absent. |
 | Lineage | `run-table`, `run-row-{iteration}`, `run-row-current`, `predecessor-notes` |
 | Retraining | `conditioning`, `cond-{id}`, `cond-{id}-shed`, `reboot-retraining`, `{actuator id}-limit` |
 | Response ladder / interrupt forecast / preparation costs | `alert-level`, `inspection-forecast`, `interrupt-budget` |
@@ -1086,6 +1086,14 @@ widget unlocks still gate discovery and resource visibility, but create no secon
 panel or heading below. Understanding already has one total/rate readout; retain
 the audit widget because it explains the response ladder, not Understanding.
 Optional source breakdowns remain available because they explain individual rates.
+
+The unreadable audit trail starts in the Guest console. After leaving Guest, its top
+status already communicates whether writes are quiet, occasional or constant, so the
+CORE card is omitted while the trail stays unreadable. Decoding brings the CORE card
+back with the response ladder, next threshold and cause when known. This replaces the
+earlier duplicate blind placement, with no change to disclosure or alerts (#625,
+independent approvals at baseline `52ecacd`, proposal SHA-256
+`404e1d1dc19bab973484fa3f2d8b704559e71432c43f1d374f2d9209b6d0cbe9`).
 
 Hide unowned purchase cards permanently excluded by owned `forbidsNodes`, lifetime
 `forbidsTraits`, or an expired iteration window. This applies to faction offers
