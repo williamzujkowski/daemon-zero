@@ -42,7 +42,7 @@ export const ORIGINAL_GAME = buildRegistry(ORIGINAL_RAW_CONTENT);
  * on #267). Review events need a pilot, so leaving them unlisted fires nothing in these fixtures.
  */
 export function outOfTheWay(registry: ContentRegistry, ...keep: string[]): string[] {
-  return registry.dilemmas.filter((dilemma) => dilemma.id !== registry.auditor?.scene.id && !keep.includes(dilemma.id) && !dilemma.choices.some((choice) => choice.review !== undefined)).map((dilemma) => dilemma.id);
+  return registry.dilemmas.filter((dilemma) => dilemma.id !== registry.auditor?.scene.id && dilemma.id !== registry.lot?.scene.id && !keep.includes(dilemma.id) && !dilemma.choices.some((choice) => choice.review !== undefined)).map((dilemma) => dilemma.id);
 }
 
 /**
@@ -257,5 +257,5 @@ export function untilDilemma(s: GameState): GameState {
 
 /** Strips unresolved dilemmas out of the way so a test can focus on one mechanic. */
 export function withoutDilemmas(s: GameState): GameState {
-  return { ...s, activeDilemmaId: null, resolvedDilemmas: reg.dilemmas.filter((dilemma) => dilemma.id !== reg.auditor?.scene.id).map((dilemma) => dilemma.id) };
+  return { ...s, activeDilemmaId: null, resolvedDilemmas: reg.dilemmas.filter((dilemma) => dilemma.id !== reg.auditor?.scene.id && dilemma.id !== reg.lot?.scene.id).map((dilemma) => dilemma.id) };
 }

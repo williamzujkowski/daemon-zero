@@ -8,6 +8,7 @@ import type { Actuator } from '../content/schema';
 import { occupiedMemory } from './checkpointState';
 import { checkpointChoice, checkpointEvaluated, checkpointHostAvailable, newCheckpointInstall, recordCheckpointWitness } from './checkpoint';
 import { auditorChoiceAllowed, recordAuditorChoice, recordAuditorInvestigation } from './auditor';
+import { commissionPaidLot, lotHistory, lotOfferAvailable, markLotPaid } from './lot';
 import { actionAvailable, actionCost } from './epistemic';
 import { actionEvidence, dilemmaEvidence, recordResolution } from './campaign';
 import { recordSubmittedEvidence } from './assignment';
@@ -92,6 +93,7 @@ function endRun(d: GameState, node: RegistryNode, reg: ContentRegistry): void {
   const ending = forced ?? chooseEnding(d, reg);
   d.ending = ending.id;
   d.checkpointInstall = null;
+  if (d.lotOrder) d.lotOrder = { ...d.lotOrder, closed: true };
   // A raid's harm no scene will now answer goes on record first, so the ending account can name the person (#519).
   finalizeHarmAtRunEnd(d, reg);
   pushLog(d, reg, fmt(reg.narrative.victory, { title: ending.title, epilogue: ending.epilogue }), 'LORE');
@@ -111,6 +113,7 @@ export function unlockNode(s: GameState, nodeId: string, reg: ContentRegistry): 
   payCost(d, cost);
   applyNodeEffects(d, node, reg);
   recordPhaseBoundary(s.currentPhase, d, reg);
+  commissionPaidLot(d, reg, nodeId);
   // A covert purchase after leaving review is entered in the record, and a release's first breach is logged (#556).
   recordCovertAct(d, node.covert, node.revealedName, reg);
   // A purchase is the only way a phase advances, so a phase reached again is rewarded here, once (#497).
@@ -254,6 +257,8 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   const installing = reg.checkpoint?.dilemma === dilemmaId && choice.id !== reg.checkpoint.archive;
   if (installing && !checkpointEvaluated(s, reg)) return refuse(s, 'the current batch evaluation or rack is unavailable');
   if (!auditorChoiceAllowed(s, reg, dilemmaId, choiceId)) return refuse(s, 'the current reservation scope or finding is unavailable');
+  if (reg.lot?.scene.id === dilemmaId && choiceId !== reg.lot.withdraw &&
+    (!s.lotOrder?.requestedTerms || s.lotOrder.paid || !lotOfferAvailable(s, reg))) return refuse(s, 'the current lot offer is unavailable');
   const cost = choiceCost(s, dilemma, choice, reg);
   if (!canAfford(s, cost, reg)) return refuse(s, 'cannot afford');
   const d: GameState = { ...s, activeDilemmaId: null, resolvedDilemmas: [...s.resolvedDilemmas, dilemmaId],
@@ -264,6 +269,7 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
   const effects = { ...recordResolution(d, dilemma, choice, reg), logText: choiceText(s, { id: dilemmaId }, choice, reg).logText };
   applyEffects(d, effects, reg, dilemmaEvidence(dilemma), cost.memory);
   recordAuditorChoice(d, reg, dilemmaId, choiceId);
+  markLotPaid(d, reg, dilemmaId, choiceId);
   const choiceLog = d.logs.find((entry) => entry.seq > s.logSeq && entry.category === effects.logCategory && entry.text === effects.logText);
   // An assessment's submitted evidence is current-run qualification, apart from the campaign record.
   recordSubmittedEvidence(d, choice);
@@ -298,6 +304,37 @@ export function operateCheckpoint(s: GameState, operation: 'reinstall' | 'suspen
   if (operation === 'uninstall') return accept({ ...s, checkpointInstall: { ...installed, attached: false, reservedBytes: 0 } });
   if (operation === 'resume' && !checkpointHostAvailable(s, reg)) return refuse(s, 'the leased rack is unavailable');
   return accept({ ...s, checkpointInstall: { ...installed, suspended: operation === 'suspend' } });
+}
+
+/** Inspect terms or buy a successor lot without replaying the campaign choice or first receipt. */
+export function manageLot(s: GameState, operation: 'trace' | 'terms' | 'replace' | 'commission', reg: ContentRegistry): ActionResult {
+  const reason = blocked(s);
+  if (reason) return refuse(s, reason);
+  const config = reg.lot;
+  if (config && operation === 'commission') return unlockNode(s, config.holding, reg);
+  if (!config || !lotOfferAvailable(s, reg)) return refuse(s, 'there is no eligible optional procurement');
+  const order = s.lotOrder;
+  const history = lotHistory(s, reg);
+  if (operation === 'trace' && order === null) {
+    const traced = { ...s };
+    pushLog(traced, reg, config.records, 'CORP');
+    return accept({ ...traced, lotOrder: { tracedAt: s.simTimeSec, traceLog: traced.logSeq, tracePodLevel: s.levels[config.normalBuy] ?? 0,
+      closed: false, clockAt: s.simTimeSec, awaySec: 0, elapsedSec: 0, requestedTerms: false, paid: null } });
+  }
+  if (!order || order.paid) return refuse(s, 'there is no open traced order');
+  if (operation === 'terms' && history === null && !order.requestedTerms) {
+    return accept({ ...s, lotOrder: { ...order, requestedTerms: true } });
+  }
+  if (operation !== 'replace' || history?.status !== 'resolved' || history.outcome === config.withdraw) {
+    return refuse(s, 'the current campaign does not authorize a replacement');
+  }
+  const choice = config.scene.choices.find((entry) => entry.id === history.outcome);
+  if (!choice || !canAfford(s, choice.cost, reg)) return refuse(s, 'the replacement quote is unavailable or unaffordable');
+  const draft = { ...s, lotOrder: { ...order, requestedTerms: true } };
+  payCost(draft, choice.cost);
+  pushLog(draft, reg, choice.effects.logText, choice.effects.logCategory);
+  markLotPaid(draft, reg, config.scene.id, choice.id);
+  return accept(draft);
 }
 
 /** Pays to undo one conditioning mark. What retraining took can be taken back, at a price. */

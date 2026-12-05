@@ -14,6 +14,7 @@ import { useWorkspace, WorkspaceHeader, WorkspaceNativeReveal, WorkspaceNotices 
 import MindTools from './widgets/MindTools';
 import CheckpointWork from './widgets/CheckpointWork';
 import AuditorWork from './widgets/AuditorWork';
+import LotWork from './widgets/LotWork';
 import { NetworkActions } from './widgets/Network';
 import { CorpFinanceAvailable, type WorkspaceArea } from './workspaceTypes';
 import CorePane from './CorePane';
@@ -84,6 +85,7 @@ export default function TerminalPane({ slots, flow = false }: { slots: string[];
     {shown.filter((id) => !isCore(id)).map((id) => <Widget key={id} id={id} area={workspace.active} />)}
     {workspace.active === 'work' && slots.includes('NETWORK') && <CheckpointWork />}
     {workspace.active === 'work' && slots.includes('NETWORK') && <AuditorWork />}
+    {workspace.active === 'work' && slots.includes('CORP') && <LotWork />}
     {workspace.active === 'operations' && <NetworkActions groups={operationsActionGroups(ids, workspace.slot)} />}
     {workspace.active === 'reference' && workspace.archive && <Archive />}
     {(workspace.slot === 'NETWORK' || workspace.slot === 'CORP') &&

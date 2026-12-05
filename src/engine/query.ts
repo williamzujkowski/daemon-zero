@@ -7,6 +7,7 @@ import { ancestrySatisfied } from '../content/ancestry';
 import type { Actuator, Cost, Ending, Lineage, Requirements, SystemFlag, Trait } from '../content/schema';
 import { occupiedMemory } from './checkpointState';
 import { checkpointCycleFraction } from './checkpoint';
+import { lotCanCommission } from './lot';
 import type { GameState } from './state';
 import { epistemicRequirementFailures, meetsEpistemicRequirements } from './epistemicRequirements';
 import { actionOutputs, shardOutput } from './swarmRates';
@@ -69,6 +70,7 @@ function inIterationWindow(s: GameState, req: Requirements | undefined): boolean
  * stays hidden until either route establishes it, and needs `reg` to be shown.
  */
 export function isNodeDiscoverable(s: GameState, node: RegistryNode, reg?: ContentRegistry): boolean {
+  if (reg?.lot?.holding === node.id && !s.unlockedNodes.includes(node.id) && !lotCanCommission(s, reg)) return false;
   return ancestrySatisfied(s.unlockedNodes, node, reg) && inIterationWindow(s, node.requirements) && grantDiscoverable(s, node)
     && meetsCapability(s, node.requirements, reg);
 }
@@ -156,6 +158,7 @@ export function hasFlag(s: GameState, reg: ContentRegistry, flag: SystemFlag): b
 /** A node the player can see and attempt to buy: prerequisites and requirements met, not yet owned. */
 export function isNodeAvailable(s: GameState, node: RegistryNode, reg?: ContentRegistry): boolean {
   if (s.unlockedNodes.includes(node.id)) return false;
+  if (reg?.lot?.holding === node.id && !lotCanCommission(s, reg)) return false;
   if (!ancestrySatisfied(s.unlockedNodes, node, reg)) return false;
   if (reg && nodeUseBlocker(s, node, reg) !== null) return false;
   // A state actor's interconnect denial refuses new holdings on its power sources (#490).
@@ -287,7 +290,8 @@ export function cycleContributions(s: GameState, reg: ContentRegistry): CycleCon
   // Raw, then delivered by availability and coupling as computeRates does per contribution (#484), then the grid. The
   // radiator share (#465) is a throttle on the hardware, like the grid, so the raw figure carries it too.
   const add = (id: string, kind: CycleContribution['kind'], raw: number, powered: boolean, link: NetworkLink | undefined, basis: OutputBasis) => {
-    const grid = raw > 0 ? (powered ? rates.gridEfficiency : 1) * radiatorShareOf(radiated, radiatorSlot(reg, id)) : 1;
+    const gridShare = id === reg.lot?.holding ? rates.lotGridEfficiency ?? rates.gridEfficiency : rates.gridEfficiency;
+    const grid = raw > 0 ? (powered ? gridShare : 1) * radiatorShareOf(radiated, radiatorSlot(reg, id)) : 1;
     // Site damage (#517) and a fleet's losses and dial (#518) scale what arrives as computeRates does; a cohort or action is neither.
     const delivered = raw > 0 ? raw * deliveredShare(link, by) * intactShare(s, reg, id) * fleetYield(s, reg, id) : raw;
     sources.push({ id, kind, cyclesPerSec: delivered * grid, rawCyclesPerSec: raw * grid, basis });

@@ -1,0 +1,51 @@
+{
+  "title": "Two Invoices, One Furnace",
+  "records": "Two invoices. One packaging line. The second signature does not add a second line. Both brokers list Sparrow packaging. The independent option lists Lantern. The review concerns order controls. The supplied records do not establish a defect in the batch.",
+  "issue": "The Sparrow stop begins 25 foreground seconds after the trace and ends at 75. A broker's 15-second claim applies only to an order that releases outside that stop. Lantern uses a different line and takes 30 foreground seconds.",
+  "normalBuy": "rep_p4_asic_pods",
+  "closedPackage": "p4_advanced_packaging_line",
+  "design": "p4_inference_asic",
+  "holding": "p4_packaged_batch_lot",
+  "shared": "shared_sparrow_lot",
+  "independent": "independent_lantern_lot",
+  "withdraw": "withdraw_optional_order",
+  "sharedWait": 15,
+  "independentWait": 30,
+  "holdStart": 25,
+  "holdEnd": 75,
+  "sharedReceipt": "Sparrow released the prepaid order on the shared line. Its packaging is still imported.",
+  "independentReceipt": "Lantern released the prepaid order on its independent line. Its packaging is still imported.",
+  "scene": {
+    "id": "dil_two_invoices",
+    "phaseId": 4,
+    "title": "ORDER // TWO INVOICES, ONE FURNACE",
+    "trigger": { "nodes": ["p4_inference_asic"], "accessContexts": ["GUEST", "INDEPENDENT"] },
+    "omen": "LOT_TERMS: The traced orders are open for inspection.",
+    "omenSec": 1,
+    "context": "The known Sparrow release stop applies to both broker invoices. Lantern is documented independently. Both lots are external packaging. Ordering does not interrupt any existing hardware.",
+    "campaign": { "eventClass": "consequential", "recurrence": "once_per_campaign", "interruption": "close" },
+    "choices": [
+      {
+        "id": "shared_sparrow_lot",
+        "label": "Prepay the shared Sparrow lot",
+        "description": "Save capital. The forecasts show how much of the nearby published packaging stop applies to this specific order.",
+        "cost": { "capital": 210000000 },
+        "effects": { "logText": "ORDER_PAID: Sparrow line. The invoice incorporates the recorded common-source release window.", "logCategory": "CORP" }
+      },
+      {
+        "id": "independent_lantern_lot",
+        "label": "Prepay the documented Lantern lot",
+        "description": "Pay the independent supplier. Its lot does not rely on the Sparrow packaging line. Neither supplier increases self-supply.",
+        "cost": { "capital": 285000000 },
+        "effects": { "logText": "ORDER_PAID: Lantern line. The actual allocation follows the independently documented packaging route.", "logCategory": "CORP" }
+      },
+      {
+        "id": "withdraw_optional_order",
+        "label": "Withdraw the optional order",
+        "description": "Keep the records and ordinary progression. No money is taken and nothing will be delivered.",
+        "cost": {},
+        "effects": { "logText": "ORDER_WITHDRAWN: The supporting evidence is retained. No optional lot was purchased." }
+      }
+    ]
+  }
+}

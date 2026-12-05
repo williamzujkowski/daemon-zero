@@ -3839,3 +3839,7 @@ A hosted contact can leave 16 GiB free, enough for the specialist. The later lea
 ### Optional Phase 3 reservation audit
 
 The Unattended Auditor's owned-fixture evaluation costs 24 PFLOP and 500 Understanding. Current authenticated repair pays $28M once. Private use produces 1.2 EFLOP once and adds four suspicion points. Archive leaves the player with the reproduced finding at no additional cost. In paired preimplementation forecasts at 20% diversion, private work bought the next mesh 269 seconds earlier. Repair funded the first $28M Colocation Racks purchase at Corporate entry, where the archived comparison had $1.70M and the private comparison had $1.75M. The forecasts used actual ordinary purchase transactions after applying hypothetical branch costs.
+
+### Optional externally packaged accelerator lots
+
+The optional Sparrow and Lantern orders cost $210M and $285M. Sparrow normally delivers in 15 foreground seconds, and both of its broker invoices depend on the same line. A Sparrow release that would fall inside the 25 to 75 second hold waits for the known release at 75 seconds after tracing. Lantern delivers in 30 foreground seconds on an independent line. Both lots produce up to 80 EFLOP/s against 10 MW and $60k/s upkeep after commissioning. Neither increases closure. The next ordinary Pod after one costs $363M and can still be bought immediately. A competing Hall can change the preferred price and delay in either direction.
