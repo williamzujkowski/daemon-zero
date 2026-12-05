@@ -19,7 +19,7 @@ import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
 import { LotOrderSchema } from './lotState';
 import { CheckpointInstallSchema, CheckpointWitnessSchema } from './checkpointState';
-import { AuditorReceiptSchema } from './auditorState';
+import { AuditorInvestigationSchema, AuditorReceiptSchema } from './auditorState';
 import { StoryNoticesSchema } from './storyNotice';
 
 export const SCHEMA_VERSION = 38;
@@ -110,6 +110,7 @@ export const GameStateSchema = z.strictObject({
   access: AccessRecordSchema,
   checkpointInstall: CheckpointInstallSchema.nullable(),
   checkpointWitness: CheckpointWitnessSchema.nullable(),
+  auditorInvestigation: AuditorInvestigationSchema.nullable(),
   auditorReceipt: AuditorReceiptSchema.nullable(),
   lotOrder: LotOrderSchema.nullable(),
   epistemicDrift: percent,
@@ -246,9 +247,9 @@ function initialSwarmState(): Pick<GameState, 'epistemicDrift' | 'narrativeFlags
 }
 
 /** A new game is a new campaign under legacy rules; activateCampaignRules is the only way in. */
-function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorReceipt' | 'lotOrder'> {
+function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder'> {
   return { narrativeRules: 'legacy', campaign: inactiveCampaign(), routine: initialRoutine(), access: guestAccess(),
-    checkpointInstall: null, checkpointWitness: null, auditorReceipt: null, lotOrder: null };
+    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null };
 }
 
 function defaultActuators(reg: ContentRegistry): GameState['actuators'] {
