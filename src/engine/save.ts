@@ -338,7 +338,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     levels[id] = Math.min(level, reg.repeatables.get(id)?.maxLevel ?? 0);
   }
   const dilemmaIds = new Set(reg.dilemmas.map((dilemma) => dilemma.id));
-  const bareOperationalCompletions = [reg.auditor?.scene.id, reg.lot?.scene.id].filter((id) =>
+  const bareOperationalCompletions = [reg.auditor?.scene.id, reg.lot?.scene.id, reg.transformer?.scene.id, reg.transformer?.request.id].filter((id) =>
     id !== undefined && s.campaign.events[id]?.status !== 'resolved');
   const activeKnown = s.activeDilemmaId !== null && dilemmaIds.has(s.activeDilemmaId);
   const endingKnown = s.ending !== null && reg.endings.some((ending) => ending.id === s.ending);
