@@ -15,6 +15,7 @@ export const LotReceiptSchema = z.strictObject({ iteration: positiveInt, logSeq:
 export const LotOrderSchema = z.strictObject({
   tracedAt: time,
   traceLog: positiveInt,
+  tracePodLevel: positiveInt,
   closed: z.boolean(),
   clockAt: time,
   awaySec: time,
