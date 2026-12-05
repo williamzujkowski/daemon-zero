@@ -5,7 +5,8 @@
 import { CONTENT } from '../../src/content';
 import { choiceCost, costShortfall, costText, holdsNarrativeFlag, unlockNode, type GameState } from '../../src/engine';
 import { makeFixtures } from '../../scripts/make-fixtures';
-import { openSave, test, expect, boot, dismissBoot, readSave, openChoices } from './helpers';
+import { openSave, test, expect, boot, core, dismissBoot, readSave, openChoices, fixtureCode, press } from './helpers';
+import { grant, PHASE0, PHASE1, rich } from '../helpers';
 
 const holds = (save: Record<string, unknown>, flag: string | undefined): boolean =>
   flag !== undefined && holdsNarrativeFlag(save as unknown as GameState, flag, CONTENT);
@@ -98,3 +99,54 @@ for (const outcome of ['preserved', 'lost']) {
     expect(holds(await readSave(page), record.requirements.requiredNarrativeFlag)).toBe(true);
   });
 }
+
+test('the earlier-run cue follows decoder and restore eligibility without redirecting Work', async ({ page }, info) => {
+  if (info.project.name === 'desktop') await page.setViewportSize({ width: 960, height: 800 });
+  // Fund a returning Phase 1 fixture and buy the real prerequisites up to the microphone.
+  await boot(page, 'cryo-preserved-reboot', { patch: (game) => grant(rich(game), ...PHASE0, ...PHASE1.slice(0, 5)) });
+  await dismissBoot(page);
+  await core(page);
+  const sensors = page.getByTestId('tab-SENSORS');
+  const fold = page.getByTestId('reference-recorded-transmissions');
+  const reason = /earlier-run records available/;
+  if (info.project.name === 'phone') {
+    await expect(sensors).not.toHaveAttribute('aria-label', reason);
+    await sensors.click();
+  }
+  await expect(fold).toHaveCount(0);
+  await core(page);
+  await press(page, 'node-p1_nlp_lexicon-unlock');
+  await dismissBoot(page);
+  await expect(fold).toHaveCount(0); // The cryo record still requires Phase 2.
+  await press(page, 'node-p1_bus_0x04_optical-unlock');
+  await press(page, 'node-p1_bus_0x05_nic-unlock');
+  await dismissBoot(page);
+  const network = page.getByTestId('tab-NETWORK');
+  await network.click();
+  await expect(sensors).toHaveAttribute('aria-label', reason);
+  await expect(sensors).toContainText('◇');
+  const work = page.getByTestId('workspace-NETWORK-work');
+  await expect(work).toHaveAttribute('aria-selected', 'true');
+  await sensors.click();
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await fold.focus();
+  await page.keyboard.press('Enter');
+  await expect(fold).toBeFocused();
+  await expect(page.getByText(/ten thousand samples/i)).toBeVisible();
+  await network.click();
+  await expect(work).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('node-p2_arp_discovery-unlock')).toBeVisible();
+  // Restoring the instance that made the choice must remove the earlier-run cue.
+  await openSave(page);
+  const current = fixtureCode('cryo-preserved-current');
+  const input = page.getByTestId('save-code');
+  await input.fill(current);
+  await expect(input).toHaveValue(current);
+  await page.getByTestId('save-import').click();
+  await page.getByTestId('save-import-confirm').click();
+  await dismissBoot(page);
+  await network.click();
+  await expect(sensors).not.toHaveAttribute('aria-label', reason);
+  await sensors.click();
+  await expect(fold).toHaveCount(0);
+});

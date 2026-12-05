@@ -5,7 +5,9 @@ import { recordedTransmissions, retiredWidgets, type GameState } from '../engine
 import { forecastWidget, listeningPostWidget } from './registry/widgetRegistry';
 
 export function sensorRecords(game: GameState) {
-  if (!game.unlockedWidgets.includes(listeningPostWidget) || retiredWidgets(game, CONTENT).includes(listeningPostWidget)) return [];
+  if (!game.unlockedWidgets.includes(listeningPostWidget)) return [];
+  const retired = retiredWidgets(game, CONTENT);
+  if (retired.includes(listeningPostWidget) || retired.includes(forecastWidget)) return [];
   return recordedTransmissions(game, CONTENT, forecastWidget);
 }
 
