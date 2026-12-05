@@ -318,7 +318,7 @@ export function manageLot(s: GameState, operation: 'trace' | 'terms' | 'replace'
   if (operation === 'trace' && order === null) {
     const traced = { ...s };
     pushLog(traced, reg, config.records, 'CORP');
-    return accept({ ...traced, lotOrder: { tracedAt: s.simTimeSec, traceLog: traced.logSeq,
+    return accept({ ...traced, lotOrder: { tracedAt: s.simTimeSec, traceLog: traced.logSeq, tracePodLevel: s.levels[config.normalBuy] ?? 0,
       closed: false, clockAt: s.simTimeSec, awaySec: 0, elapsedSec: 0, requestedTerms: false, paid: null } });
   }
   if (!order || order.paid) return refuse(s, 'there is no open traced order');

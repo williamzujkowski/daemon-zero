@@ -117,7 +117,7 @@ export function lotRestoreProblem(s: GameState, reg: ContentRegistry): string | 
   if (order.closed !== (s.ending !== null) || order.tracedAt < s.iterationStartedAtSimSec ||
     Math.abs(order.clockAt - order.tracedAt - order.elapsedSec - order.awaySec) > 1e-6 ||
     order.clockAt > s.simTimeSec || (!order.paid?.commissioned && order.clockAt !== s.simTimeSec) ||
-    !s.unlockedNodes.includes(lot.design) || (s.levels[lot.normalBuy] ?? 0) <= 0 ||
+    !s.unlockedNodes.includes(lot.design) ||
     !matchingLog(s, order.traceLog, lot.records, order.tracedAt)) return 'invalid trace history';
   const paid = order.paid;
   if (!paid) return ownsLot || purchase?.iteration === s.iteration ? 'packaged hardware is held before payment' : null;

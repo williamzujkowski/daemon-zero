@@ -1,7 +1,7 @@
 /** The charged lot bypasses the published hold only on the documented independent line. */
 import { beforeAll, expect, it } from 'vitest';
 import { buildRegistry, CONTENT, RAW_CONTENT } from '../src/content';
-import { advance, buyRepeatable, computeRates, cycleContributions, exportSave, importSave, lotCanCommission, lotDelay, manageLot, powerSignature, presentationToken,
+import { advance, buyRepeatable, computeRates, cycleContributions, dismissRepeatable, exportSave, importSave, lotCanCommission, lotDelay, manageLot, powerSignature, presentationToken,
   resolveDilemma, unlockNode, wipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
@@ -47,7 +47,9 @@ it('traces the real 25/75-second hold without losing the ordinary vendor or payi
   expect(lotDelay(knownHold, reg, shared)).toBeCloseTo(63);
   expect(lotDelay(knownHold, reg, independent)).toBe(30);
   const current = offered(knownHold);
-  const cancelled = choose(current, withdraw);
+  const withoutOrdinaryPod = { ...current, levels: { ...current.levels, [normalBuy]: 0 } };
+  expect(lotCanCommission(withoutOrdinaryPod, reg)).toBe(false);
+  const cancelled = choose(withoutOrdinaryPod, withdraw);
   expect(cancelled.capital).toBe(current.capital);
   expect(cancelled.lotOrder?.paid).toBeNull();
   const historic = importSave(exportSave(wipe(cancelled, reg, 'qualification')), reg);
@@ -100,7 +102,11 @@ it('pays for and commissions one actual imported lot after a foreground release'
     atSimSec: woundUp.simTimeSec, text: config.independentReceipt } };
   expect(() => importSave(exportSave(forgedPair), reg)).toThrow(/lot receipt has no matching commission/);
   expect(lotCanCommission(paid, reg)).toBe(false);
-  let later = importSave(exportSave(paid), reg);
+  let withoutNormalPods = paid;
+  while ((withoutNormalPods.levels[normalBuy] ?? 0) > 0) withoutNormalPods = must(dismissRepeatable(withoutNormalPods, normalBuy, reg));
+  let later = importSave(exportSave(withoutNormalPods), reg);
+  expect(later.levels[normalBuy]).toBe(0);
+  expect(later.lotOrder?.tracePodLevel).toBeGreaterThan(0);
   for (let i = 0; i < 150 && !lotCanCommission(later, reg); i++) {
     later = later.activeDilemmaId === null ? advance(later, 1, reg) : acknowledgeStory(IDLE_POLICY.step(later, reg));
   }
