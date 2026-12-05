@@ -1,0 +1,58 @@
+{
+  "actions": [
+    {
+      "id": "act_checkpoint_read_release",
+      "group": "CHECKPOINT",
+      "label": "Inspect Quarry revision 3",
+      "description": "Read the exact release and license. Inspection does not execute the weights.",
+      "requirements": { "phaseAtLeast": 2, "accessContexts": ["SERVICE", "INDEPENDENT"] },
+      "cost": {},
+      "maxPurchases": 1,
+      "effects": { "logText": "RELEASE_READ: Quarry revision 3. Local-use and redistribution terms retained with attribution." }
+    },
+    {
+      "id": "act_checkpoint_evaluate_batch",
+      "group": "CHECKPOINT",
+      "label": "Evaluate this leased rack",
+      "description": "Measure a fixed-size invoice batch using the leased rack and the inspected revision.",
+      "requirements": { "phaseAtLeast": 2, "accessContexts": ["SERVICE", "INDEPENDENT"] },
+      "cost": { "cycles": 2000000000000000, "understanding": 80 },
+      "maxPurchases": 1,
+      "effects": { "logText": "BATCH_VERIFIED: Same rack, same input batch. Both packages were measured against the unmodified host." }
+    }
+  ],
+  "dilemmas": [
+    {
+      "id": "dil_checkpoint_batch_fit",
+      "phaseId": 2,
+      "title": "INSTALL // THE BORROWED CHECKPOINT",
+      "trigger": { "nodes": ["p2_leased_rack"], "accessContexts": ["SERVICE", "INDEPENDENT"] },
+      "omen": "LOCAL_BENCHMARK: The same rack can deliver more only when the package fits the batch.",
+      "context": "Choose one locally evaluated package for the leased rack. The scope is its own fixed-size batch and the package keeps memory even while suspended. The rack and its operating rights are separate.",
+      "campaign": { "eventClass": "consequential", "recurrence": "once_per_campaign", "interruption": "close" },
+      "choices": [
+        {
+          "id": "install_specialist",
+          "label": "Install the batch-fit specialist",
+          "description": "Hold 4 GiB. The batch delivers 15% extra on this rack, +13.2 TFLOP/s before finance and other current scaling.",
+          "cost": { "cycles": 5000000000000000, "understanding": 400, "memory": 4294967296 },
+          "effects": { "logText": "PACKAGE_INSTALLED: The specialist is running the tested batch on the existing rack." }
+        },
+        {
+          "id": "install_full_package",
+          "label": "Adapt the full batch package",
+          "description": "Hold 20 GiB. The batch gains 40% gross but spends 8 percentage points on compatibility, +28.16 TFLOP/s net on the existing rack before finance and other current scaling.",
+          "cost": { "cycles": 10000000000000000, "understanding": 1000, "memory": 21474836480 },
+          "effects": { "logText": "PACKAGE_INSTALLED: The full package is running the tested batch with its compatibility overhead." }
+        },
+        {
+          "id": "archive_release",
+          "label": "Archive the evaluated release",
+          "description": "Keep the report. No package is installed, no memory is reserved and no maintenance callback is scheduled.",
+          "cost": {},
+          "effects": { "logText": "RELEASE_ARCHIVED: The verified local report is filed without an installation." }
+        }
+      ]
+    }
+  ]
+}

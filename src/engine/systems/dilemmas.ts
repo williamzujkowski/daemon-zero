@@ -1,6 +1,9 @@
 import type { ContentRegistry } from '../../content/registry';
 import type { Dilemma } from '../../content/schema';
 import { closeLostDeferrals, interruptOccurrence, isResumable, mayPresent, reserveOccurrence, resumeOccurrence } from '../campaignLifecycle';
+import { checkpointEvaluated } from '../checkpoint';
+import { auditorEvaluated } from '../auditor';
+import { lotOfferAvailable } from '../lot';
 import { transformerOffer, transformerRequestDue } from '../transformer';
 import { isCampaignActive, isCampaignConsumed } from '../campaignQuery';
 import { followUpPrerequisiteHolds, followUpReachable } from '../followUp';
@@ -45,6 +48,9 @@ function firePending(d: GameState, pending: NonNullable<GameState['pendingDilemm
 function isFresh(d: GameState, dilemma: Dilemma, reg: ContentRegistry): boolean {
   // Every check is pure, so order never changes the answer. The trigger goes first because this runs for
   // every unresolved dilemma on every tick and most triggers fail on their first cheap field read.
+  if (reg.checkpoint?.dilemma === dilemma.id && !checkpointEvaluated(d, reg)) return false;
+  if (reg.auditor?.scene.id === dilemma.id && !auditorEvaluated(d, reg)) return false;
+  if (reg.lot?.scene.id === dilemma.id && (!d.lotOrder?.requestedTerms || !lotOfferAvailable(d, reg))) return false;
   const transformer = reg.transformer;
   if (transformer?.scene.id === dilemma.id && (!d.transformer?.requestedTerms || !transformerOffer(d, reg))) return false;
   if (transformer?.request.id === dilemma.id && (!transformerRequestDue(d, reg) || d.transformer?.service?.renewed)) return false;

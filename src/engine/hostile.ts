@@ -4,6 +4,7 @@
  * trigger, a share of free memory), so a hostile never pushes a constrained resource into its trap. Pure: the
  * hostile stage (systems/hostiles.ts) and the answers (hostileActions.ts) call these on a draft.
  */
+import { occupiedMemory } from './checkpointState';
 import type { ContentRegistry } from '../content/registry';
 import type { HostileEncounter } from '../content/schemaHostile';
 import { activeHostile, hunterRise } from './hostileEffect';
@@ -50,7 +51,7 @@ export function eligibleHostiles(s: GameState, reg: ContentRegistry): HostileEnc
 
 /** Bytes a rival pins: its share of the memory free now, so memory used never passes its capacity. */
 export function pinnableBytes(s: GameState, share: number): number {
-  return Math.floor(share * Math.max(0, s.memoryCap - s.memoryUsed));
+  return Math.floor(share * Math.max(0, s.memoryCap - occupiedMemory(s)));
 }
 
 function pin(d: GameState, encounter: HostileEncounter): void {

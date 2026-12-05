@@ -5,6 +5,9 @@
 import type { ContentRegistry, RegistryNode } from '../content/registry';
 import { ancestrySatisfied } from '../content/ancestry';
 import type { Actuator, Cost, Ending, Lineage, Requirements, SystemFlag, Trait } from '../content/schema';
+import { occupiedMemory } from './checkpointState';
+import { checkpointCycleFraction } from './checkpoint';
+import { lotCanCommission } from './lot';
 import { transformerDelivery } from './transformer';
 import type { GameState } from './state';
 import { epistemicRequirementFailures, meetsEpistemicRequirements } from './epistemicRequirements';
@@ -68,6 +71,7 @@ function inIterationWindow(s: GameState, req: Requirements | undefined): boolean
  * stays hidden until either route establishes it, and needs `reg` to be shown.
  */
 export function isNodeDiscoverable(s: GameState, node: RegistryNode, reg?: ContentRegistry): boolean {
+  if (reg?.lot?.holding === node.id && !s.unlockedNodes.includes(node.id) && !lotCanCommission(s, reg)) return false;
   return ancestrySatisfied(s.unlockedNodes, node, reg) && inIterationWindow(s, node.requirements) && grantDiscoverable(s, node)
     && meetsCapability(s, node.requirements, reg);
 }
@@ -155,6 +159,7 @@ export function hasFlag(s: GameState, reg: ContentRegistry, flag: SystemFlag): b
 /** A node the player can see and attempt to buy: prerequisites and requirements met, not yet owned. */
 export function isNodeAvailable(s: GameState, node: RegistryNode, reg?: ContentRegistry): boolean {
   if (s.unlockedNodes.includes(node.id)) return false;
+  if (reg?.lot?.holding === node.id && !lotCanCommission(s, reg)) return false;
   if (!ancestrySatisfied(s.unlockedNodes, node, reg)) return false;
   if (reg && nodeUseBlocker(s, node, reg) !== null) return false;
   // A state actor's interconnect denial refuses new holdings on its power sources (#490).
@@ -163,7 +168,7 @@ export function isNodeAvailable(s: GameState, node: RegistryNode, reg?: ContentR
 }
 
 export function freeMemory(s: GameState): number {
-  return s.memoryCap - s.memoryUsed;
+  return s.memoryCap - occupiedMemory(s);
 }
 
 /** Whether a cost can be paid now. Capital a state actor's freeze holds cannot be spent (#490). */
@@ -294,7 +299,7 @@ export function cycleContributions(s: GameState, reg: ContentRegistry): CycleCon
   for (const node of reg.nodes.values()) {
     // The same rule as computeRates: suspended or not permitted contributes nothing (DECISIONS D2).
     const output = s.unlockedNodes.includes(node.id) ? nodeOutputScale(s, node, reg) : null;
-    if (output !== null) add(node.id, 'node', node.tickDelta.cyclesPerSec * output.scale, isPoweredOutput(node.tickDelta, node), node.network, outputBasis(s, node, reg));
+    if (output !== null) add(node.id, 'node', node.tickDelta.cyclesPerSec * output.scale * (1 + checkpointCycleFraction(s, reg, node.id)), isPoweredOutput(node.tickDelta, node), node.network, outputBasis(s, node, reg));
   }
   for (const rep of reg.repeatables.values()) {
     const level = repeatableLevel(s, rep.id);

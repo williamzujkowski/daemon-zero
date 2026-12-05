@@ -16,6 +16,7 @@ import { couplings, deliveredShare, type Couplings } from './coupling';
 import { fleetYield } from './fleets';
 import { radiatorShareOf, radiatorShareTable, radiatorSlot } from './radiators';
 import { incomeIntact, intactShare, memberClass } from './siteDamage';
+import { checkpointCycleFraction } from './checkpoint';
 import { transformerDelivery } from './transformer';
 import type { GameState, Rates } from './state';
 
@@ -123,7 +124,10 @@ function addNodes(a: Aggregate, s: GameState, reg: ContentRegistry, by: Coupling
     // Compute whose heat leaves through radiators runs at the share they shed (#465), as damage discounts it.
     // Damage (#517) discounts what arrives, as coupling does: positive compute only, never a drain.
     const intact = fact.damagedBy === undefined ? 1 : 1 - (s.conflict.damage[fact.damagedBy] ?? 0);
-    addDelta(a, fact.node.tickDelta, 1, output.scale, output.suspicionScale, output.understandingScale, fact.powered,
+    const share = s.checkpointInstall ? checkpointCycleFraction(s, reg, id) : 0;
+    const delta = fact.node.tickDelta;
+    const effective = share === 0 ? delta : { ...delta, cyclesPerSec: delta.cyclesPerSec * (1 + share) };
+    addDelta(a, effective, 1, output.scale, output.suspicionScale, output.understandingScale, fact.powered,
       deliveredShare(fact.link, by) * intact * radiatorShareOf(radiated, fact.radiatorSlot));
     a.aegisReductionTech = Math.max(a.aegisReductionTech, fact.aegisRatio);
     // financeEnabled() states the same rule for readers outside the tick.

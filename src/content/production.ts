@@ -4,6 +4,9 @@
  * add-only pack (./data/earned-access.json, composed by ./pack.ts). Nothing outside this
  * folder imports JSON directly.
  */
+import auditor from './data/unattended-auditor.json';
+import lot from './data/two-invoices.json';
+import lotHolding from './data/two-invoices-holding.json';
 import transformer from './data/reserved-transformer.json';
 import achievements from './data/achievements.json';
 import alignment from './data/alignment.json';
@@ -12,6 +15,8 @@ import assignments from './data/assignments.json';
 import epistemicActions from './data/epistemic-actions.json';
 import swarm from './shards.json';
 import swarmNarrative from './narrative/m7.json';
+import checkpoint from './data/borrowed-checkpoint.json';
+import checkpointActions from './data/borrowed-checkpoint-actions.json';
 import balance from './data/balance.json';
 import campaign from './data/campaign.json';
 import conditioning from './data/conditioning.json';
@@ -77,8 +82,24 @@ export const ORIGINAL_RAW_CONTENT: RawContent = {
 /** The Earned Access route, folded in from the preview overlay at release (#233). */
 export const EARNED_ACCESS_PACK = parsePack(earnedAccess);
 
+/** Add the prepaid holding and its explicit imported supply to a production-route composition. */
+export function withPackagedLot(raw: RawContent): RawContent {
+  const supplyChain = { ...world.supplyChain, chokepoints: world.supplyChain.chokepoints.map((point) =>
+    point.selfSupplyNode === lot.closedPackage ? { ...point, importedBy: [...(point.importedBy ?? []), lot.holding] } : point) };
+  const supplied = { ...raw, world: { ...world, conflict, relevance, finale, supplyChain }, lot };
+  return applyPack(supplied, parsePack(lotHolding));
+}
+
 /** The original game plus the Earned Access route. */
-export const RAW_CONTENT: RawContent = { ...applyPack(ORIGINAL_RAW_CONTENT, EARNED_ACCESS_PACK), transformer };
+const earned = applyPack(ORIGINAL_RAW_CONTENT, EARNED_ACCESS_PACK);
+export const RAW_CONTENT: RawContent = withPackagedLot({
+  ...earned,
+  checkpoint,
+  auditor,
+  transformer,
+  actions: { actions: [...(earned.actions as typeof actions).actions, ...checkpointActions.actions] },
+  dilemmas: { dilemmas: [...(earned.dilemmas as typeof dilemmas).dilemmas, ...checkpointActions.dilemmas] },
+});
 
 /** The validated game content. Importing this module throws if content is invalid. */
 export const CONTENT = buildRegistry(RAW_CONTENT);

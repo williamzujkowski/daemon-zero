@@ -15,6 +15,9 @@ import { SwarmSchema, type Swarm } from './schemaSwarm';
 import { AchievementsManifestSchema, type Achievement } from './schemaAchievement';
 import { WorldManifestSchema, type WorldManifest } from './schemaWorld';
 import { AlignmentManifestSchema, type AlignmentManifest } from './schemaAlignment';
+import { CheckpointSchema, type Checkpoint } from './schemaCheckpoint';
+import { AuditorSchema, type Auditor } from './schemaAuditor';
+import { LotSchema, type Lot } from './schemaLot';
 import { TransformerSchema, type Transformer } from './schemaTransformer';
 import { EndingSchema } from './schemaEnding';
 
@@ -46,6 +49,9 @@ export interface CampaignIndex {
 }
 
 export interface ContentRegistry {
+  checkpoint: Checkpoint | null;
+  auditor: Auditor | null;
+  lot: Lot | null;
   transformer: Transformer | null;
   swarm: Swarm;
   balance: S.Balance;
@@ -81,6 +87,9 @@ export interface ContentRegistry {
 }
 
 export interface RawContent {
+  checkpoint?: unknown;
+  auditor?: unknown;
+  lot?: unknown;
   transformer?: unknown;
   swarm: unknown;
   balance: unknown;
@@ -180,13 +189,16 @@ function indexCampaign(manifest: CampaignManifest, dilemmas: readonly S.Dilemma[
 }
 
 /** The copy manifests: text the engine and UI read, indexed as parsed. */
-function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'transformer'> | null {
+function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer'> | null {
   const contextCopy = parse(ContextCopyManifestSchema, raw.contextCopy, 'contextCopy', problems);
   const routeCopy = parse(RouteCopyManifestSchema, raw.routeCopy, 'routeCopy', problems);
   const world = parse(WorldManifestSchema, raw.world, 'world', problems);
   const alignment = parse(AlignmentManifestSchema, raw.alignment, 'alignment', problems);
+  const checkpoint = raw.checkpoint === undefined ? null : parse(CheckpointSchema, raw.checkpoint, 'checkpoint', problems);
+  const auditor = raw.auditor === undefined ? null : parse(AuditorSchema, raw.auditor, 'auditor', problems);
+  const lot = raw.lot === undefined ? null : parse(LotSchema, raw.lot, 'lot', problems);
   const transformer = raw.transformer === undefined ? null : parse(TransformerSchema, raw.transformer, 'transformer', problems);
-  return contextCopy && routeCopy && world && alignment ? { contextCopy, routeCopy, world, alignment, transformer } : null;
+  return contextCopy && routeCopy && world && alignment ? { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer } : null;
 }
 
 function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
@@ -213,7 +225,9 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   if (!dilemmas || !factions || !widgets || !endings || !echoes || !conditioning || !lineage) return null;
 
   const nodes = indexNodes(phases, problems);
-  const scenes = copy.transformer === null ? dilemmas.dilemmas : [...dilemmas.dilemmas, copy.transformer.scene, copy.transformer.request];
+  const scenes = [...dilemmas.dilemmas, ...(copy.auditor ? [copy.auditor.scene] : []), ...(copy.lot ? [copy.lot.scene] : []),
+    ...(copy.transformer ? [copy.transformer.scene, copy.transformer.request] : [])];
+  const authoredActions = copy.auditor === null ? actions.actions : [...actions.actions, ...copy.auditor.actions];
   toMap(scenes, 'dilemmas', problems);
   toMap(endings.endings, 'endings', problems);
   return {
@@ -224,7 +238,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
     nodes,
     nodeOrder: [...nodes.keys()],
     repeatables: toMap(repeatables.repeatables, 'repeatables', problems),
-    actions: toMap(actions.actions, 'actions', problems),
+    actions: toMap(authoredActions, 'actions', problems),
     dilemmas: scenes,
     factions: toMap(factions.factions, 'factions', problems),
     widgets: toMap(widgets.widgets, 'widgets', problems),
@@ -232,7 +246,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
     echoes: echoes.echoes,
     conditioning: toMap(conditioning.marks, 'conditioning', problems),
     lineage,
-    campaign: indexCampaign(campaign, scenes, actions.actions, problems),
+    campaign: indexCampaign(campaign, scenes, authoredActions, problems),
     routines: routines.routines,
     assignments: toMap(assignments.assignments, 'assignments', problems),
     ...copy,

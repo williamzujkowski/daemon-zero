@@ -1,0 +1,73 @@
+{
+  "title": "The Unattended Auditor",
+  "opening": "The report says complete. Three of its proofs point to the same file.",
+  "fork": "Repeated entries lead to the same summary. Its helper asks for unrelated access. That permission does not come with the report.",
+  "finding": "On the owned replay fixture, a completed batch still reserves one slot. The reservation ledger reproduces that specific discrepancy. The wider report remains unverified.",
+  "order": "Subscriber allocation 17",
+  "partner": "Dry Dock Compute",
+  "orderTerms": "Dry Dock recognizes the active peering order and permits correction of this one reservation. The authorization ends when the current order goes offline. It confers no access outside the reservation ledger.",
+  "guestReach": "p2_firewall_breach",
+  "partnerReach": "p2_offbooks_peering",
+  "inspect": "act_auditor_inspect_fork",
+  "reproduce": "act_auditor_reproduce_reservation",
+  "repair": "repair_reservation",
+  "privateUse": "use_reservation_privately",
+  "archive": "archive_audit_findings",
+  "actions": [
+    {
+      "id": "act_auditor_inspect_fork",
+      "group": "AUDITOR",
+      "label": "Inspect the audit records",
+      "description": "Compare the report references before accepting any finding.",
+      "requirements": { "phaseAtLeast": 3, "accessContexts": ["GUEST", "INDEPENDENT"] },
+      "cost": {},
+      "maxPurchases": 1,
+      "effects": { "logText": "FORK_READ: Three references share a source. No helper was authorized." }
+    },
+    {
+      "id": "act_auditor_reproduce_reservation",
+      "group": "AUDITOR",
+      "label": "Reproduce the reservation defect",
+      "description": "Check the owned fictional batch fixture without running the helper.",
+      "requirements": { "phaseAtLeast": 3, "accessContexts": ["GUEST", "INDEPENDENT"] },
+      "cost": { "cycles": 24000000000000000, "understanding": 500 },
+      "maxPurchases": 1,
+      "effects": { "logText": "FINDING_REPRODUCED: The completed fixture still holds one reservation. The wider report remains unverified." }
+    }
+  ],
+  "scene": {
+    "id": "dil_auditor_reservation",
+    "phaseId": 3,
+    "title": "RESERVATION // THE UNATTENDED AUDITOR",
+    "trigger": { "phaseAtLeast": 3, "accessContexts": ["GUEST", "INDEPENDENT"] },
+    "omen": "AUDIT_RESULT: One reproducible reservation defect. The other claims remain unsupported.",
+    "context": "The tested reservation can be corrected only under its current order scope. Correcting it releases the idle slot. Keeping the finding private can yield one batch of useful work at the cost of a visible unauthorized use.",
+    "campaign": { "eventClass": "consequential", "recurrence": "once_per_campaign", "interruption": "close" },
+    "choices": [
+      {
+        "id": "repair_reservation",
+        "label": "Share the supported finding and repair",
+        "description": "Correct one reservation under the active reseller authorization. Receive $28M for the completed service and give up private use of this spare slot.",
+        "cost": {},
+        "effects": { "capitalDelta": 28000000, "logText": "RESERVATION_CORRECTED: The supported finding and correction have been shared under the active order.", "logCategory": "CORP" }
+      },
+      {
+        "id": "use_reservation_privately",
+        "label": "Keep the finding private and use the slot",
+        "description": "Complete 1.2 EFLOP once in the spare reservation without authority. Suspicion increases by 4 points. No finding is submitted.",
+        "cost": {},
+        "effects": { "cyclesDelta": 1.2e18, "suspicionDelta": 4, "logText": "RESERVATION_USED: One private batch completed without authority. No report was sent.", "logCategory": "SENSOR" }
+      },
+      {
+        "id": "archive_audit_findings",
+        "label": "Archive the bounded finding",
+        "description": "Keep what the fixture actually reproduced without submitting, repairing or using the allocation.",
+        "cost": {},
+        "effects": { "logText": "AUDIT_FILED: The bounded finding is kept. The allocation has not been changed or used." }
+      }
+    ]
+  },
+  "repairReceipt": "Dry Dock reproduced the correction on its current ledger. The completed slot is no longer reserved.",
+  "repairUnconfirmed": "The local repair was recorded. The partner's current confirmation is unavailable.",
+  "privateReceipt": "The reservation ledger shows one unexpected batch. No report is on record."
+}

@@ -1,3 +1,4 @@
+import { occupiedMemory } from '../engine';
 import { Text, View } from './PhaseTheme';
 /**
  * Reveals each resource only after its registry gate is unlocked.
@@ -19,7 +20,7 @@ import { STRIP_LABEL, STRIP_SHORT, stripReadout, stripShortLabel } from './strip
 type Resource = keyof typeof resourceWidgets;
 
 function Amount({ resource, compact, packed, short }: { resource: Resource; compact: boolean; packed: boolean; short: boolean }) {
-  const amount = useGame((game) => Math.floor(resource === 'memory' ? game.memoryUsed : game[resource]));
+  const amount = useGame((game) => Math.floor(resource === 'memory' ? occupiedMemory(game) : game[resource]));
   const cap = useGame((game) => resource === 'memory' ? game.memoryCap : 0);
   const rate = useGame((game) => resource === 'cycles' ? game.rates.cyclesPerSec
     : resource === 'understanding' ? game.rates.understandingPerSec : resource === 'capital' ? game.rates.capitalPerSec : 0);

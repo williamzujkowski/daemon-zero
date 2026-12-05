@@ -3824,6 +3824,26 @@ objective and funding estimate support these intervals. A separate scheduler tes
 that unrelated omens wait at least four foreground seconds after a resolved dilemma, while
 authored continuations retain their full warnings.
 
+### Optional Phase 2 batch-fit installation
+
+The Borrowed Checkpoint uses the existing prepaid 88 TFLOP/s leased rack. The current verification costs 2 PFLOP and 80 Understanding. The listed rates are before regular delivery and revenue diversion.
+
+| Package | Install cost | Reserved memory | Additional verified batch rate |
+| --- | --- | --- | --- |
+| Specialist | 5 PFLOP and 400 Understanding | 4 GiB | 13.2 TFLOP/s |
+| Full | 10 PFLOP and 1,000 Understanding | 20 GiB | 28.16 TFLOP/s after compatibility overhead |
+| Archive | 0 | 0 | 0 |
+
+A hosted contact can leave 16 GiB free, enough for the specialist. The later leased cluster can accommodate the full package. Both package rates use the same rack without granting another host or independent capacity. The first install's dedicated feed check starts after 120 foreground seconds of useful work and withholds its gain for 20 foreground seconds. The ordinary rack's capacity stays available.
+
+### Optional Phase 3 reservation audit
+
+The Unattended Auditor's owned-fixture evaluation costs 24 PFLOP and 500 Understanding. Current authenticated repair pays $28M once. Private use produces 1.2 EFLOP once and adds four suspicion points. Archive leaves the player with the reproduced finding at no additional cost. In paired preimplementation forecasts at 20% diversion, private work bought the next mesh 269 seconds earlier. Repair funded the first $28M Colocation Racks purchase at Corporate entry, where the archived comparison had $1.70M and the private comparison had $1.75M. The forecasts used actual ordinary purchase transactions after applying hypothetical branch costs.
+
+### Optional externally packaged accelerator lots
+
+The optional Sparrow and Lantern orders cost $210M and $285M. Sparrow normally delivers in 15 foreground seconds, and both of its broker invoices depend on the same line. A Sparrow release that would fall inside the 25 to 75 second hold waits for the known release at 75 seconds after tracing. Lantern delivers in 30 foreground seconds on an independent line. Both lots produce up to 80 EFLOP/s against 10 MW and $60k/s upkeep after commissioning. Neither increases closure. The next ordinary Pod after one costs $363M and can still be bought immediately. A competing Hall can change the preferred price and delay in either direction.
+
 ### Reserved transformer stage
 
 After a filed connection, an existing grid tie and four leased cages, a 5 MW reserve puts the corresponding already-connected batch cards into service. It yields up to 24 EFLOP/s from that one provider at $12k/s when active. Interruptible costs $25M and can begin immediately. Firm costs $47M and starts after 20 powered foreground seconds. The interruptible request becomes eligible after 60 foreground seconds of delivered service. Honor holds the optional output at zero for 30 foreground seconds. An enforceable refusal pauses new grid contracts for up to 90 foreground seconds under the existing utility moratorium and exemptions.
