@@ -61,7 +61,7 @@ export function transformerRestoreProblem(s: GameState, reg: ContentRegistry): s
   const reply = s.transformerResponses.find((entry) => entry.iteration === s.iteration);
   const original = transformerHistory(s, reg);
   const recorded = campaignRecord(s, authored.request.id);
-  if (!current || service.signingLog !== current.logSeq || service.mode !== current.mode || !agreement?.requestedTerms ||
+  if (!current || service.signingLog !== current.logSeq || service.mode !== current.mode || !agreement.requestedTerms ||
     (original?.sourceIteration !== s.iteration) !== service.renewed || s.ending !== null || !s.unlockedNodes.includes(authored.filing) ||
     service.firmRemaining > authored.firmWaitSec || service.productiveSec > authored.callAfterActiveSec ||
     (reply && (reply.response !== service.response || service.productiveSec < authored.callAfterActiveSec)) ||

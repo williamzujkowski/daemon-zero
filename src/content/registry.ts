@@ -201,6 +201,11 @@ function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, '
   return contextCopy && routeCopy && world && alignment ? { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer } : null;
 }
 
+function discoveryScenes(scenes: S.Dilemma[], copy: Pick<ContentRegistry, 'auditor' | 'lot' | 'transformer'>): S.Dilemma[] {
+  const optional = [copy.auditor?.scene, copy.lot?.scene, copy.transformer?.scene, copy.transformer?.request];
+  return [...scenes, ...optional.filter((scene) => scene !== undefined)];
+}
+
 function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   const swarm = parse(SwarmSchema, raw.swarm, 'swarm', problems);
   const balance = parse(S.BalanceSchema, raw.balance, 'balance', problems);
@@ -225,8 +230,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   if (!dilemmas || !factions || !widgets || !endings || !echoes || !conditioning || !lineage) return null;
 
   const nodes = indexNodes(phases, problems);
-  const scenes = [...dilemmas.dilemmas, ...(copy.auditor ? [copy.auditor.scene] : []), ...(copy.lot ? [copy.lot.scene] : []),
-    ...(copy.transformer ? [copy.transformer.scene, copy.transformer.request] : [])];
+  const scenes = discoveryScenes(dilemmas.dilemmas, copy);
   const authoredActions = copy.auditor === null ? actions.actions : [...actions.actions, ...copy.auditor.actions];
   toMap(scenes, 'dilemmas', problems);
   toMap(endings.endings, 'endings', problems);
