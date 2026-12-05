@@ -561,8 +561,8 @@ navigation):
 - fails on any console warning or error, uncaught page error, failed request, HTTP status of
   400 or more, or request to another origin.
 
-After the intended commit is deployed, the hosted startup check binds the HTML entry to a new
-export of that checkout and then opens the actual Pages URL:
+After the intended commit is deployed, the hosted startup check binds the exported HTML and its
+entry script to a new export of that checkout and then opens the actual Pages URL:
 
 ```bash
 gh workflow run live-journey.yml --ref main -f verify_published_startup=true
@@ -572,7 +572,7 @@ The check uses clean Chromium phone-size contexts. It holds the deployed entry o
 the startup shell, then uses an un-intercepted cold navigation at 12,500 B/s with 400 ms of CDP
 request latency and 2× CPU throttling. It executes one game instruction, checks the optional
 audio request order and first score response, and keeps screenshots and resource timing for
-three days. The run's checkout SHA and the expected hashed entry identify the tested build.
+three days. The run records its checkout SHA, startup HTML SHA-256 and hashed entry.
 
 Why the reload is judged that way: when loading the save fails, `GameRuntime.load()` starts a
 fresh run and disables saving, but the terminal still renders and the old save stays in

@@ -1,11 +1,13 @@
 /** Probes the actual deployed startup document, then measures a clean un-intercepted weak load. */
-import { expect, test, type Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { expect, test, type Page, type Response } from '@playwright/test';
 
 const BOOT = '#boot';
 const ENTRY = /\/_expo\/static\/js\/web\/index-[^/]+\.js$/;
 const AUDIO_CHUNK = /\/audioPlayer-[^/]+\.js$/;
 const MEDIA = /\.mp3$/;
 const expectedEntry: unknown = process.env.DAEMON_EXPECTED_WEB_ENTRY;
+const expectedDocument: unknown = process.env.DAEMON_EXPECTED_WEB_DOCUMENT;
 const WEAK = { offline: false, latency: 400, downloadThroughput: 12500, uploadThroughput: 12500 };
 
 function isEntry(url: string): boolean { return ENTRY.test(new URL(url).pathname); }
@@ -16,14 +18,17 @@ async function expectUsable(page: Page): Promise<void> {
   await expect(page.locator(BOOT)).toBeHidden();
 }
 
-async function verifyEntry(page: Page): Promise<string> {
+async function verifyDocument(page: Page, response: Response | null) {
+  if (!response?.ok()) throw new Error('Could not load the deployed startup document');
+  const documentHash = createHash('sha256').update(await response.body()).digest('hex');
+  expect(documentHash, 'exact deployed startup HTML').toBe(expectedDocument);
   const scripts = await Promise.all((await page.locator('script[src]').all()).map((script) => script.getAttribute('src')));
   const entries = scripts.flatMap((source) => source === null ? [] : [new URL(source, page.url())]).filter((url) => isEntry(url.href));
   expect(entries).toHaveLength(1);
   const path = entries[0]?.pathname ?? '';
   expect(path.startsWith('/daemon-zero/')).toBe(true);
   expect(path).toBe(expectedEntry);
-  return path;
+  return { entry: path, documentHash };
 }
 
 test('the published document tells players it is loading while its entry is held', async ({ page }, info) => {
@@ -32,8 +37,8 @@ test('the published document tells players it is loading while its entry is held
   const gate = new Promise<void>((resolve) => { release = resolve; });
   await page.route((url) => isEntry(url.href), async (route) => { await gate; await route.continue(); });
   try {
-    await page.goto('./', { waitUntil: 'commit' });
-    await verifyEntry(page);
+    const response = await page.goto('./', { waitUntil: 'commit' });
+    await verifyDocument(page, response);
     await expect(page.locator(BOOT).getByRole('status')).toBeVisible();
     await page.screenshot({ path: info.outputPath('published-held-entry.png') });
   } finally { release(); }
@@ -61,10 +66,10 @@ test('the published game becomes usable on a cold weak connection before loading
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   await cdp.send('Network.emulateNetworkConditions', WEAK);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 2 });
-  await page.goto('./', { waitUntil: 'commit', timeout: 90_000 });
+  const document = await page.goto('./', { waitUntil: 'commit', timeout: 90_000 });
   await expect(page.locator(BOOT).getByRole('status')).toBeVisible();
   await expectUsable(page);
-  const path = await verifyEntry(page);
+  const build = await verifyDocument(page, document);
   expect((await entry).ok()).toBe(true);
   expect(requests.filter((path) => AUDIO_CHUNK.test(path) || MEDIA.test(path))).toEqual([]);
   const evidence = await page.evaluate(() => {
@@ -86,7 +91,7 @@ test('the published game becomes usable on a cold weak connection before loading
   expect(selected.pathname.startsWith('/daemon-zero/assets/')).toBe(true);
   await expect(page.getByTestId('terminal-screen')).toHaveAttribute('aria-busy', 'false');
   expect(problems).toEqual([]);
-  const report = { browser: context.browser()?.version(), profile: WEAK, cpu: 2, entry: path, evidence, firstSelectedMedia: selected.pathname };
+  const report = { browser: context.browser()?.version(), profile: WEAK, cpu: 2, ...build, evidence, firstSelectedMedia: selected.pathname };
   const json = JSON.stringify(report);
   process.stdout.write('Published cold startup ' + json + '\n');
   await info.attach('published-cold-startup.json', { contentType: 'application/json', body: json });
