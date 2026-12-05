@@ -355,7 +355,9 @@ test('a delayed READ is cancelled when a different saved run is imported', async
     await page.getByTestId('save-import').click();
     await page.getByTestId('save-import-confirm').click();
     await dismissBoot(page);
-    await expect(page.getByTestId('phase-value').first()).toHaveText('0');
+    await expect(page.getByRole('heading', { name: 'BOOT SEQUENCE' })).toBeVisible();
+    await expect(page.getByTestId('manual-cycle')).toBeEnabled();
+    await expect(page.getByTestId('decoded-speech')).toHaveCount(0);
     const loaded = page.waitForResponse((response) => backend.test(response.url()) && response.ok());
     release();
     expect(await (await loaded).finished()).toBeNull();
