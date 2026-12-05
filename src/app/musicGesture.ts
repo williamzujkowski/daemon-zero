@@ -9,9 +9,11 @@
  * would lose the only chance to start playback, which is exactly the failure this
  * module exists to prevent. They detach once the controller reports activation.
  */
+type Gesture = (event?: { isTrusted: boolean }) => void;
+
 export interface GestureDocument {
-  addEventListener(type: string, handler: () => void): void;
-  removeEventListener(type: string, handler: () => void): void;
+  addEventListener(type: string, handler: Gesture): void;
+  removeEventListener(type: string, handler: Gesture): void;
 }
 
 const GESTURES = ['pointerdown', 'keydown', 'touchstart'] as const;
@@ -19,7 +21,7 @@ const GESTURES = ['pointerdown', 'keydown', 'touchstart'] as const;
 /** Returns a function that detaches the listeners. Safe to call more than once. */
 export function attachMusicGestureResume(resume: () => void, doc: GestureDocument): () => void {
   let attached = true;
-  const onGesture = () => { if (attached) resume(); };
+  const onGesture: Gesture = (event) => { if (attached && event?.isTrusted !== false) resume(); };
   const detach = () => {
     if (!attached) return;
     attached = false;

@@ -20,6 +20,7 @@ function Record({ record, audible, volume }: { record: { id: string; title: stri
   useEffect(() => () => { stopVoiceClip(record.id); }, [record.id]);
   // READ becomes STOP while this record talks, the same control the live feed offers (#462).
   const talking = useStore(voiceSpeaking, (state) => state.id === record.id);
+  const failed = useStore(voiceSpeaking, (state) => state.failed === record.id);
   const style = [theme.button, { minHeight: 44, justifyContent: 'center' as const }];
   return <View testID={'recorded-speech-' + record.id} style={{ gap: 8 }}>
     <Text style={theme.heading}>{record.title}</Text>
@@ -31,6 +32,7 @@ function Record({ record, audible, volume }: { record: { id: string; title: stri
       : <Pressable testID={'recorded-speech-read-' + record.id} accessibilityRole="button"
         accessibilityLabel={'[ ▶ READ ] Play ' + record.title + ' aloud'} style={style}
         onPress={() => { playVoiceClip(record.id, volume); }}><Text style={theme.text}>[ ▶ READ ]</Text></Pressable>)}
+    {audible && failed && <Text accessibilityRole="alert" style={theme.muted}>Playback unavailable. Try READ again.</Text>}
   </View>;
 }
 

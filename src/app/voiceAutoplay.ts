@@ -29,7 +29,7 @@ export interface AutoplayPorts {
   /** Whether any clip, autoplayed or read, is talking now. */
   talking(): boolean;
   /** Start a clip; `started` runs when it is first heard. */
-  play(id: string, volume: number, started: () => void): void;
+  play(id: string, volume: number, started: () => void, allowed: () => boolean): void;
   /** Persist the heard set. */
   remember(heard: ReadonlySet<string>): void;
 }
@@ -100,11 +100,20 @@ export class VoiceAutoplay {
     const id = this.queue.shift();
     if (id === undefined) return;
     try {
-      this.ports.play(id, this.gate.speechVolume, () => { this.markHeard(id); });
+      this.ports.play(id, this.gate.speechVolume, () => { this.markHeard(id); },
+        () => this.stillAllowed(id));
     } catch {
       // A clip that cannot even start stays unheard and out of the queue: it is tried again the
       // next time the feed shows it, never in a loop.
     }
+  }
+
+  private stillAllowed(id: string): boolean {
+    if (!this.shown.has(id) || this.heard.has(id)) return false;
+    if (this.open()) return true;
+    // A temporary gate change while loading defers the still-visible line.
+    if (!this.queue.includes(id)) this.queue.unshift(id);
+    return false;
   }
 
   private open(): boolean {

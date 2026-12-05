@@ -13,35 +13,40 @@
  * it. The signal points outward only: this module does not import the music controller, and
  * the two are joined in `musicSession.ts`.
  */
-import { createAudioPlayer } from 'expo-audio';
 import { createStore } from 'zustand/vanilla';
-import { ensureAudioMode, releasePlayer } from './audioPlayer';
+import { voiceBackend, type VoiceBackend } from './voiceBackend';
 import { heldBy } from './pauseSignal';
 import { OUTPUT_SCALE } from './outputLevel';
-import { voiceSources } from './voiceSources';
+import voiceClipIds from './voiceClipIds.json';
 
 interface LiveClip {
   id: string;
-  player: { volume: number };
-  remove(): void;
+  volume: number;
+  player?: { volume: number };
+  remove?(): void;
 }
 
 let playing: LiveClip | null = null;
 let listener: ((talking: boolean) => void) | null = null;
 let announced = false;
+let failed: string | null = null;
 
 /**
  * Which line's clip is in flight, for whoever needs to show it (READ becomes STOP while its own
  * line talks) or wait for it (the autoplay queue starts the next line only into silence). Kept
  * apart from `onVoiceActivity`, whose one listener is the soundtrack's duck.
  */
-export const voiceSpeaking = createStore<{ id: string | null }>(() => ({ id: null }));
+export const voiceSpeaking = createStore<{ id: string | null; loading: boolean; failed: string | null }>(
+  () => ({ id: null, loading: false, failed: null }),
+);
 
 /** Report edges only, so a listener never hears the same state twice. */
 function announce(): void {
   const id = playing?.id ?? null;
-  if (voiceSpeaking.getState().id !== id) voiceSpeaking.setState({ id });
-  const talking = playing !== null;
+  const loading = playing !== null && playing.player === undefined;
+  const state = voiceSpeaking.getState();
+  if (state.id !== id || state.loading !== loading || state.failed !== failed) voiceSpeaking.setState({ id, loading, failed });
+  const talking = playing?.player !== undefined;
   if (talking === announced) return;
   announced = talking;
   listener?.(talking);
@@ -51,7 +56,7 @@ function announce(): void {
 function release(): void {
   const clip = playing;
   playing = null;
-  clip?.remove();
+  clip?.remove?.();
 }
 
 /** Release, and report the ending even if the player throws while being removed: a clip that
@@ -78,8 +83,7 @@ function level(volume: number): number {
 
 /** True when a clip was generated for this content id. Data-driven: no id is hard-coded here. */
 export function hasVoiceClip(id: string): boolean {
-  // Own keys only: `in` would also answer yes for inherited names such as `constructor`.
-  return Object.hasOwn(voiceSources, id);
+  return voiceClipIds.includes(id);
 }
 
 /**
@@ -95,7 +99,8 @@ export function stopVoiceClip(id?: string): void {
 /** Follow the preference while a clip is talking, not only at the moment it starts. */
 export function setVoiceVolume(volume: number): void {
   if (playing === null) return;
-  playing.player.volume = level(volume);
+  playing.volume = level(volume);
+  if (playing.player) playing.player.volume = playing.volume;
 }
 
 /**
@@ -111,44 +116,60 @@ export function setVoiceVolume(volume: number): void {
  * `started` runs once, on the first status that reports the clip playing: the moment it was
  * heard, as distinct from the moment it was asked for. A clip the browser refuses never runs it.
  */
-export function playVoiceClip(id: string, volume: number, started?: () => void): void {
-  const source = hasVoiceClip(id) ? voiceSources[id] : undefined;
-  if (source === undefined) return;
+export function playVoiceClip(id: string, volume: number, started?: () => void, allowed?: () => boolean): void {
+  if (!hasVoiceClip(id)) return;
+  const clip: LiveClip = { id, volume: level(volume) };
   try {
-    // Released without announcing: a replacement is one unbroken stretch of speech, and
-    // reporting the gap would bounce the soundtrack up and straight back down. Inside the try
-    // so that an outgoing player that throws while being removed still reaches the report below.
+    // Replacing a clip is one uninterrupted span for ducking.
     release();
-    // The session is shared with the soundtrack but prepared by neither on the other's behalf.
-    void ensureAudioMode().catch(() => undefined);
-    const player = createAudioPlayer(source, { updateInterval: 250, allowsExternalPlayback: false });
-    let subscription: { remove(): void } | null = null;
-    // Released, not merely removed: a finished clip's native player and its media session
-    // must not outlive it (#186; `releasePlayer`).
-    const clip: LiveClip = { id, player, remove: () => { subscription?.remove(); releasePlayer(player); } };
-    let heard = false;
-    // Owned before anything else can throw, so the failure path below has a player to release.
     playing = clip;
-    player.volume = level(volume);
-    subscription = player.addListener('playbackStatusUpdate', (status) => {
-      // Scoped to this clip, not its id: a late status must not end a newer take of the same line.
-      if (playing !== clip) return;
-      if (status.playing && !heard) { heard = true; started?.(); }
-      // The third way out: a clip that was talking and has been paused by something outside
-      // the app. There is no in-app pause for a clip, so nothing would ever resume it, and on
-      // Android each clip has its own media session that a headset's pause can land on. It
-      // ends like a STOP, which also lets the score back up. Android only: see `heldBy`.
-      if (status.didJustFinish || Boolean(status.error) || (heard && heldBy(status))) end();
-    });
-    player.play();
+    failed = null;
+    const backend = voiceBackend();
+    if ('then' in backend) {
+      // Own the slot synchronously so no queued voice can claim it during the import.
+      void backend.then((loaded) => {
+        if (playing !== clip) return;
+        if (allowed && !allowed()) { end(); return; }
+        startClip(loaded, clip, started);
+        announce();
+      }).catch(() => { failClip(clip); });
+    } else {
+      startClip(backend, clip, started);
+    }
   } catch (error) {
-    // A clip that never started is not talking. Without this, a throwing `play()` left the
-    // player owned and the activity signal true until some unrelated stop.
     try { release(); } catch { /* the original failure is the one worth reporting */ }
     throw error;
   } finally {
-    // Also the failure path: if the replacement could not be created or started, nothing is
-    // talking, and the soundtrack must not stay ducked under silence.
     announce();
   }
+}
+
+/** A failed fetch or start releases the reservation and leaves READ available again. */
+function failClip(clip: LiveClip): void {
+  if (playing !== clip) return;
+  failed = clip.id;
+  end();
+}
+
+/** This stays synchronous when the backend is already loaded, including native calls. */
+function startClip(backend: VoiceBackend, clip: LiveClip, started?: () => void): void {
+  void backend.ensureAudioMode().catch(() => undefined);
+  const player = backend.createVoiceAudioPlayer(clip.id);
+  let subscription: { remove(): void } | null = null;
+  clip.player = player;
+  clip.remove = () => { subscription?.remove(); backend.releasePlayer(player); };
+  let heard = false;
+  player.volume = clip.volume;
+  subscription = player.addListener('playbackStatusUpdate', (status) => {
+    if (playing !== clip) return;
+    if (status.playing && !heard) { heard = true; started?.(); }
+    if (status.error) failClip(clip);
+    else if (status.didJustFinish || (heard && heldBy(status))) end();
+  });
+  player.play();
+}
+
+/** Reject pending work when the app leaves the session that asked for it. */
+export function cancelPendingVoice(): void {
+  if (playing !== null && playing.player === undefined) end();
 }

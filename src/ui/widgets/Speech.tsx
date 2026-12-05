@@ -22,7 +22,7 @@ type Selection = { reduced: boolean; held: string | null; auto: boolean };
 function useSpeech(decoderId: string) {
   const reduced = useReducedMotion();
   const [selection, select] = useState<Selection>({ reduced, held: null, auto: false });
-  const speaking = useStore(voiceSpeaking, (state) => state.id);
+  const speaking = useStore(voiceSpeaking, (state) => state.loading ? null : state.id);
   const eligible = useGame((game) => eligibleAmbientSpeech(game, CONTENT, decoderId).map((line) => line.id).join(','));
   const indices = eligible === '' ? [] : eligible.split(',');
   // Use the previous preference for this render so switching to reduced motion
@@ -39,12 +39,13 @@ function useSpeech(decoderId: string) {
   else if (!talking && selection.auto) select({ reduced, held: null, auto: false });
   return { id: current, text: current === null ? '' : CONTENT.narrative.ambientChatter.find((line) => line.id === current)?.text ?? '',
     next: () => { hold(indices[(indices.indexOf(current ?? '') + 1) % indices.length] ?? null); },
-    canStep: indices.length > 1, hold: () => { hold(current); }, talking,
+    canStep: indices.length > 1, hold: () => { hold(current); },
     canFollow: indices.length > 1 && !reduced && selection.held !== null && !selection.auto, follow: () => { hold(null); } };
 }
 
 /** READ, or STOP while this line's own clip talks: the on-demand control over a voice that may have started by itself. */
-function VoiceControl({ clipId, talking, volume, onRead }: { clipId: string; talking: boolean; volume: number; onRead: () => void }) {
+function VoiceControl({ clipId, volume, onRead }: { clipId: string; volume: number; onRead: () => void }) {
+  const talking = useStore(voiceSpeaking, (state) => state.id === clipId);
   const style = [theme.button, { minHeight: 44, justifyContent: 'center' as const }];
   if (talking) {
     return <Pressable testID="speech-stop" accessibilityRole="button" accessibilityLabel="[ ■ STOP ] Stop reading this transmission aloud"
@@ -67,6 +68,7 @@ export default function Speech({ decoderId, id = 'decoded-speech' }: { decoderId
   // transmission the sibling panel is reading. Panel finding, accepted. While it is on screen the
   // autoplay policy knows it is there, and plays it once if it has never been heard.
   const clipId = speech.id;
+  const failed = useStore(voiceSpeaking, (state) => clipId !== null && state.failed === clipId);
   useEffect(() => {
     if (clipId === null) return undefined;
     voiceAutoplay.show(clipId);
@@ -82,7 +84,10 @@ export default function Speech({ decoderId, id = 'decoded-speech' }: { decoderId
     {source !== null && speech.id !== null && <Text testID="speech-source" style={theme.muted}>{source}</Text>}
     <Text testID={id} style={theme.text}>{speech.text}</Text>
     {clipId !== null && audio.enabled && hasVoiceClip(clipId) &&
-      <VoiceControl clipId={clipId} talking={speech.talking} volume={audio.volume} onRead={speech.hold} />}
+      <VoiceControl clipId={clipId} volume={audio.volume} onRead={speech.hold} />}
+    {audio.enabled && failed && <Text testID="speech-playback-error" accessibilityRole="alert" style={theme.muted}>
+      Playback unavailable. Try READ again.
+    </Text>}
     {speech.canStep && <Pressable ref={nextButton} testID="speech-next" accessibilityRole="button" accessibilityLabel="[ NEXT TRANSMISSION ] Next transmission"
       style={theme.button} onPress={speech.next}><Text style={theme.text}>[ NEXT TRANSMISSION ]</Text></Pressable>}
     {speech.canFollow && <Pressable testID="speech-follow-live" accessibilityRole="button" accessibilityLabel="[ FOLLOW LIVE ] Follow live transmissions"

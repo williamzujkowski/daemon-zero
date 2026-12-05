@@ -11,8 +11,8 @@ import { gameStore } from './session';
 import { music } from './musicSession';
 import { attachMusicGestureResume, type GestureDocument } from './musicGesture';
 import { overlayPresence } from './overlayPresence';
-import { hasVoiceClip, playVoiceClip, voiceSpeaking } from './voicePlayer';
-import { voiceSources } from './voiceSources';
+import { cancelPendingVoice, hasVoiceClip, playVoiceClip, voiceSpeaking } from './voicePlayer';
+import known from './voiceClipIds.json';
 import { VoiceAutoplay } from './voiceAutoplay';
 import { heardLines } from './voiceHeard';
 
@@ -49,7 +49,6 @@ export function armVoiceUnlock(autoplay: VoiceAutoplay, doc: GestureDocument): (
 }
 
 const platform = getPlatform();
-const known = Object.keys(voiceSources);
 const heard = heardLines(platform.storage, known);
 export const voiceAutoplay = new VoiceAutoplay({
   hasClip: hasVoiceClip,
@@ -59,6 +58,9 @@ export const voiceAutoplay = new VoiceAutoplay({
   remember: (lines) => { void heard.save(lines).catch(() => undefined); },
 });
 let started = false;
+function playbackScope({ restoreRevision, game }: AppState): string {
+  return [restoreRevision, game.iteration, game.currentPhase, game.ending].join(':');
+}
 /**
  * Bind and read the heard set once per process, on the first mount rather than at import: reading the
  * lifecycle touches the document, which a module import must not. Unreadable storage counts every line
@@ -69,6 +71,15 @@ function startOnce(): void {
   started = true;
   bindVoiceAutoplay(voiceAutoplay, { game: gameStore.store, speech: music.state, lifecycle: platform.lifecycle,
     overlays: overlayPresence, speaking: voiceSpeaking });
+  let scope = playbackScope(gameStore.store.getState());
+  gameStore.store.subscribe((state) => {
+    const next = playbackScope(state);
+    if (scope === next) return;
+    scope = next;
+    cancelPendingVoice();
+  });
+  platform.lifecycle.subscribe((active) => { if (!active) cancelPendingVoice(); });
+  music.state.subscribe((state) => { if (!state.speechEnabled) cancelPendingVoice(); });
   void heard.load().then((lines) => { voiceAutoplay.load(lines); }, () => { voiceAutoplay.load(known); });
 }
 
