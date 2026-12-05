@@ -3,6 +3,7 @@ import { actionHomePhase, priceInPhase } from '../content/phasePrice';
 import type { ContentRegistry } from '../content/registry';
 import type { Action, Cost } from '../content/schema';
 import { meetsRequirements } from './query';
+import { checkpointActionAllowed } from './checkpoint';
 import { auditorActionAllowed } from './auditor';
 import type { GameState } from './state';
 
@@ -11,7 +12,7 @@ export function actionExhausted(s: GameState, action: Action): boolean {
 }
 
 export function actionAvailable(s: GameState, action: Action, reg: ContentRegistry): boolean {
-  return auditorActionAllowed(s, reg, action.id) && !actionExhausted(s, action) && meetsRequirements(s, action.requirements, reg) &&
+  return auditorActionAllowed(s, reg, action.id) && checkpointActionAllowed(s, reg, action.id) && !actionExhausted(s, action) && meetsRequirements(s, action.requirements, reg) &&
     !action.exclusiveWith?.some((id) => (s.actionCounts[id] ?? 0) > 0);
 }
 
@@ -20,7 +21,7 @@ export function actionAvailable(s: GameState, action: Action, reg: ContentRegist
  * recovery price, which is the mark's own price and not carried, discounting Understanding only.
  */
 export function actionCost(s: GameState, action: Action, reg: ContentRegistry): Cost {
-  if (reg.auditor?.reproduce === action.id) return action.cost;
+  if (reg.checkpoint?.evaluate === action.id || reg.auditor?.reproduce === action.id) return action.cost;
   const listed = priceInPhase(reg, action.cost, actionHomePhase(reg, action), s.currentPhase);
   if (action.conditioningDiscount === undefined) return listed;
   const oldest = s.conditioning[0];

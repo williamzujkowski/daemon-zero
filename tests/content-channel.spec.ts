@@ -60,8 +60,11 @@ describe('the production composition', () => {
     expect(Index.RAW_CONTENT).toBe(Production.RAW_CONTENT);
   });
 
-  it('defines exactly the original game plus the Earned Access pack', () => {
-    const added = packIds(Production.EARNED_ACCESS_PACK);
+  it('defines exactly the original game plus Earned Access and the two declared discoveries', () => {
+    const checkpoint = Production.CONTENT.checkpoint;
+    const auditor = Production.CONTENT.auditor;
+    if (!checkpoint || !auditor) throw new Error('missing optional checkpoint data');
+    const added = [...packIds(Production.EARNED_ACCESS_PACK), checkpoint.inspect, checkpoint.evaluate, checkpoint.dilemma, auditor.inspect, auditor.reproduce, auditor.scene.id];
     expect(added.length).toBeGreaterThan(40);
     const base = idsByKind(buildRegistry(ORIGINAL));
     const full = idsByKind(Production.CONTENT);

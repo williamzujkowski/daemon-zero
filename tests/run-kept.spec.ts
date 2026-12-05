@@ -41,7 +41,7 @@ describe('save v15 (#377)', () => {
     // Nor does v26 (#518, fleets), v27 (#519, the raid aftermath) or v28 (#541), which adds only a merge key and a count to log lines.
     // Nor does v29 (#536, the standing stance), v30 (#556, the covert record) or v31 (#542, the finale beats told).
     // v32 adds durable story acknowledgement without changing this transition.
-    expect(SCHEMA_VERSION).toBe(35);
+    expect(SCHEMA_VERSION).toBe(37);
     const raw = readFileSync('tests/fixtures/pre-release-v14.json', 'utf8');
     const before = JSON.parse(raw) as { legacy: { runs: Record<string, unknown>[] } };
     expect(before.legacy.runs.length).toBeGreaterThan(0);

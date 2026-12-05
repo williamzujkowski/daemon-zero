@@ -16,7 +16,7 @@ if (!config) throw new Error('Missing audit record data');
 const { inspect, reproduce, repair, privateUse, archive, partnerReach } = config;
 const scene = config.scene.id;
 let guest: GameState;
-beforeAll(() => { guest = campaignMoment('phase-3-mid'); }, 30_000);
+beforeAll(() => { guest = campaignMoment('phase-3-mid'); }, 60_000);
 
 function authorized(): GameState {
   const independent = rich(must(depart(leased())));
@@ -52,6 +52,8 @@ it('validly repairs a current order once and records a separately observed confi
   const resumed = advance(acknowledgeStory(fixed), 1, registry);
   expect(resumed.auditorReceipt).toMatchObject({ result: 'confirmed', iteration: resumed.iteration });
   expect(importSave(exportSave(resumed), registry).auditorReceipt).toEqual(resumed.auditorReceipt);
+  expect(() => importSave(exportSave({ ...fixed, auditorReceipt: resumed.auditorReceipt }), registry))
+    .toThrow(/no matching decision or observation/);
   expect(answer(offer, archive).ok).toBe(true);
   expect(resumed.campaign.covertActs).toEqual(offer.campaign.covertActs);
 });

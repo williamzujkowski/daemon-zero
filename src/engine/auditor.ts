@@ -59,11 +59,18 @@ export function auditorRestoreProblem(s: GameState, reg: ContentRegistry): strin
   if (inspected > 1 || reproduced > inspected) return 'reservation audit has no valid current investigation';
   const record = auditorHistory(s, reg);
   const receipt = s.auditorReceipt;
-  if (receipt && (record?.status !== 'resolved' || record.sourceIteration !== receipt.iteration || receipt.iteration > s.iteration
+  const observation = record?.status === 'resolved' ? record.auditorObservation : undefined;
+  if (!receipt) return observation === undefined ? null : 'reservation observation has no receipt';
+  if (record?.status !== 'resolved' || record.origin !== 'play' || record.sourceIteration !== receipt.iteration
+    || observation !== receipt.logSeq || receipt.logSeq > s.logSeq || receipt.atSimSec > s.simTimeSec
+    || (receipt.iteration === s.iteration && (receipt.atSimSec < s.iterationStartedAtSimSec || reproduced !== 1))
     || (receipt.result === 'confirmed' ? receipt.order !== authored.order : receipt.order !== null)
     || (receipt.result === 'confirmed' && receipt.iteration === s.iteration && !s.unlockedNodes.includes(authored.partnerReach))
-    || record.outcome !== (receipt.result === 'discrepancy' ? authored.privateUse : authored.repair))) {
-    return 'reservation receipt has no matching decision';
+    || record.outcome !== (receipt.result === 'discrepancy' ? authored.privateUse : authored.repair)) {
+    return 'reservation receipt has no matching decision or observation';
   }
-  return null;
+  const log = s.logs.find((entry) => entry.seq === receipt.logSeq);
+  const text = receipt.result === 'confirmed' ? authored.repairReceipt
+    : receipt.result === 'unconfirmed' ? authored.repairUnconfirmed : authored.privateReceipt;
+  return log && (log.text !== text || log.simTimeSec !== receipt.atSimSec) ? 'reservation receipt contradicts the recorded observation' : null;
 }

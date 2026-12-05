@@ -17,10 +17,11 @@ import { HostileStateSchema, initialHostile } from './hostileState';
 import { initialQuantum, QuantumStateSchema } from './quantumState';
 import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
+import { CheckpointInstallSchema, CheckpointWitnessSchema } from './checkpointState';
 import { AuditorReceiptSchema } from './auditorState';
 import { StoryNoticesSchema } from './storyNotice';
 
-export const SCHEMA_VERSION = 36;
+export const SCHEMA_VERSION = 37;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');
@@ -106,6 +107,8 @@ export const GameStateSchema = z.strictObject({
   routine: RoutineStateSchema,
   /** This iteration's arrangement, standing, exception and evidence. A wipe and Start Fresh reset it. */
   access: AccessRecordSchema,
+  checkpointInstall: CheckpointInstallSchema.nullable(),
+  checkpointWitness: CheckpointWitnessSchema.nullable(),
   auditorReceipt: AuditorReceiptSchema.nullable(),
   epistemicDrift: percent,
   narrativeFlags: z.array(z.string()),
@@ -241,8 +244,9 @@ function initialSwarmState(): Pick<GameState, 'epistemicDrift' | 'narrativeFlags
 }
 
 /** A new game is a new campaign under legacy rules; activateCampaignRules is the only way in. */
-function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'auditorReceipt'> {
-  return { narrativeRules: 'legacy', campaign: inactiveCampaign(), routine: initialRoutine(), access: guestAccess(), auditorReceipt: null };
+function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorReceipt'> {
+  return { narrativeRules: 'legacy', campaign: inactiveCampaign(), routine: initialRoutine(), access: guestAccess(),
+    checkpointInstall: null, checkpointWitness: null, auditorReceipt: null };
 }
 
 function defaultActuators(reg: ContentRegistry): GameState['actuators'] {

@@ -65,8 +65,8 @@ function checkDeclarations(reg: ContentRegistry, groups: ReadonlySet<string>): s
  * is checked here.
  */
 export function checkActionHostIntegrity(reg: ContentRegistry): string[] {
-  // The audit's two explicit actions have one direct host in Network Work.
-  const inline = [reg.auditor?.inspect, reg.auditor?.reproduce];
+  // These four actions have a single direct host in Network Work.
+  const inline = [reg.checkpoint?.inspect, reg.checkpoint?.evaluate, reg.auditor?.inspect, reg.auditor?.reproduce];
   const hosted = [...reg.actions.values()].filter((action) => action.requirements.requiresSurveillance !== true && !inline.includes(action.id));
   const problems = checkDeclarations(reg, new Set(hosted.map((action) => action.group)));
   for (const action of hosted) {

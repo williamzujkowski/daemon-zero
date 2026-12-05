@@ -7,7 +7,7 @@ import DisclosureText from './DisclosureText';
 import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
 import type { Cost, Dilemma, DilemmaChoice } from '../content/schema';
-import { auditorChoiceAllowed, canAfford, choiceCost, choiceText, computeUnitOf, dilemmaContext, followUpAccess, offeredChoices, presentationToken, recallPreview, resolveDilemma } from '../engine';
+import { auditorChoiceAllowed, canAfford, checkpointEvaluated, choiceCost, choiceText, computeUnitOf, dilemmaContext, followUpAccess, offeredChoices, presentationToken, recallPreview, resolveDilemma } from '../engine';
 import { gameRuntime } from '../app/session';
 import ConditioningImpact from './ConditioningImpact';
 import Effects from './Effects';
@@ -78,16 +78,23 @@ function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable }: {
  * with exactly what it shows. `token` is the presentation this choice was rendered for; a press against any other is
  * refused. The price is the one the engine charges in this phase (#494), never the listed one.
  */
+function unavailableReason(evaluated: boolean, scoped: boolean): string {
+  if (!evaluated) return ' // the current rack or evaluation is unavailable';
+  return scoped ? ' // unavailable for this decision' : ' // current reservation scope is unavailable';
+}
+
 function Choice({ choice, dilemma, token, initiallyOpen }: { choice: DilemmaChoice; dilemma: Dilemma; token: string; initiallyOpen: boolean }) {
   const [open, setOpen] = useState(initiallyOpen);
   const dilemmaId = dilemma.id;
   const phase = useGame((game) => game.currentPhase);
   const cost = choiceCost({ currentPhase: phase }, dilemma, choice, CONTENT);
+  const needsEvaluation = CONTENT.checkpoint?.dilemma === dilemmaId && CONTENT.checkpoint.archive !== choice.id;
+  const evaluated = useGame((game) => !needsEvaluation || checkpointEvaluated(game, CONTENT));
   const scoped = useGame((game) => auditorChoiceAllowed(game, CONTENT, dilemmaId, choice.id));
-  const affordable = useGame((game) => scoped && canAfford(game, cost, CONTENT));
+  const affordable = useGame((game) => evaluated && scoped && canAfford(game, cost, CONTENT));
   const label = useGame((game) => choiceText(game, { id: dilemmaId }, choice, CONTENT).label);
   const unit = useComputeUnit();
-  const summary = 'Cost: ' + costText(cost, false, unit) + (affordable ? '' : scoped ? ' // unavailable for this decision' : ' // current reservation scope is unavailable');
+  const summary = 'Cost: ' + costText(cost, false, unit) + (affordable ? '' : unavailableReason(evaluated, scoped));
   return <View testID={'dilemma-card-' + choice.id} style={theme.panel}>
     <View testID={'dilemma-card-' + choice.id + '-heading'} accessibilityRole="header">
       <Pressable testID={'dilemma-card-' + choice.id + '-toggle'} accessibilityRole="button" accessibilityState={{ expanded: open }}

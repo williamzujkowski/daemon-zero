@@ -1,6 +1,7 @@
 import type { ContentRegistry } from '../../content/registry';
 import type { Dilemma } from '../../content/schema';
 import { closeLostDeferrals, isResumable, mayPresent, reserveOccurrence, resumeOccurrence } from '../campaignLifecycle';
+import { checkpointEvaluated } from '../checkpoint';
 import { auditorEvaluated } from '../auditor';
 import { isCampaignActive, isCampaignConsumed } from '../campaignQuery';
 import { followUpPrerequisiteHolds, followUpReachable } from '../followUp';
@@ -41,6 +42,7 @@ function firePending(d: GameState, pending: NonNullable<GameState['pendingDilemm
 function isFresh(d: GameState, dilemma: Dilemma, reg: ContentRegistry): boolean {
   // Every check is pure, so order never changes the answer. The trigger goes first because this runs for
   // every unresolved dilemma on every tick and most triggers fail on their first cheap field read.
+  if (reg.checkpoint?.dilemma === dilemma.id && !checkpointEvaluated(d, reg)) return false;
   if (reg.auditor?.scene.id === dilemma.id && !auditorEvaluated(d, reg)) return false;
   return dilemma.finding === undefined && meetsRequirements(d, dilemma.trigger, reg) && !isCampaignConsumed(d, dilemma) &&
     followUpPrerequisiteHolds(d, dilemma) && followUpReachable(d, dilemma, reg);

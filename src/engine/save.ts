@@ -32,6 +32,7 @@ import { recountGuestCycles } from './saveCycles';
 import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
 import { shardEvidenceProblem } from './operationalEvidence';
 import { reconcileStoryNotices } from './storyNotice';
+import { checkpointRestoreProblem } from './checkpoint';
 import { auditorRestoreProblem } from './auditor';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
@@ -196,7 +197,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     }));
     return { ...save, campaign: { ...save.campaign, events } };
   },
-  35: (save) => ({ ...save, auditorReceipt: null }),
+  35: (save) => ({ ...save, checkpointInstall: null, checkpointWitness: null }),
+  36: (save) => ({ ...save, auditorReceipt: null }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -366,7 +368,8 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   const shardEvidence = shardEvidenceProblem(campaign, reg);
   if (shardEvidence !== null) throw new SaveError(shardEvidence);
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)
-    ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign) ?? auditorRestoreProblem(campaign, reg);
+    ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
+    ?? auditorRestoreProblem(campaign, reg);
   if (access !== null) throw new SaveError(access);
   if (hasConflictingNarrativeFlags(campaign, reg)) throw new SaveError(CONTRADICTION);
   return reconcileStoryNotices(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg);
