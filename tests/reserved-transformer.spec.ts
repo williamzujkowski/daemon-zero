@@ -11,7 +11,7 @@ import { must } from './helpers';
 const reg = CONTENT;
 const config = reg.transformer;
 if (!config) throw new Error('missing authored grid reserve');
-const { provider, cages, minCages, scene, request, interruptible, firm, honor, refuse } = config;
+const { provider, cages, minCages, scene, request, interruptible, firm, honor, refuse, decline } = config;
 
 let connected: GameState;
 beforeAll(() => {
@@ -155,4 +155,16 @@ it('can relinquish the still queued request without inventing a modal response',
   expect(restored.transformerResponses).toEqual([]);
   expect(restored.campaign.events[request.id]).toMatchObject({ status: 'interrupted' });
   expect(transformerDelivery(restored, reg).cycles).toBe(0);
+});
+
+it('keeps a witnessed free decline and rejects a decline the player never saw', () => {
+  const offer = waitFor(must(manageTransformer(connected, 'terms', reg)), scene.id);
+  const declined = choose({ ...offer, capital: 0 }, scene.id, decline);
+  expect(declined.capital).toBe(0);
+  const earlier = importSave(exportSave(wipe(declined, reg, 'qualification')), reg);
+  expect(earlier.campaign.events[scene.id]).toMatchObject({ outcome: decline,
+    transformerDecline: { iteration: declined.iteration } });
+  const fake = { ...connected, campaign: { ...connected.campaign, events: { ...connected.campaign.events,
+    [scene.id]: { status: 'resolved' as const, outcome: decline, sourceIteration: connected.iteration, origin: 'play' as const } } } };
+  expect(() => importSave(exportSave(fake), reg)).toThrow(/no matching signed terms or observation/);
 });

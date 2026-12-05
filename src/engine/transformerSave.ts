@@ -35,8 +35,18 @@ function validRequestMark(s: GameState, t: Authored, sign: Signing): boolean {
     mark.atSimSec >= sign.atSimSec + t.callAfterActiveSec - 1e-6 && matchesLog(s, { ...mark, iteration: sign.iteration }, t.requestReadyLog));
 }
 
+function validDecline(s: GameState, authored: Authored, original: NonNullable<ReturnType<typeof transformerHistory>>): boolean {
+  if (original.status !== 'resolved') return true;
+  const decline = original.transformerDecline;
+  if (original.outcome !== authored.decline) return decline === undefined;
+  if (!decline || original.origin !== 'play' || decline.iteration !== original.sourceIteration || decline.logSeq <= decline.termsLog) return false;
+  const choiceLog = authored.scene.choices.find((choice) => choice.id === authored.decline)?.effects.logText;
+  return (decline.iteration < s.iteration || s.transformer?.termsLog === decline.termsLog) && matchesLog(s, decline, choiceLog);
+}
+
 function chronology(s: GameState, reg: ContentRegistry, authored: Authored): boolean {
   const original = transformerHistory(s, reg);
+  if (original && !validDecline(s, authored, original)) return false;
   const { transformerSignings: signed, transformerResponses: responses } = s;
   const first = signed[0];
   if (!first) return responses.length === 0 && (original?.status !== 'resolved' || original.outcome === authored.decline);
@@ -95,6 +105,8 @@ function validClock(s: GameState, authored: Authored, service: Service, response
 
 export function transformerRestoreProblem(s: GameState, reg: ContentRegistry): string | null {
   const authored = reg.transformer;
+  if (Object.entries(s.campaign.events).some(([id, event]) => id !== authored?.scene.id &&
+    event.status === 'resolved' && event.transformerDecline !== undefined)) return 'unrelated event contains grid terms';
   if (!authored) return s.transformer || s.transformerSignings.length || s.transformerResponses.length ? 'unknown grid reserve' : null;
   if (!chronology(s, reg, authored)) return 'grid response history has no matching signed terms or observation';
   const agreement = s.transformer;

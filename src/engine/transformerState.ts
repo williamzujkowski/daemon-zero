@@ -12,8 +12,10 @@ export const TransformerResponseSchema = z.strictObject({
   iteration, signingLog: logSeq, logSeq, atSimSec: duration, text: z.string().min(1),
   response,
 });
+export const TransformerDeclineSchema = z.strictObject({ iteration, termsLog: logSeq, logSeq, atSimSec: duration });
 export const TransformerStateSchema = z.strictObject({
   requestedTerms: z.boolean(),
+  termsLog: logSeq.nullable(),
   service: z.strictObject({
     mode, signingLog: logSeq,
     suspended: z.boolean(),

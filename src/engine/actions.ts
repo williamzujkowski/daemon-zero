@@ -357,7 +357,9 @@ export function manageTransformer(s: GameState, operation: 'terms' | 'renew' | '
   const service = s.transformer?.service;
   const history = transformerHistory(s, reg);
   if (operation === 'terms' && transformerOffer(s, reg) && history === null && !s.transformer) {
-    return accept({ ...s, transformer: { requestedTerms: true, service: null } });
+    const draft = { ...s };
+    pushLog(draft, reg, config.terms, 'CORP');
+    return accept({ ...draft, transformer: { requestedTerms: true, termsLog: draft.logSeq, service: null } });
   }
   if (operation === 'renew' && transformerOffer(s, reg) && !service && history?.status === 'resolved' && history.outcome !== config.decline) {
     const choice = config.scene.choices.find((entry) => entry.id === history.outcome);
