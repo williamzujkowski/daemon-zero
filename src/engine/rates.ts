@@ -24,6 +24,7 @@ interface Aggregate {
   cycles: number;
   /** Positive compute output from power-consuming sources; throttled by grid efficiency. */
   poweredCycles: number;
+  lotCycles: number;
   understanding: number;
   heat: number;
   suspicion: number;
@@ -41,6 +42,7 @@ function emptyAggregate(): Aggregate {
   return {
     cycles: 0,
     poweredCycles: 0,
+    lotCycles: 0,
     understanding: 0,
     heat: 0,
     suspicion: 0,
@@ -127,8 +129,10 @@ function addNodes(a: Aggregate, s: GameState, reg: ContentRegistry, by: Coupling
     const share = s.checkpointInstall ? checkpointCycleFraction(s, reg, id) : 0;
     const delta = fact.node.tickDelta;
     const effective = share === 0 ? delta : { ...delta, cyclesPerSec: delta.cyclesPerSec * (1 + share) };
+    const poweredBefore = a.poweredCycles;
     addDelta(a, effective, 1, output.scale, output.suspicionScale, output.understandingScale, fact.powered,
       deliveredShare(fact.link, by) * intact * radiatorShareOf(radiated, fact.radiatorSlot));
+    if (id === reg.lot?.holding) a.lotCycles = a.poweredCycles - poweredBefore;
     a.aegisReductionTech = Math.max(a.aegisReductionTech, fact.aegisRatio);
     // financeEnabled() states the same rule for readers outside the tick.
     if (fact.finance) a.financeEnabled = true;
@@ -277,8 +281,9 @@ export function computeRates(s: GameState, reg: ContentRegistry, dormant = false
   const contract = transformerDelivery(s, reg, dormant);
   const pooled = Math.max(0, a.wGenerated - contract.reserve);
   const short = a.wConsumed > pooled;
-  const gridEfficiency = short ? Math.max(b.minGridEfficiency, pooled / a.wConsumed) : 1;
-  const gross = a.cycles + a.poweredCycles * gridEfficiency + contract.cycles;
+  const lotGridEfficiency = short ? pooled / a.wConsumed : 1;
+  const gridEfficiency = Math.max(b.minGridEfficiency, lotGridEfficiency);
+  const gross = a.cycles + (a.poweredCycles - a.lotCycles) * gridEfficiency + a.lotCycles * lotGridEfficiency + contract.cycles;
   const diverted = a.financeEnabled && gross > 0 ? gross * s.actuators.computeProfitAllocationRatio : 0;
   const revenue = (a.income + diverted * usdPerDivertedFlop(reg)) * a.revenueMultiplier;
 
@@ -297,6 +302,7 @@ export function computeRates(s: GameState, reg: ContentRegistry, dormant = false
     wattsGenerated: pooled + contract.delivered,
     ...(contract.reserve > 0 ? { reserveGridWatts: contract.reserve, deliveredReserveWatts: contract.delivered } : {}),
     wattsConsumed: a.wConsumed + contract.delivered,
+    ...(a.lotCycles > 0 ? { lotGridEfficiency } : {}),
     gridEfficiency,
     aegisScanPerSec: aegisScanRate(s, reg, a),
   };

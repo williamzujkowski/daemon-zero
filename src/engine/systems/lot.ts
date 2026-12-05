@@ -3,5 +3,5 @@ import type { TickSystem } from './types';
 
 export const advanceLotOrder: TickSystem = (draft, { dormant, dt }) => {
   const order = draft.lotOrder;
-  if (!dormant && order && !order.paid?.commissioned) draft.lotOrder = { ...order, elapsedSec: order.elapsedSec + dt };
+  if (!dormant && order && !order.closed && !order.paid?.commissioned) draft.lotOrder = { ...order, elapsedSec: order.elapsedSec + dt };
 };

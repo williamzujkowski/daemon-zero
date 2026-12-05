@@ -1,8 +1,8 @@
 /** The charged lot bypasses the published hold only on the documented independent line. */
 import { beforeAll, expect, it } from 'vitest';
-import { CONTENT } from '../src/content';
-import { advance, buyRepeatable, exportSave, importSave, lotCanCommission, lotDelay, manageLot, presentationToken,
-  resolveDilemma, unlockNode, type GameState } from '../src/engine';
+import { buildRegistry, CONTENT, RAW_CONTENT } from '../src/content';
+import { advance, buyRepeatable, cycleContributions, exportSave, importSave, lotCanCommission, lotDelay, manageLot, presentationToken,
+  resolveDilemma, unlockNode, wipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
 import { campaignMoment } from './e2e/atlas/campaignSaves';
@@ -41,7 +41,8 @@ it('traces the real 25/75-second hold without losing the ordinary vendor or payi
   const trace = must(manageLot(start, 'trace', reg));
   expect(trace.capital).toBe(start.capital);
   expect(lotDelay(trace, reg, shared)).toBe(15);
-  const knownHold = { ...trace, lotOrder: { elapsedSec: 12, requestedTerms: false, paid: null } };
+  if (!trace.lotOrder) throw new Error('missing inspected lot');
+  const knownHold = { ...trace, lotOrder: { ...trace.lotOrder, elapsedSec: 12 } };
   expect(lotDelay(knownHold, reg, shared)).toBe(63);
   expect(lotDelay(knownHold, reg, independent)).toBe(30);
   const current = offered(knownHold);
@@ -57,6 +58,21 @@ it('pays for and commissions one actual imported lot after a foreground release'
   const paid = choose(current, independent);
   expect(current.capital - paid.capital).toBe(285e6);
   expect(paid.unlockedNodes).not.toContain(holding);
+  if (!paid.lotOrder?.paid) throw new Error('missing paid lot');
+  expect(() => importSave(exportSave({ ...paid, lotOrder: { ...paid.lotOrder,
+    paid: { ...paid.lotOrder.paid, releaseAtSec: paid.lotOrder.paid.releaseAtSec - 2 } } }), reg))
+    .toThrow(/recorded source or settlement/);
+  const woundUp = importSave(exportSave(wipe(paid, reg, 'qualification')), reg);
+  expect(woundUp.lotOrder).toBeNull();
+  expect(woundUp.campaign.events[scene.id]).toMatchObject({ outcome: independent,
+    lotPurchase: { choice: independent, commissionedLog: null } });
+  expect(woundUp.unlockedNodes).not.toContain(holding);
+  const oldRecord = woundUp.campaign.events[scene.id];
+  if (oldRecord?.status !== 'resolved' || !oldRecord.lotPurchase) throw new Error('missing original payment');
+  const forged = { ...woundUp, campaign: { ...woundUp.campaign, events: { ...woundUp.campaign.events,
+    [scene.id]: { ...oldRecord, lotPurchase: { ...oldRecord.lotPurchase, commissionedLog: woundUp.logSeq } },
+  } } };
+  expect(() => importSave(exportSave(forged), reg)).toThrow(/lot commission has no retained receipt/);
   expect(lotCanCommission(paid, reg)).toBe(false);
   let later = importSave(exportSave(paid), reg);
   for (let i = 0; i < 150 && !lotCanCommission(later, reg); i++) {
@@ -67,4 +83,20 @@ it('pays for and commissions one actual imported lot after a foreground release'
   expect(commissioned.unlockedNodes).toContain(holding);
   expect(commissioned.lotOrder?.paid?.commissioned).toBe(true);
   expect(unlockNode(commissioned, holding, reg)).toMatchObject({ ok: false, state: commissioned });
+  const restored = importSave(exportSave(commissioned), reg);
+  expect(restored.lotOrder?.paid?.commissioned).toBe(true);
+  expect(cycleContributions(restored, reg).some(({ id, cyclesPerSec }) => id === holding && cyclesPerSec > 0)).toBe(true);
+  const noSupply = { ...restored, levels: {}, unlockedNodes: [holding] };
+  expect(cycleContributions(noSupply, reg).some(({ id }) => id === holding)).toBe(false);
+  expect(restored.campaign.events[scene.id]).toMatchObject({ lotPurchase: { commissionedLog: expect.any(Number) } });
+});
+
+it('rejects a reversed hold window or a nonexistent paid holding', () => {
+  const raw = RAW_CONTENT.lot as typeof config;
+  expect(() => buildRegistry({ ...RAW_CONTENT, lot: { ...raw, holdEnd: 20 } })).toThrow(/two distinct priced release schedules/);
+  expect(() => buildRegistry({ ...RAW_CONTENT, lot: { ...raw, holding: 'missing-holding' } })).toThrow(/prepaid powered physical holding/);
+  const fraudulent = raw.scene.choices.map((choice) => choice.id === shared
+    ? { ...choice, effects: { ...choice.effects, capitalDelta: 1e9 } } : choice);
+  expect(() => buildRegistry({ ...RAW_CONTENT, lot: { ...raw, scene: { ...raw.scene, choices: fraudulent } } }))
+    .toThrow(/choices may only record their authored receipt/);
 });

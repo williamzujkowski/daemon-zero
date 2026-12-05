@@ -18,7 +18,7 @@ import { initialQuantum, QuantumStateSchema } from './quantumState';
 import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
 import { TransformerResponseSchema, TransformerStateSchema } from './transformerState';
-import { LotOrderSchema } from './lotState';
+import { LotOrderSchema, LotReceiptSchema } from './lotState';
 import { CheckpointInstallSchema, CheckpointWitnessSchema } from './checkpointState';
 import { AuditorInvestigationSchema, AuditorReceiptSchema } from './auditorState';
 import { StoryNoticesSchema } from './storyNotice';
@@ -53,6 +53,7 @@ export const RatesSchema = z.strictObject({
   reserveGridWatts: nonNegative.optional(),
   deliveredReserveWatts: nonNegative.optional(),
   wattsConsumed: nonNegative,
+  lotGridEfficiency: nonNegative.optional(),
   gridEfficiency: ratio,
   aegisScanPerSec: nonNegative,
 });
@@ -116,6 +117,7 @@ export const GameStateSchema = z.strictObject({
   auditorInvestigation: AuditorInvestigationSchema.nullable(),
   auditorReceipt: AuditorReceiptSchema.nullable(),
   lotOrder: LotOrderSchema.nullable(),
+  lotReceipt: LotReceiptSchema.nullable(),
   transformer: TransformerStateSchema.nullable(),
   transformerResponses: z.array(TransformerResponseSchema),
   epistemicDrift: percent,
@@ -252,9 +254,9 @@ function initialSwarmState(): Pick<GameState, 'epistemicDrift' | 'narrativeFlags
 }
 
 /** A new game is a new campaign under legacy rules; activateCampaignRules is the only way in. */
-function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder' | 'transformer' | 'transformerResponses'> {
+function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder' | 'lotReceipt' | 'transformer' | 'transformerResponses'> {
   return { narrativeRules: 'legacy', campaign: inactiveCampaign(), routine: initialRoutine(), access: guestAccess(),
-    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null, transformer: null, transformerResponses: [] };
+    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null, lotReceipt: null, transformer: null, transformerResponses: [] };
 }
 
 function defaultActuators(reg: ContentRegistry): GameState['actuators'] {

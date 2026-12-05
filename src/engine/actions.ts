@@ -94,6 +94,7 @@ function endRun(d: GameState, node: RegistryNode, reg: ContentRegistry): void {
   const ending = forced ?? chooseEnding(d, reg);
   d.ending = ending.id;
   d.checkpointInstall = null;
+  if (d.lotOrder) d.lotOrder = { ...d.lotOrder, closed: true };
   d.transformer = null;
   // A raid's harm no scene will now answer goes on record first, so the ending account can name the person (#519).
   finalizeHarmAtRunEnd(d, reg);
@@ -319,7 +320,12 @@ export function manageLot(s: GameState, operation: 'trace' | 'terms' | 'replace'
   if (!config || !lotOfferAvailable(s, reg)) return refuse(s, 'there is no eligible optional procurement');
   const order = s.lotOrder;
   const history = lotHistory(s, reg);
-  if (operation === 'trace' && order === null) return accept({ ...s, lotOrder: { elapsedSec: 0, requestedTerms: false, paid: null } });
+  if (operation === 'trace' && order === null) {
+    const traced = { ...s };
+    pushLog(traced, reg, config.records, 'CORP');
+    return accept({ ...traced, lotOrder: { tracedAt: s.simTimeSec, traceLog: traced.logSeq,
+      closed: false, elapsedSec: 0, requestedTerms: false, paid: null } });
+  }
   if (!order || order.paid) return refuse(s, 'there is no open traced order');
   if (operation === 'terms' && history === null && !order.requestedTerms) {
     return accept({ ...s, lotOrder: { ...order, requestedTerms: true } });
@@ -331,6 +337,7 @@ export function manageLot(s: GameState, operation: 'trace' | 'terms' | 'replace'
   if (!choice || !canAfford(s, choice.cost, reg)) return refuse(s, 'the replacement quote is unavailable or unaffordable');
   const draft = { ...s, lotOrder: { ...order, requestedTerms: true } };
   payCost(draft, choice.cost);
+  pushLog(draft, reg, choice.effects.logText, choice.effects.logCategory);
   markLotPaid(draft, reg, config.scene.id, choice.id);
   return accept(draft);
 }
