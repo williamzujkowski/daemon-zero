@@ -2,7 +2,8 @@
  * The V29 fixtures of tests/sim-assignment.spec.ts, shared with the sim worker (tests/sim-worker-scenarios.ts): preview
  * content with the assignment and every scene it leads to taken out, and a policy wrapper that enters campaign rules.
  */
-import { CONTENT as PREVIEW, EARNED_ACCESS_PACK, ORIGINAL_RAW_CONTENT as ORIGINAL_RAW } from '../src/content';
+import { CONTENT as PREVIEW, EARNED_ACCESS_PACK, ORIGINAL_RAW_CONTENT as ORIGINAL_RAW, RAW_CONTENT } from '../src/content';
+import { withPackagedLot } from '../src/content/production';
 import { applyPack } from '../src/content/pack';
 import { buildRegistry, type ContentRegistry } from '../src/content/registry';
 import { activateCampaignRules, type GameState } from '../src/engine';
@@ -29,11 +30,12 @@ export function withoutAssignment(): ContentRegistry {
   const copy = { ...EARNED_ACCESS_PACK.contextCopy, phases: EARNED_ACCESS_PACK.contextCopy.phases.filter((item) => !independent(item)),
     thresholds: EARNED_ACCESS_PACK.contextCopy.thresholds.filter((item) => !independent(item)),
     threatResponses: EARNED_ACCESS_PACK.contextCopy.threatResponses.filter((item) => !independent(item)) };
-  return buildRegistry({
+  return buildRegistry(withPackagedLot({
+    auditor: RAW_CONTENT.auditor,
     ...applyPack(ORIGINAL_RAW, { ...EARNED_ACCESS_PACK, assignments: [], contextCopy: copy,
       dilemmas: EARNED_ACCESS_PACK.dilemmas.filter((item) => !dropped.has(idOf(item))).map(withoutDroppedLinks),
       campaignFacts: EARNED_ACCESS_PACK.campaignFacts.filter((fact) => !dropped.has(eventOf(fact))) }),
-  });
+  }));
 }
 
 /** A bot strategy that first enters campaign rules, as the preview app admits every game. */
