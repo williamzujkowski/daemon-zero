@@ -3,6 +3,7 @@
  * event, the capture-once legacy ending baseline, source-scoped ending evidence and the one pinned
  * clue. Kept apart from state.ts so the GameState schema stays readable; state.ts embeds these.
  */
+import { AuditorDecisionSchema } from './auditorState';
 import { CheckpointVerificationSchema } from './checkpointState';
 import { z } from 'zod';
 import { TraitSchema } from '../content/schema';
@@ -40,6 +41,7 @@ export const CampaignRecordSchema = z.discriminatedUnion('status', [
     origin: z.enum(['play', 'legacy']),
     /** Completion, distinct from the original omen of a deferred occurrence. */
     completion: z.strictObject({ iteration: sourceIteration, order: sourceIteration }).optional(),
+    auditorDecision: AuditorDecisionSchema.optional(),
     auditorObservation: z.number().int().positive().optional(),
     checkpointVerification: CheckpointVerificationSchema.optional(),
   }),

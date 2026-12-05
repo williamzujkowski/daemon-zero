@@ -33,7 +33,7 @@ import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
 import { shardEvidenceProblem } from './operationalEvidence';
 import { reconcileStoryNotices } from './storyNotice';
 import { checkpointRestoreProblem } from './checkpoint';
-import { auditorRestoreProblem } from './auditor';
+import { auditorRestoreProblem } from './auditorSave';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -198,7 +198,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     return { ...save, campaign: { ...save.campaign, events } };
   },
   35: (save) => ({ ...save, checkpointInstall: null, checkpointWitness: null }),
-  36: (save) => ({ ...save, auditorReceipt: null }),
+  36: (save) => ({ ...save, auditorInvestigation: null, auditorReceipt: null }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */

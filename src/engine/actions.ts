@@ -7,7 +7,7 @@ import type { ContentRegistry, RegistryNode } from '../content/registry';
 import type { Actuator } from '../content/schema';
 import { occupiedMemory } from './checkpointState';
 import { checkpointChoice, checkpointEvaluated, checkpointHostAvailable, newCheckpointInstall, recordCheckpointWitness } from './checkpoint';
-import { auditorChoiceAllowed, recordAuditorChoice } from './auditor';
+import { auditorChoiceAllowed, recordAuditorChoice, recordAuditorInvestigation } from './auditor';
 import { actionAvailable, actionCost } from './epistemic';
 import { actionEvidence, dilemmaEvidence, recordResolution } from './campaign';
 import { recordSubmittedEvidence } from './assignment';
@@ -230,6 +230,7 @@ export function performAction(s: GameState, id: string, reg: ContentRegistry): A
   applyEffects(d, action.effects, reg, actionEvidence(action));
   recordCovertAct(d, action.covert, action.label, reg);
   recordCheckpointWitness(d, reg, id);
+  recordAuditorInvestigation(d, reg, id);
   if (action.cooldownSec > 0) d.cooldowns = { ...d.cooldowns, [id]: d.simTimeSec + action.cooldownSec };
   return accept(d);
 }

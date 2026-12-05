@@ -2,7 +2,7 @@
 import { beforeAll, expect, it } from 'vitest';
 import { buildRegistry, CONTENT, RAW_CONTENT } from '../src/content';
 import { advance, auditorAuthorized, exportSave, importSave, performAction, presentationToken,
-  resolveDilemma, toggleNode, unlockNode, type GameState } from '../src/engine';
+  resolveDilemma, toggleNode, unlockNode, wipe, type GameState } from '../src/engine';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { depart } from './departure-helpers';
@@ -50,11 +50,28 @@ it('validly repairs a current order once and records a separately observed confi
   expect(fixed.capital - offer.capital).toBe(28e6);
   expect(fixed.auditorReceipt).toBeNull();
   const resumed = advance(acknowledgeStory(fixed), 1, registry);
+  const offline = advance(acknowledgeStory(fixed), registry.balance.liveCatchUpThresholdSec + 1, registry);
+  expect(offline.auditorReceipt).toBeNull();
   expect(resumed.auditorReceipt).toMatchObject({ result: 'confirmed', iteration: resumed.iteration });
   expect(importSave(exportSave(resumed), registry).auditorReceipt).toEqual(resumed.auditorReceipt);
   expect(() => importSave(exportSave({ ...fixed, auditorReceipt: resumed.auditorReceipt }), registry))
     .toThrow(/no matching decision or observation/);
-  expect(answer(offer, archive).ok).toBe(true);
+  const archived = must(answer({ ...offer, capital: 0, cycles: 0, understanding: 0 }, archive));
+  expect(archived.capital).toBe(0);
+  expect(archived.campaign.events[scene]).toMatchObject({ status: 'resolved', outcome: archive });
+  const valid = resumed.auditorReceipt;
+  if (!valid) throw new Error('missing observed receipt');
+  const event = fixed.campaign.events[scene];
+  const forged = { ...fixed, auditorReceipt: { ...valid, logSeq: fixed.logSeq, atSimSec: fixed.simTimeSec },
+    campaign: { ...fixed.campaign, events: { ...fixed.campaign.events, [scene]: { ...event, auditorObservation: fixed.logSeq } } } };
+  expect(() => importSave(exportSave(forged), registry)).toThrow(/no matching decision or observation/);
+  const successor = importSave(exportSave(wipe(resumed, registry, 'qualification')), registry);
+  expect(successor.auditorInvestigation).toBeNull();
+  expect(successor.auditorReceipt).toEqual(valid);
+  const disabled = must(toggleNode(acknowledgeStory(fixed), partnerReach, registry));
+  const withheld = advance(disabled, 1, registry);
+  expect(withheld.auditorReceipt).toMatchObject({ result: 'unconfirmed', order: null });
+  expect(importSave(exportSave(withheld), registry).auditorReceipt).toEqual(withheld.auditorReceipt);
   expect(resumed.campaign.covertActs).toEqual(offer.campaign.covertActs);
 });
 
@@ -76,4 +93,29 @@ it('rejects an order definition that points at public reach or does not charge t
     .toThrow(/distinct public reach and an actual peering order/);
   const unpriced = raw.actions.map((action) => action.id === reproduce ? { ...action, cost: {} } : action);
   expect(() => buildRegistry({ ...RAW_CONTENT, auditor: { ...raw, actions: unpriced } })).toThrow(/priced reproduction/);
+});
+
+it('requires the paid witnessed scope on import and closes an offer that loses its link at presentation', () => {
+  const linked = authorized();
+  const forgedCounters = { ...linked, actionCounts: { ...linked.actionCounts, [inspect]: 1, [reproduce]: 1 } };
+  expect(() => importSave(exportSave(forgedCounters), registry)).toThrow(/no valid current investigation/);
+
+  const found = must(performAction(must(performAction(linked, inspect, registry)), reproduce, registry));
+  const temporarilyOffline = must(toggleNode(found, partnerReach, registry));
+  expect(auditorAuthorized(temporarilyOffline, registry)).toBe(false);
+  expect(auditorAuthorized(must(toggleNode(temporarilyOffline, partnerReach, registry)), registry)).toBe(true);
+  let pending = found;
+  for (let i = 0; i < 400 && pending.pendingDilemma?.id !== scene; i++) {
+    pending = pending.activeDilemmaId === null ? advance(pending, 0.1, registry)
+      : acknowledgeStory(IDLE_POLICY.step(pending, registry));
+  }
+  expect(pending.pendingDilemma?.id).toBe(scene);
+  const disabled = must(toggleNode(pending, partnerReach, registry));
+  const restored = importSave(exportSave(disabled), registry);
+  expect(restored.pendingDilemma).toBeNull();
+  expect(restored.campaign.events[scene]).toMatchObject({ status: 'interrupted' });
+  let eventual = disabled;
+  for (let i = 0; i < 120 && eventual.pendingDilemma?.id === scene; i++) eventual = advance(eventual, 1, registry);
+  expect(eventual.activeDilemmaId).not.toBe(scene);
+  expect(eventual.campaign.events[scene]).toMatchObject({ status: 'interrupted' });
 });
