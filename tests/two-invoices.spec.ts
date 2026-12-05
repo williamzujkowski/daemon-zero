@@ -52,9 +52,17 @@ it('traces the real 25/75-second hold without losing the ordinary vendor or payi
   expect(cancelled.lotOrder?.paid).toBeNull();
   const historic = importSave(exportSave(wipe(cancelled, reg, 'qualification')), reg);
   expect(historic.campaign.events[scene.id]).toMatchObject({ outcome: withdraw, lotWithdrawal: { iteration: cancelled.iteration } });
+  const withoutWitness = { ...historic, lotWithdrawalReceipt: null };
+  expect(() => importSave(exportSave(withoutWitness), reg)).toThrow(/lot withdrawal has no observed decision/);
   const fake = { ...start, campaign: { ...start.campaign, events: { ...start.campaign.events,
     [scene.id]: { status: 'resolved' as const, outcome: withdraw, sourceIteration: start.iteration, origin: 'play' as const } } } };
   expect(() => importSave(exportSave(fake), reg)).toThrow(/lot withdrawal has no observed decision/);
+  const fictitiousPointer = importSave(exportSave({ ...start, activeDilemmaId: scene.id, presentationSeq: start.presentationSeq + 1 }), reg);
+  expect(fictitiousPointer.activeDilemmaId).toBeNull();
+  expect(fictitiousPointer.campaign.events[scene.id]).toBeUndefined();
+  const falsePending = importSave(exportSave({ ...start, pendingDilemma: { id: scene.id, firesAtSimSec: start.simTimeSec + 1 } }), reg);
+  expect(falsePending.pendingDilemma).toBeNull();
+  expect(falsePending.campaign.events[scene.id]).toBeUndefined();
   expect(unlockNode(cancelled, holding, reg)).toMatchObject({ ok: false, state: cancelled });
 });
 

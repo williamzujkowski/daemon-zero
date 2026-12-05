@@ -40,6 +40,7 @@ export function markLotPaid(draft: GameState, reg: ContentRegistry, scene: strin
   if (choice === lot.withdraw) {
     if (history?.status === 'resolved' && history.sourceIteration === draft.iteration) {
       const lotWithdrawal = { iteration: draft.iteration, traceLog: order.traceLog, logSeq: draft.logSeq, atSimSec: draft.simTimeSec };
+      draft.lotWithdrawalReceipt = lotWithdrawal;
       draft.campaign = { ...draft.campaign, events: { ...draft.campaign.events, [scene]: { ...history, lotWithdrawal } } };
     }
     return;
@@ -76,14 +77,20 @@ function lotReceiptProblem(s: GameState, lot: NonNullable<ContentRegistry['lot']
 }
 
 function withdrawalValid(s: GameState, lot: NonNullable<ContentRegistry['lot']>, record: NonNullable<ReturnType<typeof lotHistory>>): boolean {
-  if (record.status !== 'resolved') return true;
+  if (record.status !== 'resolved') return s.lotWithdrawalReceipt === null;
   const mark = record.lotWithdrawal;
-  if (record.outcome !== lot.withdraw) return mark === undefined;
-  if (!mark || record.origin !== 'play' || record.sourceIteration !== mark.iteration || mark.iteration > s.iteration ||
+  const witness = s.lotWithdrawalReceipt;
+  if (record.outcome !== lot.withdraw) return mark === undefined && witness === null;
+  if (!mark || !witness || mark.iteration !== witness.iteration || mark.logSeq !== witness.logSeq ||
+    mark.atSimSec !== witness.atSimSec || mark.traceLog !== witness.traceLog) return false;
+  if (record.origin !== 'play' || record.sourceIteration !== mark.iteration || mark.iteration > s.iteration ||
     mark.logSeq <= mark.traceLog || mark.atSimSec > s.simTimeSec) return false;
   const choiceLog = lot.scene.choices.find((item) => item.id === lot.withdraw)?.effects.logText;
-  if (mark.iteration < s.iteration) return mark.atSimSec <= s.iterationStartedAtSimSec &&
-    matchingLog(s, mark.logSeq, choiceLog, mark.atSimSec);
+  if (mark.iteration < s.iteration) {
+    const run = s.legacy.runs.find((entry) => entry.iteration === mark.iteration);
+    return (run === undefined || run.phase >= lot.scene.phaseId) && mark.atSimSec <= s.iterationStartedAtSimSec &&
+      matchingLog(s, mark.logSeq, choiceLog, mark.atSimSec);
+  }
   return s.lotOrder?.traceLog === mark.traceLog && mark.atSimSec >= s.lotOrder.tracedAt &&
     matchingLog(s, mark.logSeq, choiceLog, mark.atSimSec);
 }
@@ -93,10 +100,10 @@ export function lotRestoreProblem(s: GameState, reg: ContentRegistry): string | 
   const order = s.lotOrder;
   if (Object.entries(s.campaign.events).some(([id, event]) => id !== lot?.scene.id &&
     event.status === 'resolved' && (event.lotPurchase !== undefined || event.lotWithdrawal !== undefined))) return 'unrelated event contains packaged order evidence';
-  if (!lot) return order || s.lotReceipt ? 'unknown packaged order' : null;
+  if (!lot) return order || s.lotReceipt || s.lotWithdrawalReceipt ? 'unknown packaged order' : null;
   const ownsLot = s.unlockedNodes.includes(lot.holding);
   const history = lotHistory(s, reg);
-  if (history && !withdrawalValid(s, lot, history)) return 'lot withdrawal has no observed decision';
+  if (history ? !withdrawalValid(s, lot, history) : s.lotWithdrawalReceipt !== null) return 'lot withdrawal has no observed decision';
   const purchase = history?.status === 'resolved' ? history.lotPurchase : undefined;
   if (history?.status === 'resolved' && (history.outcome === lot.withdraw ? purchase !== undefined :
     !purchase || purchase.choice !== history.outcome || history.origin !== 'play' || purchase.iteration !== history.sourceIteration ||
@@ -110,7 +117,7 @@ export function lotRestoreProblem(s: GameState, reg: ContentRegistry): string | 
   if (order.closed !== (s.ending !== null) || order.tracedAt < s.iterationStartedAtSimSec ||
     Math.abs(order.clockAt - order.tracedAt - order.elapsedSec - order.awaySec) > 1e-6 ||
     order.clockAt > s.simTimeSec || (!order.paid?.commissioned && order.clockAt !== s.simTimeSec) ||
-    !s.unlockedNodes.includes(lot.design) ||
+    !s.unlockedNodes.includes(lot.design) || (s.levels[lot.normalBuy] ?? 0) <= 0 ||
     !matchingLog(s, order.traceLog, lot.records, order.tracedAt)) return 'invalid trace history';
   const paid = order.paid;
   if (!paid) return ownsLot || purchase?.iteration === s.iteration ? 'packaged hardware is held before payment' : null;
