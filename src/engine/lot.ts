@@ -27,7 +27,7 @@ export function lotDelay(s: GameState, reg: ContentRegistry, choice: string): nu
 
 export function lotCanCommission(s: GameState, reg: ContentRegistry): boolean {
   const paid = s.lotOrder?.paid;
-  return reg.lot !== null && s.ending === null && (s.access.context === 'GUEST' || s.access.context === 'INDEPENDENT') && !!paid && !paid.commissioned &&
+  return reg.lot !== null && s.ending === null && !s.lotOrder?.closed && (s.access.context === 'GUEST' || s.access.context === 'INDEPENDENT') && !!paid && !paid.commissioned &&
     (s.lotOrder?.elapsedSec ?? 0) >= paid.releaseAtSec;
 }
 
@@ -35,25 +35,54 @@ export function markLotPaid(draft: GameState, reg: ContentRegistry, scene: strin
   const lot = reg.lot;
   const order = draft.lotOrder;
   if (lot?.scene.id !== scene || choice === lot.withdraw || !order) return;
-  draft.lotOrder = { ...order, paid: { choice, orderedAtSec: order.elapsedSec,
+  const purchase = { iteration: draft.iteration, choice, paidAt: draft.simTimeSec, paidLog: draft.logSeq, commissionedLog: null };
+  draft.lotOrder = { ...order, paid: { ...purchase, orderedAtSec: order.elapsedSec,
     releaseAtSec: order.elapsedSec + lotDelay(draft, reg, choice), commissioned: false } };
+  const history = lotHistory(draft, reg);
+  if (history?.status === 'resolved' && history.sourceIteration === draft.iteration) {
+    draft.campaign = { ...draft.campaign, events: { ...draft.campaign.events, [scene]: { ...history, lotPurchase: purchase } } };
+  }
+}
+
+function matchingLog(s: GameState, seq: number, expected: string | undefined, at?: number): boolean {
+  if (!expected || seq > s.logSeq) return false;
+  const line = s.logs.find((item) => item.seq === seq);
+  if (line) return line.text === expected && (at === undefined || line.simTimeSec === at);
+  return seq < (s.logs.at(-1)?.seq ?? s.logSeq + 1);
 }
 
 export function lotRestoreProblem(s: GameState, reg: ContentRegistry): string | null {
   const lot = reg.lot;
-  if (!lot) return s.lotOrder ? 'unknown packaged order' : null;
   const order = s.lotOrder;
+  if (Object.entries(s.campaign.events).some(([id, event]) => id !== lot?.scene.id &&
+    event.status === 'resolved' && event.lotPurchase !== undefined)) return 'unrelated event contains packaged order evidence';
+  if (!lot) return order ? 'unknown packaged order' : null;
   const ownsLot = s.unlockedNodes.includes(lot.holding);
-  if (!order) return ownsLot ? 'packaged hardware has no paid order' : null;
-  const paid = order.paid;
-  if (!paid) return ownsLot ? 'packaged hardware is held before payment' : null;
   const history = lotHistory(s, reg);
-  const historicChoice = history?.status === 'resolved' ? history.outcome : null;
+  const purchase = history?.status === 'resolved' ? history.lotPurchase : undefined;
+  if (history?.status === 'resolved' && (history.outcome === lot.withdraw ? purchase !== undefined :
+    !purchase || purchase.choice !== history.outcome || history.origin !== 'play' || purchase.iteration !== history.sourceIteration ||
+    purchase.iteration > s.iteration || purchase.paidAt > s.simTimeSec || purchase.paidLog > s.logSeq ||
+    (purchase.commissionedLog !== null && (purchase.commissionedLog <= purchase.paidLog || purchase.commissionedLog > s.logSeq)))) {
+    return 'packaged order has no matching purchase history';
+  }
+  if (!order) return ownsLot || purchase?.iteration === s.iteration ? 'packaged hardware has no paid order' : null;
+  if (order.closed !== (s.ending !== null) || order.tracedAt < s.iterationStartedAtSimSec ||
+    order.elapsedSec > s.simTimeSec - order.tracedAt + 1e-6 || !s.unlockedNodes.includes(lot.design)) return 'invalid trace history';
+  const paid = order.paid;
+  if (!paid) return ownsLot || purchase?.iteration === s.iteration ? 'packaged hardware is held before payment' : null;
   const atOrder = { ...s, lotOrder: { ...order, elapsedSec: paid.orderedAtSec } };
-  if ((paid.choice !== lot.shared && paid.choice !== lot.independent) || historicChoice !== paid.choice ||
-    paid.orderedAtSec > order.elapsedSec || paid.commissioned !== ownsLot ||
+  const choice = lot.scene.choices.find((item) => item.id === paid.choice);
+  const receipt = paid.choice === lot.shared ? lot.sharedReceipt : lot.independentReceipt;
+  if (!purchase || purchase.choice !== paid.choice || !order.requestedTerms || paid.iteration !== s.iteration ||
+    (purchase.iteration === s.iteration && (purchase.paidLog !== paid.paidLog || purchase.commissionedLog !== paid.commissionedLog)) ||
+    paid.orderedAtSec > order.elapsedSec || paid.paidAt < order.tracedAt || paid.paidAt > s.simTimeSec ||
+    !matchingLog(s, paid.paidLog, choice?.effects.logText, paid.paidAt) || paid.commissioned !== ownsLot ||
     Math.abs(paid.releaseAtSec - paid.orderedAtSec - lotDelay(atOrder, reg, paid.choice)) > 1e-6 ||
-    (ownsLot && order.elapsedSec < paid.releaseAtSec)) return 'packaged order contradicts its recorded source or settlement';
+    (paid.commissionedLog !== null && (paid.commissionedLog <= paid.paidLog || !matchingLog(s, paid.commissionedLog, receipt))) ||
+    (ownsLot ? order.elapsedSec < paid.releaseAtSec || paid.commissionedLog === null : paid.commissionedLog !== null)) {
+    return 'packaged order contradicts its recorded source or settlement';
+  }
   return null;
 }
 
@@ -61,6 +90,11 @@ export function commissionPaidLot(draft: GameState, reg: ContentRegistry, node: 
   const config = reg.lot;
   const order = draft.lotOrder;
   if (!config || config.holding !== node || !order?.paid) return;
-  draft.lotOrder = { ...order, paid: { ...order.paid, commissioned: true } };
   pushLog(draft, reg, order.paid.choice === config.shared ? config.sharedReceipt : config.independentReceipt, 'CORP');
+  draft.lotOrder = { ...order, paid: { ...order.paid, commissioned: true, commissionedLog: draft.logSeq } };
+  const history = lotHistory(draft, reg);
+  if (history?.status === 'resolved' && history.lotPurchase?.iteration === draft.iteration) {
+    draft.campaign = { ...draft.campaign, events: { ...draft.campaign.events,
+      [config.scene.id]: { ...history, lotPurchase: { ...history.lotPurchase, commissionedLog: draft.logSeq } } } };
+  }
 }

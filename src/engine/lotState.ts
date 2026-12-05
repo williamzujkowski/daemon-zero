@@ -1,11 +1,21 @@
 /** Allocation and released hardware belong to their actual current purchaser. */
 import { z } from 'zod';
 
+const positiveInt = z.number().int().positive();
+const time = z.number().nonnegative();
+const Purchase = z.strictObject({
+  iteration: positiveInt, choice: z.string().min(1), paidAt: time, paidLog: positiveInt,
+  commissionedLog: positiveInt.nullable(),
+});
+export const LotPurchaseSchema = Purchase;
+
 export const LotOrderSchema = z.strictObject({
+  tracedAt: time,
+  closed: z.boolean(),
   elapsedSec: z.number().nonnegative(),
   requestedTerms: z.boolean(),
   paid: z.strictObject({
-    choice: z.string().min(1),
+    ...Purchase.shape,
     orderedAtSec: z.number().nonnegative(),
     releaseAtSec: z.number().positive(),
     commissioned: z.boolean(),

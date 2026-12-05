@@ -25,10 +25,10 @@ export default function LotWork() {
   const payable = useGame((game) => replacement !== undefined && canAfford(game, replacement.cost, CONTENT));
   const ready = useGame((game) => lotCanCommission(game, CONTENT));
   const shared = useGame((game) => config ? Math.ceil(lotDelay(game, CONTENT, config.shared)) : 0);
-  if (!config || (!reachable && order === null)) return null;
+  if (!config || (!reachable && order === null && history === null)) return null;
   return <View style={theme.panel} testID="lot-work">
     <Text accessibilityRole="header" style={theme.heading}>{config.title}</Text>
-    {order === null && <Button operation="trace" label="Trace the supplied records" />}
+    {order === null && reachable && <Button operation="trace" label="Trace the supplied records" />}
     {order && <Text style={theme.text}>{config.records} {config.issue}</Text>}
     {order && !order.paid && history === null && <>
       <Text style={theme.muted}>{'Current shared release: ' + String(shared) + ' s. Independent release: ' + String(config.independentWait) + ' s.'}</Text>
@@ -37,8 +37,13 @@ export default function LotWork() {
     {order && !order.paid && replacement && reachable &&
       <Button operation="replace" disabled={!payable} label={'Buy a replacement lot · ' + costText(replacement.cost, false, unit)} />}
     {history?.status === 'resolved' && history.outcome === config.withdraw && <Text style={theme.muted}>Withdrawn. No lot is due.</Text>}
+    {history?.status === 'resolved' && history.lotPurchase && history.lotPurchase.iteration !== order?.paid?.iteration &&
+      <Text style={theme.muted}>{'Earlier payment: ' + (history.outcome === config.shared ? 'Sparrow' : 'Lantern') + '. ' +
+        (history.lotPurchase.commissionedLog === null ? 'No commissioning was recorded.' :
+          history.outcome === config.shared ? config.sharedReceipt : config.independentReceipt)}</Text>}
     {order?.paid && <Text style={theme.text}>{order.paid.commissioned
       ? (order.paid.choice === config.shared ? config.sharedReceipt : config.independentReceipt)
+      : order.closed ? 'This order closed before it was commissioned.'
       : ready ? 'The paid lot has cleared. Commissioning is already paid.'
       : 'Prepaid. ' + String(Math.max(0, Math.ceil(order.paid.releaseAtSec - order.elapsedSec))) + ' foreground seconds remain.'}</Text>}
     {ready && <Button operation="commission" label="Commission the prepaid lot" />}
