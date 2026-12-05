@@ -1,14 +1,15 @@
 /** A real played service rack plus labelled test funding, restored through the visible save controls. */
 import { CONTENT } from '../../src/content';
 import { exportSave } from '../../src/engine';
-import { leased } from '../lawful-helpers';
+import { charterReady, leased } from '../lawful-helpers';
 import { acknowledgeStory } from '../../src/engine/sim/acknowledgeStory';
 import { boot, dismissBoot, expect, openChoices, openSave, readSave, test } from './helpers';
 
-test('Network Work explains the release before evaluation and restores a suspended paid package', async ({ page }) => {
+test('Network Work explains the release before evaluation and restores a suspended paid package', async ({ page }, info) => {
   const config = CONTENT.checkpoint;
   if (!config) throw new Error('Missing checkpoint release content');
-  const state = acknowledgeStory(leased());
+  const full = info.project.name === 'desktop';
+  const state = acknowledgeStory(full ? charterReady() : leased());
   const code = exportSave({ ...state, cycles: 35e15, understanding: 5000 });
 
   await boot(page);
@@ -30,12 +31,12 @@ test('Network Work explains the release before evaluation and restores a suspend
   await panel.getByTestId(config.evaluate).click();
   await expect(panel).toContainText('leased rack');
   await page.clock.runFor(50_000);
-  const small = page.getByTestId('dilemma-choice-' + config.specialist.choice);
+  const install = page.getByTestId('dilemma-choice-' + (full ? config.full.choice : config.specialist.choice));
   await openChoices(page);
-  await expect(small).toBeEnabled();
-  await small.click();
+  await expect(install).toBeEnabled();
+  await install.click();
   await dismissBoot(page);
-  await expect(panel).toContainText('15% extra capacity');
+  await expect(panel).toContainText(full ? '32% extra capacity' : '15% extra capacity');
   await panel.getByTestId('checkpoint-suspend').click();
   await expect(panel).toContainText('Memory stays reserved');
   const paid = await readSave(page);

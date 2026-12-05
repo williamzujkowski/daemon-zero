@@ -38,7 +38,7 @@ function asV35(report: SimReport): SimReport {
   const { checkpointInstall, checkpointWitness, ...finalState } = report.finalState;
   expect(checkpointInstall).toBeNull();
   expect(checkpointWitness).toBeNull();
-  return { ...report, finalState: { ...finalState, schemaVersion: 35 } } as SimReport;
+  return { ...report, finalState: { ...finalState, schemaVersion: 35 } } as unknown as SimReport;
 }
 
 // Source-specific command evidence arrived in v34. Historical shapes retain the raw recorded traits.
