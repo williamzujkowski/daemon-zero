@@ -8,9 +8,11 @@ const Purchase = z.strictObject({
   commissionedLog: positiveInt.nullable(),
 });
 export const LotPurchaseSchema = Purchase;
+export const LotReceiptSchema = z.strictObject({ iteration: positiveInt, logSeq: positiveInt, atSimSec: time });
 
 export const LotOrderSchema = z.strictObject({
   tracedAt: time,
+  traceLog: positiveInt,
   closed: z.boolean(),
   elapsedSec: z.number().nonnegative(),
   requestedTerms: z.boolean(),

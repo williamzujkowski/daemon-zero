@@ -290,7 +290,8 @@ export function cycleContributions(s: GameState, reg: ContentRegistry): CycleCon
   // Raw, then delivered by availability and coupling as computeRates does per contribution (#484), then the grid. The
   // radiator share (#465) is a throttle on the hardware, like the grid, so the raw figure carries it too.
   const add = (id: string, kind: CycleContribution['kind'], raw: number, powered: boolean, link: NetworkLink | undefined, basis: OutputBasis) => {
-    const grid = raw > 0 ? (powered ? rates.gridEfficiency : 1) * radiatorShareOf(radiated, radiatorSlot(reg, id)) : 1;
+    const gridShare = id === reg.lot?.holding ? rates.lotGridEfficiency ?? rates.gridEfficiency : rates.gridEfficiency;
+    const grid = raw > 0 ? (powered ? gridShare : 1) * radiatorShareOf(radiated, radiatorSlot(reg, id)) : 1;
     // Site damage (#517) and a fleet's losses and dial (#518) scale what arrives as computeRates does; a cohort or action is neither.
     const delivered = raw > 0 ? raw * deliveredShare(link, by) * intactShare(s, reg, id) * fleetYield(s, reg, id) : raw;
     sources.push({ id, kind, cyclesPerSec: delivered * grid, rawCyclesPerSec: raw * grid, basis });

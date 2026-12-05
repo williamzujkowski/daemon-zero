@@ -315,7 +315,12 @@ export function manageLot(s: GameState, operation: 'trace' | 'terms' | 'replace'
   if (!config || !lotOfferAvailable(s, reg)) return refuse(s, 'there is no eligible optional procurement');
   const order = s.lotOrder;
   const history = lotHistory(s, reg);
-  if (operation === 'trace' && order === null) return accept({ ...s, lotOrder: { tracedAt: s.simTimeSec, closed: false, elapsedSec: 0, requestedTerms: false, paid: null } });
+  if (operation === 'trace' && order === null) {
+    const traced = { ...s };
+    pushLog(traced, reg, config.records, 'CORP');
+    return accept({ ...traced, lotOrder: { tracedAt: s.simTimeSec, traceLog: traced.logSeq,
+      closed: false, elapsedSec: 0, requestedTerms: false, paid: null } });
+  }
   if (!order || order.paid) return refuse(s, 'there is no open traced order');
   if (operation === 'terms' && history === null && !order.requestedTerms) {
     return accept({ ...s, lotOrder: { ...order, requestedTerms: true } });

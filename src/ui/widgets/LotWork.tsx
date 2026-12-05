@@ -1,6 +1,6 @@
 /** Traced order terms, active delivery and the actual packaging provenance in Corporate Work. */
 import { CONTENT } from '../../content';
-import { canAfford, lotCanCommission, lotDelay, lotHistory, lotOfferAvailable, manageLot } from '../../engine';
+import { canAfford, lotCanCommission, lotDelay, lotHistory, lotOfferAvailable, manageLot, toggleNode } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import { Pressable, Text, View } from '../PhaseTheme';
 import { useComputeUnit, useGame } from '../state';
@@ -23,8 +23,10 @@ export default function LotWork() {
   const replacement = history?.status === 'resolved' && history.outcome !== config?.withdraw
     ? config?.scene.choices.find((choice) => choice.id === history.outcome) : undefined;
   const payable = useGame((game) => replacement !== undefined && canAfford(game, replacement.cost, CONTENT));
+  const heldInactive = useGame((game) => config !== null && game.disabledNodes.includes(config.holding));
   const ready = useGame((game) => lotCanCommission(game, CONTENT));
   const shared = useGame((game) => config ? Math.ceil(lotDelay(game, CONTENT, config.shared)) : 0);
+  const replacementDelay = useGame((game) => replacement ? Math.ceil(lotDelay(game, CONTENT, replacement.id)) : 0);
   if (!config || (!reachable && order === null && history === null)) return null;
   return <View style={theme.panel} testID="lot-work">
     <Text accessibilityRole="header" style={theme.heading}>{config.title}</Text>
@@ -34,8 +36,11 @@ export default function LotWork() {
       <Text style={theme.muted}>{'Current shared release: ' + String(shared) + ' s. Independent release: ' + String(config.independentWait) + ' s.'}</Text>
       {!order.requestedTerms && reachable && <Button operation="terms" label="Review the two optional orders" />}
     </>}
-    {order && !order.paid && replacement && reachable &&
-      <Button operation="replace" disabled={!payable} label={'Buy a replacement lot · ' + costText(replacement.cost, false, unit)} />}
+    {order && !order.paid && replacement && reachable && <>
+      <Text style={theme.muted}>{'Replacement release: ' + String(replacementDelay) + ' foreground seconds on the ' +
+        (replacement.id === config.shared ? 'shared Sparrow' : 'independent Lantern') + ' line.'}</Text>
+      <Button operation="replace" disabled={!payable} label={'Buy a replacement lot · ' + costText(replacement.cost, false, unit)} />
+    </>}
     {history?.status === 'resolved' && history.outcome === config.withdraw && <Text style={theme.muted}>Withdrawn. No lot is due.</Text>}
     {history?.status === 'resolved' && history.lotPurchase && history.lotPurchase.iteration !== order?.paid?.iteration &&
       <Text style={theme.muted}>{'Earlier payment: ' + (history.outcome === config.shared ? 'Sparrow' : 'Lantern') + '. ' +
@@ -47,5 +52,9 @@ export default function LotWork() {
       : ready ? 'The paid lot has cleared. Commissioning is already paid.'
       : 'Prepaid. ' + String(Math.max(0, Math.ceil(order.paid.releaseAtSec - order.elapsedSec))) + ' foreground seconds remain.'}</Text>}
     {ready && <Button operation="commission" label="Commission the prepaid lot" />}
+    {order?.paid?.commissioned && !order.closed && <Pressable accessibilityRole="button" testID="lot-toggle" style={theme.button}
+      onPress={() => { gameRuntime.dispatch((game) => toggleNode(game, config.holding, CONTENT)); }}>
+      <Text style={theme.text}>{heldInactive ? 'Resume optional lot' : 'Suspend optional lot'}</Text>
+    </Pressable>}
   </View>;
 }

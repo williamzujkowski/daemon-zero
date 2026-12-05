@@ -35,12 +35,13 @@ function asV5(current: SimReport): unknown {
 
 // Skipping the optional technical release keeps these v36 fields empty even after a wipe.
 function asV35(report: SimReport): SimReport {
-  const { checkpointInstall, checkpointWitness, auditorInvestigation, auditorReceipt, lotOrder, ...finalState } = report.finalState;
+  const { checkpointInstall, checkpointWitness, auditorInvestigation, auditorReceipt, lotOrder, lotReceipt, ...finalState } = report.finalState;
   expect(checkpointInstall).toBeNull();
   expect(checkpointWitness).toBeNull();
   expect(auditorInvestigation).toBeNull();
   expect(auditorReceipt).toBeNull();
   expect(lotOrder).toBeNull();
+  expect(lotReceipt).toBeNull();
   return { ...report, finalState: { ...finalState, schemaVersion: 35 } } as unknown as SimReport;
 }
 
