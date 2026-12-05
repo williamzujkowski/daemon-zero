@@ -117,13 +117,22 @@ test('the earlier-run cue follows decoder and restore eligibility without redire
   await core(page);
   await press(page, 'node-p1_nlp_lexicon-unlock');
   await dismissBoot(page);
+  if (info.project.name === 'phone') await sensors.click();
   await expect(fold).toHaveCount(0); // The cryo record still requires Phase 2.
+  await core(page);
   await press(page, 'node-p1_bus_0x04_optical-unlock');
   await press(page, 'node-p1_bus_0x05_nic-unlock');
   await dismissBoot(page);
   const network = page.getByTestId('tab-NETWORK');
   await network.click();
   await expect(sensors).toHaveAttribute('aria-label', reason);
+  if (info.project.name === 'phone') {
+    // The newly unlocked camera takes visual precedence until Sensors is visited.
+    await expect(sensors).toHaveAttribute('aria-label', /new: Aisle camera; earlier-run records available/);
+    await expect(sensors).toContainText('•');
+    await sensors.click();
+    await network.click();
+  }
   await expect(sensors).toContainText('◇');
   const work = page.getByTestId('workspace-NETWORK-work');
   await expect(work).toHaveAttribute('aria-selected', 'true');
