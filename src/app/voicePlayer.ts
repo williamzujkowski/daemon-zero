@@ -18,10 +18,12 @@ import { voiceBackend, type VoiceBackend } from './voiceBackend';
 import { heldBy } from './pauseSignal';
 import { OUTPUT_SCALE } from './outputLevel';
 import voiceClipIds from './voiceClipIds.json';
+import type { PendingAutoplay } from './voiceAutoplay';
 
 interface LiveClip {
   id: string;
   volume: number;
+  pending?: PendingAutoplay;
   player?: { volume: number };
   remove?(): void;
 }
@@ -116,9 +118,9 @@ export function setVoiceVolume(volume: number): void {
  * `started` runs once, on the first status that reports the clip playing: the moment it was
  * heard, as distinct from the moment it was asked for. A clip the browser refuses never runs it.
  */
-export function playVoiceClip(id: string, volume: number, started?: () => void, allowed?: () => boolean): void {
+export function playVoiceClip(id: string, volume: number, started?: () => void, pending?: PendingAutoplay): void {
   if (!hasVoiceClip(id)) return;
-  const clip: LiveClip = { id, volume: level(volume) };
+  const clip: LiveClip = { id, volume: level(volume), ...(pending === undefined ? {} : { pending }) };
   try {
     // Replacing a clip is one uninterrupted span for ducking.
     release();
@@ -129,7 +131,7 @@ export function playVoiceClip(id: string, volume: number, started?: () => void, 
       // Own the slot synchronously so no queued voice can claim it during the import.
       void backend.then((loaded) => {
         if (playing !== clip) return;
-        if (allowed && !allowed()) { end(); return; }
+        if (pending && !pending.allowed()) { cancelPendingVoice(true); return; }
         startClip(loaded, clip, started);
         announce();
       }).catch(() => { failClip(clip); });
@@ -170,6 +172,8 @@ function startClip(backend: VoiceBackend, clip: LiveClip, started?: () => void):
 }
 
 /** Reject pending work when the app leaves the session that asked for it. */
-export function cancelPendingVoice(): void {
-  if (playing !== null && playing.player === undefined) end();
+export function cancelPendingVoice(deferAutoplay = false): void {
+  if (playing === null || playing.player !== undefined) return;
+  if (deferAutoplay) playing.pending?.defer();
+  end();
 }

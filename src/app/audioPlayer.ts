@@ -1,5 +1,6 @@
 /** SDK-compatible local music playback. Recording and background playback remain disabled. */
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { Platform } from 'react-native';
 import { sourceFor } from './musicSources';
 import { voiceSources } from './voiceSources';
 import { heldBy } from './pauseSignal';
@@ -44,7 +45,7 @@ export function createMusicPlayer(phase: MusicPhase, changed: MusicStatus): Musi
   const subscription = player.addListener('playbackStatusUpdate', (status) => {
     changed(status.playing && !status.isBuffering, Boolean(status.error), heldBy(status));
   });
-  return { play: () => { player.play(); }, pause: () => { player.pause(); },
+  return { recreateAfterError: Platform.OS === 'web', play: () => { player.play(); }, pause: () => { player.pause(); },
     volume: (value) => { player.volume = value; },
     position: () => player.currentTime, duration: () => player.duration,
     remove: () => { subscription.remove(); releasePlayer(player); } };

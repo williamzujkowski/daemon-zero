@@ -15,7 +15,14 @@ import { audioFlowing, LoopSeam, type Playhead } from './loopSeam';
 import { OUTPUT_SCALE } from './outputLevel';
 
 /** `position` and `duration` are in seconds, as the player reports them. */
-export interface MusicPlayer extends Playhead { play(): void; pause(): void; volume(value: number): void; remove(): void }
+export interface MusicPlayer extends Playhead {
+  play(): void;
+  pause(): void;
+  volume(value: number): void;
+  remove(): void;
+  /** Web media elements keep terminal transport errors until the source is replaced. */
+  recreateAfterError?: boolean;
+}
 /** `held`: the player says it is neither playing nor about to. Buffering is not held. */
 export type MusicStatus = (playing: boolean, error: boolean, held?: boolean) => void;
 interface MusicBackend { prepareMusic(): Promise<void>; createMusicPlayer(phase: MusicPhase, changed: MusicStatus): MusicPlayer }
@@ -49,7 +56,7 @@ export const FADE_OUT_MS = 500;
  *  ramp waits until the player's position moves (docs/VOICE-CLIPS.md, "Ramps"). */
 export const FADE_IN_MS = 500;
 /** A player and the only writer of its level. `started` is false while it is paused. */
-interface Slot { player: MusicPlayer; fader: VolumeRamp; seam: LoopSeam; watch: OutsideWatch; started: boolean }
+interface Slot { player: MusicPlayer; fader: VolumeRamp; seam: LoopSeam; watch: OutsideWatch; started: boolean; failed: boolean }
 const blockedMessage = 'Playback unavailable. Try Resume music; check your device volume if silent.';
 
 export class MusicController {
@@ -260,6 +267,7 @@ export class MusicController {
       // and `play()` below runs in the caller's stack: a browser that only honours `play()`
       // inside a user gesture would otherwise refuse every start that waited for a fade.
       this.dropLeaving();
+      if (this.slot?.failed && this.slot.player.recreateAfterError) this.release(false);
       this.slot ??= this.open(this.backend, this.phase);
       const slot = this.slot;
       if (!slot.started) {
@@ -294,7 +302,7 @@ export class MusicController {
       else if (this.live && identity === this.playerGeneration) this.fail();
     };
     const fader = new VolumeRamp((level) => { player.volume(level); }, broken);
-    return { player, fader, seam: new LoopSeam(player, (gain) => { fader.trim(gain); }, broken), watch, started: false };
+    return { player, fader, seam: new LoopSeam(player, (gain) => { fader.trim(gain); }, broken), watch, started: false, failed: false };
   }
 
   /**
@@ -330,6 +338,7 @@ export class MusicController {
   }
 
   private fail(): void {
+    if (this.slot) this.slot.failed = true;
     this.halt();
     this.state.setState({ playing: false, activated: false, status: blockedMessage });
   }

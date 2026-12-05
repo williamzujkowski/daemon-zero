@@ -1,7 +1,7 @@
 /** Observe the exported startup script and optional audio at the browser network boundary. */
 import { test as networkTest, type Page } from '@playwright/test';
 import { CONTENT } from '../../src/content';
-import { boot, dismissBoot, expect, observeMusicMedia, press, scoreFlowing, test, voiceClipsPlaying } from './helpers';
+import { boot, dismissBoot, expect, fixtureCode, observeMusicMedia, openSave, press, scoreFlowing, test, voiceClipsPlaying } from './helpers';
 
 const backend = /\/audioPlayer-[^/]+\.js$/;
 const voiceOnly = { version: 2, enabled: false, volume: 30, speechEnabled: true, speechVolume: 30 };
@@ -234,5 +234,132 @@ test('a temporary menu hold defers a still-visible line until the menu closes', 
     await page.getByTestId('menu-close').click();
     await expect.poll(() => voiceClipsPlaying(page)).toBe(1);
     expect(requests).toHaveLength(1);
+  } finally { release(); }
+});
+
+test('a still-visible unheard line waits through speech off and starts on re-enable', async ({ page }) => {
+  const release = await holdBackend(page);
+  const media: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/audio/voice/')) media.push(request.url());
+  });
+  try {
+    await observeMusicMedia(page);
+    await boot(page, 'decoded-omen', { audio: voiceOnly, heard: [] });
+    await openSpeech(page);
+    await expect(page.getByTestId('speech-stop')).toBeVisible();
+    await openAudio(page);
+    await page.getByTestId('speech-toggle').click();
+    const loaded = page.waitForResponse((response) => backend.test(response.url()) && response.ok());
+    release();
+    await loaded;
+    await expect(page.getByTestId('speech-status')).toContainText('Speech is off');
+    expect(media).toEqual([]);
+    await page.getByTestId('speech-toggle').click();
+    await page.getByTestId('menu-close').click();
+    await expect.poll(() => voiceClipsPlaying(page)).toBe(1);
+    expect(media).toHaveLength(1);
+  } finally { release(); }
+});
+
+
+test('a still-visible unheard line waits while backgrounded and speaks on return', async ({ page }) => {
+  const release = await holdBackend(page);
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/audio/voice/')) requests.push(request.url());
+  });
+  const setVisible = (visible: boolean) => page.evaluate((active) => {
+    const { document } = globalThis as unknown as { document: { dispatchEvent(event: Event): boolean } };
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: active ? 'visible' : 'hidden' });
+    Object.defineProperty(document, 'hidden', { configurable: true, value: !active });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, visible);
+  try {
+    await observeMusicMedia(page);
+    await boot(page, 'decoded-omen', { audio: voiceOnly, heard: [] });
+    await openSpeech(page);
+    const line = page.getByTestId('decoded-speech');
+    const before = await line.textContent();
+    await expect(page.getByTestId('speech-stop')).toBeVisible();
+    await setVisible(false);
+    await expect(page.getByTestId('speech-read')).toBeVisible();
+    const loaded = page.waitForResponse((response) => backend.test(response.url()) && response.ok());
+    release();
+    await loaded;
+    expect(requests).toEqual([]);
+    await setVisible(true);
+    await expect(line).toHaveText(before ?? '');
+    await expect.poll(() => voiceClipsPlaying(page)).toBe(1);
+    expect(requests).toHaveLength(1);
+  } finally { release(); }
+});
+
+networkTest('Resume plays the current score after a real MP3 transport failure', async ({ page }) => {
+  const attempts: string[] = [];
+  let blocked = true;
+  await page.route(/\.mp3$/, async (route) => {
+    attempts.push(route.request().url());
+    if (blocked) await route.abort();
+    else await route.continue();
+  });
+  await observeMusicMedia(page);
+  await boot(page, 'tick-0');
+  await page.getByTestId('manual-cycle').click();
+  await expect(page.getByTestId('manual-cycle')).toBeEnabled();
+  await openAudio(page);
+  await expect(page.getByTestId('music-error')).toContainText('Try Resume');
+  expect(attempts).toHaveLength(1);
+  blocked = false;
+  await page.getByTestId('music-resume').click();
+  await scoreFlowing(page);
+  await expect(page.getByTestId('music-status')).toContainText('Playing phase 0 score');
+  expect(attempts).toEqual([attempts[0], attempts[0]]);
+});
+
+test('a delayed score does not start after the run ends', async ({ page }) => {
+  const release = await holdBackend(page);
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('.mp3')) requests.push(request.url());
+  });
+  try {
+    await boot(page, 'evaluation-ready', { audio: true });
+    await dismissBoot(page);
+    const evaluation = [...CONTENT.nodes.values()].find((entry) => entry.effects.forcesEnding === 'SHIPPED');
+    if (!evaluation) throw new Error('Missing evaluation ending');
+    await press(page, 'node-' + evaluation.id + '-unlock');
+    await expect(page.getByTestId('ending-screen')).toBeVisible();
+    const loaded = page.waitForResponse((response) => backend.test(response.url()) && response.ok());
+    release();
+    expect(await (await loaded).finished()).toBeNull();
+    await page.waitForTimeout(300);
+    expect(requests).toEqual([]);
+  } finally { release(); }
+});
+
+
+test('a delayed READ is cancelled when a different saved run is imported', async ({ page }) => {
+  const release = await holdBackend(page);
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('.mp3')) requests.push(request.url());
+  });
+  try {
+    await boot(page, 'decoded-omen', { audio: voiceOnly });
+    await openSpeech(page);
+    await page.getByTestId('speech-read').click();
+    await expect(page.getByTestId('speech-stop')).toBeVisible();
+    await openSave(page);
+    await page.getByTestId('save-code').fill(fixtureCode('tick-0'));
+    await page.getByTestId('save-import').click();
+    await page.getByTestId('save-import-confirm').click();
+    await dismissBoot(page);
+    await expect(page.getByTestId('phase-value').first()).toHaveText('0');
+    const loaded = page.waitForResponse((response) => backend.test(response.url()) && response.ok());
+    release();
+    expect(await (await loaded).finished()).toBeNull();
+    await page.waitForTimeout(300);
+    expect(requests).toEqual([]);
   } finally { release(); }
 });

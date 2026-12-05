@@ -78,8 +78,8 @@ function startOnce(): void {
     scope = next;
     cancelPendingVoice();
   });
-  platform.lifecycle.subscribe((active) => { if (!active) cancelPendingVoice(); });
-  music.state.subscribe((state) => { if (!state.speechEnabled) cancelPendingVoice(); });
+  platform.lifecycle.subscribe((active) => { if (!active) cancelPendingVoice(true); });
+  music.state.subscribe((state) => { if (!state.speechEnabled) cancelPendingVoice(true); });
   void heard.load().then((lines) => { voiceAutoplay.load(lines); }, () => { voiceAutoplay.load(known); });
 }
 
