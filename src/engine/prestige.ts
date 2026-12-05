@@ -156,7 +156,6 @@ export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind:
     ...fresh,
     iteration: old.iteration + 1,
     auditorReceipt: old.auditorReceipt,
-    lotReceipt: old.lotReceipt,
     ...carryCampaign(old, reg, hadDeadDrop),
     // The institution's routine schedule is the world's, not this instance's.
     routine: old.routine,
