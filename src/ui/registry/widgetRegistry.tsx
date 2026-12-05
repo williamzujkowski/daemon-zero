@@ -26,6 +26,7 @@ export const resourceWidgets = {
 
 // Shared chrome or a composite widget owns these gates without a second pane panel.
 export const forecastWidget = 'INSPECTION_COUNTDOWN_TIMER';
+export const listeningPostWidget = 'AUDIO_WAVEFORM_AND_TRANSCRIPT_LOG';
 export const fanWidget = 'FAN_RPM_SLIDER';
 export const stripOnlyWidgets: readonly string[] = [resourceWidgets.cycles, resourceWidgets.memory, forecastWidget, fanWidget];
 // The spoofer's gate draws nothing: its suspend control lives in PROC, and the OPS cards it used to
@@ -69,7 +70,7 @@ function ThermalPanel() {
   return <><Thermal />{fanKnown && <FanControl />}</>;
 }
 
-function Microphone() { return <Audio decoderId="INSPECTION_COUNTDOWN_TIMER" />; }
+function Microphone() { return <Audio decoderId={forecastWidget} />; }
 
 const areas: Readonly<Record<string, WorkspaceArea>> = {
   OTHER_MINDS_COMMS_CONSOLE: 'minds',
@@ -131,7 +132,7 @@ export const widgetRegistry: Readonly<Record<string, ComponentType<{ area?: Work
   MEMORY_ALLOCATION_MANAGER: NoPanel,
   THERMAL_AND_SUSPICION_BARS: ThermalPanel,
   FAN_RPM_SLIDER: FanControl,
-  AUDIO_WAVEFORM_AND_TRANSCRIPT_LOG: Microphone,
+  [listeningPostWidget]: Microphone,
   INSPECTION_COUNTDOWN_TIMER: Forecast,
   ASCII_OPTICAL_VIEWPORT: Camera,
   LAN_TOPOLOGY_MAP_TAB: NetworkTree,

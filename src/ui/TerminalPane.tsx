@@ -21,6 +21,7 @@ import BecomingNote from './Becoming';
 import PhoneStory from './PhoneStory';
 import RouteObjective from './RouteObjective';
 import { useBlindAuditStatus } from './BlindAuditStatus';
+import RecordedSpeech from './widgets/RecordedSpeech';
 
 /**
  * The opening is "log plus manual control" (docs/UI-SPEC.md), but before the first
@@ -77,6 +78,7 @@ export default function TerminalPane({ slots, flow = false }: { slots: string[];
     {slots.includes('CORE') && <UnitsNote />}
     {/* Who you are becoming (#535), folded, once anything on record speaks to it. */}
     {slots.includes('CORE') && <BecomingNote />}
+    {slots.includes('SENSORS') && <RecordedSpeech />}
     {shown.filter((id) => !isCore(id)).map((id) => <Widget key={id} id={id} area={workspace.active} />)}
     {workspace.active === 'operations' && <NetworkActions groups={operationsActionGroups(ids, workspace.slot)} />}
     {workspace.active === 'reference' && workspace.archive && <Archive />}
