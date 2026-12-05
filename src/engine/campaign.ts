@@ -70,7 +70,9 @@ export function recordResolution(d: GameState, dilemma: Dilemma | undefined, cho
  * latest-looking branch (H10). Legacy history cannot postdate activation, so an event resolved in a
  * later iteration of an already-active campaign (content converted it since) keeps no source iteration.
  */
-export function legacyRecord(s: GameState, event: Dilemma): CampaignRecord | null {
+export function legacyRecord(s: GameState, event: Dilemma, reg: ContentRegistry): CampaignRecord | null {
+  // An operational audit was never a legacy scene. A bare identifier cannot witness its paid investigation.
+  if (event.id === reg.auditor?.scene.id) return null;
   // A follow-up never existed outside campaign rules, so no legacy evidence can prove one (NH-06).
   if (event.followUp !== undefined) return null;
   // A recovery review exists only under campaign rules, which record it when it resolves, so no
@@ -87,7 +89,7 @@ export function legacyRecord(s: GameState, event: Dilemma): CampaignRecord | nul
 function legacyHistory(s: GameState, reg: ContentRegistry): CampaignState {
   const events: CampaignState['events'] = {};
   for (const event of reg.campaign.events.values()) {
-    const record = legacyRecord(s, event);
+    const record = legacyRecord(s, event, reg);
     if (record) events[event.id] = record;
   }
   const credited = [...reg.campaign.actions.keys()].filter((id) => (s.actionCounts[id] ?? 0) > 0);
