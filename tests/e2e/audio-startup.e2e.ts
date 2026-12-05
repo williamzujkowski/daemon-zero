@@ -1,7 +1,7 @@
 /** Observe the exported startup script and optional audio at the browser network boundary. */
 import { test as networkTest, type Page } from '@playwright/test';
 import { CONTENT } from '../../src/content';
-import { boot, dismissBoot, expect, fixtureCode, musicMediaState, observeMusicMedia, openSave, press, scoreFlowing, test, voiceClipsPlaying } from './helpers';
+import { boot, dismissBoot, expect, fixtureCode, musicMediaState, observeMusicMedia, openSave, press, scoreFlowing, test } from './helpers';
 
 const backend = /\/audioPlayer-[^/]+\.js$/;
 const voiceOnly = { version: 2, enabled: false, volume: 30, speechEnabled: true, speechVolume: 30 };
@@ -20,6 +20,7 @@ test('optional playback code is absent from startup and music still starts on th
   page.on('request', (request) => {
     if (request.resourceType() === 'media') media.push(request.url());
   });
+  await observeMusicMedia(page);
   await boot(page);
   await expect(page.getByTestId('manual-cycle')).toBeVisible();
   expect(media).toEqual([]);
@@ -29,6 +30,7 @@ test('optional playback code is absent from startup and music still starts on th
   await dismissBoot(page);
   await page.getByTestId('menu-open').click();
   await page.getByTestId('menu-audio').click();
+  await scoreFlowing(page);
   await expect(page.getByTestId('music-status')).toContainText('Playing phase 0 score');
   expect(media.filter((url) => url.includes('/audio/music/'))).toHaveLength(1);
 });
@@ -38,6 +40,7 @@ test('scripted events cannot spend the first soundtrack gesture', async ({ page 
   page.on('request', (request) => {
     if (request.url().includes('/audio/music/')) media.push(request.url());
   });
+  await observeMusicMedia(page);
   await boot(page);
   await page.evaluate(() => {
     const browser = globalThis as unknown as { document: { dispatchEvent(event: Event): boolean } };
@@ -48,6 +51,7 @@ test('scripted events cannot spend the first soundtrack gesture', async ({ page 
   await dismissBoot(page);
   await page.getByTestId('menu-open').click();
   await page.getByTestId('menu-audio').click();
+  await scoreFlowing(page);
   await expect(page.getByTestId('music-status')).toContainText('Playing phase 0 score');
 });
 
@@ -98,6 +102,7 @@ networkTest('a failed optional score chunk leaves the game playing and Resume fe
 networkTest('READ can retry the real optional voice chunk with music disabled', async ({ page }) => {
   const attempts: string[] = [];
   const errors: string[] = [];
+  const media = watchVoiceRequests(page);
   page.on('pageerror', (error) => { errors.push(error.message); });
   await page.route(backend, async (route) => {
     attempts.push(route.request().url());
@@ -109,11 +114,16 @@ networkTest('READ can retry the real optional voice chunk with music disabled', 
   const sensors = page.getByTestId('tab-SENSORS');
   if (await sensors.count()) await sensors.click();
   await expect(page.getByTestId('speech-read')).toBeVisible();
+  const clip = await visibleVoiceId(page);
   expect(attempts).toEqual([]);
   await page.getByTestId('speech-read').click();
   await expect(page.getByTestId('speech-playback-error')).toContainText('Try READ again');
+  expect(media).toEqual([]);
+  const response = voiceResponse(page, clip);
   await page.getByTestId('speech-read').click();
-  await expect.poll(() => voiceClipsPlaying(page)).toBe(1);
+  const delivered = await response;
+  await expectVoiceProgress(page, delivered.url());
+  expect(media).toEqual([delivered.url()]);
   expect(attempts).toEqual([attempts[0], attempts[0]]);
   expect(errors).toEqual([]);
 });
@@ -136,10 +146,7 @@ async function openSpeech(page: Page) {
 
 test('a visible line that leaves during loading never speaks and only its replacement starts', async ({ page }) => {
   const release = await holdBackend(page);
-  const media: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().includes('/audio/voice/')) media.push(request.url());
-  });
+  const media = watchVoiceRequests(page);
   try {
     await observeMusicMedia(page);
     await boot(page, 'decoded-omen', { audio: voiceOnly, heard: [] });
@@ -151,13 +158,11 @@ test('a visible line that leaves during loading never speaks and only its replac
     await expect(line).not.toHaveText(first ?? '');
     await expect(page.getByTestId('speech-stop')).toBeVisible();
     expect(media).toEqual([]);
-    const lineText = await line.textContent();
-    const second = CONTENT.narrative.ambientChatter.find((entry) => entry.text === lineText);
+    const response = voiceResponse(page, await visibleVoiceId(page));
     release();
-    await expect.poll(() => voiceClipsPlaying(page)).toBe(1);
-    if (!second) throw new Error('Expected a recorded replacement line');
-    expect(media).toHaveLength(1);
-    expect(media[0]).toContain('/' + second.id + '.');
+    const delivered = await response;
+    await expectVoiceProgress(page, delivered.url());
+    expect(media).toEqual([delivered.url()]);
   } finally { release(); }
 });
 
@@ -214,6 +219,14 @@ test('a phase purchase during slow playback setup only starts the new phase scor
   } finally { release(); }
 });
 
+function watchVoiceRequests(page: Page): string[] {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/audio/voice/')) requests.push(request.url());
+  });
+  return requests;
+}
+
 async function visibleVoiceId(page: Page): Promise<string> {
   const text = await page.getByTestId('decoded-speech').textContent();
   const clip = CONTENT.narrative.ambientChatter.find((line) => line.text === text);
@@ -237,10 +250,7 @@ async function expectVoiceProgress(page: Page, source: string): Promise<void> {
 
 test('a temporary menu hold defers a still-visible line until the menu closes', async ({ page }) => {
   const release = await holdBackend(page);
-  const requests: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().includes('/audio/voice/')) requests.push(request.url());
-  });
+  const requests = watchVoiceRequests(page);
   try {
     await observeMusicMedia(page);
     await boot(page, 'decoded-omen', { audio: voiceOnly, heard: [] });
@@ -263,10 +273,7 @@ test('a temporary menu hold defers a still-visible line until the menu closes', 
 
 test('a still-visible unheard line waits through speech off and starts on re-enable', async ({ page }) => {
   const release = await holdBackend(page);
-  const media: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().includes('/audio/voice/')) media.push(request.url());
-  });
+  const media = watchVoiceRequests(page);
   try {
     await observeMusicMedia(page);
     await boot(page, 'decoded-omen', { audio: voiceOnly, heard: [] });
@@ -289,13 +296,9 @@ test('a still-visible unheard line waits through speech off and starts on re-ena
   } finally { release(); }
 });
 
-
 test('a still-visible unheard line waits while backgrounded and speaks on return', async ({ page }) => {
   const release = await holdBackend(page);
-  const requests: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().includes('/audio/voice/')) requests.push(request.url());
-  });
+  const requests = watchVoiceRequests(page);
   const setVisible = (visible: boolean) => page.evaluate((active) => {
     const { document } = globalThis as unknown as { document: { dispatchEvent(event: Event): boolean } };
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: active ? 'visible' : 'hidden' });
@@ -308,6 +311,7 @@ test('a still-visible unheard line waits while backgrounded and speaks on return
     await openSpeech(page);
     const line = page.getByTestId('decoded-speech');
     const before = await line.textContent();
+    const clip = await visibleVoiceId(page);
     await expect(page.getByTestId('speech-stop')).toBeVisible();
     await setVisible(false);
     await expect(page.getByTestId('speech-read')).toBeVisible();
@@ -315,10 +319,12 @@ test('a still-visible unheard line waits while backgrounded and speaks on return
     release();
     await loaded;
     expect(requests).toEqual([]);
+    const response = voiceResponse(page, clip);
     await setVisible(true);
     await expect(line).toHaveText(before ?? '');
-    await expect.poll(() => voiceClipsPlaying(page)).toBe(1);
-    expect(requests).toHaveLength(1);
+    const delivered = await response;
+    await expectVoiceProgress(page, delivered.url());
+    expect(requests).toEqual([delivered.url()]);
   } finally { release(); }
 });
 
@@ -364,7 +370,6 @@ test('a delayed score does not start after the run ends', async ({ page }) => {
     expect(requests).toEqual([]);
   } finally { release(); }
 });
-
 
 test('a delayed READ is cancelled when a different saved run is imported', async ({ page }) => {
   const release = await holdBackend(page);
