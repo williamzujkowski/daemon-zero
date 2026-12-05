@@ -9,13 +9,18 @@ on:
   schedule:
     - cron: '41 7 * * *'
   workflow_dispatch:
+    inputs:
+      verify_published_startup:
+        description: Check the actual deployed Pages startup on a cold weak connection
+        type: boolean
+        default: false
 
 # Reads the repository and nothing else.
 permissions:
   contents: read
 
 concurrency:
-  group: live-journey
+  group: live-journey-${{ inputs.verify_published_startup && 'published' || 'local' }}
   cancel-in-progress: true
 
 jobs:
@@ -42,6 +47,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Live journey at the root, fresh profile to an ending
+        if: ${{ !inputs.verify_published_startup }}
         # Below the job limit, so a hung journey fails this step (and the upload below still
         # runs) instead of the whole job being cancelled with nothing kept.
         timeout-minutes: 18
@@ -50,7 +56,7 @@ jobs:
       # Uploaded before the Pages run, because Playwright empties test-results/ when it starts.
       - name: Upload the root run's failure screenshot and results
         # Not `failure()` alone: a timed-out or cancelled run is exactly when this is needed.
-        if: ${{ !success() }}
+        if: ${{ !inputs.verify_published_startup && !success() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: live-journey-results
@@ -61,7 +67,7 @@ jobs:
       - name: Live journey under the Pages subpath, fresh profile to an ending
         id: pages
         # Runs whether or not the root journey passed: the two answer different questions.
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        if: ${{ !inputs.verify_published_startup && !cancelled() && steps.browser.outcome == 'success' }}
         timeout-minutes: 18
         run: make e2e-live-pages
 
@@ -73,3 +79,22 @@ jobs:
           path: test-results/
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Validate the deployed Pages startup
+        if: ${{ inputs.verify_published_startup }}
+        timeout-minutes: 8
+        env:
+          DAEMON_E2E_REMOTE_URL: https://williamzujkowski.github.io/daemon-zero/
+        run: |
+          make build-pages
+          export DAEMON_EXPECTED_WEB_ENTRY="$(node -e 'const h = require("node:fs").readFileSync("dist/daemon-zero/index.html", "utf8"); const m = h.match(/<script[^>]+src="([^"]+index-[^"]+\.js)"/); if (!m) throw new Error("Missing Pages entry"); process.stdout.write(m[1]);')"
+          pnpm exec playwright test --config tests/e2e/config.ts --project=remote-phone startup.remote.ts
+
+      - name: Upload deployed startup evidence
+        if: ${{ always() && inputs.verify_published_startup && steps.browser.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: published-startup-results
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 3
