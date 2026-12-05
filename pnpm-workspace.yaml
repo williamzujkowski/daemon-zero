@@ -26,9 +26,9 @@ overrides:
   # Both GHSA-cf2h-pxjq-68xw and GHSA-c859-jr93-m5j4 affect the previous
   # override. 11.0.8 is already in the graph and fixes both for Expo fingerprint.
   minimatch@>=10 <11.0.8: 11.0.8
-  # GHSA-ghv9-86vm-4v8m (cross-spawn) and GHSA-37g9-w4hg-h9qr (ws).
-  # Keep both ws major versions so their consumers stay on their own API.
-  cross-spawn@>=7 <7.1.0: 7.1.0
+  # Both GHSA-ghv9-86vm-4v8m and GHSA-w3gc-668g-rf8f are fixed by cross-spawn 7.1.1.
+  cross-spawn@>=7 <7.1.1: 7.1.1
+  # GHSA-37g9-w4hg-h9qr. Keep both ws major versions on their own API.
   ws@>=7 <7.5.14: 7.5.14
   ws@>=8 <8.23.0: 8.23.0
   # Resolve the remaining GHSA-6jpm-p5cq-9q44 and GHSA-w73w-hhm4-q25p
