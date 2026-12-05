@@ -4,7 +4,7 @@
  */
 import { useStore } from 'zustand';
 import { CONTENT } from '../content';
-import { isNodeAvailable, logLineText, previewLog, type GameState } from '../engine';
+import { freeMemory, isNodeAvailable, logLineText, previewLog, type GameState } from '../engine';
 import { gameStore } from './session';
 import type { AppState } from './store';
 
@@ -15,7 +15,7 @@ import type { AppState } from './store';
  * an empty cache with a 4096 MB host waiting is.
  */
 export function memoryBlocked(game: GameState): boolean {
-  const free = game.memoryCap - game.memoryUsed;
+  const free = freeMemory(game);
   const costs = [...CONTENT.nodes.values()]
     .filter((node) => node.cost.memory > 0 && isNodeAvailable(game, node, CONTENT))
     .map((node) => node.cost.memory);

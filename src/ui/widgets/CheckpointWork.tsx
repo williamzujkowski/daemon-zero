@@ -2,7 +2,7 @@
 import { CONTENT } from '../../content';
 import type { Action } from '../../content/schema';
 import { canAfford, checkpointActionAllowed, checkpointChoice, checkpointCycleFraction, checkpointEvaluated,
-  checkpointHistory, checkpointHostAvailable, operateCheckpoint, performAction } from '../../engine';
+  checkpointHistory, checkpointHostAvailable, checkpointReceipt, operateCheckpoint, performAction } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import { costText } from '../format';
 import { Pressable, Text, View } from '../PhaseTheme';
@@ -36,7 +36,7 @@ export default function CheckpointWork() {
   const config = CONTENT.checkpoint;
   const unit = useComputeUnit();
   const history = useGame((game) => checkpointHistory(game, CONTENT));
-  const priorReceipt = useGame((game) => game.checkpointReceipt);
+  const priorReceipt = useGame((game) => checkpointReceipt(game, CONTENT));
   const witness = useGame((game) => game.checkpointWitness);
   const installed = useGame((game) => game.checkpointInstall);
   const host = useGame((game) => checkpointHostAvailable(game, CONTENT));

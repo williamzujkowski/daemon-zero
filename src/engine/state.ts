@@ -17,7 +17,7 @@ import { HostileStateSchema, initialHostile } from './hostileState';
 import { initialQuantum, QuantumStateSchema } from './quantumState';
 import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
-import { CheckpointInstallSchema, CheckpointReceiptSchema, CheckpointWitnessSchema } from './checkpointState';
+import { CheckpointInstallSchema, CheckpointWitnessSchema } from './checkpointState';
 import { StoryNoticesSchema } from './storyNotice';
 
 export const SCHEMA_VERSION = 36;
@@ -119,7 +119,6 @@ export const GameStateSchema = z.strictObject({
   conflict: ConflictStateSchema,
   actionCounts: z.record(z.string(), count),
   checkpointInstall: CheckpointInstallSchema.nullable(),
-  checkpointReceipt: CheckpointReceiptSchema.nullable(),
   checkpointWitness: CheckpointWitnessSchema.nullable(),
   actionEffectUntil: z.record(z.string(), nonNegative),
   iteration: z.number().int().min(1),
@@ -243,9 +242,9 @@ function initialSwarmState(): Pick<GameState, 'epistemicDrift' | 'narrativeFlags
 }
 
 /** A new game is a new campaign under legacy rules; activateCampaignRules is the only way in. */
-function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointReceipt' | 'checkpointWitness'> {
+function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness'> {
   return { narrativeRules: 'legacy', campaign: inactiveCampaign(), routine: initialRoutine(), access: guestAccess(),
-    checkpointInstall: null, checkpointReceipt: null, checkpointWitness: null };
+    checkpointInstall: null, checkpointWitness: null };
 }
 
 function defaultActuators(reg: ContentRegistry): GameState['actuators'] {

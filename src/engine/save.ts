@@ -196,7 +196,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     }));
     return { ...save, campaign: { ...save.campaign, events } };
   },
-  35: (save) => ({ ...save, checkpointInstall: null, checkpointReceipt: null, checkpointWitness: null }),
+  35: (save) => ({ ...save, checkpointInstall: null, checkpointWitness: null }),
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */

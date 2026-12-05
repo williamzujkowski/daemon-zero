@@ -6,9 +6,9 @@ import type { TickSystem } from './types';
 export const integrateCheckpoint: TickSystem = (draft, { reg, dormant, dt }) => {
   const config = reg.checkpoint;
   const install = draft.checkpointInstall;
-  if (!config || !install || dormant || draft.checkpointReceipt !== null) return;
+  if (!config || !install || dormant) return;
   const occurrence = checkpointHistory(draft, reg);
-  if (occurrence?.status !== 'resolved' || occurrence.sourceIteration !== draft.iteration) return;
+  if (occurrence?.status !== 'resolved' || occurrence.sourceIteration !== draft.iteration || occurrence.checkpointVerification) return;
 
   const interrupted = install.interruptionSec;
   if (interrupted !== null && interrupted > 0) {
@@ -20,8 +20,11 @@ export const integrateCheckpoint: TickSystem = (draft, { reg, dormant, dt }) => 
     const verified = checkpointCycleFraction(draft, reg, config.host, 'verified');
     const adjacent = checkpointCycleFraction(draft, reg, config.host, 'adjacent');
     if (verified <= adjacent) return;
-    draft.checkpointReceipt = { iteration: draft.iteration, usefulSec: install.usefulSec, interruptedSec: config.interruptionSec };
     pushLog(draft, reg, config.receipt, 'LORE');
+    const checkpointVerification = { iteration: draft.iteration, usefulSec: install.usefulSec,
+      interruptedSec: config.interruptionSec, loggedAt: draft.logSeq };
+    draft.campaign = { ...draft.campaign, events: { ...draft.campaign.events,
+      [config.dilemma]: { ...occurrence, checkpointVerification } } };
     return;
   }
   const usefulSec = Math.min(config.verifyAfterSec, install.usefulSec + dt);

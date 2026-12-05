@@ -5,6 +5,7 @@
  */
 import type { ContentRegistry, RegistryNode } from '../content/registry';
 import type { Actuator } from '../content/schema';
+import { occupiedMemory } from './checkpointState';
 import { checkpointChoice, checkpointEvaluated, checkpointHostAvailable, newCheckpointInstall, recordCheckpointWitness } from './checkpoint';
 import { actionAvailable, actionCost } from './epistemic';
 import { actionEvidence, dilemmaEvidence, recordResolution } from './campaign';
@@ -201,6 +202,9 @@ export function dismissRepeatable(s: GameState, id: string, reg: ContentRegistry
   if (!rep?.dismissable) return refuse(s, 'not dismissable');
   const level = repeatableLevel(s, id);
   if (level <= 0) return refuse(s, 'nothing to dismiss');
+  if (s.checkpointInstall?.attached && s.memoryCap - rep.perLevelEffects.memoryCapIncrease < occupiedMemory(s)) {
+    return refuse(s, 'remove the installed package before releasing its reserved memory');
+  }
   const d: GameState = { ...s, levels: { ...s.levels, [id]: level - 1 } };
   d.memoryCap -= rep.perLevelEffects.memoryCapIncrease;
   // A hire is let go; any other track (a compute drain, #488) is wound back a level.

@@ -6,11 +6,14 @@ const iteration = z.number().int().positive();
 export const CheckpointWitnessSchema = z.strictObject({
   inspection: iteration,
   evaluation: iteration.nullable(),
+  lastInspection: iteration,
+  lastEvaluation: iteration.nullable(),
 });
-export const CheckpointReceiptSchema = z.strictObject({
+export const CheckpointVerificationSchema = z.strictObject({
   iteration,
   usefulSec: z.number().positive(),
   interruptedSec: z.number().positive(),
+  loggedAt: z.number().int().positive(),
 });
 export const CheckpointInstallSchema = z.strictObject({
   choice: z.string(),

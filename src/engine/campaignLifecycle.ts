@@ -104,14 +104,14 @@ function inFlight(old: GameState): { id: string; remainingSec: number } | null {
  * the occurrence in flight. This iteration's operational evidence resets, and the pinned clue
  * survives only through a supported dead-drop (NARRATIVE-HISTORY N9).
  */
-export function carryCampaign(old: GameState, reg: ContentRegistry, keepClue: boolean): Pick<GameState, 'narrativeRules' | 'campaign' | 'checkpointReceipt' | 'checkpointWitness'> {
+export function carryCampaign(old: GameState, reg: ContentRegistry, keepClue: boolean): Pick<GameState, 'narrativeRules' | 'campaign' | 'checkpointWitness'> {
   const d: GameState = { ...old, campaign: { ...old.campaign, events: preservePromiseCompletions(old, reg), operationalEvidence: [], clue: keepClue ? old.campaign.clue : null } };
   const flight = inFlight(old);
   if (flight) interruptOccurrence(d, flight.id, reg, flight.remainingSec);
   // A raid's harm whose scene never reached the slot is recorded too: the wipe clears the raid record that owed it (#519).
   recordOwedHarm(d, reg);
   return { narrativeRules: old.narrativeRules, campaign: d.campaign,
-    checkpointReceipt: old.checkpointReceipt, checkpointWitness: old.checkpointWitness };
+    checkpointWitness: old.checkpointWitness };
 }
 
 /**

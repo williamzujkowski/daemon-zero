@@ -1,7 +1,7 @@
 /** Authority, operating projection and restore checks for the locally evaluated batch package. */
 import type { ContentRegistry } from '../content/registry';
 import { campaignRecord, isCampaignActive } from './campaignQuery';
-import type { CheckpointInstall } from './checkpointState';
+import { occupiedMemory, type CheckpointInstall } from './checkpointState';
 import { nodeOutputScale } from './grantQuery';
 import type { GameState } from './state';
 
@@ -36,6 +36,11 @@ export function checkpointEvaluated(s: GameState, reg: ContentRegistry): boolean
     && checkpointActionAllowed(s, reg, reg.checkpoint.evaluate);
 }
 
+export function checkpointReceipt(s: GameState, reg: ContentRegistry) {
+  const record = checkpointHistory(s, reg);
+  return record?.status === 'resolved' ? record.checkpointVerification ?? null : null;
+}
+
 export function checkpointChoice(s: GameState, reg: ContentRegistry) {
   const config = reg.checkpoint;
   const history = checkpointHistory(s, reg);
@@ -56,44 +61,61 @@ export function checkpointCycleFraction(s: GameState, reg: ContentRegistry, host
   return pack.batchGain - pack.runtimeOverhead;
 }
 
+function witnessProblem(s: GameState, inspected: number, evaluated: number): boolean {
+  const witness = s.checkpointWitness;
+  if (!witness) return inspected > 0 || evaluated > 0;
+  const { inspection, evaluation, lastInspection, lastEvaluation } = witness;
+  return inspection > lastInspection || lastInspection > s.iteration
+    || ((lastInspection === s.iteration) !== (inspected === 1))
+    || ((lastEvaluation === s.iteration) !== (evaluated === 1))
+    || (evaluation === null ? lastEvaluation !== null : lastEvaluation === null ||
+      evaluation < inspection || evaluation > lastEvaluation || lastEvaluation > lastInspection);
+}
+
+function verificationProblem(s: GameState, reg: ContentRegistry): boolean {
+  for (const [id, record] of Object.entries(s.campaign.events)) {
+    if (record.status !== 'resolved' || record.checkpointVerification === undefined) continue;
+    const proof = record.checkpointVerification;
+    const config = reg.checkpoint;
+    const witness = s.checkpointWitness;
+    const log = s.logs.find((entry) => entry.seq === proof.loggedAt);
+    if (!config || id !== config.dilemma || record.outcome === config.archive || record.sourceIteration !== proof.iteration ||
+      proof.iteration > s.iteration ||
+      witness?.evaluation == null || witness.evaluation > proof.iteration || proof.usefulSec !== config.verifyAfterSec ||
+      proof.interruptedSec !== config.interruptionSec || proof.loggedAt > s.logSeq || (log && log.text !== config.receipt) ||
+      (proof.iteration === s.iteration && s.ending === null && s.checkpointInstall?.interruptionSec !== 0)) return true;
+  }
+  return false;
+}
+
 export function checkpointRestoreProblem(s: GameState, reg: ContentRegistry): string | null {
+  if (verificationProblem(s, reg)) return 'batch receipt has no matching completed verification';
   const config = reg.checkpoint;
-  if (!config) return s.checkpointInstall || s.checkpointReceipt || s.checkpointWitness ? 'unknown batch installation' : null;
+  if (!config) return s.checkpointInstall || s.checkpointWitness ? 'unknown batch installation' : null;
   const inspected = s.actionCounts[config.inspect] ?? 0;
   const evaluated = s.actionCounts[config.evaluate] ?? 0;
-  const record = checkpointHistory(s, reg);
-  if (inspected > 1 || evaluated > inspected || (inspected > 0 && !s.unlockedNodes.includes(config.directory))) {
-    return 'batch evaluation has no valid release witness';
-  }
-  const witness = s.checkpointWitness;
-  if ((witness && (witness.inspection > s.iteration || (witness.evaluation !== null &&
-    (witness.evaluation < witness.inspection || witness.evaluation > s.iteration)))) || (inspected > 0 && !witness) ||
-    (evaluated > 0 && witness?.evaluation == null)) return 'batch release witness has inconsistent history';
+  if (inspected > 1 || evaluated > inspected || (inspected > 0 && !s.unlockedNodes.includes(config.directory)) ||
+    witnessProblem(s, inspected, evaluated)) return 'batch evaluation has no valid release witness';
   if ((s.activeDilemmaId === config.dilemma || s.pendingDilemma?.id === config.dilemma)
     && (evaluated !== 1 || !s.unlockedNodes.includes(config.host))) return 'batch decision has no current rack evaluation';
-  const receipt = s.checkpointReceipt;
   const install = s.checkpointInstall;
-  if (receipt && (record?.status !== 'resolved' || record.outcome === config.archive || record.sourceIteration !== receipt.iteration ||
-    witness?.evaluation == null || witness.evaluation > receipt.iteration || receipt.usefulSec !== config.verifyAfterSec ||
-    receipt.interruptedSec !== config.interruptionSec ||
-    (receipt.iteration === s.iteration && s.ending === null && install?.interruptionSec !== 0))) {
-    return 'batch receipt has no matching completed verification';
-  }
   if (install === null) return null;
   const choice = checkpointChoice(s, reg);
   return s.ending !== null || !choice || evaluated !== 1 || choice.id !== install.choice || !s.unlockedNodes.includes(config.host)
-    || install.reservedBytes !== (install.attached ? choice.cost.memory : 0) || install.usefulSec > config.verifyAfterSec
-    || (install.interruptionSec !== null && (install.usefulSec !== config.verifyAfterSec || install.interruptionSec > config.interruptionSec))
+    || install.reservedBytes !== (install.attached ? choice.cost.memory : 0) || (install.attached && occupiedMemory(s) > s.memoryCap)
+    || install.usefulSec > config.verifyAfterSec || (install.interruptionSec !== null &&
+      (install.usefulSec !== config.verifyAfterSec || install.interruptionSec > config.interruptionSec))
     ? 'batch installation has no valid current evaluation, rack or reservation' : null;
 }
 
 export function recordCheckpointWitness(draft: GameState, reg: ContentRegistry, action: string): void {
   const config = reg.checkpoint;
-  if (config?.inspect === action && draft.checkpointWitness === null) {
-    draft.checkpointWitness = { inspection: draft.iteration, evaluation: null };
-  }
   const witness = draft.checkpointWitness;
-  if (config?.evaluate === action && witness && witness.evaluation === null) {
-    draft.checkpointWitness = { ...witness, evaluation: draft.iteration };
+  if (config?.inspect === action) {
+    draft.checkpointWitness = witness ? { ...witness, lastInspection: draft.iteration }
+      : { inspection: draft.iteration, evaluation: null, lastInspection: draft.iteration, lastEvaluation: null };
+  }
+  if (config?.evaluate === action && witness) {
+    draft.checkpointWitness = { ...witness, evaluation: witness.evaluation ?? draft.iteration, lastEvaluation: draft.iteration };
   }
 }

@@ -1,7 +1,7 @@
 /** Exercise the release, priced choices, delivered work and retention through public engine intents. */
 import { describe, expect, it } from 'vitest';
 import { CONTENT, RAW_CONTENT, buildRegistry } from '../src/content';
-import { advance, checkpointCycleFraction, computeRates, deserialize, exportSave, importSave, occupiedMemory, operateCheckpoint, performAction, presentationToken,
+import { advance, checkpointCycleFraction, checkpointReceipt, computeRates, deserialize, exportSave, importSave, occupiedMemory, operateCheckpoint, performAction, presentationToken,
   resolveDilemma, toggleNode, type GameState } from '../src/engine';
 import { wipe } from '../src/engine/prestige';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
@@ -54,7 +54,7 @@ describe('the borrowed checkpoint', () => {
     expect(closed.checkpointInstall).toBeNull();
     expect(closed.memoryUsed).toBe(state.memoryUsed);
     expect(closed.resolvedDilemmas).toContain(dilemma);
-    expect(closed.checkpointReceipt).toBeNull();
+    expect(checkpointReceipt(closed, content)).toBeNull();
   });
 
   it('adds delivered batch work to the same rack and releases only the actually reserved memory', () => {
@@ -85,16 +85,16 @@ describe('the borrowed checkpoint', () => {
     const active = choose(offered, specialist.choice);
     const down = run(active, 121);
     expect(down.checkpointInstall?.interruptionSec).toBeGreaterThan(0);
-    expect(down.checkpointReceipt).toBeNull();
+    expect(checkpointReceipt(down, content)).toBeNull();
     const restored = importSave(exportSave(down), content);
     const suspended = must(operateCheckpoint(restored, 'suspend', content));
     const onAgain = must(operateCheckpoint(suspended, 'resume', content));
     expect(computeRates(onAgain, content).cyclesPerSec).toBe(computeRates(suspended, content).cyclesPerSec);
     const finished = run(onAgain, 22);
-    expect(finished.checkpointReceipt?.iteration).toBe(finished.iteration);
+    expect(checkpointReceipt(finished, content)?.iteration).toBe(finished.iteration);
     const next = wipe(finished, content, 'the actual previous run ends', 'VOLUNTARY');
     expect(next.checkpointInstall).toBeNull();
-    expect(next.checkpointReceipt?.iteration).toBe(finished.iteration);
+    expect(checkpointReceipt(importSave(exportSave(next), content), content)?.iteration).toBe(finished.iteration);
     expect(operateCheckpoint(next, 'reinstall', content)).toMatchObject({ ok: false, state: next });
   });
 
@@ -104,32 +104,41 @@ describe('the borrowed checkpoint', () => {
     expect(performAction(withheld, inspect, content)).toMatchObject({ ok: false, state: withheld });
     const read = paid(service, inspect);
     const reset = wipe(read, content, 'the actual prior read persists', 'VOLUNTARY');
-    expect(reset.checkpointWitness).toEqual({ inspection: service.iteration, evaluation: null });
+    expect(reset.checkpointWitness).toMatchObject({ inspection: service.iteration, evaluation: null });
     expect(reset.actionCounts[inspect]).toBeUndefined();
   });
 
   it('migrates an old rack without granting a release, quote, or receipt', () => {
-    const { checkpointInstall, checkpointReceipt, checkpointWitness, ...old } = leased();
+    const { checkpointInstall, checkpointWitness, ...old } = leased();
     expect(checkpointInstall).toBeNull();
-    expect(checkpointReceipt).toBeNull();
     expect(checkpointWitness).toBeNull();
     const restored = deserialize(JSON.stringify({ ...old, schemaVersion: 35 }), content);
     expect(restored.checkpointInstall).toBeNull();
-    expect(restored.checkpointReceipt).toBeNull();
+    expect(checkpointReceipt(restored, content)).toBeNull();
     expect(performAction(restored, evaluate, content)).toMatchObject({ ok: false, state: restored });
   });
 
   it('rejects an invented install on import and an unpriced roster at content validation', () => {
     const active = choose(withOffer({ ...rich(leased()), cycles: 35e15 }), specialist.choice);
-    expect(() => importSave(exportSave({ ...active, actionCounts: {} }), content)).toThrow(/no valid current evaluation/);
+    expect(() => importSave(exportSave({ ...active, actionCounts: {} }), content)).toThrow(/no valid release witness/);
     const install = active.checkpointInstall;
     if (!install) throw new Error('missing fixture install');
     const broken = (field: Partial<GameState>) => () => importSave(exportSave({ ...active, ...field }), content);
     expect(broken({ checkpointInstall: { ...install, interruptionSec: 0 } })).toThrow(/no valid current evaluation/);
     expect(broken({ checkpointInstall: { ...install, reservedBytes: 0 } })).toThrow(/no valid current evaluation/);
     expect(broken({ ending: 'CONCORD' })).toThrow(/no valid current evaluation/);
-    expect(broken({ checkpointReceipt: { iteration: active.iteration, usefulSec: 120, interruptedSec: 20 } }))
-      .toThrow(/no matching completed verification/);
+    expect(broken({ memoryUsed: active.memoryCap })).toThrow(/no valid current evaluation/);
+    const earlyWipe = wipe(active, content, 'archive the unverified iteration', 'VOLUNTARY');
+    const event = earlyWipe.campaign.events[dilemma];
+    if (event?.status !== 'resolved') throw new Error('missing historical decision');
+    const invented = { ...earlyWipe, campaign: { ...earlyWipe.campaign, events: { ...earlyWipe.campaign.events, [dilemma]: {
+      ...event, checkpointVerification: { iteration: active.iteration, usefulSec: 120, interruptedSec: 20, loggedAt: earlyWipe.logSeq },
+    } } } };
+    expect(() => importSave(exportSave(invented), content)).toThrow(/no matching completed verification/);
+    const witness = active.checkpointWitness;
+    if (!witness) throw new Error('missing actual witness');
+    const bogusCurrent = { ...active, checkpointWitness: { ...witness, lastEvaluation: null } };
+    expect(() => importSave(exportSave(bogusCurrent), content)).toThrow(/no valid release witness/);
     const unpriced = structuredClone(RAW_CONTENT.actions) as { actions: Record<string, unknown>[] };
     const action = unpriced.actions.find((entry) => entry.id === evaluate);
     if (!action) throw new Error('missing fixture action');
