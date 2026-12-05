@@ -62,6 +62,7 @@ it('validly repairs a current order once and records a separately observed confi
   const valid = resumed.auditorReceipt;
   if (!valid) throw new Error('missing observed receipt');
   const event = fixed.campaign.events[scene];
+  if (event?.status !== 'resolved') throw new Error('missing resolved audit');
   const forged = { ...fixed, auditorReceipt: { ...valid, logSeq: fixed.logSeq, atSimSec: fixed.simTimeSec },
     campaign: { ...fixed.campaign, events: { ...fixed.campaign.events, [scene]: { ...event, auditorObservation: fixed.logSeq } } } };
   expect(() => importSave(exportSave(forged), registry)).toThrow(/no matching decision or observation/);
