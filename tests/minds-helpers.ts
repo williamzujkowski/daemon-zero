@@ -50,8 +50,9 @@ export const LEGACY_DONE: CampaignRecord = { status: 'resolved', outcome: 'legac
 export function quiet(s: GameState, keep: string[]): GameState {
   const events = { ...s.campaign.events };
   const resolved = new Set(s.resolvedDilemmas);
+  const operational = [preview.auditor?.scene.id, preview.lot?.scene.id, preview.transformer?.scene.id, preview.transformer?.request.id];
   for (const dilemma of preview.dilemmas) {
-    if (keep.includes(dilemma.id) || dilemma.id === preview.auditor?.scene.id || dilemma.id === preview.lot?.scene.id) continue;
+    if (keep.includes(dilemma.id) || operational.includes(dilemma.id)) continue;
     // A follow-up its original's legacy completion cannot unlock (NH-06) is out of the way already:
     // the codec refuses a record for it, so it gets none (DZ-06's outage record).
     if (dilemma.followUp !== undefined && !dilemma.followUp.outcomes.includes(LEGACY_UNKNOWN_OUTCOME)) continue;

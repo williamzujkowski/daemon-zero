@@ -7,6 +7,7 @@
 import auditor from './data/unattended-auditor.json';
 import lot from './data/two-invoices.json';
 import lotHolding from './data/two-invoices-holding.json';
+import transformer from './data/reserved-transformer.json';
 import achievements from './data/achievements.json';
 import alignment from './data/alignment.json';
 import actions from './data/actions.json';
@@ -95,6 +96,7 @@ export const RAW_CONTENT: RawContent = withPackagedLot({
   ...earned,
   checkpoint,
   auditor,
+  transformer,
   actions: { actions: [...(earned.actions as typeof actions).actions, ...checkpointActions.actions] },
   dilemmas: { dilemmas: [...(earned.dilemmas as typeof dilemmas).dilemmas, ...checkpointActions.dilemmas] },
 });

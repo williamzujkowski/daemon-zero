@@ -3843,3 +3843,7 @@ The Unattended Auditor's owned-fixture evaluation costs 24 PFLOP and 500 Underst
 ### Optional externally packaged accelerator lots
 
 The optional Sparrow and Lantern orders cost $210M and $285M. Sparrow normally delivers in 15 foreground seconds, and both of its broker invoices depend on the same line. A Sparrow release that would fall inside the 25 to 75 second hold waits for the known release at 75 seconds after tracing. Lantern delivers in 30 foreground seconds on an independent line. Both lots produce up to 80 EFLOP/s against 10 MW and $60k/s upkeep after commissioning. Neither increases closure. The next ordinary Pod after one costs $363M and can still be bought immediately. A competing Hall can change the preferred price and delay in either direction.
+
+### Reserved transformer stage
+
+After a filed connection, an existing grid tie and four leased cages, a 5 MW reserve puts the corresponding already-connected batch cards into service. It yields up to 24 EFLOP/s from that one provider at $12k/s when active. Interruptible costs $25M and can begin immediately. Firm costs $47M and starts after 20 powered foreground seconds. The interruptible request becomes eligible after 60 foreground seconds of delivered service. Honor holds the optional output at zero for 30 foreground seconds. An enforceable refusal pauses new grid contracts for up to 90 foreground seconds under the existing utility moratorium and exemptions.

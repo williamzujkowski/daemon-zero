@@ -12,6 +12,7 @@ import { applySwarmTickDeltas, evaluateShardMutationsAndEncounters } from './sys
 import { integrateCheckpoint } from './systems/checkpoint';
 import { observeAuditorReceipt } from './systems/auditor';
 import { advanceLotOrder } from './systems/lot';
+import { advanceTransformer } from './systems/transformer';
 import { evaluateDilemmas } from './systems/dilemmas';
 import { scheduleRoutineActivity } from './systems/routine';
 import { relayLoggedFeed } from './systems/feedLog';
@@ -68,6 +69,7 @@ export const TICK_PIPELINE: readonly TickSystem[] = [
   integrateCheckpoint,
   observeAuditorReceipt,
   advanceLotOrder,
+  advanceTransformer,
   evaluateDilemmas,
   // After dilemmas, so a story scheduled this tick takes the narrative channel before routine.
   scheduleRoutineActivity,
@@ -85,7 +87,7 @@ function isPaused(s: GameState): boolean {
 export function tick(state: GameState, dt: number, reg: ContentRegistry, dormant = false): GameState {
   if (isPaused(state)) return state;
   const d: GameState = { ...state };
-  const rates = computeRates(d, reg);
+  const rates = computeRates(d, reg, dormant);
   d.rates = rates;
   d.simTimeSec += dt;
   for (const system of TICK_PIPELINE) {

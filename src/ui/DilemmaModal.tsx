@@ -7,13 +7,14 @@ import DisclosureText from './DisclosureText';
 import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
 import type { Cost, Dilemma, DilemmaChoice } from '../content/schema';
-import { auditorChoiceAllowed, canAfford, checkpointEvaluated, choiceCost, choiceText, computeUnitOf, dilemmaContext, lotDelay, lotOfferAvailable, followUpAccess, offeredChoices, presentationToken, recallPreview, resolveDilemma } from '../engine';
+import { auditorChoiceAllowed, canAfford, checkpointEvaluated, choiceCost, choiceText, computeUnitOf, dilemmaContext, lotDelay, lotOfferAvailable, followUpAccess, offeredChoices, presentationToken, recallPreview, resolveDilemma, transformerChoiceAllowed } from '../engine';
 import { gameRuntime } from '../app/session';
 import ConditioningImpact from './ConditioningImpact';
 import Effects from './Effects';
 import { costText } from './format';
 import CostHint from './CostHint';
 import { evidenceText, scopeText } from './evidenceText';
+import { TransformerRatedOutput, TransformerRefusalNote } from './widgets/TransformerWork';
 import { LotOperatingTerms } from './widgets/LotWork';
 import { PilotTerms } from './PilotOffer';
 import { recallText, reviewEffectText } from './reviewText';
@@ -52,6 +53,8 @@ function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable, bloc
       <Text style={theme.muted}>{String(Math.ceil(delay)) + ' foreground seconds until this traced lot can commission.'}</Text>
       <LotOperatingTerms />
     </>}
+    {CONTENT.transformer?.scene.id === dilemmaId && CONTENT.transformer.decline !== choice.id && <TransformerRatedOutput />}
+    {CONTENT.transformer?.request.id === dilemmaId && CONTENT.transformer.refuse === choice.id && <TransformerRefusalNote />}
     {choice.qualification && <Text testID={'dilemma-choice-' + choice.id + '-evidence'} style={theme.muted}>
       Evidence: {evidenceText(choice.qualification)}</Text>}
     {choice.scope && <Text testID={'dilemma-choice-' + choice.id + '-scope'} style={theme.muted}>Scope: {scopeText(choice.scope)}</Text>}
@@ -94,7 +97,8 @@ function Choice({ choice, dilemma, token, initiallyOpen }: { choice: DilemmaChoi
   const evaluated = useGame((game) => !needsEvaluation || checkpointEvaluated(game, CONTENT));
   const scoped = useGame((game) => auditorChoiceAllowed(game, CONTENT, dilemmaId, choice.id));
   const offer = useGame((game) => CONTENT.lot?.scene.id !== dilemmaId || CONTENT.lot.withdraw === choice.id || lotOfferAvailable(game, CONTENT));
-  const affordable = useGame((game) => evaluated && scoped && offer && canAfford(game, cost, CONTENT));
+  const available = useGame((game) => transformerChoiceAllowed(game, CONTENT, dilemmaId, choice.id));
+  const affordable = useGame((game) => evaluated && scoped && offer && available && canAfford(game, cost, CONTENT));
   const label = useGame((game) => choiceText(game, { id: dilemmaId }, choice, CONTENT).label);
   const unit = useComputeUnit();
   const blocker = !evaluated ? 'The current rack or evaluation is unavailable.'

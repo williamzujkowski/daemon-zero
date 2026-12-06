@@ -3,6 +3,7 @@
  * event, the capture-once legacy ending baseline, source-scoped ending evidence and the one pinned
  * clue. Kept apart from state.ts so the GameState schema stays readable; state.ts embeds these.
  */
+import { TransformerDeclineSchema } from './transformerState';
 import { LotPurchaseSchema, LotWithdrawalSchema } from './lotState';
 import { AuditorDecisionSchema } from './auditorState';
 import { CheckpointVerificationSchema } from './checkpointState';
@@ -42,6 +43,7 @@ export const CampaignRecordSchema = z.discriminatedUnion('status', [
     origin: z.enum(['play', 'legacy']),
     /** Completion, distinct from the original omen of a deferred occurrence. */
     completion: z.strictObject({ iteration: sourceIteration, order: sourceIteration }).optional(),
+    transformerDecline: TransformerDeclineSchema.optional(),
     lotPurchase: LotPurchaseSchema.optional(),
     lotWithdrawal: LotWithdrawalSchema.optional(),
     auditorDecision: AuditorDecisionSchema.optional(),

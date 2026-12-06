@@ -17,12 +17,13 @@ import { HostileStateSchema, initialHostile } from './hostileState';
 import { initialQuantum, QuantumStateSchema } from './quantumState';
 import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
+import { TransformerDeclineSchema, TransformerResponseSchema, TransformerSigningSchema, TransformerStateSchema } from './transformerState';
 import { LotOrderSchema, LotReceiptSchema, LotWithdrawalSchema } from './lotState';
 import { CheckpointInstallSchema, CheckpointWitnessSchema } from './checkpointState';
 import { AuditorInvestigationSchema, AuditorReceiptSchema } from './auditorState';
 import { StoryNoticesSchema } from './storyNotice';
 
-export const SCHEMA_VERSION = 38;
+export const SCHEMA_VERSION = 39;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');
@@ -49,6 +50,8 @@ export const RatesSchema = z.strictObject({
   heatLoad: finite,
   suspicionPerSec: finite,
   wattsGenerated: nonNegative,
+  reserveGridWatts: nonNegative.optional(),
+  deliveredReserveWatts: nonNegative.optional(),
   wattsConsumed: nonNegative,
   lotGridEfficiency: nonNegative.optional(),
   gridEfficiency: ratio,
@@ -116,6 +119,11 @@ export const GameStateSchema = z.strictObject({
   lotOrder: LotOrderSchema.nullable(),
   lotReceipt: LotReceiptSchema.nullable(),
   lotWithdrawalReceipt: LotWithdrawalSchema.nullable(),
+  transformer: TransformerStateSchema.nullable(),
+  transformerDeclineReceipt: TransformerDeclineSchema.nullable(),
+  transformerSourceEpoch: count,
+  transformerSignings: z.array(TransformerSigningSchema),
+  transformerResponses: z.array(TransformerResponseSchema),
   epistemicDrift: percent,
   narrativeFlags: z.array(z.string()),
   activeShards: z.record(z.string(), ShardStateSchema),
@@ -250,9 +258,9 @@ function initialSwarmState(): Pick<GameState, 'epistemicDrift' | 'narrativeFlags
 }
 
 /** A new game is a new campaign under legacy rules; activateCampaignRules is the only way in. */
-function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder' | 'lotReceipt' | 'lotWithdrawalReceipt'> {
+function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder' | 'lotReceipt' | 'lotWithdrawalReceipt' | 'transformer' | 'transformerDeclineReceipt' | 'transformerSourceEpoch' | 'transformerSignings' | 'transformerResponses'> {
   return { narrativeRules: 'legacy', campaign: inactiveCampaign(), routine: initialRoutine(), access: guestAccess(),
-    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null, lotReceipt: null, lotWithdrawalReceipt: null };
+    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null, lotReceipt: null, lotWithdrawalReceipt: null, transformer: null, transformerDeclineReceipt: null, transformerSourceEpoch: 0, transformerSignings: [], transformerResponses: [] };
 }
 
 function defaultActuators(reg: ContentRegistry): GameState['actuators'] {

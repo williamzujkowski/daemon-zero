@@ -15,6 +15,7 @@ import MindTools from './widgets/MindTools';
 import CheckpointWork from './widgets/CheckpointWork';
 import AuditorWork from './widgets/AuditorWork';
 import LotWork from './widgets/LotWork';
+import TransformerWork from './widgets/TransformerWork';
 import { NetworkActions } from './widgets/Network';
 import { CorpFinanceAvailable, type WorkspaceArea } from './workspaceTypes';
 import CorePane from './CorePane';
@@ -86,6 +87,7 @@ export default function TerminalPane({ slots, flow = false }: { slots: string[];
     {workspace.active === 'work' && slots.includes('NETWORK') && <CheckpointWork />}
     {workspace.active === 'work' && slots.includes('NETWORK') && <AuditorWork />}
     {workspace.active === 'work' && slots.includes('CORP') && <LotWork />}
+    {workspace.active === 'work' && slots.includes('CORP') && <TransformerWork />}
     {workspace.active === 'operations' && <NetworkActions groups={operationsActionGroups(ids, workspace.slot)} />}
     {workspace.active === 'reference' && workspace.archive && <Archive />}
     {(workspace.slot === 'NETWORK' || workspace.slot === 'CORP') &&

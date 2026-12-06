@@ -31,6 +31,7 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim-contact.spec.ts': 15,
   'tests/unattended-auditor.spec.ts': 10,
   'tests/two-invoices.spec.ts': 30,
+  'tests/reserved-transformer.spec.ts': 10,
 };
 /** The mean of every other spec in the same measurement. */
 export const LIGHT_SPEC_SEC = 1.4;
