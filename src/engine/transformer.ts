@@ -65,10 +65,11 @@ export function signTransformer(draft: GameState, reg: ContentRegistry, choice: 
   const t = reg.transformer;
   if (!t) return;
   if (choice === t.decline) {
-    const termsLog = draft.transformer?.termsLog;
+    const agreement = draft.transformer;
     const original = transformerHistory(draft, reg);
-    if (original?.status === 'resolved' && termsLog != null) {
-      const transformerDecline = { iteration: draft.iteration, termsLog, logSeq: draft.logSeq, atSimSec: draft.simTimeSec };
+    if (original?.status === 'resolved' && agreement?.termsLog != null && agreement.termsReview) {
+      const transformerDecline = { iteration: draft.iteration, termsLog: agreement.termsLog, termsReview: agreement.termsReview,
+        logSeq: draft.logSeq, atSimSec: draft.simTimeSec };
       draft.transformerDeclineReceipt = transformerDecline;
       draft.campaign = { ...draft.campaign, events: { ...draft.campaign.events, [t.scene.id]: { ...original, transformerDecline } } };
     }
@@ -77,7 +78,8 @@ export function signTransformer(draft: GameState, reg: ContentRegistry, choice: 
   const mode = choice === t.firm ? 'firm' : 'interruptible';
   draft.transformerSignings = [...draft.transformerSignings, { iteration: draft.iteration, mode,
     logSeq: draft.logSeq, sourceEpoch: draft.transformerSourceEpoch, atSimSec: draft.simTimeSec, requestMark: null, answer: null }];
-  draft.transformer = { requestedTerms: true, termsLog: draft.transformer?.termsLog ?? null, service: { mode, renewed, signingLog: draft.logSeq, sourceRetirement: null, firmReady: null, requestWitness: null, curtailedCycles: 0,
+  draft.transformer = { requestedTerms: true, termsLog: draft.transformer?.termsLog ?? null, termsReview: draft.transformer?.termsReview ?? null,
+    service: { mode, renewed, signingLog: draft.logSeq, sourceRetirement: null, firmReady: null, requestWitness: null, curtailedCycles: 0,
     operatingClock: { clockAt: draft.simTimeSec, firm: 0, useful: 0, idle: 0, away: 0 },
     suspended: false, terminated: false, firmRemaining: mode === 'firm' ? t.firmWaitSec : 0,
     productiveSec: 0, pausedRemaining: 0, denialRemaining: 0, response: null, responseClock: null } };

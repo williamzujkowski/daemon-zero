@@ -10,6 +10,7 @@ type Signing = GameState['transformerSignings'][number];
 type Response = GameState['transformerResponses'][number];
 type Service = NonNullable<NonNullable<GameState['transformer']>['service']>;
 type Mark = Pick<Signing, 'iteration' | 'logSeq' | 'atSimSec'>;
+type TermsReview = NonNullable<NonNullable<GameState['transformer']>['termsReview']>;
 
 function matchesLog(s: GameState, mark: Mark, text: string | undefined): boolean {
   if (!text || mark.logSeq > s.logSeq || mark.iteration > s.iteration || mark.atSimSec > s.simTimeSec) return false;
@@ -19,12 +20,14 @@ function matchesLog(s: GameState, mark: Mark, text: string | undefined): boolean
   return mark.logSeq < (s.logs.at(-1)?.seq ?? 0);
 }
 
-function matchesTermsLog(s: GameState, authored: Authored, seq: number, iteration: number, latest: number): boolean {
-  if (seq > s.logSeq) return false;
-  const log = s.logs.find((line) => line.seq === seq);
-  if (!log) return seq < (s.logs.at(-1)?.seq ?? 0);
-  const inIteration = iteration === s.iteration ? log.simTimeSec >= s.iterationStartedAtSimSec : log.simTimeSec <= s.iterationStartedAtSimSec;
-  return inIteration && log.simTimeSec <= latest && log.text === authored.terms && log.category === 'CORP';
+function matchesTermsReview(s: GameState, authored: Authored, review: TermsReview, mark: Mark): boolean {
+  if (review.logSeq !== mark.logSeq || review.text !== authored.terms || review.atSimSec > mark.atSimSec) return false;
+  const log = s.logs.find((line) => line.seq === review.logSeq);
+  return (!log || log.category === 'CORP') && matchesLog(s, { ...review, iteration: mark.iteration }, authored.terms);
+}
+
+function sameTermsReview(first: TermsReview, second: TermsReview | null | undefined): boolean {
+  return first.logSeq === second?.logSeq && first.atSimSec === second.atSimSec && first.text === second.text;
 }
 
 function validResponse(s: GameState, authored: Authored, sign: Signing | undefined, response: Response): boolean {
@@ -51,21 +54,22 @@ function validDecline(s: GameState, authored: Authored, original: NonNullable<Re
   if (!decline || !witness || decline.logSeq !== witness.logSeq || decline.termsLog !== witness.termsLog ||
     decline.iteration !== witness.iteration || decline.atSimSec !== witness.atSimSec || original.origin !== 'play' || decline.iteration !== original.sourceIteration || decline.logSeq <= decline.termsLog) return false;
   const choiceLog = authored.scene.choices.find((choice) => choice.id === authored.decline)?.effects.logText;
-  if (!matchesLog(s, decline, choiceLog) || !matchesTermsLog(s, authored, decline.termsLog, decline.iteration, decline.atSimSec)) return false;
+  if (!sameTermsReview(decline.termsReview, witness.termsReview) || !matchesLog(s, decline, choiceLog) ||
+    !matchesTermsReview(s, authored, decline.termsReview, { ...decline, logSeq: decline.termsLog })) return false;
   if (decline.iteration < s.iteration) {
     const run = s.legacy.runs.find((entry) => entry.iteration === decline.iteration);
     return run === undefined || run.phase >= authored.scene.phaseId;
   }
   return s.currentPhase >= authored.scene.phaseId && s.unlockedNodes.includes(authored.filing) &&
-    (s.ending === null ? s.transformer?.termsLog === decline.termsLog : s.transformer === null);
+    (s.ending === null ? sameTermsReview(decline.termsReview, s.transformer?.termsReview) : s.transformer === null);
 }
 
 function validCurrentTerms(s: GameState, authored: Authored, agreement: NonNullable<GameState['transformer']>): boolean {
   if (!agreement.requestedTerms || !s.unlockedNodes.includes(authored.filing) || s.ending !== null) return false;
-  if (agreement.service?.renewed) return agreement.termsLog === null;
-  const seq = agreement.termsLog;
-  if (seq === null || (agreement.service && seq >= agreement.service.signingLog)) return false;
-  return matchesTermsLog(s, authored, seq, s.iteration, s.simTimeSec);
+  if (agreement.service?.renewed) return agreement.termsLog === null && agreement.termsReview === null;
+  const { termsLog, termsReview } = agreement;
+  if (termsLog === null || termsReview === null || (agreement.service && termsLog >= agreement.service.signingLog)) return false;
+  return matchesTermsReview(s, authored, termsReview, { iteration: s.iteration, logSeq: termsLog, atSimSec: s.simTimeSec });
 }
 
 function chronology(s: GameState, reg: ContentRegistry, authored: Authored): boolean {

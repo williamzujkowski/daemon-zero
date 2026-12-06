@@ -7,6 +7,7 @@ import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
 import { botStep } from '../src/engine/sim/bot';
 import { SIM_BUDGET_SEC } from '../src/engine/sim/gates';
+import { pushLog } from '../src/engine/util';
 import { campaignMoment } from './e2e/atlas/campaignSaves';
 import { must } from './helpers';
 
@@ -179,10 +180,16 @@ it('reopens reviewed unsigned terms without admitting a fabricated offer', () =>
   const agreement = reviewed.transformer;
   if (!agreement) throw new Error('missing reviewed terms');
   expect(importSave(exportSave(reviewed), reg).transformer).toEqual(agreement);
-  for (const termsLog of [null, reviewed.logSeq - 1, reviewed.logSeq + 1]) {
+  for (const termsLog of [null, 1, reviewed.logSeq - 1, reviewed.logSeq + 1]) {
     const invented = { ...reviewed, transformer: { ...agreement, termsLog } };
     expect(() => importSave(exportSave(invented), reg)).toThrow(/grid terms have no matching review/);
   }
+  const rotated = { ...reviewed };
+  for (let line = 0; line < reg.balance.maxLogEntries; line++) pushLog(rotated, reg, 'Independent journal entry', 'SYS');
+  expect(rotated.logs.some((line) => line.seq === agreement.termsLog)).toBe(false);
+  const restored = importSave(exportSave(rotated), reg);
+  const declineAfterRotation = choose(waitFor(restored, scene.id), scene.id, decline);
+  expect(importSave(exportSave(declineAfterRotation), reg).transformerDeclineReceipt).not.toBeNull();
 });
 
 it('restores a real decline after the same iteration ends and clears the operational agreement', () => {
