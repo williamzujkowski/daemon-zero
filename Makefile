@@ -128,6 +128,7 @@ android-release: ## Build signed local release AAB and APK (external signing env
 PAGES_BASE := /daemon-zero
 build-pages: ## Export for the GitHub Pages project URL (keep root export separate)
 	env -u NO_COLOR EXPO_NO_TELEMETRY=1 DAEMON_WEB_BASE_PATH=$(PAGES_BASE) pnpm exec expo export --platform web --output-dir dist$(PAGES_BASE)
+	pnpm exec tsx scripts/prepare-web-offline.ts dist$(PAGES_BASE)
 
 e2e-pages: build-pages ## Run the production scenarios under the actual Pages base path
 	$(E2E_LOCK) $(E2E_ENV) DAEMON_WEB_BASE_PATH=$(PAGES_BASE) pnpm exec playwright test --config tests/e2e/config.ts $(E2E_ARGS)

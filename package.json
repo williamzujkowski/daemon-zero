@@ -21,7 +21,7 @@
     "start": "expo start",
     "web": "expo start --web",
     "android": "expo start --android",
-    "build:web": "expo export --platform web"
+    "build:web": "expo export --platform web && tsx scripts/prepare-web-offline.ts dist"
   },
   "dependencies": {
     "@expo/metro-runtime": "58.0.17",
