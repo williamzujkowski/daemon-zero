@@ -17,7 +17,7 @@ export default function NodeList({ phase, group, showLocked = false, grants }: {
   phase: number; group?: string; showLocked?: boolean; grants?: boolean;
 }) {
   const ids = useStore(gameStore.store, useShallow(({ game }) => [...CONTENT.nodes.values()]
-    .filter((node) => node.phaseId === phase && (group === undefined || node.uiGroup === group) &&
+    .filter((node) => node.phaseId === phase && node.id !== CONTENT.lot?.holding && (group === undefined || node.uiGroup === group) &&
       (grants === undefined || (node.grant !== undefined) === grants) &&
       pendingNode(game, node, showLocked)).map((node) => node.id)));
   return <>{ids.map((id) => {

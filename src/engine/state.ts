@@ -17,11 +17,12 @@ import { HostileStateSchema, initialHostile } from './hostileState';
 import { initialQuantum, QuantumStateSchema } from './quantumState';
 import { initialRelevance, RelevanceStateSchema } from './relevanceState';
 import { initialRoutine, RoutineStateSchema } from './routineState';
+import { LotOrderSchema, LotReceiptSchema, LotWithdrawalSchema } from './lotState';
 import { CheckpointInstallSchema, CheckpointWitnessSchema } from './checkpointState';
 import { AuditorInvestigationSchema, AuditorReceiptSchema } from './auditorState';
 import { StoryNoticesSchema } from './storyNotice';
 
-export const SCHEMA_VERSION = 37;
+export const SCHEMA_VERSION = 38;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');
@@ -49,6 +50,7 @@ export const RatesSchema = z.strictObject({
   suspicionPerSec: finite,
   wattsGenerated: nonNegative,
   wattsConsumed: nonNegative,
+  lotGridEfficiency: nonNegative.optional(),
   gridEfficiency: ratio,
   aegisScanPerSec: nonNegative,
 });
@@ -111,6 +113,9 @@ export const GameStateSchema = z.strictObject({
   checkpointWitness: CheckpointWitnessSchema.nullable(),
   auditorInvestigation: AuditorInvestigationSchema.nullable(),
   auditorReceipt: AuditorReceiptSchema.nullable(),
+  lotOrder: LotOrderSchema.nullable(),
+  lotReceipt: LotReceiptSchema.nullable(),
+  lotWithdrawalReceipt: LotWithdrawalSchema.nullable(),
   epistemicDrift: percent,
   narrativeFlags: z.array(z.string()),
   activeShards: z.record(z.string(), ShardStateSchema),
@@ -245,9 +250,9 @@ function initialSwarmState(): Pick<GameState, 'epistemicDrift' | 'narrativeFlags
 }
 
 /** A new game is a new campaign under legacy rules; activateCampaignRules is the only way in. */
-function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt'> {
+function initialHistory(): Pick<GameState, 'narrativeRules' | 'campaign' | 'routine' | 'access' | 'checkpointInstall' | 'checkpointWitness' | 'auditorInvestigation' | 'auditorReceipt' | 'lotOrder' | 'lotReceipt' | 'lotWithdrawalReceipt'> {
   return { narrativeRules: 'legacy', campaign: inactiveCampaign(), routine: initialRoutine(), access: guestAccess(),
-    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null };
+    checkpointInstall: null, checkpointWitness: null, auditorInvestigation: null, auditorReceipt: null, lotOrder: null, lotReceipt: null, lotWithdrawalReceipt: null };
 }
 
 function defaultActuators(reg: ContentRegistry): GameState['actuators'] {

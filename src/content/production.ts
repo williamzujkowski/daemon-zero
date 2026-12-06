@@ -5,6 +5,8 @@
  * folder imports JSON directly.
  */
 import auditor from './data/unattended-auditor.json';
+import lot from './data/two-invoices.json';
+import lotHolding from './data/two-invoices-holding.json';
 import achievements from './data/achievements.json';
 import alignment from './data/alignment.json';
 import actions from './data/actions.json';
@@ -79,15 +81,23 @@ export const ORIGINAL_RAW_CONTENT: RawContent = {
 /** The Earned Access route, folded in from the preview overlay at release (#233). */
 export const EARNED_ACCESS_PACK = parsePack(earnedAccess);
 
+/** Add the prepaid holding and its explicit imported supply to a production-route composition. */
+export function withPackagedLot(raw: RawContent): RawContent {
+  const supplyChain = { ...world.supplyChain, chokepoints: world.supplyChain.chokepoints.map((point) =>
+    point.selfSupplyNode === lot.closedPackage ? { ...point, importedBy: [...(point.importedBy ?? []), lot.holding] } : point) };
+  const supplied = { ...raw, world: { ...world, conflict, relevance, finale, supplyChain }, lot };
+  return applyPack(supplied, parsePack(lotHolding));
+}
+
 /** The original game plus the Earned Access route. */
 const earned = applyPack(ORIGINAL_RAW_CONTENT, EARNED_ACCESS_PACK);
-export const RAW_CONTENT: RawContent = {
+export const RAW_CONTENT: RawContent = withPackagedLot({
   ...earned,
   checkpoint,
   auditor,
   actions: { actions: [...(earned.actions as typeof actions).actions, ...checkpointActions.actions] },
   dilemmas: { dilemmas: [...(earned.dilemmas as typeof dilemmas).dilemmas, ...checkpointActions.dilemmas] },
-};
+});
 
 /** The validated game content. Importing this module throws if content is invalid. */
 export const CONTENT = buildRegistry(RAW_CONTENT);

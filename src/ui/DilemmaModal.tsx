@@ -7,13 +7,14 @@ import DisclosureText from './DisclosureText';
 import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
 import type { Cost, Dilemma, DilemmaChoice } from '../content/schema';
-import { auditorChoiceAllowed, canAfford, checkpointEvaluated, choiceCost, choiceText, computeUnitOf, dilemmaContext, followUpAccess, offeredChoices, presentationToken, recallPreview, resolveDilemma } from '../engine';
+import { auditorChoiceAllowed, canAfford, checkpointEvaluated, choiceCost, choiceText, computeUnitOf, dilemmaContext, lotDelay, lotOfferAvailable, followUpAccess, offeredChoices, presentationToken, recallPreview, resolveDilemma } from '../engine';
 import { gameRuntime } from '../app/session';
 import ConditioningImpact from './ConditioningImpact';
 import Effects from './Effects';
 import { costText } from './format';
 import CostHint from './CostHint';
 import { evidenceText, scopeText } from './evidenceText';
+import { LotOperatingTerms } from './widgets/LotWork';
 import { PilotTerms } from './PilotOffer';
 import { recallText, reviewEffectText } from './reviewText';
 import { useComputeUnit, useGame } from './state';
@@ -42,10 +43,15 @@ function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable, bloc
   choice: DilemmaChoice; dilemmaId: string; token: string; label: string; cost: Cost; affordable: boolean; blocker: string | null;
 }) {
   // This arrangement's words for the choice (DZ-12); the arrangement cannot change while the clock is stopped here.
+  const delay = useGame((game) => CONTENT.lot?.scene.id === dilemmaId ? lotDelay(game, CONTENT, choice.id) : 0);
   const description = useGame((game) => choiceText(game, { id: dilemmaId }, choice, CONTENT).description);
   return <View testID={'dilemma-card-' + choice.id + '-details'} style={{ gap: 8 }}>
     {/* The cost is in the row above, open or folded; it is not repeated here. */}
     <DisclosureText style={theme.text}>{description}</DisclosureText>
+    {delay > 0 && <>
+      <Text style={theme.muted}>{String(Math.ceil(delay)) + ' foreground seconds until this traced lot can commission.'}</Text>
+      <LotOperatingTerms />
+    </>}
     {choice.qualification && <Text testID={'dilemma-choice-' + choice.id + '-evidence'} style={theme.muted}>
       Evidence: {evidenceText(choice.qualification)}</Text>}
     {choice.scope && <Text testID={'dilemma-choice-' + choice.id + '-scope'} style={theme.muted}>Scope: {scopeText(choice.scope)}</Text>}
@@ -87,11 +93,12 @@ function Choice({ choice, dilemma, token, initiallyOpen }: { choice: DilemmaChoi
   const needsEvaluation = CONTENT.checkpoint?.dilemma === dilemmaId && CONTENT.checkpoint.archive !== choice.id;
   const evaluated = useGame((game) => !needsEvaluation || checkpointEvaluated(game, CONTENT));
   const scoped = useGame((game) => auditorChoiceAllowed(game, CONTENT, dilemmaId, choice.id));
-  const affordable = useGame((game) => evaluated && scoped && canAfford(game, cost, CONTENT));
+  const offer = useGame((game) => CONTENT.lot?.scene.id !== dilemmaId || CONTENT.lot.withdraw === choice.id || lotOfferAvailable(game, CONTENT));
+  const affordable = useGame((game) => evaluated && scoped && offer && canAfford(game, cost, CONTENT));
   const label = useGame((game) => choiceText(game, { id: dilemmaId }, choice, CONTENT).label);
   const unit = useComputeUnit();
   const blocker = !evaluated ? 'The current rack or evaluation is unavailable.'
-    : !scoped ? 'Current reservation scope is unavailable.' : null;
+    : !scoped ? 'Current reservation scope is unavailable.' : !offer ? 'The current lot offer is unavailable.' : null;
   const summary = 'Cost: ' + costText(cost, false, unit) + (affordable ? '' : ' // ' + (blocker ?? 'unavailable for this decision'));
   return <View testID={'dilemma-card-' + choice.id} style={theme.panel}>
     <View testID={'dilemma-card-' + choice.id + '-heading'} accessibilityRole="header">

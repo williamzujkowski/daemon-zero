@@ -7,6 +7,7 @@ export * from './actions';
 export { occupiedMemory } from './checkpointState';
 export { checkpointActionAllowed, checkpointChoice, checkpointCycleFraction, checkpointEvaluated, checkpointHistory, checkpointHostAvailable, checkpointReceipt } from './checkpoint';
 export { auditorAuthorized, auditorChoiceAllowed, auditorHistory, auditorReach } from './auditor';
+export { lotCanCommission, lotDelay, lotHistory, lotOfferAvailable } from './lot';
 export * from './conditioning';
 export { DIAL_STEP, steppedValue } from './dialSteps';
 export { dialRaiseTrace, dialStepTrace } from './dialTrace';
