@@ -1,4 +1,5 @@
 /** Exercise real browser service-worker updates against successive copies of the same production export. */
+/* eslint-disable security/detect-non-literal-fs-filename -- Fixtures live in a test-owned scratch directory. The loopback server only reads the allowlisted export paths checked below. */
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFile, cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -42,14 +43,20 @@ function mime(path: string): string {
   return 'text/html; charset=utf-8';
 }
 
+function exportedAsset(path: string): boolean {
+  if (path === 'index.html' || path === 'service-worker.js') return true;
+  return path.startsWith('_expo/static/') && /\.(js|css)$/.test(path) &&
+    path.split('/').every((part) => /^[\w-]+(?:\.(?:css|js))?$/.test(part));
+}
+
 async function deployServer(artifacts: Awaited<ReturnType<typeof buildFixtures>>) {
-  let version: 'original' | 'incomplete' | 'updated' = 'original';
+  let version: 'original' | 'incomplete' | 'damaged-update' | 'updated' | 'rollback-incomplete' = 'original';
   const requests: string[] = [];
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
     if (!path.startsWith(scope)) { response.writeHead(404).end(); return; }
     const asset = path.slice(scope.length) || 'index.html';
-    if (!['index.html', 'service-worker.js'].includes(asset) && !/^_expo\/static\/(?:[\w-]+\/)*[\w-]+\.(js|css)$/.test(asset)) {
+    if (!exportedAsset(asset)) {
       response.writeHead(404).end();
       return;
     }
@@ -57,14 +64,18 @@ async function deployServer(artifacts: Awaited<ReturnType<typeof buildFixtures>>
     response.setHeader('Cache-Control', path.startsWith(staticPrefix) ? 'public, max-age=600' : 'no-cache');
     response.setHeader('Content-Type', mime(asset));
     if (version === 'incomplete' && asset === 'service-worker.js') { response.end(artifacts.policyOnly); return; }
-    if (version === 'incomplete' && asset === 'index.html') { response.end('<p>Partial deployment</p>'); return; }
-    const directory = version === 'updated' ? artifacts.alternate : artifacts.production;
+    if ((version === 'incomplete' || version === 'rollback-incomplete') && asset === 'index.html') {
+      response.end('<p>Partial deployment</p>');
+      return;
+    }
+    if (version === 'damaged-update' && asset === artifacts.changedAsset) { response.end('/* wrong chunk bytes */'); return; }
+    const directory = version === 'updated' || version === 'damaged-update' ? artifacts.alternate : artifacts.production;
     void readFile(join(directory, asset)).then((bytes) => response.end(bytes), () => response.writeHead(404).end());
   });
   await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready));
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Expected a local HTTP test port');
-  return { server, requests, url: `http://127.0.0.1:${address.port}${scope}`, deploy: (release: typeof version) => { version = release; } };
+  return { server, requests, url: `http://127.0.0.1:${String(address.port)}${scope}`, deploy: (release: typeof version) => { version = release; } };
 }
 
 function waitForUpdate(page: Page): Promise<string> {
@@ -129,6 +140,8 @@ test('a failed update keeps the old build, and a good update downloads only new 
     await expect(page.getByTestId('terminal-screen')).toHaveAttribute('aria-busy', 'false');
     await context.setOffline(false);
 
+    server.deploy('damaged-update');
+    expect(await waitForUpdate(page)).toBe('redundant');
     requests.length = 0;
     server.deploy('updated');
     expect(await waitForUpdate(page)).toBe('installed');
@@ -138,9 +151,18 @@ test('a failed update keeps the old build, and a good update downloads only new 
     await recovery.goto(url + '?fresh=1');
     await expect(recovery).toHaveTitle('DAEMON // 0 update fixture');
     await recovery.close();
+
+    // A rollback to the exact active worker can install while a newer worker is waiting.
+    // The incomplete rollback must leave that active worker's original cache untouched.
+    server.deploy('rollback-incomplete');
+    expect(await waitForUpdate(page)).toBe('redundant');
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page).toHaveTitle('DAEMON // 0');
+    await expect(page.getByTestId('terminal-screen')).toHaveAttribute('aria-busy', 'false');
+    server.deploy('updated');
     await page.close();
 
-    await context.setOffline(true);
     await expect(async () => {
       const reopened = await context.newPage();
       try {
@@ -168,7 +190,7 @@ test('a failed update keeps the old build, and a good update downloads only new 
     await expect(online.getByTestId('terminal-screen')).toHaveAttribute('aria-busy', 'false');
   } finally {
     server?.server.closeAllConnections();
-    await new Promise<void>((done) => server ? server.server.close(() => done()) : done());
+    if (server) await new Promise<void>((done) => { server?.server.close(() => { done(); }); });
     await rm(scratch, { recursive: true, force: true });
   }
 });

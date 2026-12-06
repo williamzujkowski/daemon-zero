@@ -1,4 +1,5 @@
 /** Bind each exported document, executable asset and worker policy to one offline release. */
+/* eslint-disable security/detect-non-literal-fs-filename -- Input is the build operator's export directory. Added files use fixed names and the asset inventory is read from that export. */
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -37,10 +38,14 @@ export async function prepareWebOffline(output: string): Promise<void> {
     // These existing optional backends still load on demand, with normal browser caching.
     .filter((entry) => !/^(?:audioPlayer|Haptics)-[\da-f]+\.js$/.test(entry.name));
   const paths = staticFiles.map((entry) => join(entry.parentPath.slice(directory.length + 1), entry.name)).sort();
-  if (!paths.length || paths.some((path) => !/^_expo\/static\/(?:[\w.-]+\/)*[\w.-]+-[\da-f]{16,}\.(?:css|js)$/.test(path))) {
+  if (!paths.length || paths.some((path) => {
+    const segments = path.split('/');
+    return !path.startsWith(staticPath + '/') || segments.some((part) => !/^[\w.-]+$/.test(part)) ||
+      !/-[\da-f]{16,}\.(?:css|js)$/.test(segments.at(-1) ?? '');
+  })) {
     throw new Error('Metro must export content-hashed JavaScript and styles for offline reuse');
   }
-  const documentFiles = [...html.matchAll(/\b(?:src|href)="([^\"]+\.(?:css|js))"/g)].map((match) => match[1] ?? '');
+  const documentFiles = [...html.matchAll(/\b(?:src|href)="([^"]+\.(?:css|js))"/g)].map((match) => match[1] ?? '');
   const localOrigin = 'https://daemon-zero.invalid';
   if (!documentFiles.some((path) => path.endsWith('.js')) || documentFiles.some((path) => {
     const url = new URL(path, localOrigin);

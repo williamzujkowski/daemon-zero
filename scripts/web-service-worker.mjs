@@ -2,7 +2,7 @@
 /** Serve only a complete, verified export. The browser activates updates when its old clients close. */
 const worker = globalThis;
 const scope = new worker.URL(worker.registration.scope);
-const cachePrefix = `daemon-zero-offline:${scope.href}:`;
+const cachePrefix = `daemon-zero-offline:${encodeURIComponent(scope.href)}:`;
 const cacheName = cachePrefix + release.version;
 const assets = new Map(release.assets.map(([path, digest]) => [new worker.URL(path, scope).href, digest]));
 
@@ -17,9 +17,15 @@ async function olderCaches() {
 }
 
 async function verifyNetwork(url, digest, cache) {
-  const response = await worker.fetch(url, { cache, mode: 'same-origin', redirect: 'error' });
-  if (!await matchesDigest(response, digest)) throw new Error('Web export files do not match the published release');
-  return response;
+  const options = { cache, mode: 'same-origin', redirect: 'error' };
+  const response = await worker.fetch(url, options);
+  if (await matchesDigest(response, digest)) return response;
+  if (cache === 'force-cache') {
+    // A partial deployment may have left incorrect bytes in the browser HTTP cache.
+    const fresh = await worker.fetch(url, { ...options, cache: 'reload' });
+    if (await matchesDigest(fresh, digest)) return fresh;
+  }
+  throw new Error('Web export files do not match the published release');
 }
 
 async function lookupAsset(url, digest, previous) {
@@ -32,14 +38,20 @@ async function lookupAsset(url, digest, previous) {
 }
 
 async function installRelease() {
+  const shell = await verifyNetwork(scope.href, release.shell, 'no-cache');
   const previous = await olderCaches();
+  // A rollback can reinstall a version whose complete cache is still serving active tabs.
+  const existed = await worker.caches.has(cacheName);
   const cache = await worker.caches.open(cacheName);
   try {
-    const shell = await verifyNetwork(scope.href, release.shell, 'no-cache');
-    for (const [url, digest] of assets) await cache.put(url, await lookupAsset(url, digest, previous));
-    await cache.put(scope.href, shell);
+    for (const [url, digest] of assets) {
+      if (!existed || !await matchesDigest(await cache.match(url), digest)) {
+        await cache.put(url, await lookupAsset(url, digest, previous));
+      }
+    }
+    if (!existed || !await matchesDigest(await cache.match(scope.href), release.shell)) await cache.put(scope.href, shell);
   } catch (error) {
-    await worker.caches.delete(cacheName);
+    if (!existed) await worker.caches.delete(cacheName);
     throw error;
   }
 }
