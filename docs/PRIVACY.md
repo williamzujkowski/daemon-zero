@@ -36,3 +36,8 @@ This describes the standalone release app. Expo Go, development tools, build
 services, GitHub and a web hosting provider have their own privacy policies;
 a web host may receive ordinary asset requests and keep access logs. The game
 itself sends no gameplay data to that host.
+
+The production website also uses browser Cache Storage for its public HTML and
+executable assets so a previously prepared version can start offline. The
+service worker revalidates public release files and scopes its cache to the app.
+Save data stays in its existing local storage.

@@ -76,10 +76,36 @@ site in a fresh browser context (terminal, MENU, reload, clean console and netwo
 read-only and not part of CI; see the "Published build smoke check" in TESTING.md.
 
 Keep the hosting origin stable: browser saves are local to that origin, with no
-cloud sync. Use Save export/import to transfer from localhost or Android. The
-static app has no service worker, so offline page loading is not guaranteed.
+cloud sync. Use Save export/import to transfer from localhost or Android.
 GitHub receives normal hosting requests, not gameplay saves (see PRIVACY.md).
 Roll back through a reviewed revert on `main` and the same quality gates.
+
+### Installing and playing offline
+
+Open the game over HTTPS and use the browser's Install or Add to Home Screen
+action when offered. On iPhone, use Safari's Share menu and choose Add to Home
+Screen. An installed window can get separate save storage. Export your run from
+the browser's Save menu and import it in the installed copy if it opens a new run.
+
+A successful online start prepares the HTML and executable assets for subsequent
+offline launches. The first tab can still depend on its connection while that
+preparation runs. A prepared release opens on the next navigation, even in an
+ordinary browser tab. Audio stays on demand and unplayed clips may be unavailable
+offline. Browser eviction can remove cached files, and a Save export is portable
+across browser storage changes.
+
+Updates verify a matching set of files and can reuse unchanged Metro chunks. The
+new release waits until all controlled game tabs and installed windows close. It
+never reloads a running game. The first visit still downloads the initial game
+bundle. A change to that bundle downloads the changed bundle as a whole.
+
+For online recovery, close other game tabs and windows and visit the game URL
+with `?fresh=1` to load the published document from the network. The recovery
+visit uses the same Save menu and origin. Keep a coherent worker at
+`service-worker.js` during a rollback. If retiring offline support entirely,
+publish a retirement worker at that same URL so the browser can transition away
+from the existing cached version. Its activation should delete only this game's
+scoped caches and unregister the worker while preserving save storage.
 
 ## Local Android release
 

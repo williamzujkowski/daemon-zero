@@ -102,3 +102,28 @@ test('the published game becomes usable on a cold weak connection before loading
   await info.attach('published-cold-startup.json', { contentType: 'application/json', body: json });
   await page.screenshot({ path: info.outputPath('published-game.png') });
 });
+
+test('the published version is installable and reopens from its own offline cache', async ({ page, context }, info) => {
+  test.skip(info.project.name !== 'remote-phone' || !verifyPublished, 'requires the checkout-bound Pages startup workflow');
+  const document = await page.goto('./');
+  await verifyDocument(page, document);
+  await expectUsable(page);
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
+  const protocol = await context.newCDPSession(page);
+  const manifest = await protocol.send('Page.getAppManifest');
+  expect(manifest.errors).toEqual([]);
+  expect(new URL(manifest.url).pathname).toBe('/daemon-zero/manifest.webmanifest');
+  await protocol.detach();
+  await page.evaluate(async () => {
+    const browser = globalThis as unknown as { navigator: { serviceWorker: { ready: Promise<object> } } };
+    await browser.navigator.serviceWorker.ready;
+  });
+  const address = page.url();
+  await page.close();
+  await context.setOffline(true);
+  const reopened = await context.newPage();
+  const offline = await reopened.goto(address);
+  expect(offline?.fromServiceWorker()).toBe(true);
+  await verifyDocument(reopened, offline);
+  await expectUsable(reopened);
+});

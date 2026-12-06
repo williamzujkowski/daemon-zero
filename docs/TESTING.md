@@ -1857,3 +1857,19 @@ only reports that startup is taking longer. A document-owned script failure or
 startup error offers one explicit reload from the last saved progress. The
 terminal takes over after React commits the restored state. The startup
 listeners retire at that point.
+
+## Installable web and release updates
+
+Run `make e2e E2E_ARGS='pwa.e2e pwa-updates.e2e'` and the same arguments
+with `make e2e-pages` to check the install manifest, real offline restore of
+paused and ended saves, and updates under the root and GitHub Pages scopes.
+The release test serves consecutive versions of the production export from the
+same origin. It checks first-visit HTTP reuse, no audio backend download during
+preparation, no executable transfer on a warm launch, and retrieval of only a
+new executable asset during a valid update. It also checks a worker-only partial
+deployment, the waiting lifecycle, scoped cleanup, and online cache recovery.
+
+The checkout-bound hosted startup verification also checks that Chromium reads
+the actual public manifest and reopens the exact deployed document offline.
+It uses a fresh browser profile. Home-screen installation and storage transfer
+on physical mobile devices are separate from that test.
