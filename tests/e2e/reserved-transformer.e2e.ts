@@ -23,11 +23,14 @@ test('the connected reserve exposes its true terms and persists the chosen servi
   if (await corp.count()) await corp.click();
   const panel = page.getByTestId('transformer-work');
   await expect(panel).toContainText('Firm service is still supplied by this grid');
+  await expect(panel).toContainText('Rated output: 24 EFLOP/s at 5 MW delivered');
   await panel.getByTestId('transformer-terms').click();
   await page.clock.runFor(4000);
   await openChoices(page);
   const firm = info.project.name === 'desktop';
-  await page.getByTestId('dilemma-choice-' + (firm ? t.firm : t.interruptible)).click();
+  const choice = firm ? t.firm : t.interruptible;
+  await expect(page.getByTestId('dilemma-card-' + choice + '-details')).toContainText('Rated output: 24 EFLOP/s at 5 MW delivered');
+  await page.getByTestId('dilemma-choice-' + choice).click();
   await dismissBoot(page);
   if (firm) {
     await expect(panel).toContainText('powered foreground seconds until firm delivery');

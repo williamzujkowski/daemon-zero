@@ -2,9 +2,11 @@
 import { beforeAll, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { advance, buyRepeatable, computeRates, dismissRepeatable, exportSave, importSave, manageTransformer, presentationToken,
-  resolveDilemma, toggleNode, transformerDelivery, wipe, type GameState } from '../src/engine';
+  resolveDilemma, tick, toggleNode, transformerDelivery, wipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
+import { botStep } from '../src/engine/sim/bot';
+import { SIM_BUDGET_SEC } from '../src/engine/sim/gates';
 import { campaignMoment } from './e2e/atlas/campaignSaves';
 import { must } from './helpers';
 
@@ -164,7 +166,37 @@ it('keeps a witnessed free decline and rejects a decline the player never saw', 
   const earlier = importSave(exportSave(wipe(declined, reg, 'qualification')), reg);
   expect(earlier.campaign.events[scene.id]).toMatchObject({ outcome: decline,
     transformerDecline: { iteration: declined.iteration } });
+  const impossible = { ...earlier, legacy: { ...earlier.legacy, runs: earlier.legacy.runs.map((run) =>
+    run.iteration === declined.iteration ? { ...run, phase: 0 } : run) } };
+  expect(() => importSave(exportSave(impossible), reg)).toThrow(/no matching signed terms or observation/);
   const fake = { ...connected, campaign: { ...connected.campaign, events: { ...connected.campaign.events,
     [scene.id]: { status: 'resolved' as const, outcome: decline, sourceIteration: connected.iteration, origin: 'play' as const } } } };
   expect(() => importSave(exportSave(fake), reg)).toThrow(/no matching signed terms or observation/);
 });
+
+it('reopens reviewed unsigned terms without admitting a fabricated offer', () => {
+  const reviewed = must(manageTransformer(connected, 'terms', reg));
+  const agreement = reviewed.transformer;
+  if (!agreement) throw new Error('missing reviewed terms');
+  expect(importSave(exportSave(reviewed), reg).transformer).toEqual(agreement);
+  for (const termsLog of [null, reviewed.logSeq - 1, reviewed.logSeq + 1]) {
+    const invented = { ...reviewed, transformer: { ...agreement, termsLog } };
+    expect(() => importSave(exportSave(invented), reg)).toThrow(/grid terms have no matching review/);
+  }
+});
+
+it('restores a real decline after the same iteration ends and clears the operational agreement', () => {
+  const offer = waitFor(must(manageTransformer(connected, 'terms', reg)), scene.id);
+  const declined = choose(offer, scene.id, decline);
+  let ended = declined;
+  for (let second = 0; second < SIM_BUDGET_SEC && ended.ending === null && ended.iteration === declined.iteration; second++) {
+    ended = acknowledgeStory(botStep(acknowledgeStory(ended), reg, 'STEALTH'));
+    for (let frame = 0; frame < reg.balance.tickHz && ended.ending === null; frame++) ended = tick(ended, 1 / reg.balance.tickHz, reg);
+  }
+  expect(ended.iteration).toBe(declined.iteration);
+  expect(ended.ending).not.toBeNull();
+  expect(ended.transformer).toBeNull();
+  const restored = importSave(exportSave(ended), reg);
+  expect(restored.transformerDeclineReceipt).toEqual(declined.transformerDeclineReceipt);
+  expect(restored.ending).toBe(ended.ending);
+}, 45_000);

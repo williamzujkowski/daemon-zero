@@ -19,6 +19,14 @@ function matchesLog(s: GameState, mark: Mark, text: string | undefined): boolean
   return mark.logSeq < (s.logs.at(-1)?.seq ?? 0);
 }
 
+function matchesTermsLog(s: GameState, authored: Authored, seq: number, iteration: number, latest: number): boolean {
+  if (seq > s.logSeq) return false;
+  const log = s.logs.find((line) => line.seq === seq);
+  if (!log) return seq < (s.logs.at(-1)?.seq ?? 0);
+  const inIteration = iteration === s.iteration ? log.simTimeSec >= s.iterationStartedAtSimSec : log.simTimeSec <= s.iterationStartedAtSimSec;
+  return inIteration && log.simTimeSec <= latest && log.text === authored.terms && log.category === 'CORP';
+}
+
 function validResponse(s: GameState, authored: Authored, sign: Signing | undefined, response: Response): boolean {
   const witnessed = sign?.requestMark;
   if (!sign || !witnessed || sign.mode !== 'interruptible' || sign.logSeq !== response.signingLog || sign.answer?.logSeq !== response.logSeq ||
@@ -43,7 +51,21 @@ function validDecline(s: GameState, authored: Authored, original: NonNullable<Re
   if (!decline || !witness || decline.logSeq !== witness.logSeq || decline.termsLog !== witness.termsLog ||
     decline.iteration !== witness.iteration || decline.atSimSec !== witness.atSimSec || original.origin !== 'play' || decline.iteration !== original.sourceIteration || decline.logSeq <= decline.termsLog) return false;
   const choiceLog = authored.scene.choices.find((choice) => choice.id === authored.decline)?.effects.logText;
-  return (decline.iteration < s.iteration || s.transformer?.termsLog === decline.termsLog) && matchesLog(s, decline, choiceLog);
+  if (!matchesLog(s, decline, choiceLog) || !matchesTermsLog(s, authored, decline.termsLog, decline.iteration, decline.atSimSec)) return false;
+  if (decline.iteration < s.iteration) {
+    const run = s.legacy.runs.find((entry) => entry.iteration === decline.iteration);
+    return run === undefined || run.phase >= authored.scene.phaseId;
+  }
+  return s.currentPhase >= authored.scene.phaseId && s.unlockedNodes.includes(authored.filing) &&
+    (s.ending === null ? s.transformer?.termsLog === decline.termsLog : s.transformer === null);
+}
+
+function validCurrentTerms(s: GameState, authored: Authored, agreement: NonNullable<GameState['transformer']>): boolean {
+  if (!agreement.requestedTerms || !s.unlockedNodes.includes(authored.filing) || s.ending !== null) return false;
+  if (agreement.service?.renewed) return agreement.termsLog === null;
+  const seq = agreement.termsLog;
+  if (seq === null || (agreement.service && seq >= agreement.service.signingLog)) return false;
+  return matchesTermsLog(s, authored, seq, s.iteration, s.simTimeSec);
 }
 
 function chronology(s: GameState, reg: ContentRegistry, authored: Authored): boolean {
@@ -113,6 +135,7 @@ export function transformerRestoreProblem(s: GameState, reg: ContentRegistry): s
   if (!chronology(s, reg, authored)) return 'grid response history has no matching signed terms or observation';
   const agreement = s.transformer;
   const service = agreement?.service;
+  if (agreement && !validCurrentTerms(s, authored, agreement)) return 'grid terms have no matching review';
   const current = s.transformerSignings.find((entry) => entry.iteration === s.iteration);
   if (!service) return current && s.ending === null ? 'current signed reserve is missing its agreement' : null;
   const reply = s.transformerResponses.find((entry) => entry.iteration === s.iteration);

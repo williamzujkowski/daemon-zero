@@ -1,10 +1,11 @@
 /** Observe the actual operation and respond to a real current grid contract. */
 import { CONTENT } from '../../content';
-import { canAfford, manageTransformer, transformerDelivery, transformerHistory, transformerOffer, transformerRefusalEnforcement, transformerRequestDue } from '../../engine';
+import { canAfford, computeDimension, manageTransformer, quantityReadout, transformerDelivery, transformerHistory, transformerOffer, transformerRefusalEnforcement, transformerRequestDue } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import { Pressable, Text, View } from '../PhaseTheme';
 import { useComputeUnit, useGame } from '../state';
 import { computePrefixed } from '../stripText';
+import { costText } from '../format';
 import { theme } from '../theme';
 
 function Button({ operation, label, disabled = false }: { operation: Parameters<typeof manageTransformer>[1]; label: string; disabled?: boolean }) {
@@ -20,6 +21,14 @@ export function TransformerRefusalNote() {
     : enforcement === 'exempt' ? 'An existing exemption would let new filings through. The refusal would still be recorded.'
       : 'The utility cannot enforce a pause on current filings. The refusal would still be recorded.';
   return <Text style={theme.muted}>{text}</Text>;
+}
+
+export function TransformerRatedOutput() {
+  const unit = useComputeUnit();
+  const t = CONTENT.transformer;
+  if (!t) return null;
+  const power = quantityReadout('power', t.reserveWatts);
+  return <Text style={theme.muted}>Rated output: {quantityReadout(computeDimension(unit, true), t.ratedCompute)} at {power} delivered.</Text>;
 }
 
 export default function TransformerWork() {
@@ -39,9 +48,13 @@ export default function TransformerWork() {
   return <View style={theme.panel} testID="transformer-work">
     <Text accessibilityRole="header" style={theme.heading}>{config.title}</Text>
     <Text style={theme.text}>{config.terms}</Text>
+    <TransformerRatedOutput />
     {!agreement && eligible && history === null && <Button operation="terms" label="Review reserve agreements" />}
-    {!service && eligible && history?.status === 'resolved' && history.outcome !== config.decline &&
-      <Button operation="renew" disabled={!affordable} label={'Buy a current service · $' + (history.outcome === config.firm ? '47M' : '25M')} />}
+    {!service && eligible && renewal && <>
+      <Text style={theme.text}>{renewal.description}</Text>
+      <Button operation="renew" disabled={!affordable}
+        label={'Renew ' + (renewal.id === config.firm ? 'firm' : 'interruptible') + ' reserve · ' + costText(renewal.cost, true, unit)} />
+    </>}
     {conduct && <Text style={theme.muted}>{'Recorded curtailment ' + conduct.response + ' in iteration ' + String(conduct.iteration) + '.'}</Text>}
     {service && <Text style={theme.text}>{service.terminated ? 'Optional service ended.' :
       String(active / 1e6) + ' MW delivered from the named connection · ' + String(config.reserveWatts / 1e6) + ' MW rated load.'}</Text>}
