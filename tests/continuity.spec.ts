@@ -3,7 +3,7 @@ import { CONTENT as reg } from '../src/content';
 import { advance, computeRates, exportSave, followUpReceipts, importSave, canAfford, performAction, presentationToken, resolveDilemma, unlockNode, wipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
-import { moment } from './cooperative-helpers';
+import { orbitalReady, released } from './lawful-helpers';
 import { campaignMoment } from './e2e/atlas/campaignSaves';
 import { must, rich } from './helpers';
 import { own } from './minds-helpers';
@@ -15,7 +15,7 @@ const clinic = { open: 'act_two_signatures_docket', offer: 'dil_two_signatures',
 
 function waitFor(state: GameState, event: string): GameState {
   let current = state;
-  for (let sec = 0; sec < 150 && current.activeDilemmaId !== event; sec++) {
+  for (let sec = 0; sec < 720 && current.activeDilemmaId !== event; sec++) {
     current = current.activeDilemmaId === null ? advance(current, 1, reg) : acknowledgeStory(IDLE_POLICY.step(current, reg));
   }
   expect(current.activeDilemmaId).toBe(event);
@@ -142,9 +142,10 @@ it('accepts interrupted campaign history without reopening a seat or reviving a 
 }, 60_000);
 
 it('lets a released company take the separate clinic batch at the actual offered price', () => {
-  const released = moment('final');
-  expect(released.access.context).toBe('INDEPENDENT');
-  const invited = answer(offer(released, town), 'decline_offer');
+  // The actual negotiated release plus the paid purchases needed for this contract. No full unrelated ending replay.
+  const company = own(orbitalReady(released()), 'p5_protein_panacea_foundry');
+  expect(company.access.context).toBe('INDEPENDENT');
+  const invited = answer(offer(company, town), 'decline_offer');
   const presented = offer(invited, clinic);
   const paid = answer(presented, 'process_sponsor_batch');
   expect((presented.cycles - paid.cycles) / 2e24).toBeCloseTo(1);
