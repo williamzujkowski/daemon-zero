@@ -5,11 +5,11 @@
 import { useShallow } from 'zustand/react/shallow';
 import { CONTENT } from '../content';
 import type { RegistryNode } from '../content/registry';
-import { costPart, isNodeAvailable, isNodeKnown, isNodePending, nodeCost, nodeUseBlocker, type GameState } from '../engine';
+import { isNodeAvailable, isNodeKnown, isNodePending, nodeCost, nodeUseBlocker, type GameState } from '../engine';
 import { Text } from './PhaseTheme';
 import ReferencePanel from './ReferencePanel';
 import RequirementHint from './RequirementHint';
-import { costText } from './format';
+import { progressionPriceText } from './format';
 import { useComputeUnit, useGame } from './state';
 import { theme } from './theme';
 
@@ -28,15 +28,7 @@ function disclosedObjectives(game: GameState): RegistryNode[] {
 function ObjectiveDriver({ node, advancing }: { node: RegistryNode; advancing: boolean }) {
   const label = useGame((game) => isNodeKnown(game, node.id) ? node.revealedName : node.blindName);
   const unit = useComputeUnit();
-  const price = useGame((game) => {
-    const cost = nodeCost(game, node, CONTENT);
-    const spend = costText({ ...cost, memory: 0, storage: 0 }, false, unit);
-    const reserve = [
-      cost.memory > 0 ? costPart('memory', cost.memory, unit) + ' RAM' : '',
-      cost.storage > 0 ? costPart('storage', cost.storage, unit) + ' storage' : '',
-    ].filter(Boolean).join(' and ');
-    return (spend === 'Free' ? 'No resources spent' : 'Spend ' + spend) + (reserve === '' ? '.' : '. Reserve ' + reserve + '.');
-  });
+  const price = useGame((game) => progressionPriceText(nodeCost(game, node, CONTENT), false, unit));
   const phase = node.effects.unlocksPhase;
   const purpose = phase !== undefined ? 'Required for this path to Phase ' + String(phase)
     : advancing ? 'Optional alternative that ends the run' : 'Can end the run';
