@@ -3,6 +3,7 @@
  * so that "is this available / what does it cost" has exactly one answer.
  */
 import type { ContentRegistry, RegistryNode } from '../content/registry';
+import { continuityReceiverAllowed } from './continuity';
 import { ancestrySatisfied } from '../content/ancestry';
 import type { Actuator, Cost, Ending, Lineage, Requirements, SystemFlag, Trait } from '../content/schema';
 import { occupiedMemory } from './checkpointState';
@@ -71,6 +72,7 @@ function inIterationWindow(s: GameState, req: Requirements | undefined): boolean
  * stays hidden until either route establishes it, and needs `reg` to be shown.
  */
 export function isNodeDiscoverable(s: GameState, node: RegistryNode, reg?: ContentRegistry): boolean {
+  if (reg && !continuityReceiverAllowed(s, node.id, reg)) return false;
   if (reg?.lot?.holding === node.id && !s.unlockedNodes.includes(node.id) && !lotCanCommission(s, reg)) return false;
   return ancestrySatisfied(s.unlockedNodes, node, reg) && inIterationWindow(s, node.requirements) && grantDiscoverable(s, node)
     && meetsCapability(s, node.requirements, reg);
@@ -158,7 +160,7 @@ export function hasFlag(s: GameState, reg: ContentRegistry, flag: SystemFlag): b
 
 /** A node the player can see and attempt to buy: prerequisites and requirements met, not yet owned. */
 export function isNodeAvailable(s: GameState, node: RegistryNode, reg?: ContentRegistry): boolean {
-  if (s.unlockedNodes.includes(node.id)) return false;
+  if (s.unlockedNodes.includes(node.id) || (reg && !continuityReceiverAllowed(s, node.id, reg))) return false;
   if (reg?.lot?.holding === node.id && !lotCanCommission(s, reg)) return false;
   if (!ancestrySatisfied(s.unlockedNodes, node, reg)) return false;
   if (reg && nodeUseBlocker(s, node, reg) !== null) return false;

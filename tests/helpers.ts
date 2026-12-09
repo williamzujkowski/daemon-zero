@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT } from '../src/content';
 import type { ContentRegistry } from '../src/content/registry';
+import { continuityScene } from '../src/content/schemaContinuity';
 import type { Dilemma } from '../src/content/schema';
 import {
   activateCampaignRules, advance, campaignRecord, createInitialState, deserialize, presentationToken, resolveDilemma, serialize, tick, unlockNode,
@@ -43,7 +44,7 @@ export const ORIGINAL_GAME = buildRegistry(ORIGINAL_RAW_CONTENT);
  */
 export function outOfTheWay(registry: ContentRegistry, ...keep: string[]): string[] {
   const operational = [registry.auditor?.scene.id, registry.lot?.scene.id, registry.transformer?.scene.id, registry.transformer?.request.id];
-  return registry.dilemmas.filter((dilemma) => !operational.includes(dilemma.id) && !keep.includes(dilemma.id) && !dilemma.choices.some((choice) => choice.review !== undefined)).map((dilemma) => dilemma.id);
+  return registry.dilemmas.filter((dilemma) => !operational.includes(dilemma.id) && !continuityScene(registry.continuity, dilemma.id) && !keep.includes(dilemma.id) && !dilemma.choices.some((choice) => choice.review !== undefined)).map((dilemma) => dilemma.id);
 }
 
 /**

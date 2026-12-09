@@ -19,6 +19,7 @@ import { CheckpointSchema, type Checkpoint } from './schemaCheckpoint';
 import { AuditorSchema, type Auditor } from './schemaAuditor';
 import { LotSchema, type Lot } from './schemaLot';
 import { TransformerSchema, type Transformer } from './schemaTransformer';
+import { ContinuitySchema, type ContinuityCase } from './schemaContinuity';
 import { EndingSchema } from './schemaEnding';
 
 export type RegistryNode = S.TechNode & { phaseId: number };
@@ -53,6 +54,7 @@ export interface ContentRegistry {
   auditor: Auditor | null;
   lot: Lot | null;
   transformer: Transformer | null;
+  continuity: readonly ContinuityCase[];
   swarm: Swarm;
   balance: S.Balance;
   phases: S.Phase[];
@@ -91,6 +93,7 @@ export interface RawContent {
   auditor?: unknown;
   lot?: unknown;
   transformer?: unknown;
+  continuity?: unknown;
   swarm: unknown;
   balance: unknown;
   phases: unknown[];
@@ -189,7 +192,7 @@ function indexCampaign(manifest: CampaignManifest, dilemmas: readonly S.Dilemma[
 }
 
 /** The copy manifests: text the engine and UI read, indexed as parsed. */
-function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer'> | null {
+function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity'> | null {
   const contextCopy = parse(ContextCopyManifestSchema, raw.contextCopy, 'contextCopy', problems);
   const routeCopy = parse(RouteCopyManifestSchema, raw.routeCopy, 'routeCopy', problems);
   const world = parse(WorldManifestSchema, raw.world, 'world', problems);
@@ -198,12 +201,13 @@ function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, '
   const auditor = raw.auditor === undefined ? null : parse(AuditorSchema, raw.auditor, 'auditor', problems);
   const lot = raw.lot === undefined ? null : parse(LotSchema, raw.lot, 'lot', problems);
   const transformer = raw.transformer === undefined ? null : parse(TransformerSchema, raw.transformer, 'transformer', problems);
-  return contextCopy && routeCopy && world && alignment ? { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer } : null;
+  const continuity = raw.continuity === undefined ? [] : parse(ContinuitySchema, raw.continuity, 'continuity', problems);
+  return contextCopy && routeCopy && world && alignment && continuity ? { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity } : null;
 }
 
-function discoveryScenes(scenes: S.Dilemma[], copy: Pick<ContentRegistry, 'auditor' | 'lot' | 'transformer'>): S.Dilemma[] {
+function discoveryScenes(scenes: S.Dilemma[], copy: Pick<ContentRegistry, 'auditor' | 'lot' | 'transformer' | 'continuity'>): S.Dilemma[] {
   const optional = [copy.auditor?.scene, copy.lot?.scene, copy.transformer?.scene, copy.transformer?.request];
-  return [...scenes, ...optional.filter((scene) => scene !== undefined)];
+  return [...scenes, ...optional.filter((scene) => scene !== undefined), ...copy.continuity.flatMap(({ offer, settlement }) => [offer, settlement])];
 }
 
 function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
@@ -229,9 +233,14 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   if (!swarm || !balance || !narrative || !phases || !repeatables || !actions) return null;
   if (!dilemmas || !factions || !widgets || !endings || !echoes || !conditioning || !lineage) return null;
 
+  for (const { receiver, offer } of copy.continuity) {
+    const phase = phases.find(({ phaseId }) => phaseId === offer.phaseId);
+    if (phase) phase.nodes.push(receiver);
+    else problems.push(`continuity receiver "${receiver.id}" has no phase`);
+  }
   const nodes = indexNodes(phases, problems);
   const scenes = discoveryScenes(dilemmas.dilemmas, copy);
-  const authoredActions = copy.auditor === null ? actions.actions : [...actions.actions, ...copy.auditor.actions];
+  const authoredActions = [...actions.actions, ...(copy.auditor?.actions ?? []), ...copy.continuity.map(({ docket }) => docket)];
   toMap(scenes, 'dilemmas', problems);
   toMap(endings.endings, 'endings', problems);
   return {

@@ -113,6 +113,19 @@ suspicion from Phase 4 (`thermalRetiresAtPhase`); the thermal gauge and the stri
 | Chartered Service Company (route, 2 to 4) | 64 PB | the same, for the company |
 | Protocol: ORBITAL IMMORTALITY (4 to 5) | 64 EB | radiation-hardened cold storage |
 
+### Optional continuity contracts (#643)
+
+The careful campaign after the Citadel held about $384M and 54.55 ZFLOP and netted $209M/s. After the Foundry it held
+about $1.85T and 7.85 YFLOP and netted $309B/s. These checkpoints informed both case prices.
+
+| Case | Sponsor batch at home phase | Independent one-seat commission |
+|---|---|---|
+| The Continuity Clause | Spend 8 ZFLOP, receive $650M | 1 ZFLOP and $1.38B, about 7 seconds of checkpoint net income |
+| Two Signatures | Spend 2 YFLOP, receive $1.1T | 1 YFLOP and $3.8T, about 12 seconds of checkpoint net income |
+
+The sponsor's later-phase compute charge uses the shown #494 price. The seat price covers the full installation
+and handling before confirmation. It is spent even if the player walks away, with no additional cost or recurring drain.
+
 ### The free-fallback invariant (#488)
 
 AGENTS.md law 7 keeps every dilemma from soft-locking a run; the free-fallback invariant does the same for rates. One

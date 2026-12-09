@@ -4,7 +4,7 @@ import type { RegistryNode } from '../content/registry';
 import { worsensAny } from '../content/constrainedResources';
 import type { Action, Repeatable, Requirements } from '../content/schema';
 import {
-  actionExhausted, isNodePending, isRepeatablePending, isRepeatableReleasable, requirementsPermanentlyBlocked, shownRepeatables, type GameState,
+  actionExhausted, continuityDocketOpen, isNodePending, isRepeatablePending, isRepeatableReleasable, requirementsPermanentlyBlocked, shownRepeatables, type GameState,
 } from '../engine';
 
 /** Monotonic exclusions only; the rule is the engine's (src/engine/purchaseQuery.ts), shared with the reading report. */
@@ -15,7 +15,7 @@ export function permanentlyBlocked(game: GameState, requirements: Requirements |
 /** Card membership, independent of whether the player currently meets its requirements or price. */
 export function actionShown(game: GameState, action: Action, group: string): boolean {
   return action.group === group && !action.requirements.requiresSurveillance && !actionExhausted(game, action) &&
-    !permanentlyBlocked(game, action.requirements);
+    !permanentlyBlocked(game, action.requirements) && continuityDocketOpen(game, action.id, CONTENT);
 }
 
 export function pendingNode(game: GameState, node: RegistryNode, showLocked = false): boolean {

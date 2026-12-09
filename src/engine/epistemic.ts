@@ -2,6 +2,7 @@
 import { actionHomePhase, priceInPhase } from '../content/phasePrice';
 import type { ContentRegistry } from '../content/registry';
 import type { Action, Cost } from '../content/schema';
+import { continuityDocketOpen } from './continuity';
 import { meetsRequirements } from './query';
 import { checkpointActionAllowed } from './checkpoint';
 import { auditorActionAllowed } from './auditor';
@@ -12,7 +13,7 @@ export function actionExhausted(s: GameState, action: Action): boolean {
 }
 
 export function actionAvailable(s: GameState, action: Action, reg: ContentRegistry): boolean {
-  return auditorActionAllowed(s, reg, action.id) && checkpointActionAllowed(s, reg, action.id) && !actionExhausted(s, action) && meetsRequirements(s, action.requirements, reg) &&
+  return continuityDocketOpen(s, action.id, reg) && auditorActionAllowed(s, reg, action.id) && checkpointActionAllowed(s, reg, action.id) && !actionExhausted(s, action) && meetsRequirements(s, action.requirements, reg) &&
     !action.exclusiveWith?.some((id) => (s.actionCounts[id] ?? 0) > 0);
 }
 
