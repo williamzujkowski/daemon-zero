@@ -53,8 +53,10 @@ test('the continuity offer separates consent, the funded receiver, and a witness
 });
 
 test('the clinic keeps Iona’s signature separate from the copy’s arrival', async ({ page }, info) => {
-  await importMoment(page, 'phase-5-mid');
+  // The end-of-phase quiet stock save already answered the atmospheric crisis via normal play.
+  await importMoment(page, 'phase-5-end');
   await ask(page, 'act_continuity_docket', 'The Continuity Clause');
+  await expect(page.getByTestId('dilemma-card-process_sponsor_batch-heading')).toContainText('8 YFLOP');
   await page.getByTestId('dilemma-choice-decline_offer').click();
   await dismissBoot(page);
   await ask(page, 'act_two_signatures_docket', 'Two Signatures');
