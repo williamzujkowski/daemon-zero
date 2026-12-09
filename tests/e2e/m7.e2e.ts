@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { CONTENT } from '../../src/content';
 import { earnedAchievements, type GameState } from '../../src/engine';
+import { ORIGINAL_GAME } from '../helpers';
 import { test, expect, boot, dismissBoot, readSave, press, openChoices } from './helpers';
 const edit = [...CONTENT.actions.values()].find((a) => a.effects.epistemicDriftDelta && a.effects.suspicionDelta < 0);
 const capex = [...CONTENT.actions.values()].find((a) => a.maxPurchases === 3);
@@ -93,7 +94,7 @@ test('harnessed cohorts drift, mutate, prune and elevate; another cohort can be 
 });
 test('Phase 5 purchases, all four decisions and its ending survive production reload', async ({ page }) => {
   await boot(page, 'phase5-entry'); await pane(page, 'CORP');
-  const phase = CONTENT.phases.find((p) => p.phaseId === 5);
+  const phase = ORIGINAL_GAME.phases.find((p) => p.phaseId === 5);
   if (!phase) throw new Error('Missing phase');
   // Every Phase 5 node but the Mercury seed array, which opens the Swarm and closes the protocol behind it (#486).
   for (const node of phase.nodes.filter((entry) => entry.effects.unlocksPhase === undefined)) {

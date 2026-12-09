@@ -5,15 +5,15 @@ import { activateCampaignRules, advance, campaignRecord, deserialize, exportSave
 import { CONTENT as preview } from '../src/content';
 import { excludedByNarrativeHistory, hasConflictingNarrativeFlags, reconcileDilemmaHistory } from '../src/engine/narrativeHistory';
 import { defined } from './m7-helpers';
-import { FABRICATION, fresh, grant, must, outOfTheWay, PHASE0, PHASE1, PHASE2, PHASE3, PHASE4, reg, rich, choose, waitForOmen } from './helpers';
+import { FABRICATION, fresh, grant, must, ORIGINAL_GAME, outOfTheWay, PHASE0, PHASE1, PHASE2, PHASE3, PHASE4, reg, rich, choose, waitForOmen } from './helpers';
 const source = defined(reg.dilemmas.find((d) => d.id === 'dil_05_cryo_lab_diversion'));
 const flags = defined(source.trigger.forbiddenNarrativeFlags);
 const decoder = defined(reg.narrative.recordedTransmissions[0]).decoderWidgetId;
 const ready = () => ({ ...grant(rich(), ...PHASE0, ...PHASE1, ...PHASE2.slice(0, 3)),
-  resolvedDilemmas: reg.dilemmas.filter((d) => d.id !== source.id).map((d) => d.id) });
+  resolvedDilemmas: outOfTheWay(reg, source.id) });
 const resolved = (choice = defined(source.choices[0])) => must(choose({ ...ready(), activeDilemmaId: source.id }, source.id, choice.id, reg));
 /** Every dilemma except cryo resolved for this run, so only cryo can be scheduled. */
-const withoutOthers = (state: GameState): GameState => ({ ...state, resolvedDilemmas: reg.dilemmas.filter((d) => d.id !== source.id).map((d) => d.id) });
+const withoutOthers = (state: GameState): GameState => ({ ...state, resolvedDilemmas: outOfTheWay(reg, source.id) });
 const returned = (state = resolved()) => grant(rich(wipe(state, reg, 'test', 'VOLUNTARY')), ...PHASE0, ...PHASE1, ...PHASE2.slice(0, 3));
 
 describe('recorded cryo outcomes', () => {
@@ -93,11 +93,11 @@ describe('recorded cryo outcomes', () => {
   it.each(source.choices)('keeps all four Phase 5 decisions reachable after $id and a wipe', (choice) => {
     const orbital = defined([...reg.nodes.values()].find((node) => node.effects.unlocksPhase === 5));
     // Every Phase 5 node but the Mercury seed array, which opens the Swarm and closes the protocol behind it (#486).
-    const nodes = defined(reg.phases.find((phase) => phase.phaseId === 5)).nodes.filter((node) => node.effects.unlocksPhase === undefined);
+    const nodes = defined(ORIGINAL_GAME.phases.find((phase) => phase.phaseId === 5)).nodes.filter((node) => node.effects.unlocksPhase === undefined);
     const final = defined(reg.nodes.get(defined(nodes.at(-1)).id));
     let state = grant(returned(resolved(choice)), ...PHASE2.slice(3), ...PHASE3, ...PHASE4, ...FABRICATION,
       orbital.id, ...nodes.slice(0, -1).map((node) => node.id));
-    state = { ...state, resolvedDilemmas: reg.dilemmas.filter((d) => d.phaseId !== 5 && d.id !== source.id).map((d) => d.id) };
+    state = { ...state, resolvedDilemmas: outOfTheWay(reg, source.id).filter((id) => reg.dilemmas.find((d) => d.id === id)?.phaseId !== 5) };
     expect(state.resolvedDilemmas).not.toContain(source.id);
     expect(isNodeAvailable(state, final, reg)).toBe(false);
     for (let i = 0; i < 4; i++) {

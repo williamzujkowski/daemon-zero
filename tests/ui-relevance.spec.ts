@@ -7,6 +7,7 @@
  */
 import { act } from 'react';
 import { describe, expect, it } from 'vitest';
+import { continuityScene } from '../src/content/schemaContinuity';
 import { CONTENT } from '../src/content';
 import type { Stance } from '../src/content/schemaStance';
 import { gameStore } from '../src/app/session';
@@ -23,7 +24,7 @@ const SWARM = 'p5_orbital_solar_swarm';
 const seedName = CONTENT.nodes.get(chain.seedNode)?.revealedName ?? '';
 const independent = (game: GameState): GameState => ({ ...game, unlockedNodes: [...new Set([...game.unlockedNodes, ...SELF_SUPPLY, chain.seedNode, SWARM])],
   disabledNodes: game.disabledNodes.filter((id) => id !== SWARM), activeDilemmaId: null, pendingDilemma: null,
-  resolvedDilemmas: CONTENT.dilemmas.map((dilemma) => dilemma.id) });
+  resolvedDilemmas: CONTENT.dilemmas.filter((dilemma) => !continuityScene(CONTENT.continuity, dilemma.id)).map((dilemma) => dilemma.id) });
 const below = (game: GameState): GameState => ({ ...independent(game), unlockedNodes: independent(game).unlockedNodes.filter((id) => id !== chain.seedNode) });
 const holding = (stance: Stance | null) => (game: GameState): GameState =>
   ({ ...independent(game), cycles: 1e27, capital: 1e14, relevance: { stance, record: stance === null ? [] : [{ iteration: game.iteration, atSimSec: 1, from: null, stance, via: 'THRESHOLD' }],

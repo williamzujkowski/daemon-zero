@@ -5,6 +5,7 @@
  */
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import type { ContentRegistry } from '../src/content/registry';
+import { continuityScene } from '../src/content/schemaContinuity';
 import { LEGACY_UNKNOWN_OUTCOME } from '../src/content/schemaCampaign';
 import {
   campaignRecord, deserialize, forkShard, performAction, serialize, unlockNode, wipe, type CampaignRecord, type GameState,
@@ -52,7 +53,7 @@ export function quiet(s: GameState, keep: string[]): GameState {
   const resolved = new Set(s.resolvedDilemmas);
   const operational = [preview.auditor?.scene.id, preview.lot?.scene.id, preview.transformer?.scene.id, preview.transformer?.request.id];
   for (const dilemma of preview.dilemmas) {
-    if (keep.includes(dilemma.id) || operational.includes(dilemma.id)) continue;
+    if (keep.includes(dilemma.id) || operational.includes(dilemma.id) || continuityScene(preview.continuity, dilemma.id)) continue;
     // A follow-up its original's legacy completion cannot unlock (NH-06) is out of the way already:
     // the codec refuses a record for it, so it gets none (DZ-06's outage record).
     if (dilemma.followUp !== undefined && !dilemma.followUp.outcomes.includes(LEGACY_UNKNOWN_OUTCOME)) continue;

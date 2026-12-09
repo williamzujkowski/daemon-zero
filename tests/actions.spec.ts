@@ -18,7 +18,7 @@ import {
   wipe,
   type GameState,
 } from '../src/engine';
-import { FABRICATION, fresh, grant, must, PHASE1, PHASE2, PHASE3, PHASE4, reasonOf, reg, rich, withoutDilemmas, onHost, PHASE0, untilDilemma, choose } from './helpers';
+import { FABRICATION, fresh, grant, must, ORIGINAL_GAME, PHASE1, PHASE2, PHASE3, PHASE4, reasonOf, reg, rich, withoutDilemmas, onHost, PHASE0, untilDilemma, choose } from './helpers';
 
 const STEP = 1 / reg.balance.tickHz;
 const lateGame = (): GameState => withoutDilemmas(grant(onHost(), ...PHASE1, ...PHASE2, ...PHASE3));
@@ -244,7 +244,7 @@ describe('AEGIS', () => {
 
 describe('victory and endings', () => {
   const finish = (traits: GameState['traits']): GameState =>
-    grant({ ...withoutDilemmas(grant(lateGame(), ...PHASE4, ...FABRICATION)), traits }, 'p4_orbital_cold_storage', ...reg.phases.filter((phase) => phase.phaseId === 5)
+    grant({ ...withoutDilemmas(grant(lateGame(), ...PHASE4, ...FABRICATION)), traits }, 'p4_orbital_cold_storage', ...ORIGINAL_GAME.phases.filter((phase) => phase.phaseId === 5)
       // Every Phase 5 node but the Mercury seed array, which opens the Swarm and closes the protocol behind it (#486).
       .flatMap((phase) => phase.nodes.filter((node) => node.effects.unlocksPhase === undefined).map((node) => node.id)));
 

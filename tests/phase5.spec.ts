@@ -3,8 +3,8 @@ import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { buyRepeatable, chooseEnding, computeRates, deserialize, isNodeAvailable, serialize, tick, unlockNode, unmetRequirements } from '../src/engine';
 import { defined } from './m7-helpers';
-import { FABRICATION, grant, must, PHASE0, PHASE1, PHASE2, PHASE3, PHASE4, reg, rich, withoutDilemmas, choose, waitForOmen } from './helpers';
-const phase = defined(reg.phases.find((entry) => entry.phaseId === 5));
+import { FABRICATION, grant, must, ORIGINAL_GAME, PHASE0, PHASE1, PHASE2, PHASE3, PHASE4, reg, rich, withoutDilemmas, choose, waitForOmen } from './helpers';
+const phase = defined(ORIGINAL_GAME.phases.find((entry) => entry.phaseId === 5));
 // Every Phase 5 node but the Mercury seed array, which opens the Swarm and closes the protocol behind it (#486).
 const nodes = phase.nodes.filter((node) => node.effects.unlocksPhase === undefined).map((node) => defined(reg.nodes.get(node.id)));
 const orbital = defined([...reg.nodes.values()].find((node) => node.effects.unlocksPhase === 5));
@@ -73,7 +73,7 @@ describe('post-orbital progression', () => {
     // NH-05 recovery reviews follow an original closed under campaign rules; legacy rules never offer one.
     const reviews = reg.dilemmas.filter((entry) => entry.campaign?.eventClass === 'recovery_review');
     expect(reviews.map((review) => review.trigger.campaignFact)).not.toContain(undefined);
-    for (const dilemma of reg.dilemmas.filter((entry) => entry.phaseId === 5 && !reviews.includes(entry))) {
+    for (const dilemma of ORIGINAL_GAME.dilemmas.filter((entry) => entry.phaseId === 5 && entry.campaign?.eventClass !== 'recovery_review')) {
       expect(dilemma.omenSec).toBe(45);
       expect(dilemma.choices.some((choice) => Object.values(choice.cost).every((value) => value === 0))).toBe(true);
       for (const choice of dilemma.choices) {

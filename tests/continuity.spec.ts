@@ -5,7 +5,8 @@ import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
 import { moment } from './cooperative-helpers';
 import { campaignMoment } from './e2e/atlas/campaignSaves';
-import { must } from './helpers';
+import { must, rich } from './helpers';
+import { own } from './minds-helpers';
 
 const town = { open: 'act_continuity_docket', offer: 'dil_continuity_clause', host: 'p4_tideglass_latch_receiver',
   settlement: 'dil_continuity_latch_handoff' };
@@ -97,8 +98,7 @@ it('keeps the clinic case separate and rejects reordering or missing case eviden
   expect(restored.campaign.events[clinic.settlement]).toEqual(moved.campaign.events[clinic.settlement]);
   const lost = importSave(exportSave(wipe(restored, reg, 'qualification')), reg);
   expect(followUpReceipts(lost, reg).some((receipt) => receipt.eventId === clinic.settlement)).toBe(false);
-  // Probe the existing access-query boundary: the next instance has recovered access to the Foundry, not the receiver.
-  const accessRegained = { ...lost, unlockedNodes: [...lost.unlockedNodes, 'p5_protein_panacea_foundry'] };
+  const accessRegained = importSave(exportSave(own(rich(lost), 'p0_run_table', 'p5_protein_panacea_foundry')), reg);
   expect(followUpReceipts(accessRegained, reg)).toContainEqual(expect.objectContaining({
     eventId: clinic.settlement, choiceId: 'complete_transfer', text: expect.stringContaining('confirmed arrival'),
   }));

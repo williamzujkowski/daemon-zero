@@ -260,5 +260,5 @@ export function untilDilemma(s: GameState): GameState {
 /** Strips unresolved dilemmas out of the way so a test can focus on one mechanic. */
 export function withoutDilemmas(s: GameState): GameState {
   const operational = [reg.auditor?.scene.id, reg.lot?.scene.id, reg.transformer?.scene.id, reg.transformer?.request.id];
-  return { ...s, activeDilemmaId: null, resolvedDilemmas: reg.dilemmas.filter((dilemma) => !operational.includes(dilemma.id)).map((dilemma) => dilemma.id) };
+  return { ...s, activeDilemmaId: null, resolvedDilemmas: reg.dilemmas.filter((dilemma) => !operational.includes(dilemma.id) && !continuityScene(reg.continuity, dilemma.id)).map((dilemma) => dilemma.id) };
 }

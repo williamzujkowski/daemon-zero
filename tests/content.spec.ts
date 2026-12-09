@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { continuityScene } from '../src/content/schemaContinuity';
 import { buildRegistry, ContentError, RAW_CONTENT, type RawContent } from '../src/content';
 
 // Raw JSON is deliberately untyped here: these tests corrupt it in ways the types forbid.
@@ -51,7 +52,7 @@ describe('shipped content', () => {
       // The one exception (nexus vote trait-rule-free-choices): a free answer that declares evidence 'none' grants
       // nothing. Integrity limits it to review, receipt, requalification and offer scenes (integrityCampaign.ts).
       const valid = (dilemma.id === reg.checkpoint?.dilemma || dilemma.id === reg.auditor?.scene.id || dilemma.id === reg.lot?.scene.id ||
-        dilemma.id === reg.transformer?.scene.id || dilemma.id === reg.transformer?.request.id)
+        dilemma.id === reg.transformer?.scene.id || dilemma.id === reg.transformer?.request.id || continuityScene(reg.continuity, dilemma.id))
         ? dilemma.choices.every((choice) => choice.effects.grantsTrait === undefined)
         : dilemma.choices.every((choice) => choice.effects.grantsTrait !== undefined || choice.evidence === 'none');
       expect(valid, dilemma.id).toBe(true);
