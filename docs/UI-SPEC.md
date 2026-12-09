@@ -265,6 +265,16 @@ and storage reservation and shows current requirement gates using the same
 rules and prices as its purchase card. It follows the other workspace sections and
 precedes the phone's latest story.
 
+In the current Work list after the opening phase, disclosed phase-advancing drivers for the current arrangement come
+before ordinary purchases in that phase. Both groups retain their authored order. Funding and timed requirements do
+not move a card. The opening, grant/locked lists, earlier phases and endings keep their existing order. A one-way
+card and its confirmation use the same spend-and-reserve quote as Current Objective. The transaction's shortfall
+and irreversible consequence remain beside the original control.
+
+Independent design approvals for this placement and price wording are on [#645](https://github.com/williamzujkowski/daemon-zero/issues/645).
+Both reviewers approved SHA-256 `0a6783f8bcef88e2a9da7ef3932c4cce4527841158dc8aa8749e714c52095b30` at
+`4cdfaef12a89ad4ce181b44bdde9deeeb18cb931`.
+
 An available driver estimates its remaining funding time from concurrent net income after upkeep, capacity and
 spendable Capital constraints. The estimate assumes rates stay steady and disappears during a pause or a blocking
 decision. The reboot view recalls an earlier frontier when it is deeper than the current one and offers recovery

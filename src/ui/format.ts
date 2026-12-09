@@ -28,6 +28,16 @@ export function costText(cost: Cost, compact = false, unit: ComputeUnit = 'FLOP'
     .join(' · ') || 'Free';
 }
 
+/** The commit separates debits and occupied capacity. Keep that meaning in the progression quote. */
+export function progressionPriceText(cost: Cost, compact = false, unit: ComputeUnit = 'FLOP'): string {
+  const spend = costText({ ...cost, memory: 0, storage: 0 }, compact, unit);
+  const reserve = [
+    cost.memory > 0 ? costPart('memory', cost.memory, unit) + ' RAM' : '',
+    cost.storage > 0 ? costPart('storage', cost.storage, unit) + ' storage' : '',
+  ].filter(Boolean).join(' and ');
+  return (spend === 'Free' ? 'No resources spent' : 'Spend ' + spend) + (reserve === '' ? '.' : '. Reserve ' + reserve + '.');
+}
+
 // Large authored amounts in K/M/B, small ones as authored: one definition, in the engine (#406 panel note).
 export { amountFigure } from '../engine';
 

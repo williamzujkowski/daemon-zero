@@ -11,10 +11,10 @@ import { CONTENT } from '../content';
 import { matchingAlternativeProvider } from '../content/ancestry';
 import type { RegistryNode } from '../content/registry';
 import type { Cost } from '../content/schema';
-import { affordabilitySeconds, couplings, dilemmaPreparation, isCampaignActive, isNodeAvailable, isNodeKnown, nodeBlindDescription, nodeText, probeTrace, rediscoveryCost, rediscoveryMultipliers, unlockNode, nodeUseBlocker, type Remembered } from '../engine';
+import { affordabilitySeconds, couplings, dilemmaPreparation, isCampaignActive, isNodeAvailable, isNodeKnown, nodeBlindDescription, nodeText, probeTrace, rediscoveryCost, rediscoveryMultipliers, unlockNode, nodeUseBlocker, type ComputeUnit, type Remembered } from '../engine';
 import PurchaseButton from './PurchaseButton';
 import CardDetails from './CardDetails';
-import { costText, nodeUtilityText } from './format';
+import { costText, nodeUtilityText, progressionPriceText } from './format';
 import { useComputeUnit, useGame, useSurveillanceKnown } from './state';
 import { palette, theme } from './theme';
 import { isCompactViewport } from './layout';
@@ -48,9 +48,28 @@ function DriverForecast({ node, cost }: { node: RegistryNode; cost: Cost }) {
   return <Text style={theme.muted}>Within {minutes} min if net rates hold.</Text>;
 }
 
+const openingPhase = CONTENT.phases[0]?.phaseId ?? 0;
+
+function useOneWayPrice(node: RegistryNode) {
+  const phase = useGame((game) => game.currentPhase);
+  const warning = oneWayText(node, phase);
+  return { warning, split: phase > openingPhase && warning !== null };
+}
+
+function NodePrice({ node, cost, compact, unit, known }: {
+  node: RegistryNode; cost: Cost; compact: boolean; unit: ComputeUnit; known: boolean;
+}) {
+  const { split } = useOneWayPrice(node);
+  const label = (short: boolean) => split ? progressionPriceText(cost, short, unit) : 'Cost: ' + costText(cost, short, unit);
+  const remembered = known ? ' (remembered)' : '';
+  return <Text testID={'node-' + node.id + '-cost'} accessibilityLabel={label(false) + remembered} style={theme.muted}>
+    {label(compact)}{remembered}
+  </Text>;
+}
+
 /** Show optional reserves before purchase, and mark one-way purchases on the control (#372). */
 function NodePurchase({ node, cost, title }: { node: RegistryNode; cost: Cost; title: string }) {
-  const oneWay = useGame((game) => oneWayText(node, game.currentPhase));
+  const { warning: oneWay, split } = useOneWayPrice(node);
   const caption = oneWay === null ? '[ WRITE DRIVER ]' : '[ WRITE DRIVER: ONE WAY ]';
   const unit = useComputeUnit();
   const preparation = useGame((game) => {
@@ -59,11 +78,12 @@ function NodePurchase({ node, cost, title }: { node: RegistryNode; cost: Cost; t
     return 'This driver can trigger a decision. Keep ' + costText(reserve, false, unit)
       + ' after purchase and stay in this phase to afford a paid response. Income pauses when the decision opens.';
   });
+  const price = split ? progressionPriceText(cost, false, unit) : 'Cost: ' + costText(cost, false, unit) + '.';
   return <>
     {preparation !== '' && <Text testID={'node-' + node.id + '-preparation'} style={theme.text}>{preparation}</Text>}
     <PurchaseButton id={'node-' + node.id + '-unlock'} label={caption + ' ' + title} text={caption} cost={cost}
       allowed={(game) => isNodeAvailable(game, node, CONTENT)} action={(game) => unlockNode(game, node.id, CONTENT)}
-      {...(oneWay === null ? {} : { confirm: { title: 'Write ' + title + '?', detail: oneWay + ' Cost: ' + costText(cost, false, unit) + '.' } })} />
+      {...(oneWay === null ? {} : { confirm: { title: 'Write ' + title + '?', detail: oneWay + ' ' + price } })} />
     {oneWay !== null && <Text testID={'node-' + node.id + '-one-way'} style={[theme.text, theme.danger]}>{oneWay}</Text>}
     <DriverForecast node={node} cost={cost} />
   </>;
@@ -125,7 +145,7 @@ function NodeCard({ node }: { node: RegistryNode }) {
           own words (withheld grant or not permitted), stays in view and the rest of the card folds. */}
       {refusal !== null && <GrantNote node={node} />}
       <SettledFold settled={refusal !== null} summary="Card details" subject={title} testID={'node-' + node.id + '-fold'}>
-      <Text testID={'node-' + node.id + '-cost'} accessibilityLabel={'Cost: ' + costText(cost, false, unit) + (known ? ' (remembered)' : '')} style={theme.muted}>Cost: {costText(cost, compact, unit)}{known ? ' (remembered)' : ''}</Text>
+      <NodePrice node={node} cost={cost} compact={compact} unit={unit} known={known} />
       <CostHint cost={cost} />
       <RequirementHint financeStoryAction={node.financeStoryAction} requirements={{ ...node.requirements, nodes: [...(altMet ? [] : node.prerequisites), ...(node.requirements?.nodes ?? [])] }} />
       {refusal === null && <GrantNote node={node} />}
