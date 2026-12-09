@@ -5,6 +5,7 @@
  * every function is inert under legacy rules.
  */
 import { transformerOffer, transformerRequestDue } from './transformer';
+import { continuitySceneOpen } from './continuity';
 import { auditorEvaluated } from './auditor';
 import { recordOwedHarm } from './raidOutcome';
 import type { ContentRegistry } from '../content/registry';
@@ -63,6 +64,7 @@ function governedScene(s: Occurrence, id: string | null | undefined, reg: Conten
  * Transient triggers (resources, heat, suspicion) and the first-discovery window are never rechecked.
  */
 export function structuralFailure(s: GameState, dilemma: Dilemma | undefined, reg: ContentRegistry): 'context' | 'access' | null {
+  if (dilemma && !continuitySceneOpen(s, dilemma.id, reg)) return 'access';
   const event = governedScene(s, dilemma?.id, reg);
   if (!event) return null;
   if (event.id === reg.transformer?.request.id && !transformerRequestDue(s, reg)) return 'access';

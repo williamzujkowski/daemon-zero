@@ -5,6 +5,7 @@ import { depart } from './departure-helpers';
  * fewest purchases that satisfy its gates are made through the engine, the whole screen is mounted,
  * and the action's button must be found in some pane and area, enabled, and must act when pressed.
  */
+import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import type { HTMLElement } from 'happy-dom';
 import { act } from 'react';
@@ -13,7 +14,7 @@ import { CONTENT } from '../src/content';
 import type { Action } from '../src/content/schema';
 import type { RegistryNode } from '../src/content/registry';
 import { WidgetSlotSchema } from '../src/content/schema';
-import { actionAvailable, createInitialState, performAction, unlockNode, type GameState } from '../src/engine';
+import { actionAvailable, activateCampaignRules, advance, createInitialState, performAction, presentationToken, resolveDilemma, unlockNode, type GameState } from '../src/engine';
 import { gameStore } from '../src/app/session';
 import { leased } from './lawful-helpers';
 import { guestParents, must, rich } from './helpers';
@@ -66,6 +67,22 @@ function auditorHost(action: Action): GameState {
   return action.id === config.reproduce ? must(performAction(linked, config.inspect, CONTENT)) : linked;
 }
 
+/** Establish the clinic's earlier decision through the same player commands as the corporate screen. */
+function continuityHost(state: GameState, action: Action): GameState {
+  const file = CONTENT.continuity.find(({ docket }) => docket.id === action.id);
+  if (!file) return state;
+  const activated = must(activateCampaignRules(state, CONTENT));
+  const prior = CONTENT.continuity.find(({ offer }) => offer.id === file.offer.followUp?.event);
+  if (!prior) return activated;
+  let current = must(performAction(activated, prior.docket.id, CONTENT));
+  for (let sec = 0; sec < 1000 && current.activeDilemmaId !== prior.offer.id; sec++) {
+    current = current.activeDilemmaId === null ? advance(current, 1, CONTENT) : acknowledgeStory(IDLE_POLICY.step(current, CONTENT));
+  }
+  const token = presentationToken(current);
+  if (token === null || current.activeDilemmaId !== prior.offer.id) throw new Error('missing continuity offer');
+  return acknowledgeStory(must(resolveDilemma(current, prior.offer.id, 'decline_offer', CONTENT, token)));
+}
+
 function earliest(action: Action, opener: RegistryNode | undefined): GameState {
   if (action.group === 'AUDITOR') return auditorHost(action);
   if (action.group === 'CHECKPOINT') {
@@ -93,7 +110,7 @@ function earliest(action: Action, opener: RegistryNode | undefined): GameState {
   const conditioning = action.requirements.requiresActiveConditioningMark === true && mark ? [mark] : [];
   // The audit trail is understood by a mind that mapped its teacher in an earlier run (iteration 2+).
   const knownNodes = action.requirements.requiresSurveillance === true && teacher ? [teacher.id] : [];
-  return { ...s, suspicion: (low + high) / 2, conditioning, legacy: { ...s.legacy, knownNodes } };
+  return continuityHost({ ...s, suspicion: (low + high) / 2, conditioning, legacy: { ...s.legacy, knownNodes } }, action);
 }
 
 /** Looks for the control in every pane tab and workspace area the screen offers. */

@@ -19,6 +19,8 @@ import { checkAuditor } from './integrityAuditor';
 import { checkCampaignIntegrity } from './integrityCampaign';
 import { checkCheckpoint } from './integrityCheckpoint';
 import { checkLot } from './integrityLot';
+import { checkContinuity } from './integrityContinuity';
+import { continuityScene } from './schemaContinuity';
 import { checkTransformer } from './integrityTransformer';
 import { checkRoutineIntegrity } from './integrityRoutine';
 import { checkScrutinyIntegrity } from './integrityScrutiny';
@@ -236,7 +238,7 @@ function checkDilemmas(reg: ContentRegistry): string[] {
       const choiceOwner = `${owner} choice "${choice.id}"`;
       // A choice declared evidence 'none' is checked against its event class in integrityCampaign.
       const optionalWork = dilemma.id === reg.checkpoint?.dilemma || dilemma.id === reg.auditor?.scene.id || dilemma.id === reg.lot?.scene.id ||
-        dilemma.id === reg.transformer?.scene.id || dilemma.id === reg.transformer?.request.id;
+        dilemma.id === reg.transformer?.scene.id || dilemma.id === reg.transformer?.request.id || continuityScene(reg.continuity, dilemma.id) !== undefined;
       if (!optionalWork && !choice.effects.grantsTrait && choice.evidence !== 'none') problems.push(`${choiceOwner}: must grant a trait`);
       problems.push(...checkTrustTargets(reg, choiceOwner, choice.effects.trustDelta));
     }
@@ -348,6 +350,7 @@ function checkCampaignRecords(reg: ContentRegistry): string[] {
     ...checkAuditor(reg),
     ...checkLot(reg),
     ...checkTransformer(reg),
+    ...checkContinuity(reg),
     ...checkCampaignFactIntegrity(reg),
     ...checkAlignmentIntegrity(reg),
     ...checkChoiceGateIntegrity(reg),

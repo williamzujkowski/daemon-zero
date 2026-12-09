@@ -33,7 +33,8 @@ describe('the shipped campaign declarations', () => {
       // NH-05: the two closing obligations each have one recovery review, which defers so it is never a chain.
       dil_p5_03_atmosphere_review: 'defer', dil_p5_04_ceiling_review: 'defer',
       // #486: the swarm's two crises defer, so an interruption resumes them.
-      dil_p6_01_line_to_earth: 'defer', dil_p6_02_holdouts: 'defer', dil_checkpoint_batch_fit: 'close', dil_auditor_reservation: 'close', dil_two_invoices: 'close', dil_reserved_transformer: 'close', dil_transformer_curtailment: 'close' };
+      dil_p6_01_line_to_earth: 'defer', dil_p6_02_holdouts: 'defer', dil_checkpoint_batch_fit: 'close', dil_auditor_reservation: 'close', dil_two_invoices: 'close', dil_reserved_transformer: 'close', dil_transformer_curtailment: 'close',
+      dil_continuity_clause: 'close', dil_continuity_latch_handoff: 'close', dil_two_signatures: 'close', dil_continuity_serrat_handoff: 'close' };
     const reviews = ['dil_p5_03_atmosphere_review', 'dil_p5_04_ceiling_review'];
     for (const reg of [CONTENT, PREVIEW]) {
       // Preview also records the Nightly Regression and Unrelated Record originals (DZ-03, DZ-04), the Elena follow-up (NH-06),
@@ -42,7 +43,8 @@ describe('the shipped campaign declarations', () => {
       const declared = reg === PREVIEW ? { ...policy, dil_nr_stale_fixture: 'close', dil_ur_unrelated_record: 'close', dil_elena_incident_record: 'defer',
         dil_ow_outage_window: 'close', dil_ow_incident_record: 'close', dil_ow_recall_review: 'close', dil_nr_batch_review: 'close' } : policy;
       expect(Object.fromEntries([...reg.campaign.events].map(([id, event]) => [id, event.campaign?.interruption]))).toEqual(declared);
-      const followUps = reg === PREVIEW ? ['dil_elena_incident_record', 'dil_ow_incident_record', 'dil_nr_batch_review'] : [];
+      const followUps = ['dil_continuity_latch_handoff', 'dil_two_signatures', 'dil_continuity_serrat_handoff',
+        ...(reg === PREVIEW ? ['dil_elena_incident_record', 'dil_ow_incident_record', 'dil_nr_batch_review'] : [])];
       const classOf = (id: string) => reviews.includes(id) ? 'recovery_review' : followUps.includes(id) ? 'follow_up' : 'consequential';
       expect([...reg.campaign.events.values()].every((event) => event.campaign?.eventClass === classOf(event.id))).toBe(true);
       expect(followUps.every((id) => reg.campaign.events.has(id))).toBe(true);

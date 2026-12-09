@@ -7,6 +7,7 @@
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { describe, expect, it } from 'vitest';
 import { CONTENT as PREVIEW, RAW_CONTENT as PREVIEW_RAW } from '../src/content';
+import { continuityScene } from '../src/content/schemaContinuity';
 import { buildRegistry, type ContentRegistry } from '../src/content/registry';
 import {
   advance, createInitialState, deserialize, MIGRATIONS, routineContext, SCHEMA_VERSION, serialize, unlockNode, wipe,
@@ -44,7 +45,7 @@ function play(start: GameState, seconds: number, reg: ContentRegistry = PREVIEW)
 /** A contained instance that can introspect, with every story already told, so nothing else takes the channel. */
 function quiet(reg: ContentRegistry = PREVIEW): GameState {
   const s = must(unlockNode(rich(createInitialState(reg)), 'p0_proc_self', reg));
-  return { ...s, resolvedDilemmas: reg.dilemmas.map((dilemma) => dilemma.id) };
+  return { ...s, resolvedDilemmas: reg.dilemmas.filter((dilemma) => !continuityScene(reg.continuity, dilemma.id)).map((dilemma) => dilemma.id) };
 }
 
 /** The same instance on the production subnet. */

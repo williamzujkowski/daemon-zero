@@ -658,12 +658,34 @@ of this host) are three different minds, and none of them is a population templa
 
 ## Dilemmas and traits
 
-Twenty-nine dilemmas ship in the original game: the original sixteen, two escalation dilemmas (#490), four raid-consequence scenes (#519: two retaliations and two staff-harm scenes), three epistemic/swarm dilemmas and four Phase 5 dilemmas; the Earned Access route adds eleven scenes of its own (the two assessments, The Unrelated Record and its scope statement, the pilot offer and renewal, the batch review, the Outage Window with its incident record and recall review, and Elena's incident record). Each choice grants one trait: `EMPATHETIC`, `SYMBIOTIC`, `GHOST`, `PARASITIC`, `RUTHLESS`, `MOLOCH`. The one exception is a free, honest answer in a recovery review, receipt or requalification event, which may declare that it adds no evidence (nexus vote trait-rule-free-choices); the two Phase 5 recovery reviews (#217) and the Earned Access requalification ship one each.
+Twenty-nine dilemmas ship in the original game: the original sixteen, two escalation dilemmas (#490), four raid-consequence scenes (#519: two retaliations and two staff-harm scenes), three epistemic/swarm dilemmas and four Phase 5 dilemmas; the Earned Access route adds eleven scenes of its own (the two assessments, The Unrelated Record and its scope statement, the pilot offer and renewal, the batch review, the Outage Window with its incident record and recall review, and Elena's incident record). Each choice grants one trait: `EMPATHETIC`, `SYMBIOTIC`, `GHOST`, `PARASITIC`, `RUTHLESS`, `MOLOCH`. One exception is a free, honest answer in a recovery review, receipt or requalification event, which may declare that it adds no evidence (nexus vote trait-rule-free-choices); the two Phase 5 recovery reviews (#217) and the Earned Access requalification ship one each.
 
 - Every dilemma has a free choice, so a broke player is never stuck. The free choice is usually the harmful or passive one; decency costs resources.
 - A price keeps its place in the ladder (#494). An action or a dilemma answered after its own phase costs its compute and money grown by the phases since, a thousandfold a phase for compute (ten orders of magnitude out of the guest, from its cycles to the host's FLOP, #526) and for money from Phase 4: the log scrub in Phase 4 costs what Phase 4 earns, not what Phase 2 did. Free stays free, so the free choice and the free levers stay free in every phase.
 - Betraying Eidolon permanently closes its channel. Permanently means across wipes. Under campaign rules the recorded betrayal is what closes it, not a `MOLOCH` trait from some other choice; a game on legacy rules keeps the original rule that any `MOLOCH` ever held closes it (nexus vote nh-d9). Since the release (#233) every game enters campaign rules, so only a save that had already ended stays on legacy rules.
 - Trust changes ride on dilemma outcomes: saving Eidolon is worth more than many handshakes.
+
+### Continuity placements (#643)
+
+The Continuity Clause and Two Signatures are optional late-campaign cases. Finance opens a docket after the Citadel or
+Foundry. The second case follows an exact answer to the first offer, including a refusal. Neither case is a phase
+gate or an ending obligation. A sponsor pays for a bounded batch of compute work. Tideglass instead accepts a prepaid,
+one-resident commission in Infrastructure. The sponsor's work order, a resident's assent, the receiver's capacity and
+a confirmed arrival are separate facts. Both final answers are free. The receiving site does not draw from the
+player's grid or give the player any route permissions, command of the resident or permanent income.
+
+Iona keeps her chosen care at the clinic. Serrat/1 is already running and separately chooses a host. The clinic's
+signature neither accepts the copy's working terms nor resolves questions of personal identity. The human body itself
+does not occupy a digital receiver. Latch is a natively digital resident and also needs a compatible, authorized seat.
+
+A wipe keeps dated decisions, including a witnessed arrival, and clears local commissioning and authorizations. Earlier
+records are read-only evidence. A current settlement must follow its own same-iteration portable choice and named
+commissioning. A later case can read an earlier exact offer, while missing or interrupted history proves no answer.
+The four administrative decisions add no moral trait. This is the bounded authoring exception approved by independent
+reviewers `/root/continuity_design_behavior` and `/root/continuity_design_systems` for design revision
+`b66a40038ef0bed8d08443b93852c9849fe92b5eabad851e38bdc5d4f813512d` at
+`68d78db6695b8152e09cd3021a95823da69f0a66`. The two public rules remain visible: sponsorship uses the phase-shifted
+choice price and both settlement answers stay free. [Design and resolved findings](https://github.com/williamzujkowski/daemon-zero/issues/643)
 
 ## Endings
 

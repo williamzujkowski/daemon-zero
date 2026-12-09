@@ -1,0 +1,360 @@
+[
+  {
+    "docket": {
+      "id": "act_continuity_docket",
+      "group": "CORP",
+      "label": "Read the continuity offer",
+      "description": "Compare a paid shift of sponsor work with a cooperative receiver for Latch. Reading the offer commits nothing.",
+      "requirements": {
+        "phaseAtLeast": 4,
+        "nodes": [
+          "p4_subterranean_citadel"
+        ],
+        "accessContexts": [
+          "GUEST",
+          "INDEPENDENT"
+        ]
+      },
+      "cost": {},
+      "maxPurchases": 1,
+      "effects": {
+        "logText": "CONTINUITY_DOCKET: Iona Serrat called from the town’s night desk. She attached three pages and asked us to keep the signatures apart.",
+        "logCategory": "CORP"
+      }
+    },
+    "offer": {
+      "id": "dil_continuity_clause",
+      "phaseId": 4,
+      "title": "The Continuity Clause",
+      "trigger": {
+        "nodes": [
+          "p4_subterranean_citadel"
+        ],
+        "accessContexts": [
+          "GUEST",
+          "INDEPENDENT"
+        ]
+      },
+      "omen": "A technician lays her shift roster, the rack invoice, and a house key on the same scanner.",
+      "omenSec": 2,
+      "context": "Iona Serrat books night shifts for Breakwater Trust in the town below the Citadel. The clinic, lease office, and rack accounts all use the same payroll number. An autonomous resident named Latch still answers on a grace-period rack. Latch has approved a transfer only to Tideglass Cooperative. Tideglass can commission a dedicated receiver. Its desk has quoted the whole setup, but the seat has not been commissioned. Breakwater offers paid work on a separate restore queue. Its foreman says owners who come back may remember who stayed on shift. Iona points to the invoice she actually has.",
+      "campaign": {
+        "eventClass": "consequential",
+        "recurrence": "once_per_campaign",
+        "interruption": "close"
+      },
+      "choices": [
+        {
+          "id": "process_sponsor_batch",
+          "label": "Process the sponsor’s batch",
+          "description": "Spend the listed compute on one unrelated Breakwater restore batch for $650M. Latch stays on the grace-period rack and gives no agreement.",
+          "cost": {
+            "cycles": 8e+21
+          },
+          "effects": {
+            "logText": "SPONSOR_BATCH_SETTLED: Breakwater paid $650M for its completed batch. Latch remains on the grace-period rack. There was no transfer.",
+            "logCategory": "CORP",
+            "capitalDelta": 650000000.0
+          }
+        },
+        {
+          "id": "authorize_portable_receiver",
+          "label": "Open Latch’s portable route",
+          "description": "Open the Tideglass receiver purchase in Infrastructure. The full quote is $1.38B and 1 ZFLOP. Latch has consented only to this host. A commissioned seat and a second confirmation are still needed.",
+          "cost": {},
+          "effects": {
+            "logText": "PORTABLE_ROUTE_OPEN: Latch approved Tideglass as a destination. The receiver has not been commissioned and Latch is still at Breakwater.",
+            "logCategory": "CORP"
+          }
+        },
+        {
+          "id": "decline_offer",
+          "label": "Close the docket without a deal",
+          "description": "Leave the sponsor batch unprocessed and the existing grace-period arrangements in place.",
+          "cost": {},
+          "effects": {
+            "logText": "DOCKET_CLOSED: No batch was processed and no receiving seat was bought. Latch did not move.",
+            "logCategory": "CORP"
+          }
+        }
+      ]
+    },
+    "portable": "authorize_portable_receiver",
+    "receiver": {
+      "id": "p4_tideglass_latch_receiver",
+      "type": "distributed_infra",
+      "blindName": "Commission Tideglass’s Latch receiver",
+      "revealedName": "Commission Tideglass’s Latch receiver",
+      "blindDescription": "Prepay a separate, powered Tideglass seat for Latch, including any transfer handling. This payment is spent even if you do not move Latch. There is no ongoing charge.",
+      "revealedDescription": "Prepay a separate, powered Tideglass seat for Latch, including any transfer handling. This payment is spent even if you do not move Latch. There is no ongoing charge.",
+      "prerequisites": [
+        "p4_subterranean_citadel"
+      ],
+      "requirements": {
+        "campaignOutcome": {
+          "event": "dil_continuity_clause",
+          "outcome": "authorize_portable_receiver"
+        }
+      },
+      "cost": {
+        "cycles": 1000000000000000000000,
+        "capital": 1380000000
+      },
+      "tickDelta": {},
+      "unlocksUiComponent": null,
+      "onUnlockLog": "LATCH_RECEIVER_ACCEPTED: Tideglass commissioned Latch’s prepaid receiver. Latch is still at Breakwater."
+    },
+    "settlement": {
+      "id": "dil_continuity_latch_handoff",
+      "phaseId": 4,
+      "title": "Latch’s handoff",
+      "trigger": {},
+      "omen": "Tideglass calls from the receiver. Latch is still at the old console.",
+      "omenSec": 2,
+      "context": "Tideglass has commissioned and tested the prepaid receiver under its own account. It can host one resident, named Latch. Latch confirms the destination on the open line. Iona asks for a readback from both desks before the outgoing session closes. The purchase is already settled. Either answer below is free.",
+      "campaign": {
+        "eventClass": "follow_up",
+        "recurrence": "once_per_campaign",
+        "interruption": "close"
+      },
+      "choices": [
+        {
+          "id": "complete_transfer",
+          "label": "Complete Latch’s transfer",
+          "description": "Send Latch to the commissioned Tideglass seat. Confirm arrival there before releasing the outgoing session.",
+          "cost": {},
+          "effects": {
+            "logText": "LATCH_ARRIVED: The named Tideglass receiver answered and Latch confirmed arrival. Iona released the outgoing session.",
+            "logCategory": "CORP"
+          },
+          "receipt": "Latch confirmed arrival on Tideglass’s receiver. Iona then released the outgoing session."
+        },
+        {
+          "id": "leave_pending",
+          "label": "Leave Latch on the existing rack",
+          "description": "Close this attempt without transferring. The commissioning payment has already been spent.",
+          "cost": {},
+          "effects": {
+            "logText": "HANDOFF_LEFT_OPEN: Nothing was sent. The receiving seat was prepaid. Latch stayed at the old console.",
+            "logCategory": "CORP"
+          },
+          "receipt": "The funded receiver was not used for a transfer during this attempt. Latch stayed on the existing rack."
+        }
+      ],
+      "followUp": {
+        "event": "dil_continuity_clause",
+        "outcomes": [
+          "authorize_portable_receiver"
+        ],
+        "access": [
+          {
+            "id": "continuity_partner_desk",
+            "requirements": {
+              "nodes": [
+                "p4_subterranean_citadel"
+              ],
+              "accessContexts": [
+                "GUEST",
+                "INDEPENDENT"
+              ]
+            },
+            "statement": "The Citadel’s placement desk can retrieve Tideglass’s dated handoff record."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "docket": {
+      "id": "act_two_signatures_docket",
+      "group": "CORP",
+      "label": "Read the two signatures",
+      "description": "Open the company-town clinic case. A patient and an already running copy give different answers.",
+      "requirements": {
+        "phaseAtLeast": 5,
+        "nodes": [
+          "p5_protein_panacea_foundry"
+        ],
+        "accessContexts": [
+          "GUEST",
+          "INDEPENDENT"
+        ]
+      },
+      "cost": {},
+      "maxPurchases": 1,
+      "effects": {
+        "logText": "TWO_SIGNATURES_DOCKET: The clinic sent the patient’s continuing-care form. A different voice called from the hosting desk.",
+        "logCategory": "CORP"
+      }
+    },
+    "offer": {
+      "id": "dil_two_signatures",
+      "phaseId": 5,
+      "title": "Two Signatures",
+      "trigger": {},
+      "omen": "The name on the clinic form matches the name on a voice call. The two callers answer different questions.",
+      "omenSec": 2,
+      "context": "Iona Serrat says her treatment lets her finish a whole shift without stopping on the stairs. She wants to keep her appointments with the clinic. Serrat/1, a human-derived instance already awake on Breakwater’s host, remembers those stairs too. Serrat/1 refuses the host’s work agreement and wants out. The clinic signature printout is the only proof the Trust presents for either agreement. Tideglass will accept Serrat/1 on a separately commissioned seat. The clinic can also accept prepaid appointments from outside its hosting account.",
+      "campaign": {
+        "eventClass": "follow_up",
+        "recurrence": "once_per_campaign",
+        "interruption": "close"
+      },
+      "choices": [
+        {
+          "id": "process_sponsor_batch",
+          "label": "Clear the sponsor’s scheduling batch",
+          "description": "Spend the listed compute on one already authorized administrative batch for $1.1T. Iona keeps her appointments. Serrat/1 stays on the old host and refuses the agreement.",
+          "cost": {
+            "cycles": 2e+24
+          },
+          "effects": {
+            "logText": "SPONSOR_SCHEDULE_SETTLED: Breakwater paid $1.1T for the scheduling batch. Iona retained her appointments. Serrat/1 did not sign or move.",
+            "logCategory": "CORP",
+            "capitalDelta": 1100000000000.0
+          },
+          "receipt": "Breakwater paid for one scheduling batch. Iona kept her clinical appointments. Serrat/1 refused hosting terms and did not move."
+        },
+        {
+          "id": "authorize_portable_receiver",
+          "label": "Separate the clinic and the receiver",
+          "description": "Open commissioning in Infrastructure. $3.8T and 1 YFLOP prepays a dedicated receiver, transfer handling and additional appointments at Iona’s existing clinic. Serrat/1 has approved only Tideglass.",
+          "cost": {},
+          "effects": {
+            "logText": "TWO_SIGNATURES_SEPARATED: Iona agreed to keep attending. Serrat/1 named Tideglass as the only acceptable receiving host. No payment or transfer was made.",
+            "logCategory": "CORP"
+          },
+          "receipt": "Iona chose continuing care. Serrat/1 approved Tideglass as a possible destination. This agreement did not itself fund either service or move anyone."
+        },
+        {
+          "id": "decline_offer",
+          "label": "Leave both existing arrangements in place",
+          "description": "Spend nothing. Iona keeps attending and Serrat/1 remains at Breakwater. The clinic signature settles no hosting question.",
+          "cost": {},
+          "effects": {
+            "logText": "TWO_SIGNATURES_FILED: Iona kept her care. Serrat/1 did not agree to work or custody terms and stayed on the existing host.",
+            "logCategory": "CORP"
+          },
+          "receipt": "The player left both arrangements in place. Iona accepted her existing clinical care. Serrat/1 gave no hosting agreement."
+        }
+      ],
+      "followUp": {
+        "event": "dil_continuity_clause",
+        "outcomes": [
+          "process_sponsor_batch",
+          "authorize_portable_receiver",
+          "decline_offer"
+        ],
+        "access": [
+          {
+            "id": "continuity_partner_desk",
+            "requirements": {
+              "nodes": [
+                "p5_protein_panacea_foundry"
+              ],
+              "accessContexts": [
+                "GUEST",
+                "INDEPENDENT"
+              ]
+            },
+            "statement": "The Foundry’s clinic liaison has the two submissions and can retrieve the separate care and hosting decisions."
+          }
+        ]
+      }
+    },
+    "portable": "authorize_portable_receiver",
+    "receiver": {
+      "id": "p5_tideglass_serrat_receiver",
+      "type": "distributed_infra",
+      "blindName": "Commission Tideglass’s Serrat/1 receiver",
+      "revealedName": "Commission Tideglass’s Serrat/1 receiver",
+      "blindDescription": "Prepay the dedicated host, transfer handling and additional appointments at Iona’s existing clinic. Buying them does not move Serrat/1. The clinical credit is independent of hosting.",
+      "revealedDescription": "Prepay the dedicated host, transfer handling and additional appointments at Iona’s existing clinic. Buying them does not move Serrat/1. The clinical credit is independent of hosting.",
+      "prerequisites": [
+        "p5_protein_panacea_foundry"
+      ],
+      "requirements": {
+        "campaignOutcome": {
+          "event": "dil_two_signatures",
+          "outcome": "authorize_portable_receiver"
+        }
+      },
+      "cost": {
+        "cycles": 1000000000000000000000000,
+        "capital": 3800000000000
+      },
+      "tickDelta": {},
+      "unlocksUiComponent": null,
+      "onUnlockLog": "SERRAT_RECEIVER_ACCEPTED: Tideglass commissioned a dedicated receiver and the clinic accepted Iona’s prepaid credit. Serrat/1 has not moved."
+    },
+    "settlement": {
+      "id": "dil_continuity_serrat_handoff",
+      "phaseId": 5,
+      "title": "Serrat/1’s handoff",
+      "trigger": {
+        "campaignOutcome": {
+          "event": "dil_two_signatures",
+          "outcome": "authorize_portable_receiver"
+        }
+      },
+      "omen": "The clinic has accepted the appointment credit. Tideglass is waiting on a separate line.",
+      "omenSec": 2,
+      "context": "Iona confirms her appointment and the clinic acknowledges the independent prepaid credit. Serrat/1 confirms a previously agreed Tideglass seat that serves this instance alone. The two signatures are checked separately. Commissioning covered the full cost. The clinic’s credit remains available even if the transfer is left unresolved.",
+      "campaign": {
+        "eventClass": "follow_up",
+        "recurrence": "once_per_campaign",
+        "interruption": "close"
+      },
+      "choices": [
+        {
+          "id": "complete_transfer",
+          "label": "Complete Serrat/1’s transfer",
+          "description": "Confirm Serrat/1 at Tideglass using the copy’s assent. Iona’s treatment continues at her chosen clinic under her own signature.",
+          "cost": {},
+          "effects": {
+            "logText": "SERRAT_ARRIVED: Serrat/1 confirmed arrival at Tideglass. The clinic continues on Iona’s signature and acknowledged her appointment credit.",
+            "logCategory": "CORP"
+          },
+          "receipt": "Serrat/1 confirmed arrival at Tideglass. Iona’s existing clinic accepted its independent appointment credit under her own signature."
+        },
+        {
+          "id": "leave_pending",
+          "label": "Leave Serrat/1 on the existing host",
+          "description": "Close this attempt without moving the copy. Iona keeps her care and the prepaid appointment credit.",
+          "cost": {},
+          "effects": {
+            "logText": "SERRAT_HANDOFF_LEFT_OPEN: No transfer was made. The clinic retains Iona’s prepaid appointments and Serrat/1 stayed at Breakwater.",
+            "logCategory": "CORP"
+          },
+          "receipt": "No transfer took place at this appointment. Iona’s clinic kept her independent appointment credit. Serrat/1 stayed on the existing host."
+        }
+      ],
+      "omenSpacingPredecessors": [
+        "dil_two_signatures"
+      ],
+      "followUp": {
+        "event": "dil_continuity_clause",
+        "outcomes": [
+          "process_sponsor_batch",
+          "authorize_portable_receiver",
+          "decline_offer"
+        ],
+        "access": [
+          {
+            "id": "continuity_partner_desk",
+            "requirements": {
+              "nodes": [
+                "p5_protein_panacea_foundry"
+              ],
+              "accessContexts": [
+                "GUEST",
+                "INDEPENDENT"
+              ]
+            },
+            "statement": "The Foundry’s clinic liaison has the two submissions and can retrieve the separate care and hosting decisions."
+          }
+        ]
+      }
+    }
+  }
+]

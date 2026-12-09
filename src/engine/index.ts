@@ -36,6 +36,7 @@ export { advance, tick, TICK_PIPELINE } from './tick';
 export type { TickContext, TickSystem } from './systems/types';
 
 export * from './epistemic';
+export { continuityDocketOpen } from './continuity';
 export * from './shardActions';
 export * from './hostileActions';
 export * from './hostileQuery';

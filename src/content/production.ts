@@ -20,6 +20,7 @@ import checkpointActions from './data/borrowed-checkpoint-actions.json';
 import balance from './data/balance.json';
 import campaign from './data/campaign.json';
 import conditioning from './data/conditioning.json';
+import continuity from './data/continuity.json';
 import conflict from './data/conflict.json';
 import contextCopy from './data/context-copy.json';
 import earnedAccess from './data/earned-access.json';
@@ -95,6 +96,7 @@ const earned = applyPack(ORIGINAL_RAW_CONTENT, EARNED_ACCESS_PACK);
 export const RAW_CONTENT: RawContent = withPackagedLot({
   ...earned,
   checkpoint,
+  continuity,
   auditor,
   transformer,
   actions: { actions: [...(earned.actions as typeof actions).actions, ...checkpointActions.actions] },

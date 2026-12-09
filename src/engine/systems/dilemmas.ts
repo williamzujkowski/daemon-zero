@@ -1,6 +1,7 @@
 import type { ContentRegistry } from '../../content/registry';
 import type { Dilemma } from '../../content/schema';
 import { closeLostDeferrals, isResumable, mayPresent, reserveOccurrence, resumeOccurrence } from '../campaignLifecycle';
+import { continuitySceneOpen } from '../continuity';
 import { checkpointEvaluated } from '../checkpoint';
 import { auditorEvaluated } from '../auditor';
 import { lotOfferAvailable } from '../lot';
@@ -51,7 +52,7 @@ function isFresh(d: GameState, dilemma: Dilemma, reg: ContentRegistry): boolean 
   if (transformer?.scene.id === dilemma.id && (!d.transformer?.requestedTerms || !transformerOffer(d, reg))) return false;
   if (transformer?.request.id === dilemma.id && (!transformerRequestDue(d, reg) || d.transformer?.service?.renewed)) return false;
   return dilemma.finding === undefined && meetsRequirements(d, dilemma.trigger, reg) && !isCampaignConsumed(d, dilemma) &&
-    followUpPrerequisiteHolds(d, dilemma) && followUpReachable(d, dilemma, reg);
+    continuitySceneOpen(d, dilemma.id, reg) && followUpPrerequisiteHolds(d, dilemma) && followUpReachable(d, dilemma, reg);
 }
 
 /** The first dilemma in content order that is either a deferred occurrence resuming or a new one. */

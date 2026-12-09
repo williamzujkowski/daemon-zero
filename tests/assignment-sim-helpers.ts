@@ -33,6 +33,7 @@ export function withoutAssignment(): ContentRegistry {
   return buildRegistry(withPackagedLot({
     auditor: RAW_CONTENT.auditor,
     transformer: RAW_CONTENT.transformer,
+    continuity: RAW_CONTENT.continuity,
     ...applyPack(ORIGINAL_RAW, { ...EARNED_ACCESS_PACK, assignments: [], contextCopy: copy,
       dilemmas: EARNED_ACCESS_PACK.dilemmas.filter((item) => !dropped.has(idOf(item))).map(withoutDroppedLinks),
       campaignFacts: EARNED_ACCESS_PACK.campaignFacts.filter((fact) => !dropped.has(eventOf(fact))) }),

@@ -9,6 +9,7 @@ import type { Page } from '@playwright/test';
 import type { Window } from 'happy-dom';
 import { CONTENT } from '../../src/content';
 import { costText, type GameState } from '../../src/engine';
+import { withoutDilemmas } from '../helpers';
 import { axeReport } from './axe';
 import { acknowledgeOutcome, boot, dismissBoot, expect, openChoices, readSave, test } from './helpers';
 
@@ -21,7 +22,7 @@ const SWARM = relevance.threshold.orbitalPower.flatMap((entry) => ('node' in ent
 function independent(game: GameState): GameState {
   return { ...game, unlockedNodes: [...new Set([...game.unlockedNodes, ...chain.chokepoints.map((point) => point.selfSupplyNode), chain.seedNode, SWARM])],
     disabledNodes: game.disabledNodes.filter((id) => id !== SWARM), activeDilemmaId: null, pendingDilemma: null,
-    resolvedDilemmas: CONTENT.dilemmas.filter((dilemma) => dilemma.id !== relevance.dilemma).map((dilemma) => dilemma.id),
+    resolvedDilemmas: withoutDilemmas(game).resolvedDilemmas.filter((id) => id !== relevance.dilemma),
     cycles: Math.max(game.cycles, 1e27), capital: Math.max(game.capital, 1e14) };
 }
 
@@ -73,7 +74,7 @@ test('the threshold is announced once, then each stance is offered with what bin
 });
 
 test('the world view says nothing binds, and changes the stance back into the loop at the return price', async ({ page }) => {
-  await boot(page, 'transcendence-ready', { axeTimers: true, patch: (game) => ({ ...independent(game), resolvedDilemmas: CONTENT.dilemmas.map((dilemma) => dilemma.id),
+  await boot(page, 'transcendence-ready', { axeTimers: true, patch: (game) => ({ ...independent(game), resolvedDilemmas: withoutDilemmas(game).resolvedDilemmas,
     relevance: { stance: 'DECIDE_ALONE', record: [{ iteration: game.iteration, atSimSec: game.simTimeSec, from: null, stance: 'DECIDE_ALONE', via: 'THRESHOLD' }],
       paidMoves: { leftLoop: 0, returnedToLoop: 0 } } }) });
   await dismissBoot(page);

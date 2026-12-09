@@ -4,6 +4,8 @@
  */
 import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT } from '../src/content';
 
+import { continuityScene } from '../src/content/schemaContinuity';
+
 export const ORIGINAL = buildRegistry(ORIGINAL_RAW_CONTENT);
 
 /** The original route's nodes, in production content order. */
@@ -15,5 +17,5 @@ export const ORIGINAL_NODES = [...CONTENT.nodes.values()].filter((node) => ORIGI
  * Listing the route's follow-ups too keeps one from arriving through a legacy completion once the store
  * admits the state to campaign rules (#233).
  */
-export const QUIET_DILEMMA_IDS = CONTENT.dilemmas.filter((dilemma) => !dilemma.choices.some((choice) => choice.review !== undefined))
+export const QUIET_DILEMMA_IDS = CONTENT.dilemmas.filter((dilemma) => !continuityScene(CONTENT.continuity, dilemma.id) && !dilemma.choices.some((choice) => choice.review !== undefined))
   .map((dilemma) => dilemma.id);

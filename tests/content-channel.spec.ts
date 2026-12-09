@@ -67,7 +67,8 @@ describe('the production composition', () => {
     const transformer = Production.CONTENT.transformer;
     if (!checkpoint || !auditor || !lot || !transformer) throw new Error('missing optional checkpoint data');
     const added = [...packIds(Production.EARNED_ACCESS_PACK), checkpoint.inspect, checkpoint.evaluate, checkpoint.dilemma, auditor.inspect, auditor.reproduce, auditor.scene.id, lot.holding, lot.scene.id,
-      transformer.scene.id, transformer.request.id];
+      transformer.scene.id, transformer.request.id,
+      ...Production.CONTENT.continuity.flatMap(({ docket, offer, receiver, settlement }) => [docket.id, offer.id, receiver.id, settlement.id])];
     expect(added.length).toBeGreaterThan(40);
     const base = idsByKind(buildRegistry(ORIGINAL));
     const full = idsByKind(Production.CONTENT);

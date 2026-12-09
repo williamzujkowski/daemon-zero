@@ -35,6 +35,7 @@ import { reconcileStoryNotices } from './storyNotice';
 import { checkpointRestoreProblem } from './checkpoint';
 import { auditorRestoreProblem } from './auditorSave';
 import { lotRestoreProblem } from './lot';
+import { continuityRestoreProblem } from './continuity';
 import { transformerRestoreProblem } from './transformerSave';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
@@ -376,7 +377,8 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   if (shardEvidence !== null) throw new SaveError(shardEvidence);
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)
     ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
-    ?? auditorRestoreProblem(campaign, reg) ?? lotRestoreProblem(campaign, reg) ?? transformerRestoreProblem(campaign, reg);
+    ?? auditorRestoreProblem(campaign, reg) ?? lotRestoreProblem(campaign, reg) ?? transformerRestoreProblem(campaign, reg)
+    ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg);
   if (access !== null) throw new SaveError(access);
   if (hasConflictingNarrativeFlags(campaign, reg)) throw new SaveError(CONTRADICTION);
   return reconcileStoryNotices(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg);
