@@ -166,7 +166,12 @@ function parsePhases(raw: unknown[], problems: string[]): S.Phase[] | null {
   return phases.sort((a, b) => a.phaseId - b.phaseId);
 }
 
-function indexNodes(phases: S.Phase[], problems: string[]): Map<string, RegistryNode> {
+function indexNodes(phases: S.Phase[], continuity: readonly ContinuityCase[], problems: string[]): Map<string, RegistryNode> {
+  for (const { receiver, offer } of continuity) {
+    const phase = phases.find(({ phaseId }) => phaseId === offer.phaseId);
+    if (phase) phase.nodes.push(receiver);
+    else problems.push(`continuity receiver "${receiver.id}" has no phase`);
+  }
   const all = phases.flatMap((phase) => phase.nodes.map((node) => ({ ...node, phaseId: phase.phaseId })));
   return toMap(all, 'nodes', problems);
 }
@@ -233,12 +238,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   if (!swarm || !balance || !narrative || !phases || !repeatables || !actions) return null;
   if (!dilemmas || !factions || !widgets || !endings || !echoes || !conditioning || !lineage) return null;
 
-  for (const { receiver, offer } of copy.continuity) {
-    const phase = phases.find(({ phaseId }) => phaseId === offer.phaseId);
-    if (phase) phase.nodes.push(receiver);
-    else problems.push(`continuity receiver "${receiver.id}" has no phase`);
-  }
-  const nodes = indexNodes(phases, problems);
+  const nodes = indexNodes(phases, copy.continuity, problems);
   const scenes = discoveryScenes(dilemmas.dilemmas, copy);
   const authoredActions = [...actions.actions, ...(copy.auditor?.actions ?? []), ...copy.continuity.map(({ docket }) => docket)];
   toMap(scenes, 'dilemmas', problems);

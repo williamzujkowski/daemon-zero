@@ -3,6 +3,7 @@ import { ancestrySatisfied } from '../content/ancestry';
 import type { ContentRegistry } from '../content/registry';
 import { continuityScene, type ContinuityCase } from '../content/schemaContinuity';
 import { campaignRecord, isCampaignActive } from './campaignQuery';
+import type { CampaignRecord } from './campaignState';
 import { followUpPrerequisiteHolds } from './followUp';
 import { meetsRequirements } from './query';
 import type { GameState } from './state';
@@ -31,11 +32,13 @@ export function continuitySceneOpen(s: GameState, id: string, reg: ContentRegist
   const file = continuityScene(reg.continuity, id);
   if (file === undefined) return true;
   if (!isCampaignActive(s) || !opened(s, file)) return false;
-  return id === file.offer.id || (s.unlockedNodes.includes(file.receiver.id) && continuityReceiverAllowed(s, file.receiver.id, reg));
+  return id === file.offer.id || (s.unlockedNodes.includes(file.receiver.id) && !s.disabledNodes.includes(file.receiver.id)
+    && continuityReceiverAllowed(s, file.receiver.id, reg));
 }
 
-function localResolution(s: GameState, id: string, iteration: number | null): boolean {
-  return s.resolvedDilemmas.includes(id) === (iteration === s.iteration);
+function localResolution(s: GameState, id: string, record: CampaignRecord | null): boolean {
+  if (record?.status === 'deferred' || (record?.status === 'foreshadowed' && record.sourceIteration !== s.iteration)) return false;
+  return s.resolvedDilemmas.includes(id) === (record?.status === 'resolved' && record.sourceIteration === s.iteration);
 }
 
 function originalPrecedes(s: GameState, followUp: string, original: string, iteration: number): boolean {
@@ -48,7 +51,7 @@ function originalPrecedes(s: GameState, followUp: string, original: string, iter
 function offerProblem(s: GameState, file: ContinuityCase): boolean {
   const record = campaignRecord(s, file.offer.id);
   const iteration = record?.status === 'resolved' ? record.sourceIteration : null;
-  if (!localResolution(s, file.offer.id, iteration)) return true;
+  if (!localResolution(s, file.offer.id, record)) return true;
   if (record?.sourceIteration === s.iteration && !opened(s, file)) return true;
   if (record?.status !== 'resolved') return false;
   return record.origin !== 'play' || iteration === null || (file.offer.followUp !== undefined &&
@@ -58,7 +61,7 @@ function offerProblem(s: GameState, file: ContinuityCase): boolean {
 function settlementProblem(s: GameState, file: ContinuityCase): boolean {
   const record = campaignRecord(s, file.settlement.id);
   const iteration = record?.status === 'resolved' ? record.sourceIteration : null;
-  if (!localResolution(s, file.settlement.id, iteration)) return true;
+  if (!localResolution(s, file.settlement.id, record)) return true;
   if (record === null) return false;
   if (!hasPortableAuthorization(s, file, record.sourceIteration ?? -1)) return true;
   if (record.sourceIteration === s.iteration && !s.unlockedNodes.includes(file.receiver.id)) return true;
@@ -76,11 +79,12 @@ export function continuityRestoreProblem(s: GameState, storedNodes: readonly str
     const ids = [offer.id, settlement.id];
     const live = ids.includes(s.activeDilemmaId ?? '') || ids.includes(s.pendingDilemma?.id ?? '');
     if (!isCampaignActive(s) && (live || docked > 0 || seatHeld)) return 'save claims a continuity case outside campaign play';
-    if (docked > 1 || (docked === 1 && (!docket.requirements.nodes?.every((id) => storedNodes.includes(id))
+    if (docked > 1 || (docked === 1 && (s.currentPhase < offer.phaseId || !docket.requirements.nodes?.every((id) => storedNodes.includes(id))
       || !followUpPrerequisiteHolds(s, offer)))) {
       return 'save claims a continuity docket without its local source';
     }
-    if (seatHeld && (!node || !ancestrySatisfied(storedNodes, node, reg) || !continuityReceiverAllowed(s, receiver.id, reg))) {
+    if (s.disabledNodes.includes(receiver.id) || (seatHeld && (!node || !ancestrySatisfied(storedNodes, node, reg)
+      || !continuityReceiverAllowed(s, receiver.id, reg)))) {
       return 'save claims a continuity receiver without a local portable authorization';
     }
     if (offerProblem(s, file) || settlementProblem(s, file)) return 'save records a continuity answer without its ordered local or historical evidence';

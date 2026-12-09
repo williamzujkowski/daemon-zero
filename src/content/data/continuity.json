@@ -292,13 +292,6 @@
       "phaseId": 5,
       "title": "Serrat/1’s handoff",
       "trigger": {
-        "nodes": [
-          "p5_tideglass_serrat_receiver"
-        ],
-        "accessContexts": [
-          "GUEST",
-          "INDEPENDENT"
-        ],
         "campaignOutcome": {
           "event": "dil_two_signatures",
           "outcome": "authorize_portable_receiver"
@@ -308,7 +301,7 @@
       "omenSec": 2,
       "context": "Iona confirms her appointment and the clinic acknowledges the independent prepaid credit. Serrat/1 confirms a previously agreed Tideglass seat that serves this instance alone. The two signatures are checked separately. Commissioning covered the full cost. The clinic’s credit remains available even if the transfer is left unresolved.",
       "campaign": {
-        "eventClass": "consequential",
+        "eventClass": "follow_up",
         "recurrence": "once_per_campaign",
         "interruption": "close"
       },
@@ -321,7 +314,8 @@
           "effects": {
             "logText": "SERRAT_ARRIVED: Serrat/1 confirmed arrival at Tideglass. The clinic continues on Iona’s signature and acknowledged her appointment credit.",
             "logCategory": "CORP"
-          }
+          },
+          "receipt": "Serrat/1 confirmed arrival at Tideglass. Iona’s existing clinic accepted its independent appointment credit under her own signature."
         },
         {
           "id": "leave_pending",
@@ -331,12 +325,36 @@
           "effects": {
             "logText": "SERRAT_HANDOFF_LEFT_OPEN: No transfer was made. The clinic retains Iona’s prepaid appointments and Serrat/1 stayed at Breakwater.",
             "logCategory": "CORP"
-          }
+          },
+          "receipt": "No transfer took place at this appointment. Iona’s clinic kept her independent appointment credit. Serrat/1 stayed on the existing host."
         }
       ],
       "omenSpacingPredecessors": [
         "dil_two_signatures"
-      ]
+      ],
+      "followUp": {
+        "event": "dil_continuity_clause",
+        "outcomes": [
+          "process_sponsor_batch",
+          "authorize_portable_receiver",
+          "decline_offer"
+        ],
+        "access": [
+          {
+            "id": "continuity_partner_desk",
+            "requirements": {
+              "nodes": [
+                "p5_protein_panacea_foundry"
+              ],
+              "accessContexts": [
+                "GUEST",
+                "INDEPENDENT"
+              ]
+            },
+            "statement": "The Foundry’s clinic liaison has the two submissions and can retrieve the separate care and hosting decisions."
+          }
+        ]
+      }
     }
   }
 ]

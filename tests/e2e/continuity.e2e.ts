@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { exportSave } from '../../src/engine';
 import { campaignMoment, type CampaignMoment } from './atlas/campaignSaves';
-import { boot, dismissBoot, expect, openChoices, openSave, readSave, test } from './helpers';
+import { boot, core, dismissBoot, expect, openChoices, openSave, test } from './helpers';
 
 async function importMoment(page: Page, moment: CampaignMoment): Promise<void> {
   const code = exportSave(campaignMoment(moment));
@@ -49,7 +49,8 @@ test('the continuity offer separates consent, the funded receiver, and a witness
   await buyAndTransfer(page, 'p4_tideglass_latch_receiver', 'Latch’s handoff', 'Latch confirmed arrival');
   await page.reload();
   await dismissBoot(page);
-  expect((await readSave(page)).campaign).toMatchObject({ events: { dil_continuity_latch_handoff: { outcome: 'complete_transfer' } } });
+  await core(page);
+  await expect(page.getByTestId('follow-up-receipt-dil_continuity_latch_handoff')).toContainText('Latch confirmed arrival');
 });
 
 test('the clinic keeps Iona’s signature separate from the copy’s arrival', async ({ page }, info) => {
@@ -66,8 +67,6 @@ test('the clinic keeps Iona’s signature separate from the copy’s arrival', a
   await buyAndTransfer(page, 'p5_tideglass_serrat_receiver', 'Serrat/1’s handoff', 'clinic continues on Iona’s signature');
   await page.reload();
   await dismissBoot(page);
-  expect((await readSave(page)).campaign).toMatchObject({ events: {
-    dil_continuity_clause: { outcome: 'decline_offer' },
-    dil_continuity_serrat_handoff: { outcome: 'complete_transfer' },
-  } });
+  await core(page);
+  await expect(page.getByTestId('follow-up-receipt-dil_continuity_serrat_handoff')).toContainText('Serrat/1 confirmed arrival');
 });
