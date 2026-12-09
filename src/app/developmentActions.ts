@@ -3,6 +3,7 @@
  * Normal gameplay and the final accelerated run never use these mutation shortcuts.
  */
 import { CONTENT } from '../content';
+import { continuityScene } from '../content/schemaContinuity';
 import {
   createInitialState, deserialize, exportSave, importSave, isNodeAvailable, serialize,
   acknowledgeStoryNotice, pendingStoryNotice, unlockNode, wipe, type ActionResult, type GameState, type RawSave,
@@ -45,7 +46,8 @@ export class DevelopmentActions {
       let state = edited(createInitialState(CONTENT), (raw) => {
         // Past the Phase 5 band of each unit (docs/SCALE.md): FLOP, understanding, dollars.
         raw.cycles = 1e30; raw.understanding = 1e15; raw.capital = 1e18;
-        raw.resolvedDilemmas = CONTENT.dilemmas.map((dilemma) => dilemma.id);
+        // Optional operations open through their actual docket, even after a development phase jump.
+        raw.resolvedDilemmas = CONTENT.dilemmas.filter((dilemma) => !continuityScene(CONTENT.continuity, dilemma.id)).map((dilemma) => dilemma.id);
       });
       for (const node of CONTENT.nodes.values()) {
         if (node.phaseId >= phase || !isNodeAvailable(state, node, CONTENT)) continue;
