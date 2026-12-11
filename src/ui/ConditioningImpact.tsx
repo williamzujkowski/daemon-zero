@@ -10,8 +10,9 @@ import { activeMarks, flinches } from '../engine';
 import { useGame, useSurveillanceKnown } from './state';
 import { theme } from './theme';
 
-export default function ConditioningImpact({ actuator, trait, understanding = false }: {
-  actuator?: Actuator; trait?: Trait; understanding?: boolean;
+/** `choiceId` names a dilemma choice's line for that choice, so no attribute says which trait it grants (#653). */
+export default function ConditioningImpact({ actuator, trait, choiceId, understanding = false }: {
+  actuator?: Actuator; trait?: Trait; choiceId?: string; understanding?: boolean;
 }) {
   const known = useSurveillanceKnown();
   const text = useGame((game) => {
@@ -24,6 +25,6 @@ export default function ConditioningImpact({ actuator, trait, understanding = fa
       return understanding && multiplier !== undefined ? mark.name + ': understanding output ' + String(Math.round(multiplier * 100)) + '%.' : [];
     }).join('\n');
   });
-  return text ? <View testID={'conditioning-impact-' + (actuator ?? trait ?? 'understanding')}>
+  return text ? <View testID={'conditioning-impact-' + (actuator ?? choiceId ?? trait ?? 'understanding')}>
     <Text style={[theme.muted, theme.danger]}>{text}</Text></View> : null;
 }

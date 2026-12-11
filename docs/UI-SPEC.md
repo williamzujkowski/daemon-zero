@@ -94,10 +94,19 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
 ## Dilemma modal
 
 - Opens whenever `activeDilemmaId` is set; cannot be dismissed.
-- Shows title, context, each choice with cost, effect badges (good/bad colouring) and the trait it grants.
-- A granted trait carries its gloss (`TRAIT_GLOSS`, `src/ui/traitText.ts`, #377): what kind of choice it records, never
-  which ending it feeds, so a card does not spoil the ending table. Before surveillance is understood the suspicion
-  badge stays "more/less audit log activity" with no magnitude (DESIGN.md, "Suspicion is disclosed").
+- Shows title, context, and each choice with its cost and effect badges (good/bad colouring).
+- A choice card does not name the trait it grants, or that trait's gloss, in text or in any attribute (#653, amending
+  the #377 rule that it did; DESIGN.md "Dilemmas and traits" holds the decision record). The trait is named once the
+  directive is committed, in the outcome notice ("Story acknowledgement"). Everything else a choice does stays on the
+  card before commit: price and shortfall, every effect badge, raid effects, Evidence, Scope, receipt, Review, Stance
+  and pilot terms. Action cards, shard commands and encounters keep their `Trait:` line (`effect-trait`).
+- A reporting retraining mark still warns on the choice it reports (`conditioning-impact-{choiceId}`): "Harm Aversion:
+  choice reported; +10 suspicion.", or "more audit log activity." before surveillance is understood. A price outranks
+  the surprise. Accepted leak: the line's presence says the choice grants a trait that mark reports, and its amount
+  (Harm Aversion 10 or 12, Concealment Aversion 6 or 10) says which of the two. Only a conditioned mind sees it.
+- Wherever a trait is named it carries its gloss (`TRAIT_GLOSS`, `src/ui/traitText.ts`, #377): what kind of choice it
+  records, never which ending it feeds, so it does not spoil the ending table. Before surveillance is understood the
+  suspicion badge stays "more/less audit log activity" with no magnitude (DESIGN.md, "Suspicion is disclosed").
 - Unaffordable choices are disabled and say why. At least one choice is always free.
 - Each offered choice appears once, in authored order, folded to a row: its title, its cost and, when it cannot be
   paid, "unavailable for this decision". The open card states the shortfall and that income is paused.
@@ -144,6 +153,16 @@ tick budget while it waits. Ordinary gameplay actions also wait. An active dilem
 the final epilogue retain priority. Continue is keyboard accessible and leaves the player's separate Pause setting alone.
 On restore, the outcome must agree with its committed choice and authored log copy. A severe recall carries the old
 ruling through the run record, since its source log was replaced during reboot.
+
+Amended by #653 (two design approvals, DESIGN.md "Dilemmas and traits"): below the exact outcome copy, the outcome
+notice names the trait the committed choice granted, once, with its gloss: "On record: GHOST (you kept quiet and stayed
+unseen)" (`dilemma-outcome-trait`). It is its own text inside the notice's scroll region; `dilemma-outcome-text` is
+still exactly the log copy. A choice that grants no trait adds no line. While that trait is the only one on record
+(this run's traits and the lineage's), the line is followed by the trait rule the reboot screen states
+(`dilemma-outcome-trait-rule`, `TRAIT_RULE`), so a first run learns what traits are for when it first meets one. The
+line is read from content through the notice's stored dilemma and choice ids: nothing is added to the save, and a
+reload or a severe recall's carried notice shows the same line. If the notice never shows (the run has ended) or a
+restore drops it, WHO YOU ARE BECOMING still names the trait.
 
 ## M4 continuity and network
 
