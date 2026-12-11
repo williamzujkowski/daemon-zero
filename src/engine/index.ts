@@ -103,6 +103,8 @@ export { isMechanicalLog, logLineText, previewLog } from './logQuery';
 export { appliedSuspicionRate, scaleScrutiny, type ScaleScrutinyReading } from './scrutiny';
 export { powerSignature, powerSignaturePerSec, signatureClass, type PowerSignatureReading, type SignatureTerm, type SignatureTermKind } from './signature';
 export { suspicionOutlook, suspicionSources, suspicionLevers, type SuspicionOutlook, type SuspicionSource, type SuspicionLever, type SuspicionSourceKind } from './suspicionQuery';
+export { answerNote, notePairs, noteView, noteWaiting, type NoteAnswerView, type NotePair, type NoteView } from './evaluatorNote';
+export type { Statement } from './evaluatorState';
 export { channelContactView, contactToken, resolveChannelContact, type ChannelContactView, type ContactMode } from './channelContact';
 export { onwardUnmet, referHostedOnward } from './hostedReferral';
 export { batchToken, pilotServiceView, type PilotServiceView } from './pilotService';

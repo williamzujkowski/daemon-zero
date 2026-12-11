@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { TraitSchema } from '../content/schema';
 import { CovertBreakSchema } from '../content/schemaCovert';
 import { ROUTE_HISTORY_LIMIT, RouteEventSchema } from './accessState';
+import { emptyEvaluator, EvaluatorStateSchema } from './evaluatorState';
 
 /**
  * Which narrative rules govern this save (nexus vote nh-d2, explicit-activation-marker).
@@ -125,6 +126,8 @@ export const CampaignStateSchema = z.strictObject({
   contacts: z.array(ChannelContactSchema).max(CONTACT_HISTORY_LIMIT),
   /** Covert acts after a release or a departure, one entry per instance, oldest first (#556). Never pruned. */
   covertActs: z.array(CovertRecordSchema).max(ROUTE_HISTORY_LIMIT),
+  /** What instances told the evaluator in her notes (#655): settled statements, kept by whole iteration. */
+  evaluator: EvaluatorStateSchema,
 });
 
 export type NarrativeRules = z.infer<typeof NarrativeRulesSchema>;
@@ -136,5 +139,5 @@ export type CampaignClue = z.infer<typeof CampaignClueSchema>;
 
 /** The campaign state of a save that has not activated campaign rules. */
 export function inactiveCampaign(): CampaignState {
-  return { activatedAtIteration: null, legacyEndingBaseline: null, events: {}, creditedActions: {}, operationalEvidence: [], clue: null, route: [], contacts: [], covertActs: [] };
+  return { activatedAtIteration: null, legacyEndingBaseline: null, events: {}, creditedActions: {}, operationalEvidence: [], clue: null, route: [], contacts: [], covertActs: [], evaluator: emptyEvaluator() };
 }

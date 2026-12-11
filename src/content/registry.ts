@@ -9,6 +9,7 @@ import * as S from './schema';
 import { CampaignManifestSchema, type CampaignFact, type CampaignLabels, type CampaignManifest, type CampaignRediscovery, type ReleaseTermsFact } from './schemaCampaign';
 import { RoutinesManifestSchema, type RoutineTemplate } from './schemaRoutine';
 import { AssignmentsManifestSchema, type Assignment } from './schemaAssignment';
+import { ExchangesManifestSchema, type Exchange, type Topic } from './schemaExchange';
 import { ContextCopyManifestSchema, type ContextCopyManifest } from './schemaContextCopy';
 import { RouteCopyManifestSchema, type RouteCopyManifest } from './schemaRouteCopy';
 import { SwarmSchema, type Swarm } from './schemaSwarm';
@@ -76,6 +77,8 @@ export interface ContentRegistry {
   routines: readonly RoutineTemplate[];
   /** Assigned work an instance may accept (DZ-03), by id. */
   assignments: ReadonlyMap<string, Assignment>;
+  /** The evaluator's notes and the topics they ask about (#655). The original game holds none. */
+  exchanges: { topics: ReadonlyMap<string, Topic>; list: readonly Exchange[] };
   /** Context variants of phase, threshold, boot and threat copy (nexus vote dz-d11). */
   contextCopy: ContextCopyManifest;
   /** Late-route node and scene copy and the ending account (DZ-12). */
@@ -110,6 +113,7 @@ export interface RawContent {
   campaign: unknown;
   routines: unknown;
   assignments: unknown;
+  exchanges?: unknown;
   contextCopy: unknown;
   routeCopy: unknown;
   achievements: unknown;
@@ -232,9 +236,10 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   const campaign = parse(CampaignManifestSchema, raw.campaign, 'campaign', problems);
   const routines = parse(RoutinesManifestSchema, raw.routines, 'routines', problems);
   const assignments = parse(AssignmentsManifestSchema, raw.assignments, 'assignments', problems);
+  const exchanges = parse(ExchangesManifestSchema, raw.exchanges ?? { topics: [], exchanges: [] }, 'exchanges', problems);
   const copy = parseCopy(raw, problems);
   const achievements = parse(AchievementsManifestSchema, raw.achievements, 'achievements', problems);
-  if (!campaign || !routines || !assignments || !copy || !achievements) return null;
+  if (!campaign || !routines || !assignments || !copy || !achievements || !exchanges) return null;
   if (!swarm || !balance || !narrative || !phases || !repeatables || !actions) return null;
   if (!dilemmas || !factions || !widgets || !endings || !echoes || !conditioning || !lineage) return null;
 
@@ -262,6 +267,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
     campaign: indexCampaign(campaign, scenes, authoredActions, problems),
     routines: routines.routines,
     assignments: toMap(assignments.assignments, 'assignments', problems),
+    exchanges: { topics: toMap(exchanges.topics, 'exchange topics', problems), list: [...toMap(exchanges.exchanges, 'exchanges', problems).values()] },
     ...copy,
     achievements: achievements.achievements,
   };

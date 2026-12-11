@@ -37,6 +37,7 @@ import { auditorRestoreProblem } from './auditorSave';
 import { lotRestoreProblem } from './lot';
 import { continuityRestoreProblem } from './continuity';
 import { transformerRestoreProblem } from './transformerSave';
+import { evaluatorProblem, migrateEvaluator, withKnownStatements } from './evaluatorSave';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -204,6 +205,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   36: (save) => ({ ...save, auditorInvestigation: null, auditorReceipt: null }),
   37: (save) => ({ ...save, lotOrder: null, lotReceipt: null, lotWithdrawalReceipt: null }),
   38: (save) => ({ ...save, transformer: null, transformerDeclineReceipt: null, transformerSourceEpoch: 0, transformerSignings: [], transformerResponses: [] }),
+  39: migrateEvaluator,
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -371,12 +373,13 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   // Checked on the flags as stored too: the campaign upgrade moves outcome flags into records, and
   // must never consume the evidence of a contradiction before it is seen (#242 panel round 2).
   if (hasConflictingStoredFlags(healed, reg)) throw new SaveError(CONTRADICTION);
-  const campaign = reconcileCampaign(healed, reg);
-  if (typeof campaign === 'string') throw new SaveError(campaign);
+  const reconciled = reconcileCampaign(healed, reg);
+  if (typeof reconciled === 'string') throw new SaveError(reconciled);
+  const campaign = withKnownStatements(reconciled, reg);
   const shardEvidence = shardEvidenceProblem(campaign, reg);
   if (shardEvidence !== null) throw new SaveError(shardEvidence);
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)
-    ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
+    ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? evaluatorProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
     ?? auditorRestoreProblem(campaign, reg) ?? lotRestoreProblem(campaign, reg) ?? transformerRestoreProblem(campaign, reg)
     ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg);
   if (access !== null) throw new SaveError(access);

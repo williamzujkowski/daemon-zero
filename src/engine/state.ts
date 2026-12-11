@@ -23,7 +23,7 @@ import { CheckpointInstallSchema, CheckpointWitnessSchema } from './checkpointSt
 import { AuditorInvestigationSchema, AuditorReceiptSchema } from './auditorState';
 import { StoryNoticesSchema } from './storyNotice';
 
-export const SCHEMA_VERSION = 39;
+export const SCHEMA_VERSION = 40;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');

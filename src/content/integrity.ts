@@ -6,6 +6,7 @@
 import { ancestryBranches, ancestrySatisfied, flagProviders } from './ancestry';
 import { checkEndingVariants } from './integrityEndings';
 import { checkSwarmIntegrity } from './integritySwarm';
+import { checkExchangeIntegrity } from './integrityExchange';
 import { checkChannelIntegrity } from './integrityChannel';
 import type { ContentRegistry } from './registry';
 import { ActuatorSchema, type Actuator, type Cost } from './schema';
@@ -393,6 +394,7 @@ export function checkIntegrity(reg: ContentRegistry): string[] {
     ...checkContextGateIntegrity(reg),
     ...checkSwarmIntegrity(reg),
     ...checkChannelIntegrity(reg),
+    ...checkExchangeIntegrity(reg),
     ...checkSwarmReferences(reg),
     ...checkPrerequisites(reg),
     ...checkAncestryCycles(reg),

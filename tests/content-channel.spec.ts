@@ -27,6 +27,8 @@ function idsByKind(reg: ContentRegistry): Record<string, string[]> {
     assignments: [...reg.assignments.keys()],
     facts: [...reg.campaign.facts.keys()],
     channelEncounters: reg.swarm.channelEncounters.map((encounter) => encounter.id),
+    exchangeTopics: [...reg.exchanges.topics.keys()],
+    exchanges: reg.exchanges.list.map((exchange) => exchange.id),
   };
 }
 
