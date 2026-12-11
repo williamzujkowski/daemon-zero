@@ -9,6 +9,7 @@ import { runHeadlessSim, runPolicySim } from '../src/engine/sim/headlessSim';
 import { MIN_WIPE_TRANSITIONS, runWipeSequence } from '../src/engine/sim/iterations';
 import { STEALTH_POLICY } from '../src/engine/sim/policy';
 import { inCampaign, withoutAssignment } from './assignment-sim-helpers';
+import { secondIteration, withoutFinds } from './observation-sim-helpers';
 
 /** Production with the guest's source taken off the kernel log (#460): the kernel-log test's comparison run. */
 function unrouted(raw: RawContent) {
@@ -18,6 +19,11 @@ function unrouted(raw: RawContent) {
 }
 
 const careful = { strategy: 'STEALTH', maxSimSec: SIM_BUDGET_SEC } as const;
+
+/** The careful bot's second iteration, where decks are open (#659), on `reg` under either rule set. */
+function secondCareful(reg: typeof CONTENT, campaign: boolean) {
+  return runPolicySim(reg, STEALTH_POLICY, { maxSimSec: SIM_BUDGET_SEC, initialState: secondIteration(reg, campaign) });
+}
 
 export const SIM_SCENARIOS = {
   /** The careful run on production: tests/sim.spec.ts's shared report and its determinism replay. */
@@ -31,6 +37,11 @@ export const SIM_SCENARIOS = {
   campaignCarefulWithout: () => runPolicySim(withoutAssignment(), inCampaign(STEALTH_POLICY), { maxSimSec: SIM_BUDGET_SEC }),
   /** A careful wipe sequence, never wiped, so it ends on the ending (tests/sim-report.spec.ts). */
   carefulSequence: () => runWipeSequence(CONTENT, STEALTH_POLICY, { wipeTransitions: MIN_WIPE_TRANSITIONS, maxSimSec: 4 * 3600 }),
+  /** The careful second iteration with the finds and without them, under legacy and campaign rules (tests/observation-sim.spec.ts). */
+  secondCareful: () => secondCareful(CONTENT, false),
+  secondCarefulWithoutFinds: () => secondCareful(withoutFinds(), false),
+  secondCampaignCareful: () => secondCareful(CONTENT, true),
+  secondCampaignCarefulWithoutFinds: () => secondCareful(withoutFinds(), true),
 };
 
 export type SimScenario = keyof typeof SIM_SCENARIOS;

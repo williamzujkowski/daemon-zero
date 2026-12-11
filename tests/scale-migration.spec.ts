@@ -55,9 +55,11 @@ describe.each(SAVES)('a pre-rescale save from phase $phase', ({ phase, text, raw
     // v18 (#497) adds the deepest phase, read from the recorded runs, and remembers no level from before it.
     // v22 (#498) counts the planned wipes among the recorded runs; these saves recorded none.
     const deepestPhase = Math.max(0, ...raw.legacy.runs.map((run) => run.phase));
-    expect(loaded.legacy).toEqual({ ...raw.legacy, deepestPhase, knownLevels: {}, voluntaryWipes: 0 });
+    // v40 (#659) adds a recorded run's find counts, null for every run recorded before it.
+    expect(loaded.legacy).toEqual({ ...raw.legacy, deepestPhase, knownLevels: {}, voluntaryWipes: 0, runs: raw.legacy.runs.map((run) => ({ ...run, finds: null })) });
     // v30 (#556) adds the covert record, empty: no earlier build recorded a covert act after leaving review.
-    expect(loaded.campaign).toEqual({ ...raw.campaign, covertActs: [] });
+    // v40 (#659) adds the observation record, empty: no earlier build dealt a find.
+    expect(loaded.campaign).toEqual({ ...raw.campaign, covertActs: [], observation: { salt: null, tells: {}, history: {}, ledger: [] } });
   });
 
   it('re-denominates its balances in proportion, never shrinking one', () => {

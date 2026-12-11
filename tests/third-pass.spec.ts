@@ -118,7 +118,9 @@ describe('the run record', () => {
     expect(second.legacy.runs).toEqual([
       { iteration: 1, kind: 'SUSPICION', outside: true, phase: 1, durationSec: 600, traits: ['GHOST'], marked: 'cond_concealment_aversion', exit: 'GUEST', recall: null,
         // #377: what crossed the wipe is exactly what the next iteration booted with.
-        kept: { understanding: second.understanding, capital: second.capital, retentionRatio: first.retentionRatio, levels: 0, trust: false } },
+        kept: { understanding: second.understanding, capital: second.capital, retentionRatio: first.retentionRatio, levels: 0, trust: false },
+        // #659: a first run meets no find.
+        finds: { take: 0, inspect: 0, report: 0, leave: 0, sprung: 0 } },
     ]);
     expect(second.iterationStartedAtSimSec).toBe(600);
     const third = must(voluntaryWipe({ ...second, simTimeSec: 650 }, reg));

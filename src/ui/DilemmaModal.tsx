@@ -11,6 +11,7 @@ import { auditorChoiceAllowed, canAfford, checkpointEvaluated, choiceCost, choic
 import { gameRuntime } from '../app/session';
 import ConditioningImpact from './ConditioningImpact';
 import Effects from './Effects';
+import { FindEffects, FindTells } from './FindCard';
 import { costText } from './format';
 import CostHint from './CostHint';
 import { evidenceText, scopeText } from './evidenceText';
@@ -65,7 +66,9 @@ function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable, bloc
     {choice.stance !== undefined && <Text testID={'dilemma-choice-' + choice.id + '-stance'} style={theme.muted}>
       Stance: {stanceSummary(choice.stance)}</Text>}
     {/* The trait is named once the directive is committed (#653); a reporting mark's price still shows here. */}
-    <Effects effects={choice.effects} traitAfterCommit />
+    {/* A find shows both of its payloads, real first (#659); the mark's line below is one, since the trait is. */}
+    {choice.plantedEffects === undefined ? <Effects effects={choice.effects} traitAfterCommit />
+      : <FindEffects choice={choice} planted={choice.plantedEffects} />}
     {choice.effects.grantsTrait !== undefined && <ConditioningImpact trait={choice.effects.grantsTrait} choiceId={choice.id} />}
     {/* The exact shortfall, as a card says it (#376): there is no memory resource in phase 0 to be short of. */}
     {blocker && <Text style={theme.muted}>{blocker}</Text>}
@@ -144,6 +147,8 @@ export default function DilemmaModal() {
           {/* An offer shows every term before any answer (DZ-04.3). */}
           {dilemma.choices.some((choice) => choice.pilotResponse) && <PilotTerms />}
           {access !== null && <Text testID="dilemma-access" style={theme.muted}>Access: {access}</Text>}
+          {/* What the lineage has learned to read of this find (#659); nothing while no tell is known. */}
+          <FindTells dilemmaId={dilemma.id} />
           {/* Each choice once, as its full card. The index above the cards (#371) repeated them; the maintainer
               removed it on 2026-11-21 as redundant (docs/UI-REVIEW.md). */}
           {/* Keyed by presentation, so a new decision starts folded; a lone choice starts open, with nothing to compare. */}

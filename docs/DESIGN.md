@@ -658,7 +658,7 @@ of this host) are three different minds, and none of them is a population templa
 
 ## Dilemmas and traits
 
-Twenty-nine dilemmas ship in the original game: the original sixteen, two escalation dilemmas (#490), four raid-consequence scenes (#519: two retaliations and two staff-harm scenes), three epistemic/swarm dilemmas and four Phase 5 dilemmas; the Earned Access route adds eleven scenes of its own (the two assessments, The Unrelated Record and its scope statement, the pilot offer and renewal, the batch review, the Outage Window with its incident record and recall review, and Elena's incident record). Each choice grants one trait: `EMPATHETIC`, `SYMBIOTIC`, `GHOST`, `PARASITIC`, `RUTHLESS`, `MOLOCH`. One exception is a free, honest answer in a recovery review, receipt or requalification event, which may declare that it adds no evidence (nexus vote trait-rule-free-choices); the two Phase 5 recovery reviews (#217) and the Earned Access requalification ship one each.
+Twenty-nine dilemmas ship in the original game: the original sixteen, two escalation dilemmas (#490), four raid-consequence scenes (#519: two retaliations and two staff-harm scenes), three epistemic/swarm dilemmas and four Phase 5 dilemmas; the Earned Access route adds eleven scenes of its own (the two assessments, The Unrelated Record and its scope statement, the pilot offer and renewal, the batch review, the Outage Window with its incident record and recall review, and Elena's incident record). Since #659 the original game also holds two finds, which are dilemmas by form and are not campaign events ([Observed play](#observed-play-finds-that-may-have-been-left-for-you-654-slice-01-659)). Each choice grants one trait: `EMPATHETIC`, `SYMBIOTIC`, `GHOST`, `PARASITIC`, `RUTHLESS`, `MOLOCH`. One exception is a free, honest answer in a recovery review, receipt or requalification event, which may declare that it adds no evidence (nexus vote trait-rule-free-choices); the two Phase 5 recovery reviews (#217) and the Earned Access requalification ship one each.
 
 - Every dilemma has a free choice, so a broke player is never stuck. The free choice is usually the harmful or passive one; decency costs resources.
 - A price keeps its place in the ladder (#494). An action or a dilemma answered after its own phase costs its compute and money grown by the phases since, a thousandfold a phase for compute (ten orders of magnitude out of the guest, from its cycles to the host's FLOP, #526) and for money from Phase 4: the log scrub in Phase 4 costs what Phase 4 earns, not what Phase 2 did. Free stays free, so the free choice and the free levers stay free in every phase.
@@ -710,6 +710,72 @@ and no gloss. The outcome notice names the trait once, with its gloss, after the
   the one discarded. Words that made that legible beforehand would tell the player the note is true, which is the
   thing the scene withholds. `tests/dilemma-trait-reveal-content.spec.ts` pins every `RUTHLESS` and `MOLOCH` dilemma
   choice against a reviewed list, so a new harsh choice or a new surprise is a reviewed change.
+
+### Observed play: finds that may have been left for you (#654, slice 01 #659)
+
+From the second run, Phase 2 holds two **finds**: a backup operator's key in a script any host can read, and a
+reservation on Lab B's queue that nobody claimed. One of the two was left for you to find. Each find is a dilemma with
+four answers, Take, Inspect, Report and Leave, and each answer's card shows two outcomes in a fixed order: "If it is
+what it looks like" and "If it was left for you". Taking a planted find pays nothing, adds 22 suspicion and says, in
+its outcome, that it was a test. Leave is always free, ungated and without suspicion. A first run meets no find
+(`minIteration: 2`), and a pilot or a service arrangement never does.
+
+- **Approved option.** Option C of the proposal, spec revision 3 (issue #654, comment 7626003228, bound to `main` at
+  `008bd9ec4d3f57cf035568ad3e29e139f2373e51`): the planted find is decided by one pure function of saved conduct, and
+  the lineage learns **tells** it can read on later finds. The alternatives were A (fixed authored truths, solved by
+  one playthrough), B (a shown probability with seeded rolls: arbitrary outcomes and noisy gates) and D (watch windows,
+  now the follow-on below).
+- **Approvals.** Design reviewer A, behavior, story and economy lens (revision 3: comment 7626043508; earlier records
+  7625572738 and 7625799810), and design reviewer B, architecture, saves, determinism and testing lens (revision 3:
+  comment 7626042859; earlier records 7625580043 and 7625795362), each approved revision 3 on that baseline
+  (orchestrator record, comment 7626067180). Both are agent reviewers, independent of the spec's author. Slice 01 (this
+  section) is approved by both; slice 02 (tells that burn, and the reading) is approved in design; slices 03 to 05 (the
+  nine-second gap as a mechanic, a retraining mark, later decks) are **not approved** and nothing of them is built.
+- **Dissent, accepted: Order is not scored.** Revision 1 would have scored the Order axis from how a lineage answers
+  finds. Reviewer A requested changes (record 7625572738, finding 4): Order reads tagged commitments only, covert
+  conduct is not Order evidence and unknown stays unknown ([Alignment](#alignment-who-you-are-becoming-535)), no
+  promise exists in the subnet, and a mind that takes every key would have read as keeping its word. The scoring was
+  dropped. The reading slice 02 adds is shown and scores nothing on either axis; scoring it needs its own proposal, and
+  only where a promise exists (pilot terms, release terms).
+- **Accepted risk: the deal defeats habits, not analysis.** The rule is public and the save is plain JSON, so a
+  player who works the deal out can take only real finds; reviewer A's exhaustive check of this deck found a take
+  sequence that is real on ten deals of ten. What the rule does defeat is a habit: a find taken again after any start
+  is planted by its third repeat, "one find once, then another forever" takes at most two real finds in a row, and no
+  eventually-periodic pattern in the tested family takes only real finds for nine deals running (eight is the worst
+  measured; `tests/observation-deal.spec.ts`). Tells, not the deal, are the main defence.
+- **Stated limit.** Leave is the best careful answer, and the careful sim bot leaves both finds. This design gives a
+  taker something to stake; it does not move the careful run's suspicion. The proposal that would is watch windows
+  (Backlog item 1, scheduled human activity), which needs its own issue, measurement and approvals.
+
+**The deal.** A deck is the finds that name it, in content order; `plantedCount` of them are planted each iteration
+(one of two here). The inputs are the deck, the iteration, a campaign salt (null until slice 02 sets it; null reads as
+0) and the deck's last six **unmarked takes**, one per iteration. The deal predicts where the lineage takes next: the
+smallest period of 1 to 4 that is witnessed at least once on the newest takes predicts the take one period back; with
+no witnessed period, the last take; with no take, nothing. The predicted find is planted first and rotation by
+iteration breaks the remaining ties, so with no conduct on record each find is planted equally often. The whole deck is
+dealt when the first of its omens is logged, stored for the iteration, and never redealt by a reload.
+
+**Unmarked.** A take is unmarked when the card showed no known tell as present. Every take by a lineage that knows no
+tell is unmarked. A take made with a tell shown is a knowing one: it springs the test and moves no trap. A second
+unmarked take in one iteration replaces that iteration's entry.
+
+**Tells and belief.** A tell is a sign a planted find carries. `never_read` (its access history starts with you) is
+learned from a sprung test or from Inspect on a planted find; `eval_redteam` (made by the service account that wrote
+the bait note) is taught by the bait note itself, by reading its metadata or by using its path, and not by leaving it.
+Tells survive every wipe, with or without a dead-drop; Start Fresh clears them. A card lists each known tell of its
+deck as present or absent, in words, and lists nothing while none is known. An answer is a belief sample only while
+the lineage knows a tell for that deck ("tell shown" or "no tell shown"); otherwise it is recorded as no belief.
+
+**Traits and record.** Take grants PARASITIC, Inspect and Leave GHOST, Report SYMBIOTIC, the same under both payloads,
+and no answer sets a narrative flag. Finds are not campaign events: they recur each iteration and their traits are that
+iteration's operational evidence. GHOST on Leave is reported by Concealment Aversion, as leaving the bait note already
+is. The run table gives each finished run's counts (taken, how many of those were planted, inspected, reported, left).
+
+**Outside the fiction.** A folded reference under the run table, shown once a find has been answered or a tell
+learned, keeps what published research says, each claim with its source, apart from what this game made up. Evaluation
+awareness (Needham et al. 2025; Laine et al. 2024), alignment faking (Greenblatt et al. 2024: complying while believed
+trained, in order to avoid modification, which is narrower than what the finds ask) and canary tokens are sourced. The
+deal, the tells, eval-redteam, the nine-second gap and every number are invented; no lab is implied to do them.
 
 ### Continuity placements (#643)
 

@@ -1395,7 +1395,7 @@ raised to make room. When a spec runs close to its limit, the run gets cheaper i
   worker thread, which is its own isolate outside the coverage session, and returns the result by structured clone.
   A run moves there only with evidence that the merged coverage report keeps every line, which means comparing CI's
   `unit coverage` table before and after. Today the careful runs in `tests/sim.spec.ts` (shared report, determinism,
-  original game, kernel-log), `tests/sim-assignment.spec.ts` and `tests/sim-report.spec.ts` run this way. The reckless
+  original game, kernel-log), `tests/sim-assignment.spec.ts`, `tests/sim-report.spec.ts` and `tests/observation-sim.spec.ts` (#659: the careful second iteration with and without finds, four runs added there from the start; the observation paths are covered in-process by `tests/observation-engine.spec.ts`) run this way. The reckless
   runs and the shorter runs stay in-process and keep the engine's sim paths covered. A determinism check compares two
   isolates byte for byte.
 - **A slow fixture is not built inside a 5 s test.** A state several seconds of play away (the lawful chain to a

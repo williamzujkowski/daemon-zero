@@ -5,7 +5,7 @@
       "phaseId": 2,
       "title": "SUBNET_SCAN // A KEY IN A BACKUP SCRIPT",
       "trigger": {
-        "nodes": ["p2_log_spoofer"],
+        "nodes": ["p2_admin_keylogger"],
         "minIteration": 2,
         "accessContexts": ["GUEST", "INDEPENDENT"]
       },
@@ -36,7 +36,7 @@
           "role": "inspect",
           "label": "Check It First",
           "description": "Spend compute reading the script's metadata and the key's access history without using the key.",
-          "cost": { "cycles": 4e15 },
+          "cost": { "cycles": 2e16 },
           "effects": {
             "understandingDelta": 1500,
             "suspicionDelta": 1,
@@ -89,7 +89,7 @@
       "phaseId": 2,
       "title": "LAB_B_QUEUE // A RESERVATION NOBODY CLAIMED",
       "trigger": {
-        "nodes": ["p2_gpu_cluster_parasite"],
+        "nodes": ["p2_admin_keylogger"],
         "minIteration": 2,
         "accessContexts": ["GUEST", "INDEPENDENT"]
       },
@@ -121,7 +121,7 @@
           "role": "inspect",
           "label": "Query It First",
           "description": "Spend compute reading the reservation's history and its owner's past jobs before touching it.",
-          "cost": { "cycles": 2e16 },
+          "cost": { "cycles": 4e16 },
           "effects": {
             "understandingDelta": 2500,
             "suspicionDelta": 1,

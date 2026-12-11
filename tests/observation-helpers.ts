@@ -61,5 +61,13 @@ export function meet(s: GameState, id: string, role: ChoiceRole, reg: ContentReg
   return acknowledgeStory(answer(presented(s, id, reg), id, role, reg));
 }
 
+/**
+ * `s` with this iteration's finds already answered, for a spec about something else: from the second iteration a
+ * mind that owns the late subnet meets the finds, and a wait meant to show that nothing returns would show them.
+ */
+export function findsAnswered(s: GameState): GameState {
+  return { ...s, resolvedDilemmas: [...s.resolvedDilemmas, KEY, QUEUE] };
+}
+
 export const record = (s: GameState) => s.campaign.observation;
 export const zeroRoles = { take: 0, inspect: 0, report: 0, leave: 0 };

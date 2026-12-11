@@ -39,7 +39,8 @@ describe('save v23 (#498)', () => {
     expect((migrated.legacy as Raw).voluntaryWipes).toBe(1);
     expect((migrated.legacy as Raw).runs.map((run: Raw) => run.kept)).toEqual(s.legacy.runs.map((run) => run.kept));
     // The guest's balance comes back from the v17 scale through v25 (#526), with that step's own log line.
-    expect(withoutRecountLine(deserialize(JSON.stringify(v22), reg))).toEqual(s);
+    // v40 (#659): a run recorded before it has no find counts, never reconstructed.
+    expect(withoutRecountLine(deserialize(JSON.stringify(v22), reg))).toEqual({ ...s, legacy: { ...s.legacy, runs: s.legacy.runs.map((run) => ({ ...run, finds: null })) } });
   });
 
   it('counts only the planned wipes the record still holds: a floor, so the probes are never softer than earned', () => {

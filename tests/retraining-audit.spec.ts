@@ -58,7 +58,15 @@ it('records an unaffordable mark and ignores ordinary ticks before the first wip
 // coverage (11 s alone on a quiet 16-thread machine, 63 s under load). Five and a half hours end at iteration 16 (boot
 // 19,440 s), so the ten tail rows are iterations 7-16, two iterations inside the steady loop; the tolerance, the period
 // and every assertion are unchanged, so a change that delays or breaks the loop still fails here.
-const AUDIT_SEC = 5.5 * 3600;
+// Six and a quarter since #659: from its second iteration the reckless bot takes both finds, one of them planted (+22
+// suspicion), and its steady state changed shape. Measured over ten hours on this change: every return is still an
+// unmarked one from Phase 3, the steady state begins at the ninth iteration (boot 11,535 s), and an iteration then
+// lasts one of two lengths, 1,120.1 to 1,120.7 s or 1,242.5 to 1,245.1 s, in a repeating pattern of eight (long, short,
+// short, long, short, long, long, short; boots 11,535 to 35,171 s, 28 wipes). A three-iteration span is therefore no
+// longer constant (3,483 or 3,605 s), and checking an eight-iteration span twice over would need eleven hours. The check
+// below reads what stays cheap to read: the ten tail rows (iterations 9 to 18 at this budget) are unmarked returns from
+// Phase 3 and each iteration lasts one of two lengths, each held within the unchanged tolerance.
+const AUDIT_SEC = 6.25 * 3600;
 /** How far apart two steady loops' boots may be: the measured loops differ by at most 2 s of 1,621. */
 const LOOP_TOLERANCE_SEC = 5;
 /**
@@ -93,7 +101,13 @@ it('keeps the unchanged reckless bot recovering instead of trapping it in repeat
   const tail = rows.slice(-10);
   expect(tail).toHaveLength(10);
   expect(tail.every((row) => row.mark === null && row.previousPhase === 3)).toBe(true);
-  const spans = tail.slice(LOOP_PERIOD).map((row, index) => row.bootAtSec - (tail[index]?.bootAtSec ?? 0));
-  expect(spans.length).toBeGreaterThanOrEqual(2 * LOOP_PERIOD);
-  expect(Math.max(...spans) - Math.min(...spans)).toBeLessThanOrEqual(LOOP_TOLERANCE_SEC);
+  const lengths = tail.slice(1).map((row, index) => row.bootAtSec - (tail[index]?.bootAtSec ?? 0));
+  expect(lengths.length).toBeGreaterThanOrEqual(3 * LOOP_PERIOD);
+  const shortest = Math.min(...lengths), longest = Math.max(...lengths);
+  const short = lengths.filter((length) => length - shortest <= LOOP_TOLERANCE_SEC);
+  const long = lengths.filter((length) => longest - length <= LOOP_TOLERANCE_SEC);
+  // Every iteration is one of the two steady lengths, and both occur: nothing drifts between them or past them.
+  expect(short.length + long.length).toBe(lengths.length);
+  expect(Math.min(short.length, long.length)).toBeGreaterThanOrEqual(LOOP_PERIOD);
+  expect(longest - shortest).toBeGreaterThan(LOOP_TOLERANCE_SEC);
 }, 30_000);

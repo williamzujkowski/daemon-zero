@@ -36,7 +36,8 @@ describe('save v18 (#497)', () => {
     expect(migrate(v17, MIGRATIONS, 18)).toEqual({ ...v17, schemaVersion: 18, legacy: { ...v17.legacy, deepestPhase: 2, knownLevels: {} } });
     // The guest's balance comes back from the v17 scale through v25 (#526), with that step's own log line.
     const loaded = withoutRecountLine(deserialize(JSON.stringify(v17), reg));
-    expect(loaded).toEqual({ ...s, legacy: { ...s.legacy, knownLevels: {} } });
+    // v40 (#659): a run recorded before it has no find counts, never reconstructed.
+    expect(loaded).toEqual({ ...s, legacy: { ...s.legacy, knownLevels: {}, runs: s.legacy.runs.map((run) => ({ ...run, finds: null })) } });
   });
 
   it('migrates a save with no recorded run to the first phase', () => {
