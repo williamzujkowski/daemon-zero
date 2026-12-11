@@ -62,6 +62,10 @@ function checkPlacement(owner: string, find: Dilemma, reg: ContentRegistry): str
   const contexts = find.trigger.accessContexts;
   if (contexts === undefined || contexts.includes('PILOT') || contexts.includes('SERVICE')) problems.push(`${owner}: trigger must exclude PILOT and SERVICE`);
   if (find.campaign !== undefined) problems.push(`${owner}: a find cannot declare a campaign event`);
+  // Route copy rewords a choice's logged line whatever the deal, which would give both payloads one outcome text.
+  if (reg.routeCopy.dilemmas.some((copy) => copy.dilemma === find.id && copy.choices.some((choice) => choice.logText !== undefined))) {
+    problems.push(`${owner}: route copy cannot reword a find's logged outcome`);
+  }
   return problems;
 }
 

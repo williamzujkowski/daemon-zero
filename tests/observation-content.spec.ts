@@ -98,6 +98,14 @@ describe('integrity 2: two payloads, one trait, no narrative flag', () => {
   });
 });
 
+describe('the one payload selector is not bypassed by route copy', () => {
+  it('refuses route copy that rewords a find\'s logged outcome', () => {
+    const copy = { dilemma: KEY, contexts: ['INDEPENDENT'], choices: [{ id: 'use_the_key', logText: 'DILEMMA_RESOLVED: The same words, whatever the key was, under this arrangement.' }] };
+    expect(corrupt((raw) => { raw.routeCopy.dilemmas.push(copy); })).toThrow(/find "dil_find_operator_key": route copy cannot reword a find's logged outcome/);
+    expect(corrupt((raw) => { raw.routeCopy.dilemmas.push({ ...copy, choices: [{ id: 'use_the_key', label: 'Use Her Key' }] }); })).not.toThrow();
+  });
+});
+
 describe('integrity 3: a planted take pays nothing and stays under the first rung', () => {
   it('refuses a resource in a planted take', () => {
     for (const key of ['cyclesDelta', 'understandingDelta', 'capitalDelta', 'memoryCapIncrease']) {

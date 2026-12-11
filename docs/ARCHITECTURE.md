@@ -317,7 +317,8 @@ mechanic: a find is a dilemma the existing omen scheduler delivers, and the only
   planted count above 0 and below the deck size, and a deck of the find's own phase; `minIteration` of 2 or more, no
   PILOT or SERVICE, no campaign declaration; tells that exist and have a source; and a real payload under which Leave
   has strictly the lowest suspicion and no choice moves trust, so the careful ranking in `sim/bot.ts` picks Leave by
-  content. A role or `plantedEffects` on a dilemma that is not a find is refused.
+  content. A role or `plantedEffects` on a dilemma that is not a find is refused, and so is route copy that rewords a
+  find's logged outcome (`choiceText` would then log one line whatever the deal).
 - **Outside the occurrence lifecycle.** A find declares no campaign policy, so `structuralFailure` does not revalidate
   it between its omen and its presentation. That is safe as content stands: a find's trigger needs late Phase 2
   hardware and excludes PILOT and SERVICE, and an instance enters either arrangement only in the guest, before the
