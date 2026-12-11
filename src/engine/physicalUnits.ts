@@ -134,28 +134,55 @@ function exactFigure(value: number, size: number): string | null {
 const MONEY_STEPS: Scale = [[1e12, 'T', ''], [1e9, 'B', ''], [1e6, 'M', ''], [1e3, 'K', '']];
 
 /**
- * An exact figure for a price or a shortfall: it changes unit only while the figure stays exact ("64 KB",
- * "353.5 MB", "1,500 B", "$400M"); amounts under 10,000 are written in full.
+ * An exact form and its figure's size in the unit it is written in (10,240 for "10,240 MB"). The figure is 0 where
+ * no larger unit could shorten it: the largest step of its scale, or a count its own rule writes in full.
  */
-export function quantityExact(dimension: Dimension, value: number): string {
+interface Exact { text: string; figure: number }
+
+function exactForm(dimension: Dimension, value: number): Exact {
   if (dimension === 'money') {
     if (Math.abs(value) >= 10000) {
       for (const [size, symbol] of MONEY_STEPS) {
         const figure = Math.abs(value) >= size ? exactFigure(value, size) : null;
-        if (figure !== null) return money(value, figure + symbol);
+        if (figure !== null) return { text: money(value, figure + symbol), figure: size === MONEY_STEPS[0]?.[0] ? 0 : Math.abs(value) / size };
       }
     }
-    return money(value, groupDigits(value));
+    return { text: money(value, groupDigits(value)), figure: Math.abs(value) };
   }
   const unit = UNITS[dimension];
-  if (!Number.isFinite(value)) return String(value) + ' ' + suffix(unit, '');
-  if (Math.abs(value) < (unit.fullBelow ?? 0)) return written(unit, groupDigits(value), '');
+  if (!Number.isFinite(value)) return { text: String(value) + ' ' + suffix(unit, ''), figure: 0 };
+  // A count written out in full by its own rule (cycles under a million, #526) is short by that rule.
+  if (Math.abs(value) < (unit.fullBelow ?? 0)) return { text: written(unit, groupDigits(value), ''), figure: 0 };
   for (let index = unit.scale.length - 1; index > 0; index -= 1) {
     const [size, prefix] = unit.scale[index] ?? [1, ''];
     const figure = Math.abs(value) >= size ? exactFigure(value, size) : null;
-    if (figure !== null) return written(unit, figure, prefix);
+    if (figure !== null) return { text: written(unit, figure, prefix), figure: index === unit.scale.length - 1 ? 0 : Math.abs(value) / size };
   }
-  return written(unit, groupDigits(value), '');
+  return { text: written(unit, groupDigits(value), ''), figure: Math.abs(value) };
+}
+
+/**
+ * An exact figure for a price or a shortfall: it changes unit only while the figure stays exact ("64 KB",
+ * "353.5 MB", "1,500 B", "$400M"); amounts under 10,000 are written in full.
+ */
+export function quantityExact(dimension: Dimension, value: number): string {
+  return exactForm(dimension, value).text;
+}
+
+/** An exact figure this large in its unit has no short exact form; the scheme writes amounts under it in full. */
+const LONG_FIGURE = 10000;
+/** Marks a price shown at its size rather than to the last digit, in words so it is read aloud as written. */
+export const APPROXIMATE = 'about ';
+
+/**
+ * A price or shortfall on a card (#652): exact while the exact figure stays under 10,000 of its unit ("45 TFLOP",
+ * "6,608 MB", "$400M"), which every authored price does. A figure with no such form (a compounded upgrade price, a
+ * live shortfall) is the three-digit readout the strip uses, marked as approximate ("about 41 TFLOP"): the exact
+ * rule would write it as "40,951,971,675.01 kFLOP". The engine still charges the exact amount.
+ */
+export function quantityPrice(dimension: Dimension, value: number): string {
+  const exact = exactForm(dimension, value);
+  return exact.figure < LONG_FIGURE ? exact.text : APPROXIMATE + quantityReadout(dimension, value);
 }
 
 /** Memory a player buys, holds or is short by, in bytes, exactly ("64 KB", "353.5 GB"). */

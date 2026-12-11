@@ -14,10 +14,11 @@ export { DIAL_STEP, steppedValue } from './dialSteps';
 export { dialRaiseTrace, dialStepTrace } from './dialTrace';
 export { AMOUNT_SCALES, amountFigure, compactAmount, groupDigits, significant3, spokenAmount } from './amount';
 export {
-  type ComputeUnit, computeDimension, type Dimension, memoryExact, storageExact, quantityExact, quantityReadout, quantitySpoken, quantityStep,
+  APPROXIMATE, type ComputeUnit, computeDimension, type Dimension, memoryExact, storageExact, quantityExact, quantityPrice, quantityReadout, quantitySpoken,
+  quantityStep,
 } from './physicalUnits';
 export { computeUnitOf } from './queryPresentation';
-export { COST_DIMENSION, costPart, costText, deltaPart } from './resourceUnits';
+export { COST_DIMENSION, costPart, costText, deltaPart, pricePart } from './resourceUnits';
 export { computeRates, usdPerDivertedFlop } from './rates';
 export { affordabilitySeconds } from './affordability';
 export { couplings, couplingView, deliveredShare, type ClassCoupling, type Couplings } from './coupling';

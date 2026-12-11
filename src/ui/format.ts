@@ -4,7 +4,7 @@
  * in physical units through the engine's resourceUnits (docs/SCALE.md).
  */
 import { exactCompactNumber } from './compactNumber';
-import { costPart, deltaPart } from '../engine';
+import { APPROXIMATE, compactAmount, deltaPart, groupDigits, pricePart } from '../engine';
 import { memoryExact, storageExact } from './units';
 import { deliveredText, SOURCE_CLASS_LABEL } from './networkText';
 import { radiatorCardNotes } from './radiatorText';
@@ -14,17 +14,27 @@ import type { RegistryNode } from '../content/registry';
 import type { Cost, TickDelta } from '../content/schema';
 
 // Thousands separators, lossless (#108); one definition, shared with the engine's log text (src/engine/amount.ts).
-export { groupDigits } from '../engine';
+export { groupDigits };
+
+/** Understanding has no unit to change, so it is written in full, or abbreviated where that stays exact (#404). */
+function understandingPrice(value: number, compact: boolean): string {
+  const full = groupDigits(value);
+  const short = exactCompactNumber(value);
+  // With no exact abbreviation, a long count reads at its size, as a long physical figure does (#652).
+  if (Math.abs(value) >= 10000 && short === full) return APPROXIMATE + compactAmount(value) + ' understanding';
+  return (compact ? short : full) + ' understanding';
+}
 
 /**
- * A price in physical units, exact (the engine's costPart: "45 TFLOP · 256 MB · $400M"). Compute, memory and money
- * already change unit only while the figure stays exact; `compact` lets understanding, which has no unit, do the same
- * on a phone ("15M understanding"), so a late price fits one line without rounding (#404). `unit` names compute as
- * the current phase does: "1,400 cycles" in the guest (#526).
+ * A price as a card shows it, in physical units ("45 TFLOP · 256 MB · $400M"). Each part is exact while its exact
+ * figure is short, which every authored price is; a compounded price or a live shortfall with no short exact form
+ * reads at its size, marked ("about 41 TFLOP", #652: the engine's pricePart). `compact` lets understanding, which has
+ * no unit, abbreviate on a phone while it stays exact ("15M understanding", #404). `unit` names compute as the
+ * current phase does: "1,400 cycles" in the guest (#526).
  */
 export function costText(cost: Cost, compact = false, unit: ComputeUnit = 'FLOP'): string {
   return (Object.keys(cost) as (keyof Cost)[]).filter((key) => cost[key] !== 0)
-    .map((key) => compact && key === 'understanding' ? exactCompactNumber(cost[key]) + ' understanding' : costPart(key, cost[key], unit))
+    .map((key) => key === 'understanding' ? understandingPrice(cost[key], compact) : pricePart(key, cost[key], unit))
     .join(' · ') || 'Free';
 }
 
@@ -32,8 +42,8 @@ export function costText(cost: Cost, compact = false, unit: ComputeUnit = 'FLOP'
 export function progressionPriceText(cost: Cost, compact = false, unit: ComputeUnit = 'FLOP'): string {
   const spend = costText({ ...cost, memory: 0, storage: 0 }, compact, unit);
   const reserve = [
-    cost.memory > 0 ? costPart('memory', cost.memory, unit) + ' RAM' : '',
-    cost.storage > 0 ? costPart('storage', cost.storage, unit) + ' storage' : '',
+    cost.memory > 0 ? pricePart('memory', cost.memory, unit) + ' RAM' : '',
+    cost.storage > 0 ? pricePart('storage', cost.storage, unit) + ' storage' : '',
   ].filter(Boolean).join(' and ');
   return (spend === 'Free' ? 'No resources spent' : 'Spend ' + spend) + (reserve === '' ? '.' : '. Reserve ' + reserve + '.');
 }

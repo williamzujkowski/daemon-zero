@@ -242,6 +242,17 @@ and a textual current-rung marker. Escalation/stand-down notices sit beside the
 resource strip and wait for acknowledgement. Engine announcements are queued in
 sequence, including multiple changes inside one tick batch; acknowledging one
 does not discard the next. Hydration and new iterations establish a baseline.
+One omen is held by three surfaces, each once, and they are not copies of one another
+(#652, measured in headless Chromium on the production export of `008bd9ec` at the moment
+an omen arrived in a fresh run): the omen notice (`OMEN // ...` in the desktop chrome's
+slot, under EXECUTE on the phone); the kernel log's own line, which is the KERNEL // LIVE
+preview on column tiers until a newer story line replaces it and the story reader's
+newest line on the phone; and the announcer's line (`Omen: ...`), which is drawn in a
+1px clipped box and is the only live region among the three, so a screen reader is told
+once. Page text (`innerText`) lists all three. A sighted desktop reader does see the
+sentence twice for a while, in the one-line preview and in the notice under it; that
+follows from two voted placements (the notice's slot, and "story holds the preview",
+#541) and is left as it is (`tests/ui-omen-surfaces.spec.ts`).
 An inbound dilemma's authored omen appears outside the log even before decoding;
 the unlocked forecast displays its remaining simulation-time countdown. Once surveillance
 is understood, the same forecast lists the pending dilemma’s actual nonzero
@@ -913,15 +924,43 @@ cap at 360 px (`FLOP`, `UND`, `CAP`, `MEM`; see below). All compute is one basis
 panel says so once, and a double-precision figure such as El Capitan's 1.8 EF appears only there, labelled as a
 comparison. Figures a player buys or is short by stay lossless: a price, a shortfall or a card's gain changes unit only
 when the figure stays exact (`16 GB`, `353.5 GB`, `$400M`, `45 TFLOP`), and one that cannot change unit exactly is
-grouped in full in the smaller unit, never bare. Accessible names speak the displayed size in words ("1.25 petaFLOP,
+grouped in full in the smaller unit, never bare. A price or shortfall whose exact figure would reach 10,000 of its unit
+is the one exception ("Long prices", below). Accessible names speak the displayed size in words ("1.25 petaFLOP,
 gaining 4.1 teraFLOP per second", "64 kilobytes", "18 billion dollars"); prices keep exact figures. The boot log's
 numbers are formatted by the engine, since they are stored in saved log text. Warnings remain explicit.
+
+**Long prices (#652).** The exact rule above was decided for authored prices, which are round. Two figures on a card are not authored: an
+upgrade track's price (base price times growth to the level, rounded up to a whole unit) and a live shortfall. Neither
+has a short exact form, and the rule wrote them in whatever unit happened to hold them exactly: `Cost:
+40,951,971,675.01 kFLOP` and `Cost: 3,493,878,547,811,056 MFLOP` under a strip reading `96.8 TFLOP` (live run of
+`008bd9ec`, headless Chromium, 1440x900).
+
+- **Rule.** On a price or a shortfall (`costText`, `progressionPriceText` and the shortfall hint in `src/ui`, through the
+  engine's `pricePart` and `quantityPrice`), a part is exact while its exact figure is under 10,000 of the unit it is
+  written in: `45 TFLOP`, `2,645 GFLOP`, `6,608 MB`, `$400M`. Every authored price is. A part with no such form is the
+  strip's three-digit readout with the word "about" before it: `Cost: about 41 TFLOP`, `Short by about 176 TFLOP`,
+  `about $3.49B`. The boundary is the scheme's own (amounts under 10,000 are written in full), and the readout is the
+  scheme's own, so no third form exists.
+- **Cycles** under a million stay whole on a price, by their own vote (`22,913 cycles`, #526); past that,
+  `about 1.23M cycles`. An exact figure at the largest step of its scale stays exact, since no larger unit could
+  shorten it (`16,000T cycles`, `$16,000T`).
+- **Understanding** has no unit: under 10,000 it is in full, a figure that abbreviates exactly is unchanged
+  (`15,000,000 understanding`, `15M understanding` on a phone, #404), and any other reads `about 356K understanding`.
+- **What is not changed.** The engine charges the exact price and decides affordability from it; the button's state
+  and the shortfall line stay the truth when a balance is within the rounding of the shown price (at most 0.5%). Rates,
+  capacity gains, kernel-log text and every other exact figure keep the exact rule (`quantityExact`). The visible text
+  and the accessible name say the same words.
+- **Status.** This narrows one clause of a voted rule (vote-1795228570236-gzx0uif: "prices lossless"). It was written
+  by the implementer of #652 on the orchestrator's instruction and is recorded here for the reviewers of that PR to
+  accept or reject against that vote; it has not been voted on. Tests: `tests/ui-scaled-prices.spec.ts`,
+  `tests/ui-exact-costs.spec.ts`, `tests/e2e/scaled-prices.e2e.ts`.
 
 **Physical units (docs/SCALE.md, #461).** Compute, memory, power and money are shown in their physical units on every
 surface, through the engine's formatters (`src/engine/physicalUnits.ts`, `src/engine/resourceUnits.ts`): live
 readouts use `quantityReadout` (three significant digits: `14 kFLOP`, `+1.26 TFLOP/s`, `$9.54T`, `180 MW`), accessible
-names `quantitySpoken` ("1.25 petaFLOP", "18 billion dollars"), prices, shortfalls and authored card values
-`quantityExact`/`costPart`/`deltaPart` (`45 TFLOP · 256 MB · $400M`, `+$20K/s`, `-180 MW`). Inside the guest (Phase 0)
+names `quantitySpoken` ("1.25 petaFLOP", "18 billion dollars"), authored card values and log text
+`quantityExact`/`costPart`/`deltaPart` (`45 TFLOP · 256 MB · $400M`, `+$20K/s`, `-180 MW`), and prices and shortfalls on
+a card `quantityPrice`/`pricePart`, which is the same exact figure except where "Long prices" above applies. Inside the guest (Phase 0)
 compute reads as stolen CPU cycles instead (#526, vote-1795450842605-mm2yn39): every compute readout asks the engine's
 `computeUnitOf` (the phase's declared `computeUnit`) through `useComputeUnit`, and the same formatters write `cycles` and
 `cycles/s`, a short prefix glued to the figure only past a thousand (`1.4k cycles`), whole figures under a million on a
@@ -1035,7 +1074,12 @@ scroll); at 1440x900 it moves from 587-631 to 708-752 against 900. Tests: `tests
 
 Older-phase repeatable upgrades are folded under “Earlier upgrades”, which stays
 while a track in it is buyable or holds a level to release; unfinished
-one-shot purchases remain exposed. Reference holds the existing optional archive,
+one-shot purchases remain exposed. Each fold is closed until the player opens it, and
+its cards are not mounted while it is closed (`[ + ] Earlier upgrades // Phase 1: ...`);
+an open one (`[ − ]`) was opened in this session. A screenshot from the live journey
+shows them open because its player opens every collapsed reference panel it meets
+(`tests/e2e/live/player.ts`), not because they start open (#652;
+`tests/ui-workspaces.spec.ts`, `tests/e2e/scaled-prices.e2e.ts`). Reference holds the existing optional archive,
 source and topology panels. Switching sections changes presentation only; it
 never changes ownership, effects, simulation time or persistence. Navigation and
 fold state are session-local, not a new save field.
