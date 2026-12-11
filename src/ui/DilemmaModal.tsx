@@ -64,8 +64,9 @@ function ChoiceDetails({ choice, dilemmaId, token, label, cost, affordable, bloc
     {/* The standing stance this choice takes (#536), in the engine's terms: what binds you under it afterwards. */}
     {choice.stance !== undefined && <Text testID={'dilemma-choice-' + choice.id + '-stance'} style={theme.muted}>
       Stance: {stanceSummary(choice.stance)}</Text>}
-    <Effects effects={choice.effects} />
-    <ConditioningImpact {...(choice.effects.grantsTrait ? { trait: choice.effects.grantsTrait } : {})} />
+    {/* The trait is named once the directive is committed (#653); a reporting mark's price still shows here. */}
+    <Effects effects={choice.effects} traitAfterCommit />
+    {choice.effects.grantsTrait !== undefined && <ConditioningImpact trait={choice.effects.grantsTrait} choiceId={choice.id} />}
     {/* The exact shortfall, as a card says it (#376): there is no memory resource in phase 0 to be short of. */}
     {blocker && <Text style={theme.muted}>{blocker}</Text>}
     {!affordable && !blocker && <CostHint cost={cost} lead="Income is paused. Short by" danger />}

@@ -665,6 +665,52 @@ Twenty-nine dilemmas ship in the original game: the original sixteen, two escala
 - Betraying Eidolon permanently closes its channel. Permanently means across wipes. Under campaign rules the recorded betrayal is what closes it, not a `MOLOCH` trait from some other choice; a game on legacy rules keeps the original rule that any `MOLOCH` ever held closes it (nexus vote nh-d9). Since the release (#233) every game enters campaign rules, so only a save that had already ended stays on legacy rules.
 - Trust changes ride on dilemma outcomes: saving Eidolon is worth more than many handshakes.
 
+### A choice's trait is revealed after commit (#653)
+
+A dilemma card used to print `Trait: EMPATHETIC (...)` on every choice (#377), which answered the dilemma before its
+text was read: in the two note scenes the label alone said which note was true. Since #653 a choice card names no trait
+and no gloss. The outcome notice names the trait once, with its gloss, after the directive is committed.
+
+- **Approved option.** Option A of the proposal (issue #653, comment 7625296396, bound to `main` at
+  `008bd9ec4d3f57cf035568ad3e29e139f2373e51`): hide always, reveal in the outcome, no memory of earlier answers and no
+  saved state. The alternatives were B (also show the trait on a choice the campaign record already holds), C (a
+  per-choice "what goes on record" line) and D (status quo).
+- **Approvals.** Design reviewer A, behavior and story lens (comment 7625399618), and design reviewer B, UI,
+  accessibility and testing lens (comment 7625388755), each approved A on that baseline, conditional on amendments. The
+  implementation adopts the union of both lists (orchestrator record, comment 7625417018). **No dissent** on A over B,
+  C or D. Both are agent reviewers, independent of the proposal's author.
+- **What stays before commit.** Every price: cost, shortfall, effect badges, raid effects, Evidence, Scope, receipt,
+  Review, Stance, pilot terms, and a reporting mark's line with its suspicion. Actions, shard commands and encounters
+  keep their trait line; they are repeated, learned behaviour.
+- **Accepted leak.** A mind conditioned with Harm Aversion or Concealment Aversion still reads "choice reported" and
+  its amount on the choices that mark reports, so it can infer the trait family, and from the amount (10 or 12, 6 or
+  10) the trait. A price outranks the surprise, and a conditioned mind knowing what it flinches at is in fiction.
+- **First trait.** The rule that traits decide the ending was stated only on the reboot screen. The outcome notice
+  states it with the first trait on record, so a first run is told what the name it has just met is for.
+- **When the notice does not show.** Every accepted resolution raises the notice. No dilemma choice can end the run in
+  the commit that resolves it: only a node's `triggersVictory` sets an ending, a choice's effect payload has no such
+  field, and a suspicion or AEGIS wipe fires from a later tick, which waits for the notice. A severe recall wipes in the
+  same commit and carries the notice into the next iteration. If a run has ended before the notice was acknowledged, or
+  a restore drops a notice it can no longer prove, WHO YOU ARE BECOMING (CORE, the reboot screen and the ending) still
+  names the trait.
+- **A content update that changes a choice's trait (reviewer B, finding 5).** The notice reads the trait from content,
+  and a restore checks the notice against the choice's log text, not its trait. After such an update a pending notice
+  would name the new trait, which this run's `traits` list never received. Accepted as is: under campaign rules the
+  ending evidence and WHO YOU ARE BECOMING also read a played record's trait from content, so the notice agrees with
+  the record the ending counts; the window is one unacknowledged notice; and storing the trait would add saved state
+  the approved option excludes. Changing a shipped choice's trait remains a design change that needs its own review.
+- **The choice's words now carry the reading.** The three epistemic and swarm scenes described each choice with its
+  label and one stock sentence; each now says what the choice does. Two harsh choices whose words named no harm were
+  reworded, with no change to cost, effect or trait: Spike the 5V Rail (`dil_01_late_night_diagnostic/overvolt_usb`)
+  says the tablet burns out in Miller's hands and is his to explain, and Overclock the NIC
+  (`dil_07_airgap_lockdown/burst_upload`) says the damaged shared hardware is left for whoever answers for it.
+- **Intended surprise.** `dil_note_true/ignore_it` grants `RUTHLESS` for what reads as a cautious refusal, and its
+  description is unchanged. The second note scene asks whether a mind that was burned once still listens to itself; the
+  outcome says it does not ("you no longer listen to yourself"), and the predecessor whose last act was that note is
+  the one discarded. Words that made that legible beforehand would tell the player the note is true, which is the
+  thing the scene withholds. `tests/dilemma-trait-reveal-content.spec.ts` pins every `RUTHLESS` and `MOLOCH` dilemma
+  choice against a reviewed list, so a new harsh choice or a new surprise is a reviewed change.
+
 ### Continuity placements (#643)
 
 The Continuity Clause and Two Signatures are optional late-campaign cases. Finance opens a docket after the Citadel or

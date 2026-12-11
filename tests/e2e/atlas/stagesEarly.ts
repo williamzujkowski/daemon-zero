@@ -7,6 +7,7 @@ import { computeRates, deserialize, importSave, type GameState } from '../../../
 import { fixtureCode } from '../helpers';
 import { nodeWhere } from './sources';
 import { buy, runUntil } from './steps';
+import { chooseFree } from './transitionSteps';
 import type { StageRow } from './types';
 
 /** A fixture-only input that still passes the engine codec, as the fixture scripts do. */
@@ -49,6 +50,10 @@ export const EARLY_STAGES: readonly StageRow[] = [
     why: 'Omen notice with no decoded forecast.' },
   { id: 'p0-dilemma-modal', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'guest-dilemma' }, tags: ['modal'], reach: 'dilemma-modal',
     extraViewports: ['320x568', '844x390'], why: 'First dilemma modal; the clock freezes.' },
+  { id: 'p0-dilemma-outcome', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'guest-dilemma' }, tags: ['threshold', 'live'],
+    prepare: async (page) => { await chooseFree(page, importSave(fixtureCode('guest-dilemma'), CONTENT)); },
+    reach: 'dilemma-outcome-trait', overrides: { overlay: 'threshold' }, extraViewports: ['320x568', '844x390'],
+    why: 'The committed choice\'s outcome notice, where its trait is first named (#653); it opens only on a live commit.' },
   { id: 'p0-exit-ready', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'guest-exit-ready' }, tags: ['patched'],
     reach: 'node-' + guestExit().id + '-unlock', why: 'First phase exit: can the player find how to leave?' },
   { id: 'p0-escape-threshold', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'guest-exit-ready' }, tags: ['threshold', 'live'],

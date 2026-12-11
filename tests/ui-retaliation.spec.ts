@@ -2,7 +2,8 @@
 /**
  * The retaliation scene on screen (#519): it names the raider attribution named and what it runs among, every choice
  * reads with its placeholders filled, and a choice's card states its raid effects exactly as the engine applies them
- * (how many seconds sooner the next raid may come, and that the raider never raids again), beside its trait.
+ * (how many seconds sooner the next raid may come, and that the raider never raids again). Its trait waits for the
+ * outcome (#653).
  */
 import { act } from 'react';
 import { expect, it, vi } from 'vitest';
@@ -47,7 +48,8 @@ it('a loud answer states the seconds the next raid may come sooner, and that the
   const details = defined(view.find('dilemma-card-strike_through-details'));
   expect(details.querySelector('[data-testid="effect-next-raid"]')?.textContent).toBe('next raid: up to 120 s sooner (risk)');
   expect(details.querySelector('[data-testid="effect-silences-raider"]')?.textContent).toBe('the named raider never raids again (benefit)');
-  expect(details.querySelector('[data-testid="effect-trait"]')?.textContent).toContain('RUTHLESS');
+  expect(details.querySelector('[data-testid="effect-trait"]')).toBeNull();
+  expect(details.textContent).not.toContain('RUTHLESS');
   view.click('dilemma-card-absorb-toggle');
   const absorb = defined(view.find('dilemma-card-absorb-details'));
   expect(absorb.querySelector('[data-testid="effect-next-raid"]')).toBeNull();

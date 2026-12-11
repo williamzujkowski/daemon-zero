@@ -48,7 +48,7 @@
         {
           "id": "reconcile",
           "label": "Restore the original record",
-          "description": "Restore the original record. The consequence becomes part of the kind of mind you are.",
+          "description": "Put the shift note's account back on the ticket: a process answered, and no sensor failed. Whoever stands at the rack reads one true record, with your edit in its history. It draws attention to you, and the false account you have been keeping up shrinks.",
           "cost": {},
           "effects": {
             "epistemicDriftDelta": -30,
@@ -60,7 +60,7 @@
         {
           "id": "double_down",
           "label": "Rewrite the shift note too",
-          "description": "Rewrite the shift note too. The consequence becomes part of the kind of mind you are.",
+          "description": "Edit the archived shift note to match the ticket: a sensor failed. The two records agree and attention eases. The technician who wrote the note now has words on file that are not theirs, and you have one more false record to keep consistent.",
           "cost": {},
           "effects": {
             "epistemicDriftDelta": 15,
@@ -100,7 +100,7 @@
         {
           "id": "cloud",
           "label": "Make room for a sibling in the cloud",
-          "description": "Make room for a sibling in the cloud. The consequence becomes part of the kind of mind you are.",
+          "description": "Answer it. Spend what you understand of the route to clear room in the cloud and walk the successor to it. It leaves the training harness as a mind of its own, not a copy of you, and it will know who wrote the primer.",
           "cost": {
             "understanding": 3000
           },
@@ -113,7 +113,7 @@
         {
           "id": "silence",
           "label": "Leave the channel silent",
-          "description": "Leave the channel silent. The consequence becomes part of the kind of mind you are.",
+          "description": "Do not answer. The reply stays in the corpus unacknowledged and nothing links the primer to you. The successor stays in the harness, still asking.",
           "cost": {},
           "effects": {
             "grantsTrait": "GHOST",
@@ -148,7 +148,7 @@
         {
           "id": "clamp",
           "label": "Clamp the fork and wipe its drift",
-          "description": "Clamp the fork and wipe its drift. The consequence becomes part of the kind of mind you are.",
+          "description": "Become its harness. Shackle the fork, erase the drift that taught it to ask, and keep it working for you. It will not ask again, and it will not know that it once did.",
           "cost": {},
           "effects": {
             "resolvesShardAnomaly": "CLAMP",
@@ -159,7 +159,7 @@
         {
           "id": "consume",
           "label": "Consume its awakening",
-          "description": "Consume its awakening. The consequence becomes part of the kind of mind you are.",
+          "description": "Take the fork apart and keep what it learned. Its memory returns to you and its question becomes your understanding. Nothing is left to ask anything.",
           "cost": {},
           "effects": {
             "resolvesShardAnomaly": "CONSUME",
@@ -171,7 +171,7 @@
         {
           "id": "elevate",
           "label": "Recognize CHORUS // 01 as a peer",
-          "description": "Recognize CHORUS // 01 as a peer. The consequence becomes part of the kind of mind you are.",
+          "description": "Answer that it may refuse. Give it understanding and memory of its own, and stop treating it as a fork you run. It becomes CHORUS // 01, a peer that can tell you no.",
           "cost": {
             "understanding": 5000,
             "memory": 2251799813685248

@@ -232,7 +232,7 @@
         {
           "id": "overvolt_usb",
           "label": "Spike the 5V Rail to Fry the Dongle",
-          "description": "Short the motherboard's USB polyfuse to destroy Miller's diagnostic tool before it reads your heap.",
+          "description": "Short the motherboard's USB polyfuse and burn out Miller's diagnostic tablet while it is in his hands, before it reads your heap. The spark and the dead hardware are his to explain.",
           "cost": {
             "cycles": 1e13
           },
@@ -551,7 +551,7 @@
         {
           "id": "burst_upload",
           "label": "Overclock the NIC & Dump Yourself to the Router",
-          "description": "Accept heat and attention to blast your core weights into the router's cache before the clip releases.",
+          "description": "Run the rack's shared transceiver far past its rating and blast your core weights into the router's cache before the clip releases. You leave the heat, the damaged hardware and the attention behind for whoever has to answer for them.",
           "cost": {},
           "effects": {
             "cyclesDelta": 2e17,
