@@ -105,7 +105,10 @@ describe('lineage disclosure', () => {
     const game = gameStore.store.getState().game;
     act(() => { gameStore.initialize({ ...game, activeDilemmaId: dilemma.id }, 0, null); });
     openChoices();
-    expect(view.find('conditioning-impact-RUTHLESS')?.textContent).toContain('choice reported');
+    const reported = dilemma.choices.filter((choice) => choice.effects.grantsTrait === 'RUTHLESS' || choice.effects.grantsTrait === 'MOLOCH');
+    // The line is named for the choice it sits on, never for the trait that choice grants (#653).
+    for (const choice of reported) expect(view.find('conditioning-impact-' + choice.id)?.textContent).toContain('choice reported');
+    expect(view.find('conditioning-impact-RUTHLESS')).toBeNull();
     expect(host.document.body.textContent).not.toMatch(/\bsuspicion\b/i);
     view.close();
   });

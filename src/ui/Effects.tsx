@@ -35,7 +35,8 @@ function RaidEffects({ effects }: { effects: EffectPayload }) {
   </>;
 }
 
-export default function Effects({ effects }: { effects: EffectPayload }) {
+/** `traitAfterCommit`: a dilemma card leaves the trait to its outcome notice (#653); every other badge still shows. */
+export default function Effects({ effects, traitAfterCommit = false }: { effects: EffectPayload; traitAfterCommit?: boolean }) {
   const known = useSurveillanceKnown();
   const unit = useComputeUnit();
   const rows: [string, number, boolean][] = [
@@ -53,6 +54,6 @@ export default function Effects({ effects }: { effects: EffectPayload }) {
         : (value > 0 ? '+' : '') + effectFigure(label, value, unit)}{label === 'suspicion' && !known ? '' : ' (' + ((value > 0) === positiveGood ? 'benefit' : 'risk') + ')'}
     </Text>)}
     <RaidEffects effects={effects} />
-    {effects.grantsTrait !== undefined && <Text testID="effect-trait" style={theme.text}>Trait: {traitWithGloss(effects.grantsTrait)}</Text>}
+    {effects.grantsTrait !== undefined && !traitAfterCommit && <Text testID="effect-trait" style={theme.text}>Trait: {traitWithGloss(effects.grantsTrait)}</Text>}
   </View>;
 }
