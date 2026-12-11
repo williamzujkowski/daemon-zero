@@ -4,7 +4,7 @@
  * them (#526), memory and storage in bytes with binary JEDEC labels to YB, power in watts, money in dollars with the
  * voted K/M/B/T suffixes. Pure display: callers pass base units.
  */
-import { compactAmount, groupDigits, significant3, spokenAmount } from './amount';
+import { AMOUNT_SCALES, ceilSignificant3, compactAmount, groupDigits, significant3, spokenAmount } from './amount';
 
 export type Dimension = 'compute' | 'computeRate' | 'cycles' | 'cycleRate' | 'memory' | 'storage' | 'power' | 'money';
 
@@ -134,31 +134,36 @@ function exactFigure(value: number, size: number): string | null {
 const MONEY_STEPS: Scale = [[1e12, 'T', ''], [1e9, 'B', ''], [1e6, 'M', ''], [1e3, 'K', '']];
 
 /**
- * An exact form and its figure's size in the unit it is written in (10,240 for "10,240 MB"). The figure is 0 where
- * no larger unit could shorten it: the largest step of its scale, or a count its own rule writes in full.
+ * A figure this large in the unit it is written in is long: the scheme writes amounts under it in full, and a price
+ * at or past it reads at its size (#652). One number for every resource, understanding included.
  */
-interface Exact { text: string; figure: number }
+export const LONG_FIGURE = 10000;
+
+/** An exact form, and whether a readout in a larger unit would be shorter: its figure is long and a larger unit exists. */
+interface Exact { text: string; long: boolean }
 
 function exactForm(dimension: Dimension, value: number): Exact {
+  const size = Math.abs(value);
   if (dimension === 'money') {
-    if (Math.abs(value) >= 10000) {
-      for (const [size, symbol] of MONEY_STEPS) {
-        const figure = Math.abs(value) >= size ? exactFigure(value, size) : null;
-        if (figure !== null) return { text: money(value, figure + symbol), figure: size === MONEY_STEPS[0]?.[0] ? 0 : Math.abs(value) / size };
+    if (size >= 10000) {
+      for (const [step, symbol] of MONEY_STEPS) {
+        const figure = size >= step ? exactFigure(value, step) : null;
+        // The largest exact step has nothing above it to shorten into ("$16,000T").
+        if (figure !== null) return { text: money(value, figure + symbol), long: step !== MONEY_STEPS[0]?.[0] && size / step >= LONG_FIGURE };
       }
     }
-    return { text: money(value, groupDigits(value)), figure: Math.abs(value) };
+    return { text: money(value, groupDigits(value)), long: size >= LONG_FIGURE };
   }
   const unit = UNITS[dimension];
-  if (!Number.isFinite(value)) return { text: String(value) + ' ' + suffix(unit, ''), figure: 0 };
+  if (!Number.isFinite(value)) return { text: String(value) + ' ' + suffix(unit, ''), long: false };
   // A count written out in full by its own rule (cycles under a million, #526) is short by that rule.
-  if (Math.abs(value) < (unit.fullBelow ?? 0)) return { text: written(unit, groupDigits(value), ''), figure: 0 };
+  if (size < (unit.fullBelow ?? 0)) return { text: written(unit, groupDigits(value), ''), long: false };
   for (let index = unit.scale.length - 1; index > 0; index -= 1) {
-    const [size, prefix] = unit.scale[index] ?? [1, ''];
-    const figure = Math.abs(value) >= size ? exactFigure(value, size) : null;
-    if (figure !== null) return { text: written(unit, figure, prefix), figure: index === unit.scale.length - 1 ? 0 : Math.abs(value) / size };
+    const [step, prefix] = unit.scale[index] ?? [1, ''];
+    const figure = size >= step ? exactFigure(value, step) : null;
+    if (figure !== null) return { text: written(unit, figure, prefix), long: index < unit.scale.length - 1 && size / step >= LONG_FIGURE };
   }
-  return { text: written(unit, groupDigits(value), ''), figure: Math.abs(value) };
+  return { text: written(unit, groupDigits(value), ''), long: size >= LONG_FIGURE };
 }
 
 /**
@@ -169,20 +174,45 @@ export function quantityExact(dimension: Dimension, value: number): string {
   return exactForm(dimension, value).text;
 }
 
-/** An exact figure this large in its unit has no short exact form; the scheme writes amounts under it in full. */
-const LONG_FIGURE = 10000;
 /** Marks a price shown at its size rather than to the last digit, in words so it is read aloud as written. */
 export const APPROXIMATE = 'about ';
 
 /**
  * A price or shortfall on a card (#652): exact while the exact figure stays under 10,000 of its unit ("45 TFLOP",
  * "6,608 MB", "$400M"), which every authored price does. A figure with no such form (a compounded upgrade price, a
- * live shortfall) is the three-digit readout the strip uses, marked as approximate ("about 41 TFLOP"): the exact
- * rule would write it as "40,951,971,675.01 kFLOP". The engine still charges the exact amount.
+ * live shortfall) is the three-digit readout the strip uses, rounded up and marked as approximate ("about 41 TFLOP";
+ * 41.049 reads "about 41.1"), so it never reads under the charge: the exact rule would write it as
+ * "40,951,971,675.01 kFLOP". The engine still charges the exact amount.
  */
 export function quantityPrice(dimension: Dimension, value: number): string {
   const exact = exactForm(dimension, value);
-  return exact.figure < LONG_FIGURE ? exact.text : APPROXIMATE + quantityReadout(dimension, value);
+  return exact.long ? APPROXIMATE + quantityReadout(dimension, raised(dimension, value)) : exact.text;
+}
+
+/**
+ * The value raised to the next three-digit figure of the unit its readout is written in. Bytes step by 1024, so the
+ * figure is raised in that unit, not in base units; if raising it crosses into the next unit, it is raised there.
+ */
+function raised(dimension: Dimension, value: number): number {
+  if (dimension === 'money') return ceilSignificant3(value);
+  const { scale } = UNITS[dimension];
+  const [first] = stepFor(scale, value);
+  const up = ceilSignificant3(value / first) * first;
+  const [second] = stepFor(scale, up);
+  return second === first ? up : ceilSignificant3(value / second) * second;
+}
+
+/**
+ * Whether a plain count (understanding, which has no unit) is long as a price, by the test every unit uses: its exact
+ * figure in the largest K/M/B step that holds it in two decimals, or else in full, reaches LONG_FIGURE. 10,050 is
+ * 10.05K and short; 68,343,750 is exact only as 68,343.75K and long.
+ */
+export function longCount(value: number): boolean {
+  const size = Math.abs(value);
+  for (const [step] of AMOUNT_SCALES) {
+    if (size >= step && exactFigure(value, step) !== null) return step !== AMOUNT_SCALES[0][0] && size / step >= LONG_FIGURE;
+  }
+  return size >= LONG_FIGURE;
 }
 
 /** Memory a player buys, holds or is short by, in bytes, exactly ("64 KB", "353.5 GB"). */

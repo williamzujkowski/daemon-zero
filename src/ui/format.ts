@@ -4,7 +4,7 @@
  * in physical units through the engine's resourceUnits (docs/SCALE.md).
  */
 import { exactCompactNumber } from './compactNumber';
-import { APPROXIMATE, compactAmount, deltaPart, groupDigits, pricePart } from '../engine';
+import { APPROXIMATE, ceilSignificant3, compactAmount, deltaPart, groupDigits, longCount, pricePart } from '../engine';
 import { memoryExact, storageExact } from './units';
 import { deliveredText, SOURCE_CLASS_LABEL } from './networkText';
 import { radiatorCardNotes } from './radiatorText';
@@ -16,13 +16,14 @@ import type { Cost, TickDelta } from '../content/schema';
 // Thousands separators, lossless (#108); one definition, shared with the engine's log text (src/engine/amount.ts).
 export { groupDigits };
 
-/** Understanding has no unit to change, so it is written in full, or abbreviated where that stays exact (#404). */
+/**
+ * Understanding has no unit to change. The engine's longCount decides whether it is long by the test every other part
+ * uses (#652). A long one reads at its size, rounded up; any other is written in full, or abbreviated on a phone where
+ * that stays exact and is shorter (#404).
+ */
 function understandingPrice(value: number, compact: boolean): string {
-  const full = groupDigits(value);
-  const short = exactCompactNumber(value);
-  // With no exact abbreviation, a long count reads at its size, as a long physical figure does (#652).
-  if (Math.abs(value) >= 10000 && short === full) return APPROXIMATE + compactAmount(value) + ' understanding';
-  return (compact ? short : full) + ' understanding';
+  if (longCount(value)) return APPROXIMATE + compactAmount(ceilSignificant3(value)) + ' understanding';
+  return (compact ? exactCompactNumber(value) : groupDigits(value)) + ' understanding';
 }
 
 /**

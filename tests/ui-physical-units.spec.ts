@@ -100,7 +100,7 @@ describe('prices and rates', () => {
   it('abbreviates understanding on a phone only while it stays exact', () => {
     expect(costText({ cycles: 0, understanding: 15_000_000, memory: 0, storage: 0, capital: 0 }, true)).toBe('15M understanding');
     // One that cannot abbreviate exactly reads at its size, marked, at every width (#652).
-    expect(costText({ cycles: 0, understanding: 15_000_001, memory: 0, storage: 0, capital: 0 }, true)).toBe('about 15M understanding');
+    expect(costText({ cycles: 0, understanding: 15_000_001, memory: 0, storage: 0, capital: 0 }, true)).toBe('about 15.1M understanding');
   });
 
   it('states continuous output in FLOP/s, $/s and W', () => {

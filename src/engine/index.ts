@@ -12,10 +12,10 @@ export { transformerChoiceAllowed, transformerDelivery, transformerHistory, tran
 export * from './conditioning';
 export { DIAL_STEP, steppedValue } from './dialSteps';
 export { dialRaiseTrace, dialStepTrace } from './dialTrace';
-export { AMOUNT_SCALES, amountFigure, compactAmount, groupDigits, significant3, spokenAmount } from './amount';
+export { AMOUNT_SCALES, amountFigure, ceilSignificant3, compactAmount, groupDigits, significant3, spokenAmount } from './amount';
 export {
-  APPROXIMATE, type ComputeUnit, computeDimension, type Dimension, memoryExact, storageExact, quantityExact, quantityPrice, quantityReadout, quantitySpoken,
-  quantityStep,
+  APPROXIMATE, type ComputeUnit, computeDimension, type Dimension, LONG_FIGURE, longCount, memoryExact, storageExact, quantityExact, quantityPrice, quantityReadout,
+  quantitySpoken, quantityStep,
 } from './physicalUnits';
 export { computeUnitOf } from './queryPresentation';
 export { COST_DIMENSION, costPart, costText, deltaPart, pricePart } from './resourceUnits';
