@@ -280,10 +280,11 @@ make e2e-atlas        # the full matrix: also 360x640 and each stage's extra siz
 make e2e-atlas-aria   # regenerate the committed partial ARIA baseline (Playwright bumps, deliberate renames)
 ```
 
-**Stages.** `tests/e2e/atlas/stages*.ts` hold 58 P1 rows: the 56 of the stage inventory
+**Stages.** `tests/e2e/atlas/stages*.ts` hold 59 P1 rows: the 56 of the stage inventory
 (`research/ui-review-stage-inventory`, section 1), `p1-exit-ready` (the host exit affordable, from the
 `phase-2-ready` fixture), added by nexus vote `vote-1795150367732-oqyajz6` so the host-to-subnet transition
-references a stage id, and `p4-world-view` (NETWORK > FACTIONS from Phase 4, #463). Rows are typed by `atlas/types.ts`. A row names its save's source
+references a stage id, `p4-world-view` (NETWORK > FACTIONS from Phase 4, #463), and `p0-dilemma-outcome` (the outcome notice a committed
+choice opens, where its trait is first named, #653). Rows are typed by `atlas/types.ts`. A row names its save's source
 (a `makeFixtures()` name, a `ROUTE_STATES` entry, a cooperative-campaign moment, a careful-campaign moment, or a
 gap recipe built in place and labelled FIXTURE), an optional patch, tags, the tab and workspace area, a page
 step for live-only overlays (thresholds, reveals, the live reboot, the response notice, menus, PROC, confirms),

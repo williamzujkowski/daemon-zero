@@ -173,3 +173,37 @@ test('the narrow, short menu keeps its pause explanation and controls reachable 
   await expect(cycle).toBeInViewport();
   await noHorizontalScroll(page);
 });
+
+test('200% text at 360x640 keeps the committed trait line, its rule and Continue reachable (#653)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await boot(page, 'guest-dilemma');
+  const dilemma = CONTENT.dilemmas.find((entry) => entry.phaseId === CONTENT.phases[0]?.phaseId
+    && entry.choices.some((choice) => choice.effects.grantsTrait !== undefined && Object.values(choice.cost).every((amount) => amount === 0)));
+  const choice = dilemma?.choices.find((entry) => entry.effects.grantsTrait !== undefined && Object.values(entry.cost).every((amount) => amount === 0));
+  if (!choice) throw new Error('Missing free trait choice');
+  await page.getByTestId('dilemma-card-' + choice.id + '-toggle').click();
+  await doubleText(page);
+  // Before commit the open card says nothing of the trait, at any text size.
+  await expect(page.getByTestId('dilemma-modal')).not.toContainText(String(choice.effects.grantsTrait));
+  await reachable(page.getByTestId('dilemma-choice-' + choice.id)); await page.getByTestId('dilemma-choice-' + choice.id).click();
+  await doubleText(page);
+  const trait = page.getByTestId('dilemma-outcome-trait'), rule = page.getByTestId('dilemma-outcome-trait-rule');
+  await expect(trait).toHaveCount(1);
+  await expect(trait).toContainText('On record: ' + String(choice.effects.grantsTrait) + ' (');
+  for (const line of [page.getByTestId('dilemma-outcome-text'), trait, rule]) {
+    // The body scrolls to each line; a line taller than the region at this size shows what fits, as the outcome copy does.
+    await line.scrollIntoViewIfNeeded();
+    await expect(line).toBeInViewport({ ratio: 0.9 });
+    // Wrapped inside the dialog, never clipped at its edge.
+    const box = await line.boundingBox();
+    expect(box?.height).toBeGreaterThan(0);
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360);
+  }
+  await noHorizontalScroll(page);
+  // Continue stays pinned outside the scroll region while the enlarged body scrolls.
+  const next = page.getByTestId('dilemma-outcome-continue');
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await reachable(next); await next.click();
+  await expect(page.getByTestId('dilemma-outcome')).toHaveCount(0);
+});
