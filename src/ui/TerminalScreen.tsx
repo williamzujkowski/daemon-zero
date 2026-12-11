@@ -32,6 +32,7 @@ import RunStatus from './RunStatus';
 import ResponseNotice from './ResponseNotice';
 import NativeRemedyActions from './NativeRemedyActions';
 import ContactNotice, { waitingContact } from './ContactNotice';
+import { waitingNote } from './EvaluatorNote';
 import { useTabAttention } from './useTabAttention';
 import OmenNotice from './OmenNotice';
 import PhaseThreshold from './PhaseThreshold';
@@ -122,7 +123,8 @@ function Terminal() {
   const preferred = CONTENT.phases.find((entry) => entry.phaseId === phase)?.uiSlot ?? 'CORE';
   const { active, activePane, selectTab } = usePaneNavigation(phase, preferred, slots, layout.mode === 'mobile');
   // Only the phone tier hides CORE behind a tab, so only there does a waiting ticket need pointing to (#284).
-  const contactAway = useGame((game) => waitingContact(game) !== null) && active !== 'CORE';
+  // A waiting ticket (#284) or a waiting note (#655) on CORE, while the phone shows another pane.
+  const contactAway = useGame((game) => waitingContact(game) !== null || waitingNote(game) !== null) && active !== 'CORE';
   const attention = useTabAttention(active);
   const openCore = () => { selectTab('CORE'); };
   const ready = useGameValue(selectReady);

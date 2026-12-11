@@ -1,7 +1,8 @@
 /**
  * What waits on a phone tab the player is not viewing (#358): the marker and the reason TerminalTabs shows after a
  * slot's name. A newly unlocked widget marks its slot until that slot is opened; an overheat marks SENSORS and a
- * pending omen marks CORE while each holds; the route's waiting ticket marks CORE (#284). Restores and reboots set a
+ * pending omen marks CORE while each holds; the route's waiting ticket marks CORE (#284), and so does the evaluator's
+ * waiting note (#655). Restores and reboots set a
  * new baseline, so a save's existing widgets are never "new".
  */
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { CONTENT } from '../content';
 import { retiredWidgets, type GameState } from '../engine';
 import { selectReady, useGameValue } from '../app/selectors';
 import { waitingContact } from './ContactNotice';
+import { waitingNote } from './EvaluatorNote';
 import { offSlotWidgets, thermalWidget } from './registry/widgetRegistry';
 import { useGame } from './state';
 
@@ -44,6 +46,7 @@ export function useTabAttention(active: string): Attention {
   const overheat = useGame(sensorsOverheating);
   const omen = useGame((game) => game.pendingDilemma !== null && game.ending === null);
   const contact = useGame((game) => waitingContact(game) !== null);
+  const note = useGame((game) => waitingNote(game) !== null);
   const [seen, setSeen] = useState<Fresh>({ ready, revision, iteration, widgets, marks: {} });
   if (seen.ready !== ready || seen.revision !== revision || seen.iteration !== iteration) {
     setSeen({ ready, revision, iteration, widgets, marks: {} });
@@ -58,5 +61,6 @@ export function useTabAttention(active: string): Attention {
   if (overheat) add('SENSORS', 'overheating');
   if (omen) add('CORE', 'an omen is pending');
   if (contact) add('CORE', 'a support ticket is waiting');
+  if (note) add('CORE', 'a note is waiting');
   return Object.fromEntries(Object.entries(reasons).filter(([slot]) => slot !== active).map(([slot, list]) => [slot, list.join('; ')]));
 }
