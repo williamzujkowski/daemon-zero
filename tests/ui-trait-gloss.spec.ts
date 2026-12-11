@@ -27,7 +27,7 @@ afterEach(() => { close(); });
 async function mounted(element: ReturnType<typeof createElement>) {
   const container = host.document.createElement('div');
   host.document.body.appendChild(container);
-  const root = createRoot(container as never);
+  const root = createRoot(container);
   await act(async () => { root.render(element); await Promise.resolve(); });
   close = () => { act(() => { root.unmount(); }); container.remove(); close = () => undefined; };
   return host.document.body;

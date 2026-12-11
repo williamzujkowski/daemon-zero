@@ -33,7 +33,7 @@ function presented(dilemma: Dilemma, marks: readonly string[], known: boolean): 
 async function mount(state: GameState): Promise<void> {
   const container = host.document.createElement('div');
   host.document.body.appendChild(container);
-  const root = createRoot(container as never);
+  const root = createRoot(container);
   // Awaited: the interrupt cue settles after the first paint.
   await act(async () => { gameStore.initialize(state, 0, null); root.render(createElement(DilemmaModal)); await Promise.resolve(); });
   closes.push(() => { act(() => { root.unmount(); }); container.remove(); });
