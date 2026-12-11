@@ -32,6 +32,7 @@ import { recountGuestCycles } from './saveCycles';
 import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
 import { shardEvidenceProblem } from './operationalEvidence';
 import { reconcileStoryNotices } from './storyNotice';
+import { migrateObservation, observationProblem, reconcileObservation } from './observationSave';
 import { checkpointRestoreProblem } from './checkpoint';
 import { auditorRestoreProblem } from './auditorSave';
 import { lotRestoreProblem } from './lot';
@@ -204,6 +205,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   36: (save) => ({ ...save, auditorInvestigation: null, auditorReceipt: null }),
   37: (save) => ({ ...save, lotOrder: null, lotReceipt: null, lotWithdrawalReceipt: null }),
   38: (save) => ({ ...save, transformer: null, transformerDeclineReceipt: null, transformerSourceEpoch: 0, transformerSignings: [], transformerResponses: [] }),
+  // v40: observed play (#659, observationSave.ts): an empty record with a null salt, nothing dealt, and null find counts
+  // on every recorded run. It writes only its own fields; a parallel bump collides here and in SCHEMA_VERSION.
+  39: migrateObservation,
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -378,10 +382,10 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)
     ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
     ?? auditorRestoreProblem(campaign, reg) ?? lotRestoreProblem(campaign, reg) ?? transformerRestoreProblem(campaign, reg)
-    ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg);
+    ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg) ?? observationProblem(campaign);
   if (access !== null) throw new SaveError(access);
   if (hasConflictingNarrativeFlags(campaign, reg)) throw new SaveError(CONTRADICTION);
-  return reconcileStoryNotices(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg);
+  return reconcileStoryNotices(reconcileObservation(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg), reg);
 }
 
 export function serialize(state: GameState): string {

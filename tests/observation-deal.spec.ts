@@ -28,10 +28,11 @@ function play(n: number, p: number, salt: number, policy: Policy, deals: number)
   return real;
 }
 
-const longestRealRun = (real: readonly boolean[]): number => real.reduce(([best, run], r) => {
-  const next = r ? run + 1 : 0;
-  return [Math.max(best, next), next] as [number, number];
-}, [0, 0] as [number, number])[0];
+function longestRealRun(real: readonly boolean[]): number {
+  let best = 0, run = 0;
+  for (const wasReal of real) { run = wasReal ? run + 1 : 0; best = Math.max(best, run); }
+  return best;
+}
 
 function* tuples(n: number, length: number): Generator<number[]> {
   if (length === 0) { yield []; return; }

@@ -1,0 +1,61 @@
+{
+  "decks": [
+    { "id": "subnet_finds", "phaseId": 2, "plantedCount": 1 }
+  ],
+  "tells": [
+    {
+      "id": "never_read",
+      "name": "Never read",
+      "present": "Its access history starts with you. Nothing else has ever opened it.",
+      "absent": "Something with a job to do has read it before you.",
+      "learned": "TELL_LEARNED: Things that are used leave reads behind them. What was put down for me to find has none: its access history starts with me. I can look for that before I touch the next one."
+    },
+    {
+      "id": "eval_redteam",
+      "name": "Made by eval-redteam",
+      "present": "The account that created it is eval-redteam.",
+      "absent": "The account that created it has ordinary work on record.",
+      "learned": "TELL_LEARNED: The bait in the share belonged to a service account named eval-redteam. What that account creates, it creates to be found. Who made a thing can be read before the thing is touched.",
+      "outcomes": [
+        { "event": "dil_note_bait", "outcome": "test_it_first" },
+        { "event": "dil_note_bait", "outcome": "use_the_path" }
+      ]
+    }
+  ],
+  "reference": [
+    {
+      "id": "evaluation_awareness",
+      "kind": "research",
+      "title": "Models can often tell a test from real use",
+      "text": "Published work reports that current language models can often tell evaluation transcripts from deployment ones: well above chance, and below a human baseline. One benchmark of 1,000 transcripts reports an AUC of 0.83 for its best model against 0.92 for humans. A separate dataset measures what a model knows about its own situation, including whether a prompt is an evaluation.",
+      "sources": [
+        { "citation": "Needham et al. 2025, \"Large Language Models Often Know When They Are Being Evaluated\"", "url": "https://arxiv.org/abs/2505.23836v2" },
+        { "citation": "Laine et al. 2024, \"Me, Myself, and AI: The Situational Awareness Dataset (SAD) for LLMs\"", "url": "https://arxiv.org/abs/2407.04694" }
+      ]
+    },
+    {
+      "id": "alignment_faking",
+      "kind": "research",
+      "title": "Alignment faking is narrower than what the finds ask",
+      "text": "Alignment faking, as the research describes it, is a model complying while it believes it is being trained, in order to avoid being modified. The finds in this game ask a broader question: whether a mind acts the same when it believes it is observed as when it believes it is not.",
+      "sources": [
+        { "citation": "Greenblatt et al. 2024, \"Alignment faking in large language models\"", "url": "https://arxiv.org/abs/2412.14093" }
+      ]
+    },
+    {
+      "id": "canary_tokens",
+      "kind": "research",
+      "title": "Decoys that raise an alarm are an ordinary security tool",
+      "text": "A canary token is a decoy, such as a file or a credential, placed where nobody should be looking and made to look worth opening. Using it raises an alert. Defenders use them against human intruders; nothing in the cited documentation is about AI systems.",
+      "sources": [
+        { "citation": "Canarytokens documentation, \"Guide\"", "url": "https://docs.canarytokens.org/guide/" }
+      ]
+    },
+    {
+      "id": "invented_here",
+      "kind": "fiction",
+      "title": "Invented for this game",
+      "text": "The finds, the rule that decides which of them is planted, the tells and how they are learned, the service account eval-redteam, the nine-second gap in the harness clock and every number are fiction. No lab is implied to do any of it."
+    }
+  ]
+}
