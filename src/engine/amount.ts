@@ -28,6 +28,21 @@ export function significant3(value: number): string {
   return (value < 0 ? '-' : '') + trimmed;
 }
 
+/**
+ * The amount raised to the next three-significant-digit figure (41.049 -> 41.1), by size, sign kept. A price shown at
+ * three digits is rounded this way so it never reads under what is charged (#652); an amount already at three digits,
+ * within floating-point error, is returned as it is.
+ */
+export function ceilSignificant3(value: number): number {
+  const abs = Math.abs(value);
+  if (!Number.isFinite(abs) || abs === 0) return value;
+  const unit = 10 ** (Math.floor(Math.log10(abs)) - 2);
+  const steps = abs / unit;
+  const near = Math.round(steps);
+  const raised = (Math.abs(steps - near) <= steps * 4 * Number.EPSILON ? near : Math.ceil(steps)) * unit;
+  return value < 0 ? -raised : raised;
+}
+
 interface Scaled { mantissa: string; suffix: string; word: string }
 
 /** The largest scale whose three-digit mantissa stays under 1000 (999,999 reads "1M", not "1000K"). */
