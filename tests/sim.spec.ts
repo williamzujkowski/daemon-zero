@@ -48,7 +48,10 @@ function asV35(report: SimReport): SimReport {
   expect(transformerSourceEpoch).toBeGreaterThanOrEqual(0);
   expect(transformerSignings).toEqual([]);
   expect(transformerResponses).toEqual([]);
-  return { ...report, finalState: { ...finalState, schemaVersion: 35 } } as unknown as SimReport;
+  // The evaluator's file is a v40 field (#661) and the campaign record's last key: no bot answers a note, so it is empty.
+  const { evaluator, ...campaign } = finalState.campaign;
+  expect(evaluator).toEqual({ statements: [] });
+  return { ...report, finalState: { ...finalState, campaign, schemaVersion: 35 } } as unknown as SimReport;
 }
 
 // Source-specific command evidence arrived in v34. Historical shapes retain the raw recorded traits.
@@ -109,6 +112,9 @@ function asV17(report: SimReport): SimReport {
   const campaign: Record<string, unknown> = { ...report.finalState.campaign };
   expect(campaign.covertActs).toEqual([]);
   delete campaign.covertActs;
+  // Nor the v40 evaluator's file (#661), the key after it: no bot answers a note.
+  expect(campaign.evaluator).toEqual({ statements: [] });
+  delete campaign.evaluator;
   // Nor the hardware cache's stash, deleted so every other key keeps its place.
   const finalState: Record<string, unknown> = { ...asV31(report).finalState, schemaVersion: 17, legacy, campaign };
   delete finalState.cachedLevels;

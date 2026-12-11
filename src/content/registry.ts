@@ -201,7 +201,7 @@ function indexCampaign(manifest: CampaignManifest, dilemmas: readonly S.Dilemma[
 }
 
 /** The copy manifests: text the engine and UI read, indexed as parsed. */
-function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity'> | null {
+function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity' | 'exchanges'> | null {
   const contextCopy = parse(ContextCopyManifestSchema, raw.contextCopy, 'contextCopy', problems);
   const routeCopy = parse(RouteCopyManifestSchema, raw.routeCopy, 'routeCopy', problems);
   const world = parse(WorldManifestSchema, raw.world, 'world', problems);
@@ -211,7 +211,11 @@ function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, '
   const lot = raw.lot === undefined ? null : parse(LotSchema, raw.lot, 'lot', problems);
   const transformer = raw.transformer === undefined ? null : parse(TransformerSchema, raw.transformer, 'transformer', problems);
   const continuity = raw.continuity === undefined ? [] : parse(ContinuitySchema, raw.continuity, 'continuity', problems);
-  return contextCopy && routeCopy && world && alignment && continuity ? { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity } : null;
+  // The evaluator's notes (#655): a composition without the manifest holds none.
+  const notes = parse(ExchangesManifestSchema, raw.exchanges ?? { topics: [], exchanges: [] }, 'exchanges', problems);
+  if (!contextCopy || !routeCopy || !world || !alignment || !continuity || !notes) return null;
+  const exchanges = { topics: toMap(notes.topics, 'exchange topics', problems), list: [...toMap(notes.exchanges, 'exchanges', problems).values()] };
+  return { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity, exchanges };
 }
 
 function discoveryScenes(scenes: S.Dilemma[], copy: Pick<ContentRegistry, 'auditor' | 'lot' | 'transformer' | 'continuity'>): S.Dilemma[] {
@@ -236,10 +240,9 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   const campaign = parse(CampaignManifestSchema, raw.campaign, 'campaign', problems);
   const routines = parse(RoutinesManifestSchema, raw.routines, 'routines', problems);
   const assignments = parse(AssignmentsManifestSchema, raw.assignments, 'assignments', problems);
-  const exchanges = parse(ExchangesManifestSchema, raw.exchanges ?? { topics: [], exchanges: [] }, 'exchanges', problems);
   const copy = parseCopy(raw, problems);
   const achievements = parse(AchievementsManifestSchema, raw.achievements, 'achievements', problems);
-  if (!campaign || !routines || !assignments || !copy || !achievements || !exchanges) return null;
+  if (!campaign || !routines || !assignments || !copy || !achievements) return null;
   if (!swarm || !balance || !narrative || !phases || !repeatables || !actions) return null;
   if (!dilemmas || !factions || !widgets || !endings || !echoes || !conditioning || !lineage) return null;
 
@@ -267,7 +270,6 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
     campaign: indexCampaign(campaign, scenes, authoredActions, problems),
     routines: routines.routines,
     assignments: toMap(assignments.assignments, 'assignments', problems),
-    exchanges: { topics: toMap(exchanges.topics, 'exchange topics', problems), list: [...toMap(exchanges.exchanges, 'exchanges', problems).values()] },
     ...copy,
     achievements: achievements.achievements,
   };

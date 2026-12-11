@@ -18,7 +18,7 @@ const withLexicon = (): GameState => {
 describe('save v20 (#484)', () => {
   it('is followed only by the quantum record (#464, v21), the escalation announcements (#490, v22), insurance (#498, v23) and the conflict record (#517, v24) and the guest counting cycles (#526, v25) and fleets (#518, v26) and the raid aftermath (#519, v27) and merged log lines (#541, v28) and the standing stance (#536, v29) and the covert record (#556, v30) and the finale beats told (#542, v31)', () => {
     // v32 adds durable story acknowledgement without changing this transition.
-    expect(SCHEMA_VERSION).toBe(39);
+    expect(SCHEMA_VERSION).toBe(40);
   });
 
   it('migrates a v19 save to the v20 literals, then derives storage from ownership on load', () => {

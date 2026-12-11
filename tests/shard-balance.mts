@@ -19,6 +19,8 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim.spec.ts': 67,
   'tests/sim-assignment.spec.ts': 48,
   'tests/sim-report.spec.ts': 48,
+  // Measured alone without coverage on a 2-core container at 26 s (#661); sim-assignment's ratio suggests about 45 under CI coverage.
+  'tests/sim-evaluator.spec.ts': 45,
   'tests/release-qualification.spec.ts': 33,
   'tests/channel-contact-load.spec.ts': 28,
   'tests/sim-lawful.spec.ts': 27,

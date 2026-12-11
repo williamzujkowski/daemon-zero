@@ -8,7 +8,7 @@ import { SIM_BUDGET_SEC } from '../src/engine/sim/gates';
 import { runHeadlessSim, runPolicySim } from '../src/engine/sim/headlessSim';
 import { MIN_WIPE_TRANSITIONS, runWipeSequence } from '../src/engine/sim/iterations';
 import { STEALTH_POLICY } from '../src/engine/sim/policy';
-import { inCampaign, withoutAssignment } from './assignment-sim-helpers';
+import { inCampaign, withoutAssignment, withoutNotes } from './assignment-sim-helpers';
 
 /** Production with the guest's source taken off the kernel log (#460): the kernel-log test's comparison run. */
 function unrouted(raw: RawContent) {
@@ -29,6 +29,8 @@ export const SIM_SCENARIOS = {
   /** The careful run inside campaign rules, with and without the assignment (V29, tests/sim-assignment.spec.ts). */
   campaignCareful: () => runPolicySim(CONTENT, inCampaign(STEALTH_POLICY), { maxSimSec: SIM_BUDGET_SEC }),
   campaignCarefulWithout: () => runPolicySim(withoutAssignment(), inCampaign(STEALTH_POLICY), { maxSimSec: SIM_BUDGET_SEC }),
+  /** The same careful campaign on content with no exchange (#655 slice 01, tests/sim-evaluator.spec.ts). */
+  campaignCarefulWithoutNotes: () => runPolicySim(withoutNotes(), inCampaign(STEALTH_POLICY), { maxSimSec: SIM_BUDGET_SEC }),
   /** A careful wipe sequence, never wiped, so it ends on the ending (tests/sim-report.spec.ts). */
   carefulSequence: () => runWipeSequence(CONTENT, STEALTH_POLICY, { wipeTransitions: MIN_WIPE_TRANSITIONS, maxSimSec: 4 * 3600 }),
 };

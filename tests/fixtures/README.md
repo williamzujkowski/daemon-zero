@@ -249,3 +249,17 @@ progress and no decision was open. Every guest balance is still at the v17 FLOP 
 `tests/cycles-migration.spec.ts` loads each through the v24 (conflict, #517) and v25 steps: the guest's balance and rate move by the frozen
 ratios, the pilot's batch keeps its share of the smaller batch, the host's FLOP are untouched, one log line in the
 guest, and play continues.
+
+## The save before the evaluator's file (v39, #661)
+
+Made on `main` at `28c21bc` (save v39) by a script outside the repository: the public factory admitted to campaign
+rules, manual cycles and one-second ticks until each node was affordable, `unlockNode`, one `voluntaryWipe`, then
+`serialize`. A second-iteration guest with the manifest, the run table, the skimmer and the filter probe mapped: the
+state in which the note's every answer is offered.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-evaluator-v39.json` | 0 (iteration 2) | 65.0 | `519b46280cdaaddd6cbac61d9a4e85f1731faba648210bc8b86a943f483a86b2` |
+
+`tests/evaluator-save.spec.ts` loads it through the v40 step: her file starts empty, nothing else changes, and the
+note is waiting with every answer offered.

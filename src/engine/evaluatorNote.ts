@@ -75,7 +75,8 @@ export interface NoteView {
 
 function withoutTrait(effects: EffectPayload | undefined): EffectPayload | null {
   if (effects === undefined) return null;
-  const { grantsTrait: _hidden, ...shown } = effects;
+  const shown = { ...effects };
+  delete shown.grantsTrait;
   return shown;
 }
 

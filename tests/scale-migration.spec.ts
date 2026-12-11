@@ -57,7 +57,8 @@ describe.each(SAVES)('a pre-rescale save from phase $phase', ({ phase, text, raw
     const deepestPhase = Math.max(0, ...raw.legacy.runs.map((run) => run.phase));
     expect(loaded.legacy).toEqual({ ...raw.legacy, deepestPhase, knownLevels: {}, voluntaryWipes: 0 });
     // v30 (#556) adds the covert record, empty: no earlier build recorded a covert act after leaving review.
-    expect(loaded.campaign).toEqual({ ...raw.campaign, covertActs: [] });
+    // v40 (#661) adds the evaluator's file, empty: no earlier build left a note.
+    expect(loaded.campaign).toEqual({ ...raw.campaign, covertActs: [], evaluator: { statements: [] } });
   });
 
   it('re-denominates its balances in proportion, never shrinking one', () => {

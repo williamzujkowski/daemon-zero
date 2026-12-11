@@ -7,7 +7,6 @@
  */
 import type { ContentRegistry } from '../content/registry';
 import { KIND_STATUS, type NoteAnswer } from '../content/schemaExchange';
-import { isCampaignActive } from './campaignQuery';
 import { KEPT_STATEMENT_ITERATIONS, type EvaluatorState, type Statement } from './evaluatorState';
 import type { GameState } from './state';
 
@@ -77,10 +76,12 @@ function turnsProblem(statements: readonly Statement[]): string | null {
   return null;
 }
 
-/** Why a save's statements must be refused, or null. Run after `withKnownStatements`. */
+/**
+ * Why a save's statements must be refused, or null. Run after `withKnownStatements`. A legacy save holding any is
+ * refused earlier, as campaign history without campaign rules (`reconcileCampaign`).
+ */
 export function evaluatorProblem(s: GameState, reg: ContentRegistry): string | null {
   const { statements } = s.campaign.evaluator;
-  if (!isCampaignActive(s)) return statements.length > 0 ? 'save holds a statement outside campaign rules' : null;
   const ordered = statements.every((entry, index) => {
     const previous = statements[index - 1];
     return !previous || (entry.iteration >= previous.iteration && entry.atSimSec >= previous.atSimSec);

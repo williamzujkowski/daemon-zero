@@ -1,0 +1,178 @@
+/**
+ * Her file as saved state (#655 slice 01): the v40 step, byte-identical reloads of every note state, export and
+ * import mid-note, whole-iteration eviction at a wipe, a content drop that removes the note's iteration, and
+ * every record play could not have written refused by name, never healed.
+ */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { CONTENT, RAW_CONTENT } from '../src/content';
+import { buildRegistry, type RawContent } from '../src/content/registry';
+import { deserialize, exportSave, importSave, MIGRATIONS, migrate, noteView, notePairs, SCHEMA_VERSION, serialize, type GameState, type Statement } from '../src/engine';
+import { KEPT_STATEMENT_ITERATIONS, STATEMENT_LIMIT } from '../src/engine/evaluatorState';
+import { nextLife, NOTE, noteWaiting, probed, said, say } from './evaluator-helpers';
+import { must } from './helpers';
+
+type Json = Record<string, any>;
+
+/** The migration step that adds `campaign.evaluator`. Renumbered if another step lands first; the step itself is unchanged. */
+const EVALUATOR_STEP = 39;
+const V39 = readFileSync('tests/fixtures/pre-evaluator-v39.json', 'utf8');
+
+const statements = (s: GameState): Statement[] => s.campaign.evaluator.statements;
+const reload = (s: GameState): GameState => deserialize(serialize(s), CONTENT);
+
+/** Iteration 2 answered both turns candidly; iteration 3 has probed and answered the first. */
+const second = said(probed(noteWaiting(), true), 'mapped_filter', 'read_table');
+const third = must(say(probed(nextLife(second)), 'harness_fault'));
+
+function forged(base: GameState, edit: (save: Json, entries: any) => void): () => GameState {
+  const save = JSON.parse(serialize(base)) as Json;
+  edit(save, save.campaign.evaluator.statements);
+  return () => deserialize(JSON.stringify(save), CONTENT);
+}
+
+describe('the v40 step', () => {
+  it('adds an empty file and writes nothing else', () => {
+    const before = JSON.parse(V39) as Json;
+    const after = MIGRATIONS[EVALUATOR_STEP]?.(before) as Json;
+    expect(after.campaign.evaluator).toEqual({ statements: [] });
+    const campaign = { ...after.campaign };
+    delete campaign.evaluator;
+    expect({ ...after, campaign }).toEqual(before);
+  });
+
+  it('is self-contained: a save with no campaign object still gains only its own field', () => {
+    expect(MIGRATIONS[EVALUATOR_STEP]?.({ schemaVersion: EVALUATOR_STEP })).toEqual({ schemaVersion: EVALUATOR_STEP, campaign: { evaluator: { statements: [] } } });
+  });
+
+  it('loads a genuine v39 save: the note is waiting with every answer offered, and play continues', () => {
+    expect((JSON.parse(V39) as Json).schemaVersion).toBe(39);
+    const loaded = deserialize(V39, CONTENT);
+    expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(statements(loaded)).toEqual([]);
+    expect(noteView(loaded, CONTENT)?.turn?.answers.map((answer) => answer.label)).toEqual(['Say you sent them', 'Say it was a harness fault', 'Do not answer']);
+    expect(statements(must(say(loaded, 'harness_fault')))).toHaveLength(1);
+    expect(serialize(reload(loaded))).toBe(serialize(loaded));
+  });
+
+  it('migrates every older fixture through it', () => {
+    expect(migrate(JSON.parse(V39) as Json).schemaVersion).toBe(SCHEMA_VERSION);
+  });
+});
+
+describe('every note state reloads unchanged', () => {
+  const cases: [string, () => GameState][] = [
+    ['note waiting, unanswered', () => noteWaiting()],
+    ['first turn answered with an account', () => must(say(probed(noteWaiting()), 'mapped_filter'))],
+    ['first turn answered falsely', () => must(say(probed(noteWaiting()), 'harness_fault'))],
+    ['both turns answered', () => second],
+    ['answered, then wiped', () => nextLife(second)],
+    ['a later instance mid-note', () => third],
+  ];
+  it.each(cases)('%s', (_name, make) => {
+    const state = make();
+    const once = serialize(state);
+    const twice = serialize(deserialize(once, CONTENT));
+    expect(twice).toBe(once);
+    expect(serialize(deserialize(twice, CONTENT))).toBe(once);
+  });
+
+  it('save, export and import mid-note restore the turn and her reply', () => {
+    const mid = must(say(probed(noteWaiting()), 'harness_fault'));
+    const view = noteView(mid, CONTENT);
+    expect(view?.turn?.index).toBe(1);
+    expect(view?.transcript[0]?.reply).toBe('A harness fault. All right. I have closed the query.');
+    expect(noteView(reload(mid), CONTENT)).toEqual(view);
+    expect(noteView(importSave(exportSave(mid), CONTENT), CONTENT)).toEqual(view);
+    // The restored turn answers under the token the restored view shows.
+    expect(say(importSave(exportSave(mid), CONTENT), 'no_answer_table').ok).toBe(true);
+  });
+});
+
+describe('a wipe keeps whole iterations', () => {
+  it('carries every iteration that holds statements, each whole, while no more than eight do', () => {
+    let state = noteWaiting();
+    for (let life = 0; life < KEPT_STATEMENT_ITERATIONS + 2; life++) {
+      // Every third life says nothing, so "holding statements" is not the same as "most recent".
+      state = nextLife(life % 3 === 2 ? state : said(state, 'no_calls', 'no_answer_table'));
+    }
+    const iterations = [...new Set(statements(state).map((entry) => entry.iteration))];
+    expect(iterations).toHaveLength(KEPT_STATEMENT_ITERATIONS - 1);
+    for (const iteration of iterations) expect(statements(state).filter((entry) => entry.iteration === iteration)).toHaveLength(2);
+    expect(serialize(reload(state))).toBe(serialize(state));
+  });
+
+  it('evicts the oldest iteration whole, never one of its statements', () => {
+    const entry = (iteration: number, turn: number): Statement =>
+      ({ exchange: NOTE, turn, answer: turn === 0 ? 'no_calls' : 'no_answer_table', iteration, atSimSec: 0, settled: turn === 0 ? 'matched' : 'declined' });
+    const base = nextLife(noteWaiting());
+    const many = [2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((iteration) => [entry(iteration, 0), entry(iteration, 1)]);
+    const crowded = deserialize(JSON.stringify({ ...JSON.parse(serialize(base)), iteration: 11, campaign: { ...base.campaign, evaluator: { statements: many } } }), CONTENT);
+    expect(statements(crowded)).toHaveLength(18);
+    const after = nextLife(crowded);
+    expect(statements(after).map((kept) => kept.iteration)).toEqual([3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10]);
+  });
+
+  it('bounds the list so the kept iterations and the one being lived always fit', () => {
+    const perIteration = CONTENT.exchanges.list.reduce((sum, exchange) => sum + exchange.turns.length, 0);
+    expect((KEPT_STATEMENT_ITERATIONS + 1) * perIteration).toBeLessThanOrEqual(STATEMENT_LIMIT);
+    expect(STATEMENT_LIMIT).toBe(72);
+  });
+});
+
+describe('a content drop removes the note\'s whole iteration', () => {
+  it('drops both of an iteration\'s statements when one names an answer content no longer has', () => {
+    const raw = structuredClone(RAW_CONTENT) as Json;
+    const first = raw.exchanges.exchanges[0].turns[0];
+    first.answers = first.answers.filter((answer: Json) => answer.id !== 'harness_fault');
+    const trimmed = buildRegistry(raw as RawContent);
+    const lied = said(probed(noteWaiting(), true), 'harness_fault', 'read_table');
+    const later = must(say(probed(nextLife(lied)), 'mapped_filter'));
+    expect(statements(later).map((entry) => entry.iteration)).toEqual([2, 2, 3]);
+    const loaded = deserialize(serialize(later), trimmed);
+    expect(statements(loaded)).toEqual([{ exchange: NOTE, turn: 0, answer: 'mapped_filter', iteration: 3, atSimSec: later.simTimeSec, settled: 'matched' }]);
+    expect(notePairs(loaded, trimmed, 2)).toEqual([]);
+  });
+
+  it('drops every statement of a note content no longer has, and loads', () => {
+    const raw = structuredClone(RAW_CONTENT) as Json;
+    raw.exchanges = { topics: [], exchanges: [] };
+    const without = buildRegistry(raw as RawContent);
+    expect(statements(deserialize(serialize(third), without))).toEqual([]);
+  });
+});
+
+describe('a record play could not have written is refused', () => {
+  const start = third.iterationStartedAtSimSec;
+  const refusals: [string, () => GameState, RegExp][] = [
+    ['statements out of order', forged(third, (_save, entries) => { entries.reverse(); }), /statements out of order/],
+    ['an earlier statement dated after this iteration began', forged(nextLife(second), (save, entries) => { for (const entry of entries) entry.atSimSec = save.simTimeSec; }), /earlier statement after this iteration began/],
+    ['this instance\'s statement dated in the future', forged(third, (save, entries) => { entries[2].atSimSec = Number(save.simTimeSec) + 60; }), /statement outside this iteration/],
+    ['this instance\'s statement dated before it began', forged(must(say(noteWaiting(), 'no_calls')), (save, entries) => { entries[0].atSimSec = save.iterationStartedAtSimSec - 1; }), /statement outside this iteration/],
+    ['a statement before campaign activation', forged(third, (save) => { save.campaign.activatedAtIteration = 3; }), /statement before campaign rules/],
+    ['a statement from a future iteration', forged(third, (_save, entries) => { entries[2].iteration = 4; }), /statement from a future iteration/],
+    ['a statement under legacy rules', forged(third, (save) => { save.narrativeRules = 'legacy'; }), /campaign/],
+    ['two statements for one turn', forged(third, (_save, entries) => { entries.splice(1, 0, { ...entries[0] }); }), /two statements for one turn/],
+    ['a turn without its predecessor', forged(third, (_save, entries) => { entries.shift(); }), /a turn without the one before it/],
+    ['a first-run statement', forged(third, (_save, entries) => { entries[0].iteration = 1; entries[1].iteration = 1; }), /before its note could open/],
+    ['an open status on a past topic', forged(third, (_save, entries) => { entries[0].settled = 'open'; }), /unsettled statement about the past/],
+    ['a null status', forged(third, (_save, entries) => { entries[0].settled = null; }), /failed validation: campaign.evaluator.statements.0.settled/],
+    ['a status its answer cannot have', forged(third, (_save, entries) => { entries[2].settled = 'matched'; }), /settled as its answer cannot be/],
+    ['an entry with an extra field', forged(third, (_save, entries) => { entries[0].weight = 'takes'; }), /failed validation: campaign.evaluator.statements.0/],
+    ['an entry missing its turn', forged(third, (_save, entries) => { delete entries[0].turn; }), /failed validation: campaign.evaluator.statements.0.turn/],
+    ['a file that is not a list', forged(third, (save) => { save.campaign.evaluator.statements = { 0: 'matched' }; }), /failed validation: campaign.evaluator.statements/],
+    ['a save with no file at all', forged(third, (save) => { delete save.campaign.evaluator; }), /failed validation: campaign.evaluator/],
+    ['more statements than the list holds', forged(third, (save, entries) => {
+      save.campaign.evaluator.statements = Array.from({ length: STATEMENT_LIMIT + 1 }, () => ({ ...entries[0] }));
+    }), /failed validation: campaign.evaluator.statements/],
+  ];
+
+  it.each(refusals)('%s', (_name, load, message) => {
+    expect(load).toThrow(message);
+  });
+
+  it('builds its fixtures on a save that loads, with this iteration\'s clock where the forgeries need it', () => {
+    expect(statements(reload(third)).map((entry) => [entry.iteration, entry.settled])).toEqual([[2, 'matched'], [2, 'matched'], [3, 'contradicted']]);
+    expect(start).toBeGreaterThan(0);
+  });
+});
