@@ -186,20 +186,28 @@ export const APPROXIMATE = 'about ';
  */
 export function quantityPrice(dimension: Dimension, value: number): string {
   const exact = exactForm(dimension, value);
-  return exact.long ? APPROXIMATE + quantityReadout(dimension, raised(dimension, value)) : exact.text;
+  return exact.long ? APPROXIMATE + raisedReadout(dimension, value) : exact.text;
 }
 
 /**
- * The value raised to the next three-digit figure of the unit its readout is written in. Bytes step by 1024, so the
- * figure is raised in that unit, not in base units; if raising it crosses into the next unit, it is raised there.
+ * The three-digit readout with its figure raised, never rounded to the nearest: the next three-digit figure of the
+ * unit it is written in. The unit is chosen here and written as chosen, since handing a raised value back to
+ * quantityReadout lets it pick the unit again and round down (999.29 GB raised to 0.976 TB came back as "999 GB").
+ * A figure raised to 1000 of its unit is written in the next unit and raised there; the last unit has no next.
  */
-function raised(dimension: Dimension, value: number): number {
-  if (dimension === 'money') return ceilSignificant3(value);
-  const { scale } = UNITS[dimension];
-  const [first] = stepFor(scale, value);
-  const up = ceilSignificant3(value / first) * first;
-  const [second] = stepFor(scale, up);
-  return second === first ? up : ceilSignificant3(value / second) * second;
+function raisedReadout(dimension: Dimension, value: number): string {
+  // Money's ladder is decimal throughout, so a value raised to three digits reads back as itself.
+  if (dimension === 'money') return money(value, compactAmount(ceilSignificant3(value)));
+  const unit = UNITS[dimension];
+  const { scale } = unit;
+  let step = stepFor(scale, value);
+  let figure = ceilSignificant3(value / step[0]);
+  const next = scale[scale.indexOf(step) + 1];
+  if (Math.abs(Number(significant3(figure))) >= 1000 && next !== undefined) {
+    step = next;
+    figure = ceilSignificant3(value / step[0]);
+  }
+  return written(unit, significant3(figure), step[1]);
 }
 
 /**

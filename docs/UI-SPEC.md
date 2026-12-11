@@ -964,8 +964,11 @@ has a short exact form, and the rule wrote them in whatever unit happened to hol
   full), and the readout is the scheme's own, so no third form exists.
 - **Rounded up.** An approximated part is raised to the next three-digit figure of the unit shown, never rounded to
   the nearest: 41.049 TFLOP reads `about 41.1 TFLOP`. A shown price is therefore never under the charge and is under
-  1% over it (measured over 19,938 compounded prices: none under, worst 0.99%, a figure just past 1.00 shown as 1.01).
-  Shortfalls were already rounded up to a whole unit. Bytes are raised in the binary unit shown.
+  1% over it, on every ladder (measured over about 400,000 compounded figures each for compute, power, memory and
+  storage and 245,000 for money: none under; worst 0.999%, a figure just past 1.00 shown as 1.01). Shortfalls were
+  already rounded up to a whole unit. Bytes are raised in the binary unit shown, and a figure raised to 1000 of its
+  unit is written in the next unit and raised there: 999.29 GB reads `about 0.976 TB`, never `about 999 GB` (PR #657,
+  reviewer E's second record). Past the last unit there is no next (`about 1000 YB`).
 - **Cycles** under a million stay whole on a price, by their own vote (`22,913 cycles`, #526); past that,
   `about 1.24M cycles`. An exact figure at the largest step its exact form has stays exact (`16,000T cycles`,
   `$16,000T`); money's readout has no step past T either.

@@ -144,6 +144,59 @@ describe('ceilSignificant3', () => {
   });
 });
 
+describe('rounding up across a binary unit step', () => {
+  const GB = 1024 ** 3;
+  /** What a shown byte figure is worth: "about 0.976 TB" -> bytes. */
+  const shownBytes = (text: string): number => {
+    const [, figure = '', prefix = ''] = /^about ([\d.]+) ([KMGTPEZY]?)B$/.exec(text) ?? [];
+    return Number(figure) * 1024 ** ' KMGTPEZY'.indexOf(prefix);
+  };
+
+  it('never reads under the charge in the band just past 999 of a unit (reviewer E, 999.29 GB)', () => {
+    // 999.29 GB raised to three digits is 1000 GB, which is written in TB; it must not come back as "999 GB".
+    expect(quantityPrice('memory', 1_072_980_652_909)).toBe('about 0.976 TB');
+    expect(progressionPriceText(price({ memory: 1_072_980_652_909 }))).toBe('No resources spent. Reserve about 0.976 TB RAM.');
+    expect(progressionPriceText(price({ storage: 1_072_980_652_909 }))).toBe('No resources spent. Reserve about 0.976 TB storage.');
+    // The band's edges, in GB: up to 999 stays in GB; just past it, and up to the unit's own 1024, reads in TB.
+    expect(quantityPrice('memory', 998.5 * GB + 1)).toBe('about 999 GB');
+    expect(quantityPrice('memory', 999 * GB + 1)).toBe('about 0.976 TB');
+    expect(quantityPrice('memory', Math.floor(999.42 * GB) + 1)).toBe('about 0.976 TB');
+    expect(quantityPrice('memory', Math.floor(999.5 * GB) + 1)).toBe('about 0.977 TB');
+    expect(quantityPrice('memory', 1023.9 * GB + 1)).toBe('about 1 TB');
+    expect(quantityPrice('memory', 1024 * GB + 1)).toBe('about 1.01 TB');
+  });
+
+  it('holds on every binary step, the ladder top included', () => {
+    let under = 0, worst = 0, checked = 0;
+    for (let power = 1; power <= 8; power += 1) {
+      for (let figure = 990; figure < 1030; figure += 0.07) {
+        // Past 2^53 a double cannot hold an odd byte, so the long figure comes from the fraction instead.
+        const charged = Math.floor(figure * 1024 ** power) + (power < 5 ? 1 : 0);
+        const text = quantityPrice('memory', charged);
+        if (!text.startsWith('about ')) continue;
+        const shown = shownBytes(text);
+        checked += 1;
+        if (shown < charged * (1 - 1e-12)) under += 1;
+        worst = Math.max(worst, shown / charged - 1);
+      }
+    }
+    expect(checked).toBeGreaterThan(3000);
+    expect(under).toBe(0);
+    expect(worst).toBeLessThan(0.01);
+    // Past the largest unit there is nowhere to step: the figure is raised in YB.
+    expect(quantityPrice('memory', 999.291 * 1024 ** 8)).toBe('about 1000 YB');
+    expect(quantityPrice('compute', 999.291e30)).toBe('about 1000 QFLOP');
+  });
+
+  it('crosses a decimal step the same way', () => {
+    expect(quantityPrice('compute', 999_290_000_001)).toBe('about 1 TFLOP');
+    expect(quantityPrice('compute', 999_000_000_001)).toBe('about 1 TFLOP');
+    expect(quantityPrice('compute', 998_500_000_001)).toBe('about 999 GFLOP');
+    expect(quantityPrice('money', 999_290_000_001)).toBe('about $1T');
+    expect(quantityPrice('cycles', 999_290_001)).toBe('about 1G cycles');
+  });
+});
+
 describe('prices carried into a later phase (#494)', () => {
   it('stay exact: no dilemma choice is approximated in its own phase or any later one', () => {
     const state = m4State('phase-1-widgets');
