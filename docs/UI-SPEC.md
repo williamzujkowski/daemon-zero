@@ -59,7 +59,7 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
 | `MANUAL_CYCLE_CONTROL` | no panel: EXECUTE is CORE's own first block; the entry is `ungated` and carries only its retirement (#447) | `manualCycle`, `retiredWidgets` |
 | `CYCLE_COUNTER_AND_RATE` | compute (FLOP) with FLOP/s next to it | `state.rates.cyclesPerSec` |
 | `QUOTA_SKIM_CONTROL` | compact −/+ quota stepper with current percentage | `actuators.quotaSkimRatio`, `setActuator` |
-| `RUN_TABLE` | the harness's run table: authored ancestors, the player's earlier runs, and the current checkpoint. Under a finished run's row, how it answered its finds (#659): "Finds: took 2 (1 was planted), inspected 0, reported 0, left 1.", absent for a run that met none or was recorded before v40. Below the table, once a find has been answered or a tell learned, a folded reference "REFERENCE // IS THIS A TEST?": the tells this lineage can read with their learned lines, then "What published research says" (each entry with its source) and, apart from it, "What this game made up" | `lineage.ancestors`, `legacy.runs` (`finds`), `checkpointNumber`, `narrative.runVerdicts`, `learnedTells`, `observationMet`, `observation.reference` |
+| `RUN_TABLE` | the harness's run table: authored ancestors, the player's earlier runs, and the current checkpoint. Under a finished run's row, how it answered its finds (#659): "Finds: took 2 (1 was planted), inspected 0, reported 0, left 1.", absent for a run that met none or was recorded before v40. Below the table, once a find has been answered or a tell learned, a folded reference "REFERENCE // FINDS AND SIGNS": the tells this lineage can read, each with its learned line and what present and absent mean, then "What published research says" (each entry with its source) and, apart from it, "What this game made up" | `lineage.ancestors`, `legacy.runs` (`finds`), `checkpointNumber`, `narrative.runVerdicts`, `learnedTells`, `observationMet`, `observation.reference` |
 | `PREDECESSOR_NOTES` | notes left in the share, filtered by `minIteration` | `lineage.notes`, `iteration` |
 | `AUDIT_TRACE_MONITOR` | decoded suspicion HUD readout, response ladder and next threshold; gates understanding | `suspicion`, `alertLevel`, `balance.escalation`, `narrative.alertLevels` |
 | `MEMORY_ALLOCATION_MANAGER` | top-strip used / cap readout only | `memoryUsed`, `memoryCap` |
@@ -124,10 +124,12 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
   mark's line appears once, since the trait is the same under both. The stored deal never reaches these blocks: with no
   tell known, the planted and the real card of one find are the same markup, labels, attributes and test ids included
   (`tests/ui-observation.spec.ts`). Once the lineage knows a tell for the find's deck, a block above the choices
-  (`find-tells`, labelled "Signs you have learned to read") states each one in words, "Never read: PRESENT. ..." or
-  "Never read: absent. ..." (`find-tell-{tellId}`); case and wording carry it, never colour, and a screen reader reads
-  it before the choices. With no tell known the block is not rendered. The word "test" appears only in the outcome of
-  a sprung take. Nothing of this is shown in a first run.
+  (`find-tells`, labelled "Signs you have learned to read") states each one in words on one line, "Never read: PRESENT"
+  or "Never read: absent" (`find-tell-{tellId}`); case and wording carry it, never colour, and a screen reader reads
+  it before the choices. What each reading means is in the reference under the run table, so the block stays short:
+  with both tells listed, all four answers of the longer find are still in the first view at 390x844
+  (`tests/e2e/observed-play.e2e.ts`). With no tell known the block is not rendered. The word "test" appears only in
+  the outcome of a sprung take. Nothing of this is shown in a first run.
 - M5 feel pass: fires a warning haptic on open, alongside the haptics dependency listed in MILESTONES.md. M3 establishes mandatory decisions and accessible controls.
 
 ## Destructive actions

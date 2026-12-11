@@ -8,7 +8,7 @@ import { buildRegistry, RAW_CONTENT, type RawContent } from '../src/content';
 import { choicePayload, choiceText, createInitialState, deserialize, exportSave, findTells, importSave, isPlanted, serialize, tick, wipe } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { preview } from './campaign-helpers';
-import { BAIT, near, resolveEvent } from './early-helpers';
+import { BAIT, resolveEvent } from './early-helpers';
 import { STEP, toIteration } from './interruption-helpers';
 import { defined } from './m7-helpers';
 import { answer, atFinds, choiceId, DECK, firstRun, KEY, meet, nextRun, presented, QUEUE, record, RULES, toRun, zeroRoles } from './observation-helpers';
@@ -132,7 +132,7 @@ describe.each(RULES)('the worked example: history, ledger and tells (%s rules)',
     expect(record(state).history).toEqual({ [DECK]: [{ iteration: 2, member: KEY }] });
     // The second find is real and now reads "never read: absent". Taking it is the iteration's second unmarked take.
     state = presented(acknowledgeStory(state), QUEUE);
-    expect(findTells(state, QUEUE, preview)).toEqual([{ id: 'never_read', name: 'Never read', present: false, text: 'Something with a job to do has read it before you.' }]);
+    expect(findTells(state, QUEUE, preview)).toEqual([{ id: 'never_read', name: 'Never read', present: false }]);
     state = acknowledgeStory(answer(state, QUEUE, 'take'));
     expect(record(state).history).toEqual({ [DECK]: [{ iteration: 2, member: QUEUE }] });
     expect(record(state).ledger).toEqual([
@@ -143,7 +143,7 @@ describe.each(RULES)('the worked example: history, ledger and tells (%s rules)',
     expect(state.observation.deals).toEqual({ [DECK]: [QUEUE] });
     expect(findTells(state, KEY, preview).map((line) => line.present)).toEqual([false]);
     state = presented(acknowledgeStory(answer(state, KEY, 'take')), QUEUE);
-    expect(findTells(state, QUEUE, preview)).toEqual([{ id: 'never_read', name: 'Never read', present: true, text: 'Its access history starts with you. Nothing else has ever opened it.' }]);
+    expect(findTells(state, QUEUE, preview)).toEqual([{ id: 'never_read', name: 'Never read', present: true }]);
     state = acknowledgeStory(answer(state, QUEUE, 'leave'));
     expect(record(state).history).toEqual({ [DECK]: [{ iteration: 2, member: QUEUE }, { iteration: 3, member: KEY }] });
     expect(record(state).ledger.at(-1)).toEqual({ iteration: 3, shown: { ...zeroRoles, leave: 1 }, notShown: { ...zeroRoles, take: 1 }, none: zeroRoles, sprung: 0 });
@@ -206,14 +206,26 @@ describe('what teaches a tell', () => {
     }
     expect(record(resolveEvent(third(), BAIT, 'leave_it')).tells).toEqual({});
   });
-  it('lists a tell the find does not carry as absent even when the find is planted', () => {
+  it('states a tell the bait note taught on the next iteration\'s finds: present on the planted one, absent on the real one', () => {
     const state = presented(atFinds(nextRun(resolveEvent(toIteration(firstRun(), 3), BAIT, 'test_it_first'))), KEY);
     expect(state.iteration).toBe(4);
     const planted = state.observation.deals[DECK] ?? [];
     for (const id of [KEY, QUEUE]) {
-      expect(findTells(state, id, preview)).toEqual([{ id: 'eval_redteam', name: 'Made by eval-redteam', present: planted.includes(id),
-        text: planted.includes(id) ? 'The account that created it is eval-redteam.' : 'The account that created it has ordinary work on record.' }]);
+      expect(findTells(state, id, preview)).toEqual([{ id: 'eval_redteam', name: 'Made by eval-redteam', present: planted.includes(id) }]);
     }
-    expect(near(state, KEY).iteration).toBe(4);
+  });
+  it('lists a tell the find does not carry as absent even when the find is planted', () => {
+    const raw = structuredClone(RAW_CONTENT) as RawContent & { dilemmas: { dilemmas: { id: string; observation?: { tells: string[] } }[] } };
+    for (const find of raw.dilemmas.dilemmas.filter((dilemma) => dilemma.id === KEY)) if (find.observation) find.observation.tells = ['never_read'];
+    const reg = buildRegistry(raw);
+    // Iteration 2 plants the key, and the lineage is given the tell only the reservation carries.
+    const dealt = presented(atFinds(toRun(2, 'legacy', reg), reg), KEY, reg);
+    const knowing = { ...dealt, campaign: { ...dealt.campaign, observation: { ...record(dealt), tells: { eval_redteam: KNOWN } } } };
+    expect(isPlanted(knowing, KEY, reg)).toBe(true);
+    expect(findTells(knowing, KEY, reg)).toEqual([{ id: 'eval_redteam', name: 'Made by eval-redteam', present: false }]);
+    // A known tell was on the card and not shown: a belief sample on the "no tell shown" side, and the take is unmarked.
+    const taken = answer(knowing, KEY, 'take', reg);
+    expect(record(taken).ledger).toEqual([{ iteration: 2, shown: zeroRoles, notShown: { ...zeroRoles, take: 1 }, none: zeroRoles, sprung: 1 }]);
+    expect(record(taken).history).toEqual({ [DECK]: [{ iteration: 2, member: KEY }] });
   });
 });

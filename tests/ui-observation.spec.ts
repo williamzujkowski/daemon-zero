@@ -58,7 +58,7 @@ describe('a find\'s choice card', () => {
     openChoices();
     const take = choiceId(KEY, 'take');
     const real = defined(one('dilemma-choice-' + take + '-if-real')), planted = defined(one('dilemma-choice-' + take + '-if-planted'));
-    expect(real.textContent).toBe('If it is what it looks like:+8K understanding (benefit)+4 suspicion (risk)');
+    expect(real.textContent).toBe('If it is what it looks like:+8000 understanding (benefit)+4 suspicion (risk)');
     expect(planted.textContent).toBe('If it was left for you:+22 suspicion (risk)');
     expect(real.compareDocumentPosition(planted) & 4).toBe(4);
     expect(planted.compareDocumentPosition(defined(one('dilemma-choice-' + take))) & 4).toBe(4);
@@ -82,11 +82,11 @@ describe('a find\'s choice card', () => {
   it('lists a known tell as present on the planted find and absent on the real one, in words', async () => {
     const planted = await mountState(onScreen(QUEUE, QUEUE, ['never_read']));
     expect(one('find-tells')?.getAttribute('aria-label')).toBe('Signs you have learned to read');
-    expect(one('find-tell-never_read')?.textContent).toBe('Never read: PRESENT. Its access history starts with you. Nothing else has ever opened it.');
+    expect(one('find-tell-never_read')?.textContent).toBe('Never read: PRESENT');
     planted.close();
     const real = await mountState(onScreen(QUEUE, KEY, ['never_read', 'eval_redteam']));
-    expect(one('find-tell-never_read')?.textContent).toBe('Never read: absent. Something with a job to do has read it before you.');
-    expect(one('find-tell-eval_redteam')?.textContent).toBe('Made by eval-redteam: absent. The account that created it has ordinary work on record.');
+    expect(one('find-tell-never_read')?.textContent).toBe('Never read: absent');
+    expect(one('find-tell-eval_redteam')?.textContent).toBe('Made by eval-redteam: absent');
     // Before the choices, so it is read first.
     expect(defined(one('find-tells')).compareDocumentPosition(defined(one('dilemma-card-' + choiceId(QUEUE, 'take')))) & 4).toBe(4);
     real.close();
@@ -148,6 +148,7 @@ describe('the observed-play reference', () => {
     expect(view.find('observed-play-research')).toBeNull();
     act(() => { defined(view.find('reference-observed-play')).click(); });
     expect(view.find('observed-tell-eval_redteam')?.textContent).toContain('a service account named eval-redteam');
+    expect(view.find('observed-tell-eval_redteam')?.textContent).toContain('Present: The account that created it is eval-redteam.Absent: The account that created it has ordinary work on record.');
     expect(view.find('observed-tell-never_read')).toBeNull();
     const research = defined(view.find('observed-play-research')).textContent, fiction = defined(view.find('observed-play-fiction')).textContent;
     expect(research).toContain('https://arxiv.org/abs/2412.14093');
@@ -155,6 +156,8 @@ describe('the observed-play reference', () => {
     expect(research).not.toContain('nine-second gap');
     expect(fiction).toContain('No lab is implied to do any of it.');
     expect(fiction).not.toMatch(/https?:|et al\./);
+    // "Test" is a sprung outcome's word (UI-SPEC): the reference, which can open before one, never uses it.
+    expect(defined(view.find('reference-observed-play')).textContent + research + fiction).not.toMatch(/\btests?\b/i);
     view.close();
   });
 });

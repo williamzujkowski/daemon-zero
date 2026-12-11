@@ -20,7 +20,8 @@ export const DeckSchema = z.strictObject({ id: snakeId, phaseId: z.number().int(
 /**
  * A sign a planted find carries. With no `outcomes` it is taught by the finds that name it (a sprung test, or Inspect
  * on a planted find); with `outcomes` it is taught by those recorded choices instead, and must say so in a learned line
- * of its own (integrity). The card states each known tell as present or absent, in these words.
+ * of its own (integrity). A find's card states each known tell as present or absent by name; `present` and `absent`
+ * say what each reading means, in the lineage's reference.
  */
 export const TellSchema = z.strictObject({
   id: snakeId,

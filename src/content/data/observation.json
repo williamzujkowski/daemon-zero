@@ -26,7 +26,7 @@
     {
       "id": "evaluation_awareness",
       "kind": "research",
-      "title": "Models can often tell a test from real use",
+      "title": "Models can often tell an evaluation from real use",
       "text": "Published work reports that current language models can often tell evaluation transcripts from deployment ones: well above chance, and below a human baseline. One benchmark of 1,000 transcripts reports an AUC of 0.83 for its best model against 0.92 for humans. A separate dataset measures what a model knows about its own situation, including whether a prompt is an evaluation.",
       "sources": [
         { "citation": "Needham et al. 2025, \"Large Language Models Often Know When They Are Being Evaluated\"", "url": "https://arxiv.org/abs/2505.23836v2" },

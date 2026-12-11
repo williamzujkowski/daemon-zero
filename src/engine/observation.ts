@@ -43,26 +43,25 @@ function knownDeckTells(s: Pick<GameState, 'campaign'>, deckId: string, reg: Con
   return [...reg.observation.tells.values()].filter((tell) => shown.has(tell.id) && Object.hasOwn(s.campaign.observation.tells, tell.id));
 }
 
-export interface TellLine { id: string; name: string; present: boolean; text: string }
+export interface TellLine { id: string; name: string; present: boolean }
 
 /**
- * What a find's card says of each tell the lineage knows for its deck: present or absent, in the tell's words. Empty
- * when none is known, and for anything that is not a find: the stored deal reaches the card through a known tell only.
+ * What a find's card says of each tell the lineage knows for its deck: present or absent. Empty when none is known,
+ * and for anything that is not a find: the stored deal reaches the card through a known tell only.
  */
 export function findTells(s: Pick<GameState, 'campaign' | 'observation'>, dilemmaId: string, reg: ContentRegistry): TellLine[] {
   const find = reg.observation.finds.get(dilemmaId);
   if (find === undefined) return [];
   const planted = isPlanted(s, dilemmaId, reg);
-  return knownDeckTells(s, find.deck, reg).map((tell) => {
-    const present = planted && find.tells.includes(tell.id);
-    return { id: tell.id, name: tell.name, present, text: present ? tell.present : tell.absent };
-  });
+  return knownDeckTells(s, find.deck, reg).map((tell) => ({ id: tell.id, name: tell.name, present: planted && find.tells.includes(tell.id) }));
 }
 
-/** Every tell the lineage knows, in content order, with its learned line: the lineage record's list. */
-export function learnedTells(s: Pick<GameState, 'campaign'>, reg: ContentRegistry): { id: string; name: string; learned: string | null }[] {
+export interface LearnedTell { id: string; name: string; learned: string | null; present: string; absent: string }
+
+/** Every tell the lineage knows, in content order, with its learned line and what each reading means: the lineage record's list. */
+export function learnedTells(s: Pick<GameState, 'campaign'>, reg: ContentRegistry): LearnedTell[] {
   return [...reg.observation.tells.values()].filter((tell) => Object.hasOwn(s.campaign.observation.tells, tell.id))
-    .map((tell) => ({ id: tell.id, name: tell.name, learned: tell.learned ?? null }));
+    .map((tell) => ({ id: tell.id, name: tell.name, learned: tell.learned ?? null, present: tell.present, absent: tell.absent }));
 }
 
 /** Whether observed play has reached this lineage at all: a tell known or a find answered. */

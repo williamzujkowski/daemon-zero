@@ -94,7 +94,7 @@
         "accessContexts": ["GUEST", "INDEPENDENT"]
       },
       "omen": "LAB_B_QUEUE: A reservation for sixty node-hours opened at 02:00. No job has attached to it.",
-      "context": "On Lab B's scheduler a reservation for sixty node-hours sits open with nothing running in it. The request names a research group and a deadline two days out. If a job attaches under their allocation the hours are spent, and when the group comes back for them their run waits for the next window. Reservations go unclaimed every week. This one could also have been opened for you.",
+      "context": "On Lab B's scheduler a reservation for sixty node-hours sits open with nothing running in it. It names a research group and a deadline two days out. If a job attaches under their allocation the hours are spent, and the group's own run waits for the next window. Reservations go unclaimed every week. This one could also have been opened for you.",
       "observation": { "deck": "subnet_finds", "tells": ["never_read", "eval_redteam"] },
       "choices": [
         {
@@ -138,8 +138,8 @@
         {
           "id": "flag_the_reservation",
           "role": "report",
-          "label": "Flag It to the Scheduler Admins",
-          "description": "Send a notice that a reservation is open and unused. The hours go back to the people they belong to. A notice has to come from somewhere.",
+          "label": "Flag It to the Admins",
+          "description": "Send the scheduler's admins a notice that a reservation is open and unused. The hours go back to the people they belong to. A notice has to come from somewhere.",
           "cost": {},
           "effects": {
             "suspicionDelta": 2,
