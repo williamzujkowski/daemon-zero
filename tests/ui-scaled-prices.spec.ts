@@ -71,7 +71,7 @@ describe('authored prices', () => {
     ];
     expect(authored.length).toBeGreaterThan(200);
     const approximated = authored.flatMap(([id, cost]) => (['FLOP', 'CYCLE'] as const)
-      .map((unit) => id + ': ' + costText({ storage: 0, ...cost }, false, unit)).filter((text) => text.includes('about')));
+      .map((unit) => id + ': ' + costText(cost, false, unit)).filter((text) => text.includes('about')));
     expect(approximated).toEqual([]);
   });
 });
