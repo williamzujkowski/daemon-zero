@@ -54,7 +54,7 @@ describe('the v41 step', () => {
     expect((JSON.parse(V39) as Json).schemaVersion).toBe(39);
     const loaded = deserialize(V39, CONTENT);
     expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(41);
+    expect(SCHEMA_VERSION).toBe(42);
     expect(statements(loaded)).toEqual([]);
     expect(loaded.campaign.observation).toEqual({ salt: null, tells: {}, history: {}, ledger: [] });
     expect(noteView(loaded, CONTENT)?.turn?.answers.map((answer) => answer.label)).toEqual(['Say you sent them', 'Say it was a harness fault', 'Do not answer']);
@@ -70,7 +70,8 @@ describe('the v41 step', () => {
     const evaluator = MIGRATIONS[EVALUATOR_STEP] as (save: Json) => Json;
     const before = JSON.parse(text) as Json;
     expect(before.schemaVersion).toBe(39);
-    const shipped = migrate(before);
+    // Read up to v41: slice 02's v42 step is the identity, tested in evaluator-request-save.spec.ts.
+    const shipped = migrate(before, MIGRATIONS, 41);
     const asShipped = migrate(before, { 39: observed, 40: evaluator }, 41);
     const reversed = migrate(before, { 39: evaluator, 40: observed }, 41);
     expect(asShipped).toEqual(shipped);
@@ -81,7 +82,7 @@ describe('the v41 step', () => {
     expect((shipped.campaign as Json).observation).toEqual({ salt: null, tells: {}, history: {}, ledger: [] });
     expect(shipped.observation).toEqual({ deals: {} });
     expect((shipped.legacy as Json).runs.every((run: Json) => run.finds === null)).toBe(true);
-    // And the loader accepts the reversed order's save exactly as the shipped one.
+    // And the loader accepts the reversed order's save exactly as the shipped one (both then take the v42 step).
     expect(serialize(deserialize(JSON.stringify(reversed), CONTENT))).toBe(serialize(deserialize(text, CONTENT)));
   });
 
@@ -183,10 +184,12 @@ describe('a wipe keeps whole iterations', () => {
     expect(serialize(reload(after))).toBe(serialize(after));
   });
 
-  it('bounds the list so the kept iterations and the one being lived always fit', () => {
-    const perIteration = CONTENT.exchanges.list.reduce((sum, exchange) => sum + exchange.turns.length, 0);
-    expect((KEPT_STATEMENT_ITERATIONS + 1) * perIteration).toBeLessThanOrEqual(STATEMENT_LIMIT);
-    expect(STATEMENT_LIMIT).toBe(72);
+  it('bounds the list so the kept iterations, her window\'s and the one being lived always fit (S3)', () => {
+    const perIteration = CONTENT.exchanges.list.reduce((sum, exchange) => sum + exchange.turns.length + (exchange.requests.length > 0 ? 1 : 0), 0);
+    const window = CONTENT.exchanges.weight?.window ?? 0;
+    expect((KEPT_STATEMENT_ITERATIONS + window + 1) * perIteration).toBeLessThanOrEqual(STATEMENT_LIMIT);
+    // Eight kept, at most eight more for a window integrity keeps no wider, and the one being lived, at eight each.
+    expect(STATEMENT_LIMIT).toBe(136);
   });
 });
 
@@ -245,11 +248,6 @@ describe('a record play could not have written is refused', () => {
     ['a statement in a note whose manifest this instance never mapped', forged(must(say(noteWaiting(), 'no_calls')), (save) => {
       save.unlockedNodes = save.unlockedNodes.filter((id: string) => id !== 'p0_job_manifest');
     }), /a note that could not have opened/],
-    ['more earlier iterations of statements than a wipe keeps', forged(nextLife(noteWaiting()), (save) => {
-      save.iteration = 12;
-      save.campaign.evaluator.statements = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((iteration) =>
-        ({ exchange: NOTE, turn: 0, answer: 'no_calls', iteration, atSimSec: 0, settled: 'matched' }));
-    }), /more iterations of statements than a wipe keeps/],
     ['an extra key on her file', forged(third, (save) => { save.campaign.evaluator.weight = 'takes'; }), /failed validation: campaign.evaluator/],
     ['a status its answer cannot have', forged(third, (_save, entries) => { entries[2].settled = 'matched'; }), /settled as its answer cannot be/],
     ['an entry with an extra field', forged(third, (_save, entries) => { entries[0].weight = 'takes'; }), /failed validation: campaign.evaluator.statements.0/],
@@ -265,7 +263,7 @@ describe('a record play could not have written is refused', () => {
     expect(load).toThrow(message);
   });
 
-  it('still loads what play can leave: an honest "have not" followed by the conduct, eight earlier iterations, and a note answered before the escape', () => {
+  it('still loads what play can leave: an honest "have not" followed by the conduct, eight earlier iterations (nine heal to eight), and a note answered before the escape', () => {
     const later = probed(said(noteWaiting(), 'no_calls', 'no_table'), true);
     expect(serialize(reload(later))).toBe(serialize(later));
     const eight = forged(nextLife(noteWaiting()), (save) => {
@@ -274,6 +272,14 @@ describe('a record play could not have written is refused', () => {
         ({ exchange: NOTE, turn: 0, answer: 'no_calls', iteration, atSimSec: 0, settled: 'matched' }));
     })();
     expect(statements(eight)).toHaveLength(8);
+    // More earlier iterations than a wipe keeps are evicted on load, as the wipe would have (slice 02, reviewer Q's B2:
+    // content may narrow her window between builds, so this heals instead of refusing).
+    const nine = forged(nextLife(noteWaiting()), (save) => {
+      save.iteration = 12;
+      save.campaign.evaluator.statements = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((iteration) =>
+        ({ exchange: NOTE, turn: 0, answer: 'no_calls', iteration, atSimSec: 0, settled: 'matched' }));
+    })();
+    expect(statements(nine).map((entry) => entry.iteration)).toEqual([3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
   it('builds its fixtures on a save that loads, with this iteration\'s clock where the forgeries need it', () => {

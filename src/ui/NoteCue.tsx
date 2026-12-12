@@ -20,17 +20,20 @@ import { corporateAlertShown } from './widgets/Corporate';
 
 export const NOTE_CUE_TEXT = 'A note waits on the manifest';
 
-/** A notice that outranks the cue is on screen, as far as the game state says (the response notice reports itself). */
-function outranked(game: GameState): boolean {
+/**
+ * A notice that outranks the cue is on screen, as far as the game state says (the response notice reports itself).
+ * The contact notice counts only where it is drawn: off CORE (#284), which the chrome says by `contactNotice`.
+ */
+export function noteCueOutranked(game: GameState, contactNotice: boolean): boolean {
   return game.pendingDilemma !== null || game.activeDilemmaId !== null || pendingStoryNotice(game) !== null
-    || waitingContact(game) !== null || corporateAlertShown(game);
+    || (contactNotice && waitingContact(game) !== null) || corporateAlertShown(game);
 }
 
 /** Whether this platform can tell that the row is in the viewport. Only the web is wired and verified. */
 const measuresViewport = (): boolean => viewportObserver() !== null;
 
-export default function NoteCue({ openCore }: { openCore: () => void }) {
-  const waiting = useGame((game) => waitingNote(game) !== null && !outranked(game));
+export default function NoteCue({ openCore, contactNotice }: { openCore: () => void; contactNotice: boolean }) {
+  const waiting = useGame((game) => waitingNote(game) !== null && !noteCueOutranked(game, contactNotice));
   const revision = useGameValue((state) => state.restoreRevision);
   const iteration = useGame((game) => game.iteration);
   const key = loadKey(revision, iteration);

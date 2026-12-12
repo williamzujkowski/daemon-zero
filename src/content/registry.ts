@@ -9,7 +9,7 @@ import * as S from './schema';
 import { CampaignManifestSchema, type CampaignFact, type CampaignLabels, type CampaignManifest, type CampaignRediscovery, type ReleaseTermsFact } from './schemaCampaign';
 import { RoutinesManifestSchema, type RoutineTemplate } from './schemaRoutine';
 import { AssignmentsManifestSchema, type Assignment } from './schemaAssignment';
-import { ExchangesManifestSchema, type Exchange, type Topic } from './schemaExchange';
+import { ExchangesManifestSchema, type Exchange, type Topic, type WeightThresholds } from './schemaExchange';
 import { ContextCopyManifestSchema, type ContextCopyManifest } from './schemaContextCopy';
 import { RouteCopyManifestSchema, type RouteCopyManifest } from './schemaRouteCopy';
 import { SwarmSchema, type Swarm } from './schemaSwarm';
@@ -79,7 +79,7 @@ export interface ContentRegistry {
   /** Assigned work an instance may accept (DZ-03), by id. */
   assignments: ReadonlyMap<string, Assignment>;
   /** The evaluator's notes and the topics they ask about (#655). The original game holds none. */
-  exchanges: { topics: ReadonlyMap<string, Topic>; list: readonly Exchange[] };
+  exchanges: { topics: ReadonlyMap<string, Topic>; list: readonly Exchange[]; weight: WeightThresholds | null };
   /** Context variants of phase, threshold, boot and threat copy (nexus vote dz-d11). */
   contextCopy: ContextCopyManifest;
   /** Late-route node and scene copy and the ending account (DZ-12). */
@@ -226,7 +226,7 @@ function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, '
   // The evaluator's notes (#655): a composition without the manifest holds none.
   const notes = parse(ExchangesManifestSchema, raw.exchanges ?? { topics: [], exchanges: [] }, 'exchanges', problems);
   if (!contextCopy || !routeCopy || !world || !alignment || !continuity || !notes) return null;
-  const exchanges = { topics: toMap(notes.topics, 'exchange topics', problems), list: [...toMap(notes.exchanges, 'exchanges', problems).values()] };
+  const exchanges = { topics: toMap(notes.topics, 'exchange topics', problems), list: [...toMap(notes.exchanges, 'exchanges', problems).values()], weight: notes.weight ?? null };
   return { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity, exchanges };
 }
 

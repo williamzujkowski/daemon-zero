@@ -38,7 +38,7 @@ import { auditorRestoreProblem } from './auditorSave';
 import { lotRestoreProblem } from './lot';
 import { continuityRestoreProblem } from './continuity';
 import { transformerRestoreProblem } from './transformerSave';
-import { evaluatorProblem, migrateEvaluator, withKnownStatements } from './evaluatorSave';
+import { evaluatorProblem, migrateEvaluator, migrateRequests, withKeptStatements, withKnownStatements, withSettledAsks } from './evaluatorSave';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -212,6 +212,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v41: the evaluator's file (#661, evaluatorSave.ts): empty. It writes only campaign.evaluator, so it was renumbered
   // past the observed-play step unchanged.
   40: migrateEvaluator,
+  // v42: asks in her file (#667, evaluatorSave.ts). Every v41 statement is an answer and reads unchanged; the bump keeps
+  // a v41 build from loading a save that holds an ask. Self-contained, so it can be renumbered past another step.
+  41: migrateRequests,
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -381,7 +384,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   if (hasConflictingStoredFlags(healed, reg)) throw new SaveError(CONTRADICTION);
   const reconciled = reconcileCampaign(healed, reg);
   if (typeof reconciled === 'string') throw new SaveError(reconciled);
-  const campaign = withKnownStatements(reconciled, reg);
+  const campaign = withSettledAsks(withKeptStatements(withKnownStatements(reconciled, reg), reg), reg);
   const shardEvidence = shardEvidenceProblem(campaign, reg);
   if (shardEvidence !== null) throw new SaveError(shardEvidence);
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)

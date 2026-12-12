@@ -1345,7 +1345,7 @@ Desktop terminal layout is unchanged. Verification and limits: REVIEW-LARGE-TEXT
 
 ## The evaluator's note (#655)
 
-Slice 01 of "The evaluator has a voice" (DESIGN.md, "The evaluator's notes"). `src/ui/EvaluatorNote.tsx`, CORE block
+Slices 01 and 02 of "The evaluator has a voice" (DESIGN.md, "The evaluator's notes"). `src/ui/EvaluatorNote.tsx`, CORE block
 `note`, directly before `offer`. It renders nothing for a first run, on the original game, after the escape or once a
 route event has moved the instance off the guest job.
 
@@ -1382,7 +1382,8 @@ route event has moved the instance off the guest job.
   - **latched**: once the row has been in view, the note opened or the cue pressed, it stays away for that load and
     iteration. A reload, an import or the next instance may show it again. Nothing is saved;
   - **lowest priority, no stacking**: absent while an omen, a decision, a story notice, the response notice, the
-    run-ending alert band or the contact notice shows;
+    run-ending alert band or the contact notice shows. The contact notice counts only where it is drawn (off CORE,
+    #284): with CORE open a waiting ticket draws no notice, so the cue stays (slice 01 follow-up, PR #663 reviewer Q);
   - pressing it moves focus to the note's row, which brings it just below the pinned HUD; it does not reselect the
     pane (that scrolls to the top). There is no animation at all, so none under reduced motion. From another pane it
     opens CORE first and goes to the row once it is mounted;
@@ -1397,10 +1398,28 @@ route event has moved the instance off the guest job.
     content moves up by its 44 px. Chromium's scroll anchoring held the reader's place in the browser run; native
     behaviour is unverified.
 - **The run table.** Under each listed run that left statements, one muted, indented line per statement: what was
-  said, then the record's side (`run-said-<iteration>-<n>`).
-- **Measured** (docs/UI-SIZES.md, "The evaluator's note"): at 360x640 the row is 44 px, one line, below the last
-  purchase; the cue is 44 px and moves the first purchase from 528-572 to 572-616, still above the 640 fold. At 200% text the row wraps to 114 px on a phone width and
-  every control of the open note stays reachable with no sideways scroll.
+  said, then the record's side (`run-said-<iteration>-<n>`, keyed by position, since two lines may read alike).
+- **Asking her (slice 02, #667, option B; `src/ui/EvaluatorAsk.tsx`).** Below the open turn (or "Her questions are
+  closed. What you said is on her file." once every turn is answered), while this instance has not asked in this note:
+  a heading `ASK HER // once in this note`, then each ask under its own heading with its text, **its basis** on a line of
+  its own (`note-ask-<n>-reason`): for a stated reason, "Your reason holds now: the record agrees with it." or, in the
+  danger colour, "Your reason does not hold now: the record says otherwise, and she will read it.", read from this
+  life's state alone; for a trust ask, always "She has only your word: nothing she can check says yes." Then "If she
+  agrees:" with the `Effects` badges, "If she does not: nothing changes.", and `[ ASK ]` (accessible name "Ask:
+  <label>").
+- **Waiting for an answer (P-b, Q5).** Until this life has given the note an answer other than a decline, one constant
+  line under the heading says "She answers those who answer her. Answer one of her questions first." (`note-ask-waits`)
+  and every `[ ASK ]` is disabled, keeping its accessible name; pressing it records nothing (the engine refuses it too).
+  The same disabled state, with the pause reason, holds while a decision or story notice is up.
+- **No weight on the card.** Test ids are positional (`note-ask-0`, `note-ask-0-give`); no request id, no kind word and
+  no word for her weight reaches the DOM. The open note is the same, view and DOM, reason lines included, for histories
+  with the same earlier entries and different weight (reviewer N's S5; `tests/ui-evaluator-ask.spec.ts`).
+- **After the ask.** The ask block is gone; "You asked: <label>", a `REPLY // N. Halloran, evaluation` heading and her
+  reply, true in its branch. An ask made on screen moves focus to the reply's heading; a restored one does not.
+- **Measured** (`tests/e2e/evaluator-ask.e2e.ts`, headless Chromium on the production export, agent-run): every `[ ASK ]`
+  is 298x44 at 360x640 and 328x44 at 390x844, 298x66 and 328x66 at 200% text, with no sideways scroll in the waiting,
+  open, false-reason and replied states; with the cue showing, the first purchase ends at 522 of 640 on both ask saves.
+  The folded row and the cue are unchanged. Native is unverified.
 
 ## Who you are becoming (#535)
 

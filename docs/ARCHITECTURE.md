@@ -2306,6 +2306,79 @@ Tests: `tests/exchange-content.spec.ts`, `evaluator-note.spec.ts`, `evaluator-sa
 fixture), `sim-evaluator.spec.ts`, `note-ghost-margin.spec.ts`, `ui-evaluator-note.spec.ts`, `ui-note-cue.spec.ts`, `tests/e2e/evaluator-note.e2e.ts` and the atlas
 stages `it2-note-waiting` and `it2-note-open`.
 
+### Slice 02: her weight and asking plainly (#667)
+
+Approved as amended: design reviewer N (issue #655, comment 7644360574, S1-S7; concurrence 7644419036 with N1) and PR
+reviewer J acting as design approver (7644402983, J1-J2); orchestrator record 7644424090.
+
+**Her weight (`evaluatorWeight.ts`).** `evaluatorWeight(s, reg)` returns `takes`, `checks` or `discounts`. It is never
+saved and is not exported from `src/engine/index.ts`, so the UI cannot reach it; only what she does with an ask shows
+it. It reads only iterations before the current one. The window is the `weight.window` most recent of those holding a
+matched or contradicted answer (S2 and option B item 4: declines, asks and left-out-only lives do not count). Any `contradicted` statement there discounts. Otherwise "takes"
+needs no `leftOut`, at least `weight.matched` matches and at least `weight.againstInterest` matches of an answer marked
+`againstInterest`, **and** the latest earlier iteration holding any statement (declines and asks included) must hold
+one such match (J1); anything else checks. A silent life leaves nothing, so it changes nothing; a decline-only or
+ask-only life can only lapse "takes" (N1). The thresholds are content: `exchanges.json` `weight`, a strict object, with
+`window: 3, matched: 2, againstInterest: 1`. There is no press rule yet (slice 03).
+
+**Asks (`evaluatorAsk.ts`, `evaluatorCurrent.ts`; option B of #655 comment 7647934548 with Q1-Q6 and P-a to P-d).** A
+note's `requests` are `{ id, kind, label, text, grounds?, grants, granted, refused, untrue? }`, `kind` the content enum
+`grounded | trust`. `reasonHolds(s, request, reg)` is the one rule for "the reason holds" (Q1): a grounded ask's
+`grounds` against current state, `null` for a trust ask; both the view and `askNote` read it. `noteView` gains `ask`
+(cards with `reason`, a token `<exchange>@<iteration>#ask`, the pause state and `needsAnswer`; nothing reads her weight,
+S5) and `asked` (what was asked and her reply). `answeredHere` says whether this life gave the note an answer other
+than a decline: until it has, the view sets `needsAnswer` and `eligible: false`, and `askNote` refuses with state
+unchanged (P-b and Q's engine-side refusal). She grants a grounded ask when its reason holds and her weight is not
+"discounts", and a trust ask only under "takes"; the grant's payload goes through `applyEffects`, and the ask is saved
+frozen `granted` or `refused` (S1). Her reply is read back without saving why: her weight is fixed for a life, so a
+refused grounded ask outside "discounts" was refused for its reason (`untrue`), otherwise for the instance
+(`refused`). Her file is not shipped (DESIGN.md says why).
+
+**State.** A statement is now one of two strict shapes in the same list, told apart by `kind`: an answer (no `kind`,
+as slice 01 saved it) or an ask `{ kind: 'request', exchange, request, iteration, atSimSec, settled: granted |
+refused }`. Schema 42; the v42 step writes nothing, because no earlier build wrote an ask and an answer carries no kind
+(`tests/fixtures/pre-request-v41.json`, a genuine v41 save, loads through it).
+
+**Eviction (S3, Q4).** `keptStatements` keeps the eight most recent iterations holding any statement **and** every
+iteration the window reads (one definition, `windowIterations`: iterations holding a matched or contradicted answer), so a lie stays while it is in the window however many decline-only or ask-only lives
+follow. Integrity holds the window no wider than the eight, so `STATEMENT_LIMIT` is `(2 x 8 + 1) x 8`.
+
+**Loads.** Besides slice 01's refusals: two asks in one note and iteration; an ask before that life gave the note an
+answer other than a decline (option B item 3; play cannot write one); an ask naming an answer, or an answer naming an
+ask (an id of the other kind counts as known content, so it is refused rather than dropped); an ask in a note whose
+opening nodes this instance does not own (S6). A content drop removes an ask's whole note iteration like an answer's.
+Then `withKeptStatements` re-runs the wipe's eviction over the earlier iterations: a save holds what a wipe kept under
+the content it was played on, and a build that narrows her window keeps less. That replaces slice 01's refusal of
+"more than eight earlier iterations", which heals the same way. Last, `withSettledAsks` drops this life's ask when
+today's weight could not have settled it so (a trust ask granted outside "takes" or refused under it, anything granted
+under "discounts"; P-d): the instance may ask again. Earlier lives' asks are not re-read.
+
+**What is and is not save-coupled (reviewer Q's B2 on PR #668).** Tuning these never makes a played save unloadable:
+her thresholds (`window`, `matched`, `againstInterest`; a narrower window evicts on load as a wipe would), an answer's
+`againstInterest`, a request's grounds and grant sizes. Her weight is derived on every read. A grounded ask refused on
+a false reason stays refused under any weight; this life's ask that today's weight could not have settled is dropped,
+not refused (P-d); earlier lives' asks are kept as written. Changing a shipped ask's kind needs a new id. Still save-coupled, as slice 01 recorded: an answer's `kind` (a status
+its kind cannot settle to is refused), an answer's or a request's id (a removed one drops that note's iteration whole;
+one moved to the other kind is refused), a gate on its topic holding and a note's opening nodes for the life being
+lived, and a note's `minIteration`. `tests/evaluator-request-save.spec.ts` plays each of Q's probes (matched 2 to 1 with
+a mid-life ask; window 3 to 2 after three candid and eight decline-only lives; an answer newly marked against
+interest) and loads them.
+
+**Integrity (`integrityRequest.ts`).** Every grant only cycles up or audit activity down, never a trait, a loss or
+nothing. A grounded ask: non-empty grounds (J2), an `untrue` reply, no cycles, relief at most the note's cheapest
+against-interest cost (J2) and counted in the note's relief against the first response rung (S4). A trust ask: no
+grounds, no `untrue`, no relief, cycles at most the cycle cost of the cheapest node an against-interest answer's topic
+names (P-a, read through topics, law 2); ask ids share the answers' id space; each
+note with asks counts one more statement per iteration; notes need thresholds, the window no wider than a wipe keeps,
+and no more against-interest matches than matches.
+
+**Sim.** No policy answers or asks, so every pinned hash is unchanged and the V29-form test stays.
+`tests/evaluator-policy.spec.ts` plays test-only answering and asking policies over twelve lives through real wipes
+and matches reviewer J's model outputs (docs/BALANCE.md).
+
+Tests: `tests/evaluator-weight.spec.ts` (the truth table, values by hand, and N1's properties), `evaluator-ask.spec.ts`,
+`evaluator-request-save.spec.ts`, `evaluator-policy.spec.ts`, `exchange-content.spec.ts`, `ui-evaluator-ask.spec.ts`.
+
 ## Lawful capital and the negotiated release (#230)
 
 The proposal text below records the pre-#233 preview decision state. It is historical

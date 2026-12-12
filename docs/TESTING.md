@@ -284,7 +284,7 @@ make e2e-atlas-aria   # regenerate the committed partial ARIA baseline (Playwrig
 (`research/ui-review-stage-inventory`, section 1), `p1-exit-ready` (the host exit affordable, from the
 `phase-2-ready` fixture), added by nexus vote `vote-1795150367732-oqyajz6` so the host-to-subnet transition
 references a stage id, `p4-world-view` (NETWORK > FACTIONS from Phase 4, #463), `p0-dilemma-outcome` (the outcome notice a committed
-choice opens, where its trait is first named, #653), and `it2-note-waiting` and `it2-note-open` (the evaluator's note as a folded row and opened, #655; a labelled FIXTURE built by `tests/e2e/noteState.ts`). Rows are typed by `atlas/types.ts`. A row names its save's source
+choice opens, where its trait is first named, #653), and `it2-note-waiting` and `it2-note-open` (the evaluator's note as a folded row and opened, #655; a labelled FIXTURE built by `tests/e2e/noteState.ts`; since slice 02 the open stage includes the ask block, waiting for an answer). `tests/e2e/evaluator-ask.e2e.ts` covers the asks themselves (#667) on saves from `tests/e2e/askState.ts`. Rows are typed by `atlas/types.ts`. A row names its save's source
 (a `makeFixtures()` name, a `ROUTE_STATES` entry, a cooperative-campaign moment, a careful-campaign moment, or a
 gap recipe built in place and labelled FIXTURE), an optional patch, tags, the tab and workspace area, a page
 step for live-only overlays (thresholds, reveals, the live reboot, the response notice, menus, PROC, confirms),

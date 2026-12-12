@@ -245,7 +245,7 @@ function ChromeBody({ landmark, openCore, noteCue, omenSlot = false, hud = true,
     {omenSlot && <OmenSlot />}
     {openCore !== undefined && <ContactNotice open={openCore} />}
     {/* Phone only, and last: the note's cue yields to everything above it (#655 option B). */}
-    {noteCue !== undefined && <NoteCue openCore={noteCue} />}
+    {noteCue !== undefined && <NoteCue openCore={noteCue} contactNotice={openCore !== undefined} />}
   </View>;
 }
 

@@ -263,3 +263,19 @@ state in which the note's every answer is offered.
 
 `tests/evaluator-save.spec.ts` loads it through the v40 (observed play, #659) and v41 (evaluator) steps, and runs those two steps in both orders: her file starts empty, nothing else changes, and the
 note is waiting with every answer offered.
+
+## The save before asks (v41, #667)
+
+Made on branch `feat/evaluator-voice-01-note` at `1bc8bff` (PR #663, save v41) by a script outside the repository,
+through the repository's own test helpers: the public factory admitted to campaign rules, the manifest, skimmer, filter
+probe and run table unlocked with `unlockNode` (balances raised by the helpers' `rich` state edit first), both turns
+answered candidly with `answerNote` (`mapped_filter`, `read_table`), `voluntaryWipe`, the manifest, skimmer and probe
+mapped again, the first turn answered falsely (`harness_fault`), then `serialize`. Iteration 3 with three statements
+across two iterations and no ask, which v41 could not hold.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-request-v41.json` | 0 (iteration 3) | 72.0 | `225608ae75644ef7931793818fe9a48b43e620a972c997c938420bd6e6e5c29f` |
+
+`tests/evaluator-request-save.spec.ts` loads it through the v42 step: the statements are unchanged, her weight reads
+"takes" from them, and an ask is granted and reloads unchanged.

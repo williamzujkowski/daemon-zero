@@ -92,4 +92,19 @@ describe('two more GHOST on the records the sim routes leave (docs/BALANCE.md)',
     expect(result.scores).toMatchObject({ SOVEREIGN_MONOLITH: 7, SILENT_ORBIT: 7 });
     expect(result).toMatchObject({ chosen: 'SOVEREIGN_MONOLITH', withExtra: 'SILENT_ORBIT' });
   }, SLOW_MS);
+
+  // Slice 01 follow-up (PR #663 reviewer P, 1): the row the merge with observed play (#659) moved.
+  it('EVALUATING_RETURN, an unfinished run one ahead of the Ghost family: Sovereign Monolith becomes Silent Orbit', () => {
+    const result = margin(play('EVALUATING_RETURN').finalState);
+    expect(result.scores).toMatchObject({ SOVEREIGN_MONOLITH: 10, THE_HOST: 2, THE_ARK: 2, SILENT_ORBIT: 9 });
+    expect(result).toMatchObject({ chosen: 'SOVEREIGN_MONOLITH', withExtra: 'SILENT_ORBIT' });
+  }, SLOW_MS);
+});
+
+describe('what an ask can add to the record (#655 slice 02)', () => {
+  it('nothing: no request grants a trait, so an ask moves no ending evidence', () => {
+    const requests = CONTENT.exchanges.list.flatMap((exchange) => exchange.requests);
+    expect(requests).toHaveLength(2);
+    expect(requests.map((request) => request.grants.grantsTrait)).toEqual([undefined, undefined]);
+  });
 });

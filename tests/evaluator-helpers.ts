@@ -3,7 +3,7 @@
  * mapped the manifest, and the answers a test gives by the answer's content id under the token the view shows.
  */
 import { CONTENT } from '../src/content';
-import { answerNote, noteView, voluntaryWipe, type ActionResult, type GameState } from '../src/engine';
+import { answerNote, askNote, noteView, voluntaryWipe, type ActionResult, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { freshCampaign, mapManifest } from './assignment-helpers';
 import { grant, must, rich } from './helpers';
@@ -49,4 +49,14 @@ export function said(s: GameState, ...ids: string[]): GameState {
 /** The labels on the open turn's answer cards, in order. */
 export function offeredLabels(s: GameState): string[] {
   return noteView(s, CONTENT)?.turn?.answers.map((answer) => answer.label) ?? [];
+}
+
+/** Asks her the request whose content id is `id`, under the token the view shows. */
+export function ask(s: GameState, id: string): ActionResult {
+  return askNote(s, id, CONTENT, noteView(s, CONTENT)?.ask?.token ?? '');
+}
+
+/** `s` with the quota skimmer mapped and nothing else: the ticket's stated reason is then false. */
+export function skimmed(s: GameState): GameState {
+  return grant({ ...s, ...pick(rich(s)) }, 'p0_quota_skimmer');
 }

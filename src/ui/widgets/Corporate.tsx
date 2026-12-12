@@ -108,16 +108,21 @@ function ComputeSplit() {
  * In the chrome they are on screen in every slot and at every scroll position, at
  * no vertical cost: the alert block already occupied chrome height where it was.
  */
-/** Whether the run-ending alert band has anything in it: the conditions CorporateAlerts prints. */
+/** Each run-ending alert's condition: the one place CorporateAlerts and the note's cue read them from. */
+export function corporateAlerts(game: GameState): { insolvent: boolean; shortfall: boolean; brownout: boolean } {
+  return { insolvent: game.insolvent, shortfall: game.rates.wattsGenerated < game.rates.wattsConsumed, brownout: game.brownout };
+}
+
+/** Whether the run-ending alert band has anything in it. */
 export function corporateAlertShown(game: GameState): boolean {
-  return game.insolvent || game.brownout || game.rates.wattsGenerated < game.rates.wattsConsumed;
+  return Object.values(corporateAlerts(game)).some(Boolean);
 }
 
 export function CorporateAlerts() {
   const known = useSurveillanceKnown();
-  const insolvent = useGame((game) => game.insolvent);
-  const brownout = useGame((game) => game.brownout);
-  const shortfall = useGame((game) => game.rates.wattsGenerated < game.rates.wattsConsumed);
+  const insolvent = useGame((game) => corporateAlerts(game).insolvent);
+  const brownout = useGame((game) => corporateAlerts(game).brownout);
+  const shortfall = useGame((game) => corporateAlerts(game).shortfall);
   const remedy = useGame((game) => insolvencyRemedy(game));
   const generated = useGame((game) => game.rates.wattsGenerated);
   const consumed = useGame((game) => game.rates.wattsConsumed);

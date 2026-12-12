@@ -4,19 +4,24 @@
  * Kept apart from campaignState.ts, which embeds it, so that schema stays readable.
  */
 import { z } from 'zod';
-import { STATEMENTS_PER_ITERATION_MAX, StatementStatusSchema } from '../content/schemaExchange';
+import { KEPT_STATEMENT_ITERATIONS, RequestStatusSchema, STATEMENTS_PER_ITERATION_MAX, StatementStatusSchema } from '../content/schemaExchange';
 
-/** How many iterations holding statements a wipe keeps; older ones leave whole, never in part (reviewer D, R5). */
-export const KEPT_STATEMENT_ITERATIONS = 8;
+/** How many iterations holding statements a wipe keeps besides her window's; older ones leave whole, never in part (reviewer D, R5). */
+export { KEPT_STATEMENT_ITERATIONS };
 
-/** The kept iterations plus the one being lived, each at content's per-iteration bound. */
-export const STATEMENT_LIMIT = (KEPT_STATEMENT_ITERATIONS + 1) * STATEMENTS_PER_ITERATION_MAX;
+/**
+ * The kept iterations, the window's (integrity keeps it no wider than those, reviewer N's S3) and the one being
+ * lived, each at content's per-iteration bound.
+ */
+export const STATEMENT_LIMIT = (2 * KEPT_STATEMENT_ITERATIONS + 1) * STATEMENTS_PER_ITERATION_MAX;
 
 /**
  * One answered turn. `settled` is frozen when written: a past claim is settled in the step it is answered, so
  * later conduct never rewrites an honest "not yet". `open` exists for a pledge, which no shipped topic is.
  */
-export const StatementSchema = z.strictObject({
+export const AnswerStatementSchema = z.strictObject({
+  /** Only a request carries a kind; an answer, as slice 01 saved it, carries none. */
+  kind: z.literal(undefined).optional(),
   exchange: z.string().min(1),
   turn: z.number().int().min(0).max(2),
   answer: z.string().min(1),
@@ -25,12 +30,30 @@ export const StatementSchema = z.strictObject({
   settled: StatementStatusSchema,
 });
 
+/** One ask (#655 slice 02, reviewer N's S1): frozen granted or refused when it is made. Never in her weight's window. */
+export const RequestStatementSchema = z.strictObject({
+  kind: z.literal('request'),
+  exchange: z.string().min(1),
+  request: z.string().min(1),
+  iteration: z.number().int().min(1),
+  atSimSec: z.number().nonnegative().refine(Number.isFinite, 'must be finite'),
+  settled: RequestStatusSchema,
+});
+
+export const StatementSchema = z.discriminatedUnion('kind', [AnswerStatementSchema, RequestStatementSchema]);
+
 export const EvaluatorStateSchema = z.strictObject({
   /** Oldest first, across iterations. */
   statements: z.array(StatementSchema).max(STATEMENT_LIMIT),
 });
 
+export type AnswerStatement = z.infer<typeof AnswerStatementSchema>;
+export type RequestStatement = z.infer<typeof RequestStatementSchema>;
 export type Statement = z.infer<typeof StatementSchema>;
+
+export function isAnswer(entry: Statement): entry is AnswerStatement {
+  return entry.kind !== 'request';
+}
 export type EvaluatorState = z.infer<typeof EvaluatorStateSchema>;
 
 export function emptyEvaluator(): EvaluatorState {

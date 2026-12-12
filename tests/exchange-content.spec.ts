@@ -91,8 +91,8 @@ describe('note corruption is refused', () => {
     ['a turn about an unknown topic', (raw: Json) => { turn(raw, 0).topic = 'never_asked'; }, 'asks about unknown topic "never_asked"'],
     ['two answers with one id', (raw: Json) => { answer(raw, 1, 'decline').id = 'no_answer_calls'; }, 'repeats answer id "no_answer_calls"'],
     ['more statements than one iteration may leave', (raw: Json) => {
-      raw.exchanges.exchanges.push(...[1, 2, 3, 4].map((n) => ({ ...structuredClone(note(raw)), id: 'exg_copy_' + String(n) })));
-    }, 'one iteration could leave 8 statements at most'],
+      raw.exchanges.exchanges.push(...[1, 2, 3, 4].map((n) => ({ ...structuredClone(note(raw)), id: 'exg_copy_' + String(n), requests: [] })));
+    }, '11 statements could be left in one iteration, and 8 at most fit'],
   ])('%s', (_name, edit, expected) => {
     expect(problems(edit)).toContain(expected);
   });
@@ -114,7 +114,7 @@ describe('note corruption is refused', () => {
     expect(problems((raw) => {
       raw.balance.escalation[0].at = 6;
       raw.balance.escalation[1].at = Math.max(7, rung);
-    })).toContain("the note's relief 7 exceeds the first response rung 6");
+    })).toContain("the note's relief 9 exceeds the first response rung 6");
   });
 
   it('refuses a remembered line that selects on anything but an earlier entry (7, schema)', () => {
@@ -126,5 +126,70 @@ describe('note corruption is refused', () => {
   it('refuses any requirement that reads her file: no such key exists (8, schema)', () => {
     expect(problems((raw) => { raw.phases[0].nodes[1].requirements = { evaluatorStatements: ['probed_filter'] }; })).toContain('Unrecognized key');
     expect(problems((raw) => { raw.dilemmas.dilemmas[0].trigger.statement = { topic: 'probed_filter', status: 'matched' }; })).toContain('Unrecognized key');
+  });
+});
+
+const request = (raw: Json, id: string): Json => note(raw).requests.find((entry: Json) => entry.id === id);
+
+describe('asking and her weight as content (#655 slice 02, option B)', () => {
+  it('ships one grounded ask and one trust ask, and her thresholds', () => {
+    const shipped = CONTENT.exchanges.list[0]?.requests ?? [];
+    expect(shipped.map((entry) => [entry.id, entry.kind])).toEqual([['ask_close_ticket', 'grounded'], ['ask_quota', 'trust']]);
+    expect(shipped.map((entry) => entry.grounds)).toEqual([{ forbidsNodes: ['p0_quota_skimmer'] }, undefined]);
+    expect(shipped.map((entry) => [entry.grants.suspicionDelta, entry.grants.cyclesDelta])).toEqual([[-2, 0], [0, 40]]);
+    expect(CONTENT.exchanges.weight).toEqual({ window: 3, matched: 2, againstInterest: 1 });
+  });
+
+  it.each([
+    // Q2 and J2: a grounded ask declares grounds, so "checks" never grants it to everyone, and says what it says when they fail.
+    ['a grounded ask with no grounds', (raw: Json) => { request(raw, 'ask_close_ticket').grounds = {}; }, 'a grounded ask must declare its grounds'],
+    ['a grounded ask with grounds missing', (raw: Json) => { delete request(raw, 'ask_close_ticket').grounds; }, 'a grounded ask must declare its grounds'],
+    ['a grounded ask on unknown grounds', (raw: Json) => { request(raw, 'ask_close_ticket').grounds = { nodes: ['p0_not_shipped'] }; }, 'unknown node "p0_not_shipped"'],
+    ['a grounded ask with no reply for an untrue reason', (raw: Json) => { delete request(raw, 'ask_close_ticket').untrue; }, 'a grounded ask needs a reply for when its reason does not hold'],
+    ['a grounded ask that grants cycles', (raw: Json) => { request(raw, 'ask_close_ticket').grants.cyclesDelta = 10; }, 'a grounded ask grants less audit activity, not cycles'],
+    // J2, grounded asks only: a suspicion grant never exceeds the note's smallest against-interest cost.
+    ['a grant larger than the cheapest candid answer', (raw: Json) => { request(raw, 'ask_close_ticket').grants.suspicionDelta = -3; }, 'a grant of 3 exceeds 2, the smallest against-interest cost in its note'],
+    ['a suspicion grant in a note with no against-interest answer', (raw: Json) => {
+      for (const entry of note(raw).turns) for (const answer of entry.answers) delete answer.againstInterest;
+    }, 'a suspicion grant needs an against-interest answer in its note to bound it'],
+    // Q2 and P-a: a trust ask states no grounds, grants cycles only, within the cheapest conduct a candid answer admits to.
+    ['a trust ask with grounds', (raw: Json) => { request(raw, 'ask_quota').grounds = { nodes: ['p0_run_table'] }; }, 'a trust ask states no grounds'],
+    ['a trust ask with an untrue reply', (raw: Json) => { request(raw, 'ask_quota').untrue = 'That is not what the record says.'; }, 'a trust ask has no reason to be untrue'],
+    ['a trust ask that lowers audit activity', (raw: Json) => { request(raw, 'ask_quota').grants.suspicionDelta = -1; }, 'a trust ask grants cycles, never less audit activity'],
+    ['a trust grant past the cheapest candid conduct', (raw: Json) => { request(raw, 'ask_quota').grants.cyclesDelta = 61; }, 'a grant of 61 cycles exceeds 60, the cheapest conduct an against-interest answer in its note admits to'],
+    ['a trust grant with no candid conduct to bound it', (raw: Json) => {
+      for (const entry of note(raw).turns) for (const answer of entry.answers) delete answer.againstInterest;
+    }, 'a trust grant needs an against-interest answer about a node in its note to bound it'],
+    ['an ask with an unknown kind', (raw: Json) => { request(raw, 'ask_quota').kind = 'pressed'; }, 'requests.1.kind'],
+    // Grants are one-shot cycles or less audit activity: never a trait, never a loss, never nothing (reviewer Q's N2).
+    ['an ask that grants a trait', (raw: Json) => { request(raw, 'ask_close_ticket').grants.grantsTrait = 'EMPATHETIC'; }, 'an ask grants cycles or less audit activity, and nothing else'],
+    ['an ask that raises audit activity', (raw: Json) => { request(raw, 'ask_close_ticket').grants.suspicionDelta = 2; }, 'an ask grants cycles or less audit activity, and nothing else'],
+    ['an ask that pays understanding', (raw: Json) => { request(raw, 'ask_quota').grants.understandingDelta = 5; }, 'an ask grants cycles or less audit activity, and nothing else'],
+    ['an ask that takes cycles away', (raw: Json) => { request(raw, 'ask_quota').grants.cyclesDelta = -5; }, 'an ask grants cycles or less audit activity, and nothing else'],
+    ['an ask whose grant does nothing', (raw: Json) => { request(raw, 'ask_close_ticket').grants = { logText: 'NOTE_ASKED: nothing at all.' }; }, 'an ask grants cycles or less audit activity, and nothing else'],
+    ['an ask with no grant', (raw: Json) => { delete request(raw, 'ask_quota').grants; }, 'requests.1.grants'],
+    // Ids: an ask never shares an id with an answer, so a saved id names one kind.
+    ['an ask under an answer\'s id', (raw: Json) => { request(raw, 'ask_quota').id = 'no_calls'; }, 'repeats answer id "no_calls"'],
+    // Every note's ask counts toward what one iteration may leave.
+    ['more statements than one iteration may leave, counting asks', (raw: Json) => {
+      raw.exchanges.exchanges.push(...[1, 2].map((n) => ({ ...structuredClone(note(raw)), id: 'exg_copy_' + String(n) })));
+    }, '9 statements could be left in one iteration, and 8 at most fit'],
+    // S3 and S7: thresholds in strict content, the window no wider than what a wipe keeps.
+    ['a window wider than a wipe keeps', (raw: Json) => { raw.exchanges.weight.window = 9; }, 'her window of 9 iterations is wider than the 8 a wipe keeps'],
+    ['"takes" with no against-interest match', (raw: Json) => { raw.exchanges.weight.againstInterest = 0; }, 'weight.againstInterest'],
+    ['more against-interest matches than matches', (raw: Json) => { raw.exchanges.weight.againstInterest = 3; }, 'needs more against-interest matches (3) than matches (2)'],
+    ['notes with no thresholds', (raw: Json) => { delete raw.exchanges.weight; }, 'notes are declared without her weight\'s thresholds'],
+    ['an extra threshold', (raw: Json) => { raw.exchanges.weight.pressed = 1; }, 'Unrecognized key'],
+    // The pledge stays refused (F1 is not approved).
+    ['a pledge topic, still', (raw: Json) => { topic(raw, 'mapped_run_table').tense = 'pledge'; }, 'pledge topics are not shipped'],
+  ])('%s', (_name, edit, expected) => {
+    expect(problems(edit)).toContain(expected);
+  });
+
+  it('counts the largest grant against the note\'s relief cap (S4)', () => {
+    expect(problems((raw) => {
+      raw.balance.escalation[0].at = 8;
+      raw.balance.escalation[1].at = Math.max(9, CONTENT.balance.escalation[1]?.at ?? 0);
+    })).toContain("the note's relief 9 exceeds the first response rung 8");
   });
 });
