@@ -280,7 +280,7 @@ make e2e-atlas        # the full matrix: also 360x640 and each stage's extra siz
 make e2e-atlas-aria   # regenerate the committed partial ARIA baseline (Playwright bumps, deliberate renames)
 ```
 
-**Stages.** `tests/e2e/atlas/stages*.ts` hold 63 P1 rows: the 56 of the stage inventory
+**Stages.** `tests/e2e/atlas/stages*.ts` hold 64 P1 rows: the 56 of the stage inventory
 (`research/ui-review-stage-inventory`, section 1), `p1-exit-ready` (the host exit affordable, from the
 `phase-2-ready` fixture), added by nexus vote `vote-1795150367732-oqyajz6` so the host-to-subnet transition
 references a stage id, `p4-world-view` (NETWORK > FACTIONS from Phase 4, #463), `p0-dilemma-outcome` (the outcome notice a committed
