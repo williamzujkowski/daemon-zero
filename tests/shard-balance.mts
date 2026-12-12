@@ -19,6 +19,9 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim.spec.ts': 67,
   'tests/sim-assignment.spec.ts': 48,
   'tests/observation-sim.spec.ts': 30,
+  // Four campaigns in worker threads (#671): 37 s in CI. Weighted light it moved production-export and ui-cooperative
+  // beside note-ghost-margin, and STEALTH_RETURN timed out (reviewer W's B1 on #673).
+  'tests/observation-policy-sim.spec.ts': 37,
   'tests/sim-report.spec.ts': 48,
   // Measured alone without coverage on a 2-core container at 26 s (#661); sim-assignment's ratio suggests about 45 under CI coverage.
   'tests/sim-evaluator.spec.ts': 45,
@@ -30,7 +33,8 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim-lawful.spec.ts': 27,
   'tests/ui-action-hosts.spec.ts': 25,
   'tests/assignment-window.spec.ts': 20,
-  'tests/retraining-audit.spec.ts': 18,
+  // 27 s in CI under coverage once #671 raised its budget to 7.75 h (about 14 s at 6.25 h).
+  'tests/retraining-audit.spec.ts': 27,
   'tests/ending-saves.spec.ts': 18,
   'tests/routine-activity.spec.ts': 18,
   'tests/context-threats.spec.ts': 16,
