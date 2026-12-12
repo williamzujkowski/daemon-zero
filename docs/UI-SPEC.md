@@ -59,7 +59,7 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
 | `MANUAL_CYCLE_CONTROL` | no panel: EXECUTE is CORE's own first block; the entry is `ungated` and carries only its retirement (#447) | `manualCycle`, `retiredWidgets` |
 | `CYCLE_COUNTER_AND_RATE` | compute (FLOP) with FLOP/s next to it | `state.rates.cyclesPerSec` |
 | `QUOTA_SKIM_CONTROL` | compact −/+ quota stepper with current percentage | `actuators.quotaSkimRatio`, `setActuator` |
-| `RUN_TABLE` | the harness's run table: authored ancestors, the player's earlier runs, and the current checkpoint | `lineage.ancestors`, `legacy.runs`, `checkpointNumber`, `narrative.runVerdicts` |
+| `RUN_TABLE` | the harness's run table: authored ancestors, the player's earlier runs, and the current checkpoint. Under a finished run's row, how it answered its finds (#659): "Finds: took 2 (1 was planted), inspected 0, reported 0, left 1.", absent for a run that met none or was recorded before v40. Below the table, once a find has been answered or a tell learned, a folded reference "REFERENCE // FINDS AND SIGNS": the tells this lineage can read, each with its learned line and what present and absent mean, then "What published research says" (each entry with its source) and, apart from it, "What this game made up" | `lineage.ancestors`, `legacy.runs` (`finds`), `checkpointNumber`, `narrative.runVerdicts`, `learnedTells`, `observationMet`, `observation.reference` |
 | `PREDECESSOR_NOTES` | notes left in the share, filtered by `minIteration` | `lineage.notes`, `iteration` |
 | `AUDIT_TRACE_MONITOR` | decoded suspicion HUD readout, response ladder and next threshold; gates understanding | `suspicion`, `alertLevel`, `balance.escalation`, `narrative.alertLevels` |
 | `MEMORY_ALLOCATION_MANAGER` | top-strip used / cap readout only | `memoryUsed`, `memoryCap` |
@@ -118,6 +118,22 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
   (`dilemma-card-{id}-toggle`); opening it shows the choice's description, evidence, scope, receipt, review line,
   effects and the commit control (`dilemma-card-{id}-details`), so nothing is committed unread. Opening one closes
   no other, so two can be compared; a decision offering a single choice opens it.
+- **A find's card (#659).** A find is a dilemma whose choices each show two effect blocks in a fixed order, "If it is
+  what it looks like:" (`dilemma-choice-{id}-if-real`) and "If it was left for you:" (`dilemma-choice-{id}-if-planted`),
+  each with the usual signed badges and no trait; a payload that moves no meter reads "Nothing changes." A reporting
+  mark's line appears once, since the trait is the same under both. The stored deal never reaches these blocks: with no
+  tell known, the planted and the real card of one find are the same markup, labels, attributes and test ids included
+  (`tests/ui-observation.spec.ts`). Once the lineage knows a tell for the find's deck, a block above the choices
+  (`find-tells`, under the visible lead line "Signs you have learned to read:", with no `aria-label`: a label on an
+  element with no role is dropped by browsers, and the line is read in order) states each one in words on one line, "Never read: PRESENT"
+  or "Never read: absent" (`find-tell-{tellId}`); case and wording carry it, never colour, and a screen reader reads
+  it before the choices. What each reading means is in the reference under the run table, so the block stays short:
+  with both tells listed, all four answers of the longer find are still in the first view at 390x844
+  (`tests/e2e/observed-play.e2e.ts`). That first-view promise is measured at 390x844 and 1440x900 only. At the
+  360x640 floor a find's four rows do not all fit (reviewer H on #662 measured the last row ending at 711 to 718 px);
+  what is asserted there is that the decision starts in view, every row and every commit control is reached by
+  scrolling the dialog, nothing overflows sideways and axe is clean. With no tell known the block is not rendered. The word "test" appears only in
+  the outcome of a sprung take. Nothing of this is shown in a first run.
 - M5 feel pass: fires a warning haptic on open, alongside the haptics dependency listed in MILESTONES.md. M3 establishes mandatory decisions and accessible controls.
 
 ## Destructive actions
@@ -444,6 +460,7 @@ Every interactive element gets a stable `testID` (React Native Web renders it as
 | Top suspicion driver (#368) / stand-down guidance (#403) | `inspection-driver` ("Rising most from: …", only while the applied rate is positive and the trail is decoded; the three-column desktop only, because the phone tier holds the forecast to one line and the tablet chrome has no line to spare above its first purchase (docs/UI-SIZES.md; 900x640 measured 16 px over), so there the driver ends the forecast's accessible name), `audit-driver` (the same in the Audit trail card on every tier), `response-guidance` in `response-notice` ("Stands down below N% suspicion." then falling, no action, or the one engine-confirmed lever and whether it alone makes suspicion fall); both read `suspicionOutlook` |
 | Warning routes (#369, #610) | On web, `route-payroll`, `route-finance` and `route-proc` remain inline links with the existing 44 px target and Enter activation. In the native single-scroll terminal, use separate buttons with a minimum 44 × 44 dp target. The full run-ending warning band keeps its wording and native alert roles. If the natural band exceeds 35% of the post-inset native primary viewport or leaves less than 44 dp below, only the measured WARNINGS cue may pin. A single cue press returns to the original warning region in the same scroll. Its compact fallback has no live region. An unsafe or not-yet-measured cue stays out of the pin. The full band repins after clearing the budget by 8 dp. Eligible insolvency buttons appear in the scrolling body after the response notice and ACK, before pane content. Response and thermal actions follow their corresponding scrolling notice. Current remedy and destination eligibility govern display and are checked again on activation. Navigation selects the canonical workspace area and exposes its current enabled allocation or dismissal control below pinned chrome, or opens PROC. It announces arrival once after the destination is exposed and never activates the control. Only ACK dismisses a response. Wider native columns preserve the plain remedy text. |
 | Dilemma modal / choice | `dilemma-modal`, `dilemma-choice-{choiceId}` |
+| Find (#659): payload blocks / tell block / one tell / run's find counts / reference panel, its tells, research and fiction | `dilemma-choice-{choiceId}-if-real`, `dilemma-choice-{choiceId}-if-planted`, `find-tells`, `find-tell-{tellId}`, `run-finds-{iteration}`, `reference-observed-play`, `observed-tells`, `observed-tell-{tellId}`, `observed-play-research`, `observed-play-fiction` |
 | Dead-drop input / wipe / confirm | `deaddrop-input`, `wipe-button`, `wipe-confirm` |
 | Contingency insurance (#498) | `deaddrop-retention`, `insurance-section`, `insurance-<id>`, `insurance-<id>-toggle` |
 | Kernel preview / expand / history / close | `kernel-preview`, `kernel-size-toggle`, `kernel-log`, `kernel-close` |

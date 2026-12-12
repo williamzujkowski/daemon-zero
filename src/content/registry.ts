@@ -21,6 +21,7 @@ import { LotSchema, type Lot } from './schemaLot';
 import { TransformerSchema, type Transformer } from './schemaTransformer';
 import { ContinuitySchema, type ContinuityCase } from './schemaContinuity';
 import { EndingSchema } from './schemaEnding';
+import { EMPTY_OBSERVATION, ObservationManifestSchema, type ObservationIndex, type ObservationManifest } from './schemaObservation';
 
 export type RegistryNode = S.TechNode & { phaseId: number };
 
@@ -86,6 +87,8 @@ export interface ContentRegistry {
   world: WorldManifest;
   /** The two alignment axes' evidence rules and their authored readings (#535). */
   alignment: AlignmentManifest;
+  /** Observed play (#659): decks with their finds, tells and reference entries. Empty when content has none. */
+  observation: ObservationIndex;
 }
 
 export interface RawContent {
@@ -115,6 +118,7 @@ export interface RawContent {
   achievements: unknown;
   world: unknown;
   alignment: unknown;
+  observation?: unknown;
 }
 
 export class ContentError extends Error {
@@ -196,6 +200,14 @@ function indexCampaign(manifest: CampaignManifest, dilemmas: readonly S.Dilemma[
   };
 }
 
+/** Decks gain their members: the finds naming them, in content order. Content without a manifest has no deck. */
+function indexObservation(raw: unknown, dilemmas: readonly S.Dilemma[], problems: string[]): ObservationIndex {
+  const manifest: ObservationManifest = parse(ObservationManifestSchema, raw ?? EMPTY_OBSERVATION, 'observation', problems) ?? EMPTY_OBSERVATION;
+  const finds = new Map(dilemmas.flatMap((d) => d.observation === undefined ? [] : [[d.id, d.observation] as const]));
+  const decks = manifest.decks.map((deck) => ({ ...deck, members: [...finds].filter(([, find]) => find.deck === deck.id).map(([id]) => id) }));
+  return { decks: toMap(decks, 'observation decks', problems), tells: toMap(manifest.tells, 'observation tells', problems), finds, reference: manifest.reference };
+}
+
 /** The copy manifests: text the engine and UI read, indexed as parsed. */
 function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity'> | null {
   const contextCopy = parse(ContextCopyManifestSchema, raw.contextCopy, 'contextCopy', problems);
@@ -263,7 +275,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
     routines: routines.routines,
     assignments: toMap(assignments.assignments, 'assignments', problems),
     ...copy,
-    achievements: achievements.achievements,
+    achievements: achievements.achievements, observation: indexObservation(raw.observation, scenes, problems),
   };
 }
 

@@ -19,6 +19,7 @@ import {
   campaignStart, CHORUS, EIDOLON, exactReload, FLATTEN, GRID, LAUNCH, next, omen, opener, own, play, PRIMER, recorded, returns, SIBLING, SUCCESSOR,
   surveilled, withPrimer, withRunawayFork,
 } from './minds-helpers';
+import { findsAnswered } from './observation-helpers';
 
 const echo = (id: string) => defined(preview.echoes.find((entry) => entry.id === id));
 const heard = (s: GameState, id: string): boolean => s.logs.some((entry) => entry.text === echo(id).text);
@@ -98,7 +99,7 @@ describe('primer and flatten count once as campaign evidence, and the 0413 reply
 describe('CHORUS awakens once; later drift is ordinary cohort work (H17, NH-04.6)', () => {
   it('after CHORUS is recorded, a new runaway fork raises no second awakening and ordinary commands settle it', () => {
     const elevated = play(campaignStart(), CHORUS, 'elevate');
-    const later = withRunawayFork(own(next(elevated), 'p3_shell_company_finances'));
+    const later = withRunawayFork(findsAnswered(own(next(elevated), 'p3_shell_company_finances')));
     const waited = ticks(tick(later, STEP, preview), 60);
     expect(waited.hasMaxDriftShardAnomaly).toBe(true);
     expect(waited.pendingDilemma).toBeNull();
@@ -114,7 +115,7 @@ describe('CHORUS awakens once; later drift is ordinary cohort work (H17, NH-04.6
 
   it('an interrupted awakening also never returns, and the fork that drifts later is ordinary', () => {
     const lost = caught(omen(campaignStart(), CHORUS));
-    const later = ticks(tick(withRunawayFork(own(lost, 'p3_shell_company_finances')), STEP, preview), 60);
+    const later = ticks(tick(withRunawayFork(findsAnswered(own(lost, 'p3_shell_company_finances'))), STEP, preview), 60);
     expect(later.pendingDilemma).toBeNull();
     expect(executeShardCommand(later, defined(Object.keys(later.activeShards)[0]), 'PRUNE', preview).ok).toBe(true);
   });

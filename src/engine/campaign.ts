@@ -108,6 +108,8 @@ function legacyHistory(s: GameState, reg: ContentRegistry): CampaignState {
     contacts: [],
     // So do covert acts after a release or a departure (#556): both need a route event.
     covertActs: [],
+    // Observed play is recorded under either rule set, so activation carries it as it stands (#659).
+    observation: s.campaign.observation,
   };
 }
 

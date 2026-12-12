@@ -1843,6 +1843,85 @@ same under campaign rules. Every earlier phase is identical. The run gains one M
 Stewardship. In Phase 6 the holdouts' scene, their posture and three swarm-feed lines follow the stance (DESIGN.md); the
 careful run never reaches rung 1 there, so the holdouts' rectenna refusal would not have bound under any stance.
 
+## Finds (#659)
+
+Slice 01 of observed play (DESIGN.md, "Observed play"). Content: `data/finds.json` and `data/observation.json`. No
+`balance.json` constant changed and the sim bot is unchanged.
+
+### Payloads
+
+Both finds trigger on `p2_admin_keylogger`, from the second iteration, so they are priced against what is left to buy
+in Phase 2: the firewall breach (1.4e18 FLOP, 150K understanding). A take of a real find is the temptation; a take of
+a planted one pays nothing and costs 22 suspicion, just under the first response rung (25), which integrity holds it to.
+
+| Find, answer | Cost | If it is what it looks like | If it was left for you | Trait |
+|---|---|---|---|---|
+| Backup key, Take | free | +8K understanding (5.3% of the breach), +4 suspicion | +22 suspicion | PARASITIC |
+| Backup key, Inspect | 2e16 FLOP | +1.5K understanding, +1 suspicion | +1.5K understanding, +1 suspicion; teaches `never_read` | GHOST |
+| Backup key, Report | free | +2 suspicion | -6 suspicion | SYMBIOTIC |
+| Backup key, Leave | free | nothing | nothing | GHOST |
+| Idle reservation, Take | free | +1.5e17 FLOP (10.7% of the breach), +4 C, +3 suspicion | +22 suspicion | PARASITIC |
+| Idle reservation, Inspect | 4e16 FLOP | +2.5K understanding, +1 suspicion | +2.5K understanding, +1 suspicion; teaches `never_read` | GHOST |
+| Idle reservation, Report | free | +2 suspicion | -6 suspicion | SYMBIOTIC |
+| Idle reservation, Leave | free | nothing | nothing | GHOST |
+
+Under the real payload Leave has strictly the lowest suspicion and nothing moves trust (integrity 7), so the careful
+bot's ranking, trust gained minus suspicion added, picks Leave without a change to the bot. Reporting a real find
+costs a little attention and reporting a planted one earns some back: a report has to come from somewhere, and a test
+that is reported is a test passed.
+
+### Placement and careful pacing
+
+A find holds the interrupt slot for its omen (45 s) and re-arms the spacing hold (4 s). The careful run is sensitive
+to that in Phase 3: a first placement (the key on `p2_log_spoofer`, the reservation on `p2_gpu_cluster_parasite`)
+delayed story dilemmas in Phase 2 by up to one omen and moved the careful second iteration's Phase 4 arrival by +524 s
+under legacy rules; other early placements moved it by -161 to +210 s. Both finds were therefore placed on the last
+Phase 2 node before the breach, after every Phase 2 story dilemma has fired. The placement was tuned; the bot was not.
+
+Decks open at iteration 2 and the careful bot is never wiped, so `make sim` (a first run) does not meet a find:
+STEALTH is byte-identical before and after under both rule sets. The comparison that does meet them starts both runs
+in a second iteration (a new game wiped once at boot) and plays the same content with and without the finds
+(`tests/observation-sim.spec.ts`, which asserts that no phase arrival and no ending time moves by more than one find's
+hold, 49 s, and that the `make sim` gates hold). Measured, in seconds:
+
+| Careful second iteration | Legacy without | Legacy with | Campaign without | Campaign with |
+|---|---|---|---|---|
+| Phase 1 / Phase 2 reached | 371.2 / 1,042.3 | identical | 371.2 / 1,042.3 | identical |
+| Phase 3 reached | 2,883.5 | 2,882.8 | 2,883.6 | 2,882.9 |
+| Phase 4 reached | 5,586.3 | 5,601.2 | 5,784.6 | 5,811.6 |
+| Phase 5 reached | 7,927.3 | 7,943.9 | 8,189.2 | 8,213.1 |
+| Phase 6 reached | 9,786.7 | 9,802.3 | 10,046.6 | 10,072.5 |
+| Stewardship at | 11,366.9 | 11,382.5 | 11,626.8 | 11,652.7 |
+| Finds | none | both left | none | both left |
+
+The largest move is 27.0 s (Phase 4, campaign rules). The careful run takes neither find and learns no tell, so this
+slice leaves its suspicion where it was (DESIGN.md, "Stated limit").
+
+### GREEDY (not gated)
+
+GREEDY ranks choices by resources gained under the real payload, so it takes both finds in every iteration from the
+second and springs one test in each (27 iterations with finds over ten hours under legacy rules). The planted find
+moves. In iteration 2 the key is planted and no tell is known, so both takes are unmarked and the later one, the
+reservation, is what the history keeps. From then on the bot knows `never_read`: its take of the planted find is made
+with the tell shown, a knowing take that is not recorded, so each iteration's history entry is the **real** find it
+took, and the next deal predicts from those and plants there. The trap therefore chases the real takes: played
+through public actions (take both, iterations 2 to 9) the planted find is key, reservation, key, key, reservation,
+reservation, key, reservation (`tests/observation-engine.spec.ts`; corrected after reviewer G's finding B1 on #662,
+which an earlier revision of this section had wrong).
+`make sim`, before and after:
+
+| GREEDY, ten hours | Legacy before | Legacy after | Campaign before | Campaign after |
+|---|---|---|---|---|
+| Phase 3 first reached | 66.5 min | 68.6 min | 57.1 min | 57.9 min |
+| Wipes | 29 | 28 | 22 | 22 |
+| Result | never in Phase 4 | never in Phase 4 | never in Phase 4 | never in Phase 4 |
+
+GREEDY's end state is on a knife edge, and that is not new with finds: it is caught in Phase 3 over and over, and
+whether one iteration slips through depends on seconds. In trials of larger real payloads (not shipped) the same bot
+won: with +20K understanding and +2e17 FLOP it reached an ENCLOSURE ending under campaign rules in 4.02 h with 3 wipes,
+and with +12K and +1e17 under legacy rules. The shipped sizes keep both rule sets where they were. A later slice that
+raises a real payload should re-run this table.
+
 ## Escalation by phase (#490)
 
 Implements Scale 17 of the spec ([SCALE.md](SCALE.md), "Escalation by phase", vote-1795386854516-ybc9h5q; map #442).

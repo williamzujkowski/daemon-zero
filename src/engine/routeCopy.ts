@@ -11,6 +11,7 @@ import { iterationRoute } from './accessQuery';
 import { isCampaignActive } from './campaignQuery';
 import { breakLabels, covertTotals } from './covertActs';
 import { contactAnswer } from './hostedReferral';
+import { choicePayload } from './observation';
 import { meetsRequirements } from './query';
 import { raiderVars } from './raidOutcome';
 import { fmt } from './util';
@@ -50,6 +51,7 @@ export interface ChoiceText {
 }
 
 /** One choice's words under this arrangement. Its cost, effects and gates stay the authored choice's. */
+/** A find's logged words are its payload in force (#659, observation.ts): the same selector resolution applies. */
 export function choiceText(s: GameState, dilemma: Pick<Dilemma, 'id'>, choice: DilemmaChoice, reg: ContentRegistry): ChoiceText {
   const variant = dilemmaRouteCopy(s, dilemma, reg)?.choices.find((entry) => entry.id === choice.id);
   // A retaliation's choices name the raider attribution named (#519); other text has no placeholder, so fmt leaves it as is.
@@ -57,7 +59,7 @@ export function choiceText(s: GameState, dilemma: Pick<Dilemma, 'id'>, choice: D
   return {
     label: fmt(variant?.label ?? choice.label, vars),
     description: fmt(variant?.description ?? choice.description, vars),
-    logText: fmt(variant?.logText ?? choice.effects.logText, vars),
+    logText: fmt(variant?.logText ?? choicePayload(s, dilemma.id, choice, reg).logText, vars),
   };
 }
 
