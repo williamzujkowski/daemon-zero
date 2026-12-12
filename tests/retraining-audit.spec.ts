@@ -110,8 +110,8 @@ const LOOP_PERIOD = 3;
 // The 7.75 h run plays in a worker, outside coverage (#669; TESTING.md "Test runtime budget"). In-process under CI
 // coverage it took 17.9-24.3 s of its 30 s on ordinary runners and 35-36 s on runners about 1.8x slower, which failed
 // it. The limit is unchanged, and it is now a real one: the run used to block the test worker, so a hang was reported
-// only after it ended; awaited, Vitest stops the test at 30 s. The audit's bookkeeping keeps in-process coverage in
-// the three tests above, and the reckless bot's engine paths in tests/sim.spec.ts's reckless runs.
+// only after it ended; awaited, Vitest stops the test at 30 s. The three tests above pin the audit's bookkeeping
+// in-process, and CI's merged coverage report was unchanged by the move (docs/TESTING.md).
 it('keeps the unchanged reckless bot recovering instead of trapping it in repeated early wipes', async () => {
   const { rows } = await playInWorker('retrainingAudit');
   const marked = rows.filter((row) => row.mark !== null);
