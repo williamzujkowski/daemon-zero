@@ -84,6 +84,7 @@ describe('note corruption is refused', () => {
     // 6: no note in a first run, in any arrangement.
     ['a note a first run can see', (raw: Json) => { delete note(raw).opens.minIteration; }, 'a note opens from the second iteration at the earliest'],
     ['a note that opens on a transient meter', (raw: Json) => { note(raw).opens.minSuspicion = 5; }, 'a note may not open on minSuspicion'],
+    ['a note that opens on an unknown node', (raw: Json) => { note(raw).opens.nodes = ['p0_not_shipped']; }, 'requirement references unknown node "p0_not_shipped"'],
     // 7: her remembered lines name a known topic.
     ['a remembered line about an unknown topic', (raw: Json) => { note(raw).remembers[0].topic = 'never_asked'; }, 'remembers unknown topic "never_asked"'],
     // Structure.
@@ -101,6 +102,11 @@ describe('note corruption is refused', () => {
     expect(shield).toBeDefined();
     expect(problems((raw) => { topic(raw, 'mapped_run_table').holds = { nodes: [shield?.id] }; }))
       .toContain('a strike can burn it, so the claim could lapse');
+  });
+
+  it('refuses a note that opens on a node a strike can burn: a load checks the note against the nodes it opens on', () => {
+    const shield = [...CONTENT.nodes.values()].find((node) => node.systemFlags.includes('AEGIS_STRIKE_SHIELD'));
+    expect(problems((raw) => { note(raw).opens.nodes = [shield?.id]; })).toContain('a strike can burn it, so an answered note could stop loading');
   });
 
   it('refuses relief that, summed over a note, passes the first response rung', () => {

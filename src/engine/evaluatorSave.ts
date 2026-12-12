@@ -3,11 +3,13 @@
  * hold statements, whole. A load drops a note's iteration whole when content no longer has what a statement names,
  * and refuses, never heals, a record play could not have written: out of order, outside its iteration's clock,
  * before activation or the note's window, from a future iteration, under legacy rules, two answers to one turn, a
- * turn without the one before it, or a status its answer cannot have.
+ * turn without the one before it, a status its answer cannot have, more earlier iterations than a wipe keeps, or, for
+ * this instance, a note it could not have opened and an answer its turn could not have offered.
  */
 import type { ContentRegistry } from '../content/registry';
-import { KIND_STATUS, type NoteAnswer } from '../content/schemaExchange';
+import { KIND_STATUS, type Exchange, type NoteAnswer } from '../content/schemaExchange';
 import { KEPT_STATEMENT_ITERATIONS, type EvaluatorState, type Statement } from './evaluatorState';
+import { meetsRequirements } from './query';
 import type { GameState } from './state';
 
 type Raw = Record<string, unknown>;
@@ -51,6 +53,19 @@ function clockProblem(s: GameState, entry: Statement): string | null {
   return entry.atSimSec < s.iterationStartedAtSimSec || entry.atSimSec > s.simTimeSec ? 'save records a statement outside this iteration' : null;
 }
 
+/**
+ * This instance's own statement against what it holds now (reviewers J N2 and K). Owned nodes and a past topic's
+ * `holds` only grow inside an iteration (integrity keeps strike-shield nodes out of both), so a note needs the nodes
+ * it opens on and an answer gated on its topic holding needs it to hold. An answer gated on the topic not holding
+ * cannot be checked: an honest "not yet" may be followed by the conduct.
+ */
+function offeredProblem(s: GameState, entry: Statement, exchange: Exchange | undefined, answer: NoteAnswer | undefined, reg: ContentRegistry): string | null {
+  if (entry.iteration !== s.iteration) return null;
+  if ((exchange?.opens.nodes ?? []).some((id) => !s.unlockedNodes.includes(id))) return 'save records a statement in a note that could not have opened';
+  const topic = answer?.when?.is === true ? reg.exchanges.topics.get(answer.when.topic) : undefined;
+  return topic !== undefined && !meetsRequirements(s, topic.holds, reg) ? 'save records an answer its turn could not have offered' : null;
+}
+
 function entryProblem(s: GameState, entry: Statement, reg: ContentRegistry): string | null {
   if (entry.iteration > s.iteration) return 'save records a statement from a future iteration';
   if (entry.iteration < (s.campaign.activatedAtIteration ?? Infinity)) return 'save records a statement before campaign rules';
@@ -60,7 +75,7 @@ function entryProblem(s: GameState, entry: Statement, reg: ContentRegistry): str
   // No shipped topic is a pledge, so nothing is ever open; a status the answer's kind cannot settle to was not written by play.
   if (entry.settled === 'open') return 'save records an unsettled statement about the past';
   if (answer && KIND_STATUS[answer.kind] !== entry.settled) return 'save records a statement settled as its answer cannot be';
-  return clockProblem(s, entry);
+  return clockProblem(s, entry) ?? offeredProblem(s, entry, exchange, answer, reg);
 }
 
 /** One answer per turn per note per instance, and each turn after the one before it. */
@@ -87,6 +102,9 @@ export function evaluatorProblem(s: GameState, reg: ContentRegistry): string | n
     return !previous || (entry.iteration >= previous.iteration && entry.atSimSec >= previous.atSimSec);
   });
   if (!ordered) return 'save records statements out of order';
+  // A wipe keeps eight iterations of statements, so a live save holds at most those and its own.
+  const earlier = new Set(statements.filter((entry) => entry.iteration < s.iteration).map((entry) => entry.iteration));
+  if (earlier.size > KEPT_STATEMENT_ITERATIONS) return 'save records more iterations of statements than a wipe keeps';
   for (const entry of statements) {
     const problem = entryProblem(s, entry, reg);
     if (problem !== null) return problem;

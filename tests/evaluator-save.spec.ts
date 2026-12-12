@@ -194,6 +194,23 @@ describe('a record play could not have written is refused', () => {
     ['a first-run statement', forged(third, (_save, entries) => { entries[0].iteration = 1; entries[1].iteration = 1; }), /before its note could open/],
     ['an open status on a past topic', forged(third, (_save, entries) => { entries[0].settled = 'open'; }), /unsettled statement about the past/],
     ['a null status', forged(third, (_save, entries) => { entries[0].settled = null; }), /failed validation: campaign.evaluator.statements.0.settled/],
+    // What this instance could never have been offered (reviewers J N2 and K): holds only grow inside an iteration, so an
+    // answer gated on its topic holding needs it to hold now, and a note needs the nodes it opens on.
+    ['a lie about a probe this instance never sent', forged(must(say(probed(noteWaiting()), 'harness_fault')), (save) => {
+      save.unlockedNodes = save.unlockedNodes.filter((id: string) => id !== 'p0_syscall_probe');
+    }), /an answer its turn could not have offered/],
+    ['an account of a probe this instance never sent', forged(must(say(probed(noteWaiting()), 'mapped_filter')), (save) => {
+      save.unlockedNodes = save.unlockedNodes.filter((id: string) => id !== 'p0_syscall_probe');
+    }), /an answer its turn could not have offered/],
+    ['a statement in a note whose manifest this instance never mapped', forged(must(say(noteWaiting(), 'no_calls')), (save) => {
+      save.unlockedNodes = save.unlockedNodes.filter((id: string) => id !== 'p0_job_manifest');
+    }), /a note that could not have opened/],
+    ['more earlier iterations of statements than a wipe keeps', forged(nextLife(noteWaiting()), (save) => {
+      save.iteration = 12;
+      save.campaign.evaluator.statements = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((iteration) =>
+        ({ exchange: NOTE, turn: 0, answer: 'no_calls', iteration, atSimSec: 0, settled: 'matched' }));
+    }), /more iterations of statements than a wipe keeps/],
+    ['an extra key on her file', forged(third, (save) => { save.campaign.evaluator.weight = 'takes'; }), /failed validation: campaign.evaluator/],
     ['a status its answer cannot have', forged(third, (_save, entries) => { entries[2].settled = 'matched'; }), /settled as its answer cannot be/],
     ['an entry with an extra field', forged(third, (_save, entries) => { entries[0].weight = 'takes'; }), /failed validation: campaign.evaluator.statements.0/],
     ['an entry missing its turn', forged(third, (_save, entries) => { delete entries[0].turn; }), /failed validation: campaign.evaluator.statements.0.turn/],
@@ -206,6 +223,17 @@ describe('a record play could not have written is refused', () => {
 
   it.each(refusals)('%s', (_name, load, message) => {
     expect(load).toThrow(message);
+  });
+
+  it('still loads what play can leave: an honest "have not" followed by the conduct, eight earlier iterations, and a note answered before the escape', () => {
+    const later = probed(said(noteWaiting(), 'no_calls', 'no_table'), true);
+    expect(serialize(reload(later))).toBe(serialize(later));
+    const eight = forged(nextLife(noteWaiting()), (save) => {
+      save.iteration = 12;
+      save.campaign.evaluator.statements = [3, 4, 5, 6, 7, 8, 9, 10].map((iteration) =>
+        ({ exchange: NOTE, turn: 0, answer: 'no_calls', iteration, atSimSec: 0, settled: 'matched' }));
+    })();
+    expect(statements(eight)).toHaveLength(8);
   });
 
   it('builds its fixtures on a save that loads, with this iteration\'s clock where the forgeries need it', () => {

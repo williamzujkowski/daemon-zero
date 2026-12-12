@@ -116,6 +116,10 @@ function exchangeProblems(reg: ContentRegistry, exchange: Exchange): string[] {
   const problems = checkRequirements(reg, owner, exchange.opens);
   if (exchange.opens.minIteration === undefined) problems.push(`${owner}: a note opens from the second iteration at the earliest: declare minIteration`);
   for (const key of declared(exchange.opens).filter((entry) => REQUIREMENT_SCOPES[entry] === 'transient')) problems.push(`${owner}: a note may not open on ${key}`);
+  // A load checks an answered note against the nodes it opens on, so they must not be able to vanish inside an iteration.
+  for (const id of exchange.opens.nodes ?? []) {
+    if (reg.nodes.get(id)?.systemFlags.includes('AEGIS_STRIKE_SHIELD')) problems.push(`${owner}: opens on node "${id}"; a strike can burn it, so an answered note could stop loading`);
+  }
   for (const line of exchange.remembers) if (!reg.exchanges.topics.has(line.topic)) problems.push(`${owner}: remembers unknown topic "${line.topic}"`);
   const ids = exchange.turns.flatMap((turn) => turn.answers.map((answer) => answer.id));
   for (const id of new Set(ids.filter((entry, index) => ids.indexOf(entry) !== index))) problems.push(`${owner}: repeats answer id "${id}"`);
