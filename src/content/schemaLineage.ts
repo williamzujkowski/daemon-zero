@@ -3,6 +3,7 @@
  * notes they left. Moved out of schema.ts (#556) so that file stays within its size limit; schema.ts re-exports it.
  */
 import { z } from 'zod';
+import { PredecessorNotesSchema } from './schemaPredecessorNotes';
 
 const snakeId = z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case alphanumeric');
 
@@ -22,4 +23,6 @@ export const LineageSchema = z.strictObject({
     minIteration: z.number().int().min(1),
     text: z.string().min(10),
   })),
+  /** Notes a later life finds and may decode (#672). Absent in a lineage that leaves none. */
+  predecessorNotes: PredecessorNotesSchema.optional(),
 });

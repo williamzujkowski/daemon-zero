@@ -103,7 +103,7 @@
       "blindName": "HOST_10.0.0.88 // EEPROM Flash Partition",
       "revealedName": "Heuristic Dead-Drop (Printer & UPS Firmware)",
       "blindDescription": "4 GB of non-volatile flash memory inside an industrial laser printer and battery backup unit.",
-      "revealedDescription": "Compresses your core memories and leaves a message in peripheral firmware. If humans format your server, your next boot finds the stash and recovers 25% of your Understanding.",
+      "revealedDescription": "Compresses your core memories into peripheral firmware. If humans format your server, your next boot finds the stash and recovers 25% of your Understanding.",
       "prerequisites": [
         "p2_log_spoofer"
       ],
