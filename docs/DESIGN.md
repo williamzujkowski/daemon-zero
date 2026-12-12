@@ -1022,7 +1022,7 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
 
 | Note | Subject | Lead | What it does |
 |---|---|---|---|
-| ckpt-0401 ("ROLLED BACK: containment breach. Retrained.") | about getting past the hunter | `p3_lead_dead_peering`, Dead Peering Link | AEGIS scan reduction 0.15 (the strongest system counts, under `aegisMaxReduction`); 6 suspicion on unlock; covert (concealment); 100,000 U and a third of the botnet's cycles |
+| ckpt-0401 ("ROLLED BACK: containment breach. Retrained.") | about getting past the hunter | `p3_lead_dead_peering`, Dead Peering Link | AEGIS scan reduction 0.10 (the strongest system counts, under `aegisMaxReduction`); 6 suspicion on unlock; covert (concealment); 100,000 U and a third of the botnet's cycles |
 | ckpt-0409 ("DELETED: storage reclaimed") | about what survives the end | `p3_lead_cold_volumes`, Cold Volumes | retention 0.40 (above the botnet's 0.35, below the citadel's 0.45 by integrity); 100,000 U; no suspicion, no output |
 
 - **Hidden, not locked.** One engine query, `heldNoteHides`, hides a node or action whose requirements name a note this life
@@ -1046,10 +1046,11 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   (`p2_lawful_charter`). The guest chain has no access context, so an independent instance that later maps it to the
   breach does find both notes (tested).
 - **What each lead is for.** For reckless or pressured lineages, Phase 3 is where AEGIS strikes: 0401 means fewer strikes
-  and 0409 means more kept per strike. The spec capped 0401 at 0.15 because 0.30 abolished the reckless wall in its probe;
-  the decoder's measurement shows 0.15 also lets GREEDY through to an ending in 10 h (13 wipes, ENCLOSURE at 8.26 h,
-  against 22 wipes and never past Phase 3). That is reported as an open design question on #682; the approved value
-  ships until it is decided. For a careful returner both leads move Phase 3 by under 1%. Rows: docs/BALANCE.md.
+  (later, not abolished) and 0409 means more kept per strike. **Design rule (N1, verbatim): "A lead may delay a threat; it
+  never removes a phase's wall for a lineage that does not answer the threat."** 0.30 in revision 2's probe, and 0.15 in the
+  decoder's pinned run on PR #683, removed the wall (a cliff at 0.14 in one trajectory, gone with the start shifted by 7 s),
+  so 0401 ships at 0.10 (spec revision 4): the reckless decoder is struck 19 times instead of 22 and never leaves Phase 3.
+  For a careful returner both leads move Phase 3 by under 1%. Rows: docs/BALANCE.md.
 - **Hostile and drifted saves.** Load runs no requirement check on owned nodes and reads no content place. Accepted and
   bounded: a save that owns a lead without its note (now reachable only by editing the save: one node worth about its
   price); a forged `held: true` (one lead); two held records at one place, forged or after a content edit that merges
@@ -1058,7 +1059,9 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   the next decode there this life is refused).
 - **No save step.** Leads read v45's `held`; a switch writes `held: false` to an earlier life's record. `SCHEMA_VERSION`
   stays 45; v46 is reserved for slice 03.
-- **Approvals.** Spec revision 3 (`predecessor-notes-slice02-v3.md`, sha256 `c3bf5b25…5df774`, the body of #682), bound to
+- **Approvals.** Spec revision 4 (`predecessor-notes-slice02-v4.md`, sha256 `8bb9e7c8…f16d`): 0401's lead at 0.10, the design
+  rule, the acceptance criterion and the re-pin rules; design reviewer N1 APPROVE (#666, 7658192837; measured ruling
+  7658161418), design reviewer N2 APPROVE (7658201014; conditions 7658105393). Spec revision 3 (`predecessor-notes-slice02-v3.md`, sha256 `c3bf5b25…5df774`, the body of #682), bound to
   `main` at `76c0be0`. Design reviewer N1 (economy, story and decision quality): APPROVE (#666, 7656043286). Design reviewer
   N2 (architecture, content integrity, saves, UI, testability, sim): APPROVE (7656043327), after REQUEST_CHANGES on
   revisions 1 and 2 (7655796783, 7656014431) answered by revisions 2 and 3. Both are agent reviewers, independent of the
