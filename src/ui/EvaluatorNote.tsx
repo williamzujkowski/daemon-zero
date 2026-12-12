@@ -12,6 +12,7 @@ import { gameRuntime } from '../app/session';
 import { loadKey } from './arrival';
 import { latchNoteCue, registerNoteRow, reportNoteRowInView, viewportObserver } from './noteCue';
 import Effects from './Effects';
+import { AskBlock, AskedBlock } from './EvaluatorAsk';
 import { reportedText } from './ConditioningImpact';
 import { Pressable, Text, View } from './PhaseTheme';
 import { focusHeading } from './focusHeading';
@@ -92,7 +93,9 @@ function Open({ view, focus }: { view: NoteView; focus: boolean }) {
     {view.remembers !== null && <Text testID="note-remembers" style={theme.text}>{view.remembers}</Text>}
     <Said view={view} focus={focus} />
     {view.turn !== null ? <Asked turn={view.turn} />
-      : <Text testID="note-closed" style={theme.muted}>The note is closed. What you said is on her file.</Text>}
+      : <Text testID="note-closed" style={theme.muted}>Her questions are closed. What you said is on her file.</Text>}
+    {view.ask !== null && <AskBlock ask={view.ask} />}
+    <AskedBlock asked={view.asked} from={view.from} />
   </View>;
 }
 

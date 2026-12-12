@@ -217,7 +217,7 @@ describe('after an answer', () => {
     expect(game().campaign.evaluator.statements.map((entry) => entry.settled)).toEqual(['matched', 'declined']);
     expect(view.find('note-trait-0')).toBeNull();
     expect(view.find('note-trait-1')).toBeNull();
-    expect(view.find('note-closed')?.textContent).toBe('The note is closed. What you said is on her file.');
+    expect(view.find('note-closed')?.textContent).toBe('Her questions are closed. What you said is on her file.');
     expect(view.find('note-index')).toBeNull();
     expect(leaks(view.container.innerHTML)).toEqual([]);
   });
