@@ -706,8 +706,9 @@ container; not a device.
 
 Measured by `tests/e2e/model-card.e2e.ts` (the `card-geometry` annotation) on the production web export, headless
 Chromium, paused clock, initial scroll position. "Main" is the same spec run against the export of `main` at
-`447fee8` (#674 merged; `git archive` copy); "slice 01" is this branch with that main merged. Before #674 merged, main
-at `cb6073e` measured the same on every row except the first signs-known one (2546 there, 19 px less). Agent-run on a container; not a device. CORE scroll is the
+`76c0be0` (#674 and #680 merged; `git archive` copy); "slice 01" is this branch with that main merged. Main at
+`447fee8` measured identically; at `cb6073e`, before #674, the same on every row except the first signs-known one
+(2546 there, 19 px less). Agent-run on a container; not a device. CORE scroll is the
 height of whatever scrolls CORE (the page on the phone tier, the pane on the desktop); "last control" is the top of
 CORE's last button in that scroll. The removed block is the BECOMING fold (74 px plus the pane's 14 px gap) where main
 draws one; the research and fiction half of FINDS AND SIGNS sat inside a folded panel, so it added no height at the
