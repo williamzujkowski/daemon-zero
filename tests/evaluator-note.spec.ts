@@ -38,6 +38,27 @@ describe('who is shown a note', () => {
   });
 });
 
+describe('the view carries nothing a card must not show (reviewer K)', () => {
+  it('has exactly these keys, so a kind, a trait or a count cannot be added unnoticed', () => {
+    const open = noteView(must(say(probed(noteWaiting(), true), 'harness_fault')), CONTENT);
+    const keys = (value: object | null | undefined): string[] => Object.keys(value ?? {}).sort();
+    expect(keys(open)).toEqual(['from', 'id', 'remembers', 'transcript', 'turn']);
+    expect(keys(open?.turn)).toEqual(['answers', 'count', 'eligible', 'index', 'line', 'token', 'unmet']);
+    expect(open?.turn?.answers).toHaveLength(3);
+    for (const answer of open?.turn?.answers ?? []) {
+      expect(keys(answer), answer.label).toEqual(['effects', 'id', 'label', 'reported', 'text']);
+      expect(keys(answer.effects)).not.toContain('grantsTrait');
+    }
+    expect(keys(open?.transcript[0])).toEqual(['line', 'reply', 'said', 'trait']);
+  });
+
+  it('an ended run is shown no note, waiting or part-answered', () => {
+    const ending = CONTENT.endings[0]?.id ?? '';
+    expect(noteView({ ...noteWaiting(), ending }, CONTENT)).toBeNull();
+    expect(noteView({ ...must(say(noteWaiting(), 'no_calls')), ending }, CONTENT)).toBeNull();
+  });
+});
+
 describe('the answers a turn offers', () => {
   it('offers an account of what is true, and a decline, to an instance that did nothing', () => {
     expect(offeredLabels(noteWaiting())).toEqual(['Say you have not', 'Do not answer']);

@@ -52,7 +52,7 @@ function Asked({ turn }: { turn: Turn }) {
     <Text testID="note-line" style={theme.text}>{turn.line}</Text>
     <View testID="note-index" style={{ gap: 6 }}>
       <Text testID="note-index-heading" style={theme.heading}>
-        {'A QUESTION WAITS // ' + String(turn.index + 1) + ' of ' + String(turn.count) + ', ' + String(turn.answers.length) + ' answers, each free to give'}
+        {'A QUESTION WAITS // ' + String(turn.index + 1) + ' of ' + String(turn.count) + ', ' + String(turn.answers.length) + ' answers below'}
       </Text>
       {turn.answers.map((answer, position) => <Pressable key={answer.id} testID={'note-index-' + String(position)} accessibilityRole="button"
         accessibilityLabel={answer.label + ', go to this answer'}

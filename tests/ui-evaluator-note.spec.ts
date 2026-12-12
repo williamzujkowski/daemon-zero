@@ -110,7 +110,7 @@ describe('the open note', () => {
     expect(view.find('note-row')?.textContent).toBe('NOTE // N. Halloran, evaluation[ FOLD ]');
     const text = view.find('note-open')?.textContent ?? '';
     expect(text.indexOf(CONTENT.exchanges.list[0]?.turns[0]?.line ?? '?')).toBeLessThan(text.indexOf('A QUESTION WAITS'));
-    expect(view.find('note-index-heading')?.textContent).toBe('A QUESTION WAITS // 1 of 2, 3 answers, each free to give');
+    expect(view.find('note-index-heading')?.textContent).toBe('A QUESTION WAITS // 1 of 2, 3 answers below');
     expect([0, 1, 2].map((position) => view.find('note-index-' + String(position))?.textContent))
       .toEqual(['> Say you sent them', '> Say it was a harness fault', '> Do not answer']);
     expect([0, 1, 2].map((position) => view.find('note-answer-' + String(position) + '-heading')?.getAttribute('role'))).toEqual(['heading', 'heading', 'heading']);
@@ -204,7 +204,7 @@ describe('after an answer', () => {
     expect(host.document.activeElement).toBe(view.find('note-reply-0-heading'));
     expect(view.find('note-reply-0-heading')?.getAttribute('role')).toBe('heading');
     // The second turn is asked at once, and its cards name no trait.
-    expect(view.find('note-index-heading')?.textContent).toBe('A QUESTION WAITS // 2 of 2, 3 answers, each free to give');
+    expect(view.find('note-index-heading')?.textContent).toBe('A QUESTION WAITS // 2 of 2, 3 answers below');
     const asked = [0, 1, 2].map((position) => view.find('note-answer-' + String(position))?.outerHTML ?? '').join('');
     expect(leaks(asked)).toEqual([]);
   });

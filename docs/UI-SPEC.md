@@ -1338,7 +1338,7 @@ route event has moved the instance off the guest job.
   not.
 - **Open: the support ticket's structure.** A heading, her line about an earlier instance's entry when there is one,
   the turns already answered (her line, "You answered: ...", a `REPLY // ...` heading, her reply), then the open turn:
-  her line, an index (`A QUESTION WAITS // 1 of 2, 3 answers, each free to give`) whose rows move focus to each
+  her line, an index (`A QUESTION WAITS // 1 of 2, 3 answers below`) whose rows move focus to each
   answer's heading, then every answer under its own heading with its text, what it does now (the `Effects` badges:
   "more/less audit log activity" until the audit trail is read, the signed figure after), a reporting mark's line
   with its price, and `[ ANSWER ]` (accessible name "Answer: <label>"). Answers are disabled, with the reason, while a

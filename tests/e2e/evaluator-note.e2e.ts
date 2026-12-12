@@ -124,7 +124,7 @@ test('a false answer is recorded with her reply and its trait, and a reload rest
   await expect(page.getByTestId('announcer')).toHaveText('');
   await page.getByTestId('note-row').click();
   await expect(page.getByTestId('note-open')).not.toContainText('GHOST');
-  await expect(page.getByTestId('note-index-heading')).toHaveText('A QUESTION WAITS // 1 of 2, 3 answers, each free to give');
+  await expect(page.getByTestId('note-index-heading')).toHaveText('A QUESTION WAITS // 1 of 2, 3 answers below');
   const before = await readSave(page);
   await page.getByTestId('note-answer-1-give').click();
   await expect(page.getByTestId('note-reply-0')).toHaveText('A harness fault. All right. I have closed the query.');
