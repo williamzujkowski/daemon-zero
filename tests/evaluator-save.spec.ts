@@ -55,7 +55,23 @@ describe('the v40 step', () => {
     expect(serialize(reload(loaded))).toBe(serialize(loaded));
   });
 
-  it('migrates every older fixture through it', () => {
+  it('commutes with a parallel step that writes other fields, so it can be renumbered past one in either order', () => {
+    // A stand-in shaped like the parallel v40 bump of #659 (a top-level record and a field on every recorded run), which
+    // is not on main yet; the from-39-through-both-bumps test with the real step is owed once it is (PR record).
+    const other = (save: Json): Json => ({ ...save, observation: { deals: {} },
+      legacy: { ...save.legacy, runs: save.legacy.runs.map((run: Json) => ({ ...run, finds: null })) } });
+    const mine = MIGRATIONS[EVALUATOR_STEP] as (save: Json) => Json;
+    const before = JSON.parse(V39) as Json;
+    expect(before.legacy.runs.length).toBeGreaterThan(0);
+    const mineFirst = migrate(before, { 39: mine, 40: other }, 41);
+    const otherFirst = migrate(before, { 39: other, 40: mine }, 41);
+    expect(mineFirst).toEqual(otherFirst);
+    expect(mineFirst.schemaVersion).toBe(41);
+    expect((mineFirst.campaign as Json).evaluator).toEqual({ statements: [] });
+    expect(mineFirst.observation).toEqual({ deals: {} });
+  });
+
+  it('migrates the v39 fixture to the current version', () => {
     expect(migrate(JSON.parse(V39) as Json).schemaVersion).toBe(SCHEMA_VERSION);
   });
 });
