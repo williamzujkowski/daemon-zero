@@ -4,16 +4,37 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CONTENT } from '../src/content';
-import { deserialize, MIGRATIONS, migrate, SaveError, SCHEMA_VERSION, serialize, type GameState } from '../src/engine';
-import { fresh } from './helpers';
+import { CONTENT as SHIPPED, RAW_CONTENT } from '../src/content';
+import { buildRegistry, type RawContent } from '../src/content/registry';
+import { decodeNote, deserialize, MIGRATIONS, migrate, noteCards, SaveError, SCHEMA_VERSION, serialize, voluntaryWipe, type GameState } from '../src/engine';
+import { fresh, grant, must, PHASE0, PHASE1, rich } from './helpers';
 
 type Json = Record<string, any>;
 
 const V42 = readFileSync('tests/fixtures/pre-notes-v42.json', 'utf8');
 /** MIGRATIONS[ARCHIVE_STEP] upgrades a v42 save. Renumbered when observed play slice 02 (#671) lands first. */
 const ARCHIVE_STEP = 42;
+const CONTENT = SHIPPED;
 const reload = (s: GameState): GameState => deserialize(serialize(s), CONTENT);
+const NOTE = 'pn_both_kinds';
+
+/** Life 2, the note found by the subnet route and decoded through the public action. */
+function decoded(): GameState {
+  const second = must(voluntaryWipe(fresh(), CONTENT));
+  return must(decodeNote(grant(rich(second), ...PHASE0, ...PHASE1), NOTE, CONTENT));
+}
+
+function edited(s: GameState, change: (records: Json[]) => Json[]): string {
+  const save = JSON.parse(serialize(s)) as Json;
+  save.campaign.predecessorNotes = change(save.campaign.predecessorNotes as Json[]);
+  return JSON.stringify(save);
+}
+
+function contentWith(change: (notes: Json[]) => void): ReturnType<typeof buildRegistry> {
+  const raw = structuredClone(RAW_CONTENT) as Json;
+  change(raw.lineage.predecessorNotes.notes as Json[]);
+  return buildRegistry(raw as RawContent);
+}
 
 describe('the breadcrumb archive step', () => {
   it('loads a genuine v42 save without the typed field', () => {
@@ -74,7 +95,43 @@ describe('the breadcrumb archive step', () => {
     const before = migrate(JSON.parse(V42) as Json, MIGRATIONS, ARCHIVE_STEP);
     const after = MIGRATIONS[ARCHIVE_STEP]?.(before) ?? {};
     const without = (save: Json, ...keys: string[]): Json => Object.fromEntries(Object.entries(save).filter(([key]) => !keys.includes(key)));
-    expect(without(after, 'legacy')).toEqual(without(before, 'deadDropMessage', 'inheritedMessage', 'legacy'));
+    expect(without(after, 'legacy', 'campaign')).toEqual(without(before, 'deadDropMessage', 'inheritedMessage', 'legacy', 'campaign'));
     expect(without(after.legacy as Json, 'breadcrumbs')).toEqual(before.legacy);
+    expect(without(after.campaign as Json, 'predecessorNotes')).toEqual(before.campaign);
+    expect((after.campaign as Json).predecessorNotes).toEqual([]);
+  });
+});
+
+describe('the decode record on load', () => {
+  it('reloads byte for byte', () => {
+    const s = decoded();
+    expect(s.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, answer: null }]);
+    expect(serialize(reload(s))).toBe(serialize(s));
+  });
+
+  it('a played save under an edited place loads with its decode intact (U8)', () => {
+    const moved = contentWith((notes) => { notes[0] = { ...notes[0], place: 'somewhere_else' }; });
+    const loaded = deserialize(serialize(decoded()), moved);
+    expect(loaded.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, answer: null }]);
+    expect(noteCards(loaded, moved)[0]).toMatchObject({ decoded: true });
+    expect(loaded.understanding).toBe(decoded().understanding);
+  });
+
+  it('drops a decode of a note content no longer has, and nothing else', () => {
+    const gone = contentWith((notes) => { notes[0] = { ...notes[0], id: 'pn_renamed' }; });
+    expect(deserialize(serialize(decoded()), gone).campaign.predecessorNotes).toEqual([]);
+    expect(deserialize(edited(decoded(), (records) => [...records, { id: 'pn_unknown', iteration: 1, answer: null }]), CONTENT).campaign.predecessorNotes)
+      .toEqual([{ id: NOTE, iteration: 2, answer: null }]);
+  });
+
+  it.each([
+    ['a note decoded twice', (records: Json[]) => [...records, { ...records[0], iteration: 1 }], /twice/],
+    ['a decode in a life that has not happened', (records: Json[]) => [{ ...records[0], iteration: 3 }], /has not happened/],
+    ['a decode in life 0', (records: Json[]) => [{ ...records[0], iteration: 0 }], /validation/],
+    ['an answer before warnings ship', (records: Json[]) => [{ ...records[0], answer: 'ACT' }], /validation/],
+    ['a record with a place', (records: Json[]) => [{ ...records[0], place: 'host_crossing' }], /validation/],
+    ['more than 64 records', (records: Json[]) => Array.from({ length: 65 }, (_, i) => ({ ...records[0], id: 'pn_' + String(i) })), /validation/],
+  ])('refuses %s', (_name, change, reason) => {
+    expect(() => deserialize(edited(decoded(), change), CONTENT)).toThrow(reason);
   });
 });

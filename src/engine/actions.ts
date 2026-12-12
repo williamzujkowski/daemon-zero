@@ -26,6 +26,7 @@ import { actuatorLimit } from './conditioning';
 import { dialRaiseTrace } from './dialTrace';
 import { wipe } from './prestige';
 import { logRetirements } from './retirement';
+import { logFoundNotes } from './predecessorNotes';
 import { lapseRetiredEncounter } from './encounterTiers';
 import { retireHostile } from './hostile';
 import { payRebuildGrants } from './rebuildGrant';
@@ -122,6 +123,8 @@ export function unlockNode(s: GameState, nodeId: string, reg: ContentRegistry): 
   payRebuildGrants(d, s.currentPhase, reg);
   // A purchase is the only way a window's retirement gate is crossed (integrity), so its one line is written here.
   if (d.ending === null) logRetirements(s, d, reg);
+  // And the only way a predecessor note's lasting keys come to hold, so its one line is written here too (#672).
+  if (d.ending === null) logFoundNotes(s, d, reg);
   // A purchase is also the only way a phase advances, so a retired tier's pending arrival lapses here, in its order (#492).
   if (d.ending === null) lapseRetiredEncounter(d, reg);
   // And a hostile from the retired tier lapses with its retire line (#491).

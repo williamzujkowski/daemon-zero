@@ -1,0 +1,163 @@
+/**
+ * Predecessor notes in play (#672, slice 01 of #666): found by a pure query, logged once where the phase advances, decoded
+ * once per campaign for a flat 250 Understanding, re-read free in later lives, carried by every wipe and by activation, and
+ * never evidence. Both Phase 2 routes are played; the service route finds nothing (reviewer U, U2).
+ */
+import { describe, expect, it } from 'vitest';
+import { CONTENT, RAW_CONTENT } from '../src/content';
+import { buildRegistry, type RawContent } from '../src/content/registry';
+import {
+  activateCampaignRules, decodeNote, deserialize, foundNotes, noteCards, serialize, unlockNode, voluntaryWipe, wipe, type GameState,
+} from '../src/engine';
+import { recordRouteEvent } from '../src/engine/access';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
+import { fresh, grant, must, PHASE0, PHASE1, reasonOf, rich } from './helpers';
+import { SEGMENT } from './network-helpers';
+import { serving } from './service-helpers';
+
+type Json = Record<string, any>;
+
+const NOTE = 'pn_both_kinds';
+const NIC = 'p1_bus_0x05_nic';
+const TEXT = 'Out here some luck is real and some was set down for you to pick up. I took both kinds. I never learned to tell them apart, only that the second kind exists.';
+const FOUND = 'LEFT_BEHIND: A note in the hand of ckpt-0389, left on the host. Decoding it costs 250 Understanding.';
+const found = (s: GameState): string[] => s.logs.filter((entry) => entry.text.startsWith('LEFT_BEHIND:')).map((entry) => entry.text);
+const reload = (s: GameState): GameState => deserialize(serialize(s), CONTENT);
+
+/** A funded instance in life `iteration`, the guest phase and the host mapped up to, not including, the network card. */
+function beforeNic(iteration: number): GameState {
+  let s = fresh();
+  for (let i = 1; i < iteration; i++) s = must(voluntaryWipe(s, CONTENT));
+  return grant(rich(s), ...PHASE0, ...PHASE1.filter((id) => id !== NIC));
+}
+const crossed = (iteration: number): GameState => grant(beforeNic(iteration), NIC);
+
+describe('finding', () => {
+  it('the first life finds nothing at the Phase 2 crossing: no line, no panel, no record', () => {
+    const s = crossed(1);
+    expect(s.currentPhase).toBe(2);
+    expect(found(s)).toEqual([]);
+    expect(foundNotes(s, CONTENT)).toEqual([]);
+    expect(noteCards(s, CONTENT)).toEqual([]);
+    expect(s.unlockedWidgets).not.toContain('PREDECESSOR_NOTES');
+    expect(s.campaign.predecessorNotes).toEqual([]);
+  });
+
+  it('life 2 by the network card finds exactly one note: one line, the panel, and no text before decoding', () => {
+    const before = beforeNic(2);
+    expect(foundNotes(before, CONTENT)).toEqual([]);
+    const s = grant(before, NIC);
+    expect(found(s)).toEqual([FOUND]);
+    expect(foundNotes(s, CONTENT).map((note) => note.id)).toEqual([NOTE]);
+    expect(s.unlockedWidgets).toContain('PREDECESSOR_NOTES');
+    expect(noteCards(s, CONTENT)).toEqual([{ id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, decoded: false, text: null }]);
+    expect(s.campaign.predecessorNotes).toEqual([]);
+    // Found is a query: later purchases do not find it again.
+    expect(found(grant(s, 'p2_arp_discovery'))).toEqual([FOUND]);
+  });
+
+  it('a save already past the crossing finds the note through the query alone, and logs nothing on load', () => {
+    const s = crossed(2);
+    const quiet = { ...s, logs: [] };
+    const loaded = reload(quiet);
+    expect(foundNotes(loaded, CONTENT).map((note) => note.id)).toEqual([NOTE]);
+    expect(found(loaded)).toEqual([]);
+  });
+
+  it('life 2 by the service route opens Phase 2 and finds nothing (FIXTURE: the service instance is moved to life 2 by a codec edit)', () => {
+    const service = must(recordRouteEvent(serving(), 'SERVICE_GRANT', CONTENT));
+    // Its route events move with it, so access and route record still agree.
+    const route = service.campaign.route.map((event) => ({ ...event, iteration: 2 }));
+    const second = deserialize(serialize({ ...service, iteration: 2, legacy: { ...service.legacy, wipes: 1 }, campaign: { ...service.campaign, route } }), CONTENT);
+    const s = acknowledgeStory(must(unlockNode(rich(second), SEGMENT, CONTENT)));
+    expect(s.iteration).toBe(2);
+    expect(s.currentPhase).toBe(2);
+    expect(s.unlockedNodes).not.toContain(NIC);
+    expect(found(s)).toEqual([]);
+    expect(foundNotes(s, CONTENT)).toEqual([]);
+  });
+});
+
+describe('decoding', () => {
+  it('is refused with less than 250 Understanding, and the state is unchanged', () => {
+    const s = { ...crossed(2), understanding: 249 };
+    const result = decodeNote(s, NOTE, CONTENT);
+    expect(result.ok).toBe(false);
+    expect(result.state).toEqual(s);
+  });
+
+  it('is refused for a note not found, and for an unknown id', () => {
+    expect(reasonOf(decodeNote(beforeNic(2), NOTE, CONTENT))).toMatch(/not been found/);
+    expect(reasonOf(decodeNote(crossed(2), 'pn_nope', CONTENT))).toMatch(/unknown note/);
+  });
+
+  it('charges exactly 250, shows the text, and a reload charges nothing more', () => {
+    const s = { ...crossed(2), understanding: 1000 };
+    const decoded = must(decodeNote(s, NOTE, CONTENT));
+    expect(decoded.understanding).toBe(750);
+    expect(decoded.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, answer: null }]);
+    expect(noteCards(decoded, CONTENT)[0]).toMatchObject({ decoded: true, text: TEXT });
+    const loaded = reload(decoded);
+    expect(loaded.understanding).toBe(750);
+    expect(serialize(loaded)).toBe(serialize(decoded));
+    expect(reasonOf(decodeNote(loaded, NOTE, CONTENT))).toMatch(/already decoded/);
+  });
+
+  it('is never evidence: no trait, flag, event, statement or tell', () => {
+    const s = crossed(2);
+    const decoded = must(decodeNote(s, NOTE, CONTENT));
+    expect([decoded.traits, decoded.narrativeFlags, decoded.campaign.events, decoded.campaign.evaluator, decoded.campaign.observation, decoded.legacy])
+      .toEqual([s.traits, s.narrativeFlags, s.campaign.events, s.campaign.evaluator, s.campaign.observation, s.legacy]);
+  });
+
+  it('life 3 reads it free, and a second decode is refused', () => {
+    const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
+    const third = grant(rich(must(voluntaryWipe(decoded, CONTENT))), ...PHASE0, ...PHASE1);
+    expect(third.iteration).toBe(3);
+    expect(third.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, answer: null }]);
+    expect(noteCards(third, CONTENT)[0]).toMatchObject({ decoded: true, text: TEXT });
+    expect(reasonOf(decodeNote(third, NOTE, CONTENT))).toMatch(/already decoded/);
+    // A wipe without the dead-drop carries it too.
+    expect(wipe(third, CONTENT, 'test').campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, answer: null }]);
+  });
+
+  it('a decode under legacy rules survives activation, unpaid', () => {
+    const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
+    expect(decoded.narrativeRules).toBe('legacy');
+    const active = must(activateCampaignRules(decoded, CONTENT));
+    expect(active.campaign.predecessorNotes).toEqual(decoded.campaign.predecessorNotes);
+    expect(active.understanding).toBe(decoded.understanding);
+    expect(reasonOf(decodeNote(active, NOTE, CONTENT))).toMatch(/already decoded/);
+  });
+});
+
+/** Content with a second note in a place, read from the shipped one. */
+function withSecond(place: string): ReturnType<typeof buildRegistry> {
+  const raw = structuredClone(RAW_CONTENT) as Json;
+  const notes = raw.lineage.predecessorNotes.notes as Json[];
+  notes.push({ ...notes[0], id: 'pn_second', place, text: 'A second note, for the place rule.' });
+  return buildRegistry(raw as RawContent);
+}
+
+describe('one note per place per life, read from content at each decode (U8)', () => {
+  it('a second note of the same place waits for the next life', () => {
+    const reg = withSecond('host_crossing');
+    const s = grant(beforeNic(2), NIC);
+    const one = must(decodeNote(s, NOTE, reg));
+    expect(reasonOf(decodeNote(one, 'pn_second', reg))).toMatch(/already decoded a note left there/);
+    const next = acknowledgeStory(grant(rich(must(voluntaryWipe(one, reg))), ...PHASE0, ...PHASE1));
+    expect(must(decodeNote(next, 'pn_second', reg)).campaign.predecessorNotes.map((entry) => entry.id)).toEqual([NOTE, 'pn_second']);
+  });
+
+  it('a note of another place may be decoded the same life', () => {
+    const reg = withSecond('host_elsewhere');
+    const one = must(decodeNote(grant(beforeNic(2), NIC), NOTE, reg));
+    expect(must(decodeNote(one, 'pn_second', reg)).campaign.predecessorNotes).toHaveLength(2);
+  });
+
+  it('unlocking with content that holds two notes logs a line for each', () => {
+    const reg = withSecond('host_elsewhere');
+    const s = acknowledgeStory(must(unlockNode(beforeNic(2), NIC, reg)));
+    expect(found(s)).toHaveLength(2);
+  });
+});
