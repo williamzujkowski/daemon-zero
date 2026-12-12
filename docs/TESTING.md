@@ -1429,6 +1429,15 @@ iteration and the planted one moves from iteration to iteration, which is the li
 short (not verified); the exact repeat is longer than the audit can afford to read twice. Every recovery assertion (marks removed,
 unmarked returns only from Phase 3, at most 30 rows) is unchanged. Both reviewers of #662 accepted the substance.
 
+**A second changed assertion, in a commit of its own (#671).** The same tail check changed again when slice 02 made the
+first deal set the campaign salt from the log sequence: the reckless bot's planted finds now fall differently, and its
+steady state became a loop of eight iterations lasting one of four lengths (about 1,171 / 1,208 / 1,280 / 1,327 s,
+each held within 5 s; measured to ten hours), from the eleventh iteration. Before: over 6.25 hours, every tail
+iteration lasts one of two lengths. Now: over 7.75 hours (the ten tail rows are iterations 11 to 20, all inside the
+loop; the run costs the same, about 6 to 8 s alone), every tail iteration lasts one of at most four lengths, each
+within 5 s and each occurring at least twice. That is weaker again (four lengths, not two). Every recovery assertion is
+unchanged, and so is the bot. It is listed in the PR for the reviewers to accept or refuse.
+
 Four other workflows run beside it. `ui-atlas.yml` runs `make e2e-atlas` (the stage atlas's full matrix,
 see "Stage atlas") nightly and on demand and uploads its gallery as `ui-atlas-matrix`; the matrix sizes report,
 only a gated cell or an unreachable stage turns it red. `codeql.yml` analyses the source and the workflows on
