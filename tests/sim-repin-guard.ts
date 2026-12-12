@@ -34,7 +34,9 @@ export function stripped(report: SimReport): Record<string, unknown> {
 
 /** The committed base report for `name`. */
 export function baseReport(name: 'greedy' | 'original-greedy'): Record<string, unknown> {
-  return JSON.parse(readFileSync(`tests/fixtures/sim-guard-76c0be0-${name}.json`, 'utf8')) as Record<string, unknown>;
+  const text = name === 'greedy' ? readFileSync('tests/fixtures/sim-guard-76c0be0-greedy.json', 'utf8')
+    : readFileSync('tests/fixtures/sim-guard-76c0be0-original-greedy.json', 'utf8');
+  return JSON.parse(text) as Record<string, unknown>;
 }
 
 /** The salt the first deal set (#671): it must be equal at the base and the head for every re-pinned run. */
