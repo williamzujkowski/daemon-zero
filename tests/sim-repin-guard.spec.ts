@@ -4,16 +4,15 @@
  * behaviour: it finds every differing path, so the allow-list filter over it can bite.
  */
 import { describe, expect, it } from 'vitest';
-import { ORIGINAL_RAW_CONTENT } from '../src/content';
-import { buildRegistry } from '../src/content/registry';
-import { runHeadlessSim } from '../src/engine/sim/headlessSim';
-import { reg } from './helpers';
 import { baseReport, differingPaths, REPIN_ALLOWED_PATHS, saltOf, stripped } from './sim-repin-guard';
+import { playInWorker } from './sim-worker-helpers';
 
+// Played in worker threads, outside coverage (#548; TESTING.md "Test runtime budget"). In-process and unweighted, the two
+// runs shared CI shard 1 with tests/retraining-audit.spec.ts on PR #683's head 41cf5ca, which then timed out at 30 s.
 describe('the re-pinned reckless runs against 76c0be0', () => {
-  for (const [name, registry] of [['greedy', reg], ['original-greedy', buildRegistry(ORIGINAL_RAW_CONTENT)]] as const) {
-    it(`${name}: only ${REPIN_ALLOWED_PATHS.join(', ')} moved (the log is stripped), and the salt is equal`, () => {
-      const head = stripped(runHeadlessSim(registry, { strategy: 'GREEDY', maxSimSec: 4 * 3600 }));
+  for (const [name, scenario] of [['greedy', 'recklessGuard'], ['original-greedy', 'originalRecklessGuard']] as const) {
+    it(`${name}: only ${REPIN_ALLOWED_PATHS.join(', ')} moved (the log is stripped), and the salt is equal`, async () => {
+      const head = stripped(await playInWorker(scenario));
       expect(differingPaths(baseReport(name), head).filter((path) => !REPIN_ALLOWED_PATHS.includes(path))).toEqual([]);
       expect(differingPaths(baseReport(name), head)).toEqual(REPIN_ALLOWED_PATHS);
       expect(saltOf(head)).toBe(saltOf(baseReport(name)));

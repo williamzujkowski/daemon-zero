@@ -55,6 +55,8 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/early-return-sim.spec.ts': 14,
   // Four ten-hour campaigns in worker threads (#682): 43 s wall alone on a 2-core container; workers run outside coverage.
   'tests/notes-decoder-sim.spec.ts': 45,
+  // The re-pin guard's two reckless 4 h runs in worker threads (#682): 10 s wall alone on a 2-core container.
+  'tests/sim-repin-guard.spec.ts': 12,
 };
 /** The mean of every other spec in the same measurement. */
 export const LIGHT_SPEC_SEC = 1.4;

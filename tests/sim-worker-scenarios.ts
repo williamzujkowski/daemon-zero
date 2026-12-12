@@ -85,6 +85,9 @@ export const SIM_SCENARIOS = {
   decoderCareful: () => decoderRun('STEALTH_RETURN', true),
   baselineCareful: () => decoderRun('STEALTH_RETURN', false),
   decoderReckless: () => decoderRun('GREEDY', true),
+  /** The two reckless 4 h runs tests/sim.spec.ts pins, for the re-pin guard (#682, tests/sim-repin-guard.spec.ts). */
+  recklessGuard: () => runHeadlessSim(CONTENT, { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),
+  originalRecklessGuard: () => runHeadlessSim(buildRegistry(ORIGINAL_RAW_CONTENT), { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),
   baselineReckless: () => decoderRun('GREEDY', false),
 };
 
