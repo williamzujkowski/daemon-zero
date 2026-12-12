@@ -25,7 +25,7 @@
     "build:web": "expo export --platform web && tsx scripts/prepare-web-offline.ts dist"
   },
   "dependencies": {
-    "@expo/metro-runtime": "58.0.17",
+    "@expo/metro-runtime": "58.0.19",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "58.1.0",
     "expo-asset": "58.0.21",
