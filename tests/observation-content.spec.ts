@@ -124,6 +124,9 @@ describe('integrity 4: decks', () => {
     expect(corrupt((raw) => { raw.observation.decks[0].plantedCount = 0; })).toThrow(/deck "subnet_finds": plantedCount must be above 0 and below its size \(2\)/);
     expect(corrupt((raw) => { raw.observation.decks[0].plantedCount = 2; })).toThrow(/plantedCount must be above 0 and below its size \(2\)/);
   });
+  it('refuses a deck of a phase content does not have', () => {
+    expect(corrupt((raw) => { raw.observation.decks.push({ id: 'orphan_deck', phaseId: 99, plantedCount: 1 }); })).toThrow(/deck "orphan_deck": unknown phase 99/);
+  });
   it('refuses a find naming an unknown deck or a deck of another phase', () => {
     expect(corrupt((raw) => { find(raw, KEY).observation.deck = 'no_such_deck'; })).toThrow(/find "dil_find_operator_key": unknown deck "no_such_deck"/);
     expect(corrupt((raw) => { find(raw, KEY).phaseId = 3; })).toThrow(/find "dil_find_operator_key": deck "subnet_finds" is of phase 2, not 3/);
@@ -151,6 +154,9 @@ describe('integrity 6: tells and their sources', () => {
   });
   it('refuses a tell with no source: no find shows it', () => {
     expect(corrupt((raw) => { for (const id of [KEY, QUEUE]) find(raw, id).observation.tells = ['eval_redteam']; })).toThrow(/tell "never_read": has no source/);
+  });
+  it('refuses a tell taught by an outcome that no find shows', () => {
+    expect(corrupt((raw) => { for (const id of [KEY, QUEUE]) find(raw, id).observation.tells = ['never_read']; })).toThrow(/tell "eval_redteam": no find shows it/);
   });
   it('refuses an outcome source naming an event or a choice that does not exist', () => {
     expect(corrupt((raw) => { tell(raw, 'eval_redteam').outcomes[0].event = 'dil_not_shipped'; })).toThrow(/tell "eval_redteam": unknown outcome "dil_not_shipped\/test_it_first"/);

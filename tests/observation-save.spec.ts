@@ -112,6 +112,30 @@ describe('a structurally wrong record is refused', () => {
   });
 });
 
+describe('a stored deal is bounded (reviewers G N1 and H N4 on #662)', () => {
+  const dealt = () => tick(atFinds(toRun(2)), STEP, preview);
+  const refuses = (state: GameState, change: (raw: Json) => void, why: RegExp) => { expect(() => edited(state, change)).toThrow(SaveError); expect(() => edited(state, change)).toThrow(why); };
+
+  it('accepts the deal play stored, and a deal a content change left short', () => {
+    expect(edited(dealt(), () => undefined).observation.deals).toEqual({ [DECK]: [KEY] });
+    expect(edited(dealt(), (raw) => { raw.observation.deals[DECK] = []; }).observation.deals).toEqual({ [DECK]: [] });
+    // A member content no longer has is dropped first, so what remains is within the bound.
+    expect(edited(dealt(), (raw) => { raw.observation.deals[DECK] = ['dil_find_retired', QUEUE]; }).observation.deals).toEqual({ [DECK]: [QUEUE] });
+  });
+  it('refuses more planted finds than the deck plants', () => {
+    refuses(dealt(), (raw) => { raw.observation.deals[DECK] = [KEY, QUEUE]; }, /deals more planted finds than deck "subnet_finds" plants/);
+  });
+  it('refuses a find dealt twice', () => {
+    refuses(dealt(), (raw) => { raw.observation.deals[DECK] = [KEY, KEY]; }, /observation\.deals.*a find is dealt once/);
+    refuses(dealt(), (raw) => { raw.observation.deals[DECK] = [KEY, QUEUE, KEY]; }, /a find is dealt once/);
+  });
+  it('refuses a deal in an iteration before the deck opens', () => {
+    const first = atFinds(toRun(1));
+    expect(first.iteration).toBe(1);
+    refuses(first, (raw) => { raw.observation.deals[DECK] = [KEY]; }, /deals deck "subnet_finds" before it opens/);
+  });
+});
+
 describe('unknown ids reconcile away', () => {
   const played = () => atFinds(nextRun(meet(meet(atFinds(toRun(2)), KEY, 'take'), QUEUE, 'take')));
 

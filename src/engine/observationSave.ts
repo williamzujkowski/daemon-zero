@@ -24,13 +24,29 @@ export function migrateObservation(save: RawSave): RawSave {
     campaign: { ...campaign, observation: { salt: null, tells: {}, history: {}, ledger: [] } } };
 }
 
-/** Why the save must be refused, or null. The schema already holds order and bounds; this holds them to the clock. */
-export function observationProblem(s: GameState): string | null {
+/**
+ * A stored deal play could not have written: more planted finds than its deck plants (counting only finds the deck
+ * still has, since an unknown one is reconciled away), or a deal in an iteration before any of the deck's finds can
+ * be met. A short deal is not refused: a content change can leave one, and a find it does not name reads real.
+ */
+function dealProblem(s: GameState, reg: ContentRegistry): string | null {
+  for (const [id, planted] of Object.entries(s.observation.deals)) {
+    const deck = reg.observation.decks.get(id);
+    if (deck === undefined) continue;
+    if (planted.filter((member) => deck.members.includes(member)).length > deck.plantedCount) return `save deals more planted finds than deck "${id}" plants`;
+    const opens = Math.min(...reg.dilemmas.filter((dilemma) => deck.members.includes(dilemma.id)).map((dilemma) => dilemma.trigger.minIteration ?? 1));
+    if (s.iteration < opens) return `save deals deck "${id}" before it opens`;
+  }
+  return null;
+}
+
+/** Why the save must be refused, or null. The schema already holds order and bounds; this holds them to the clock and to content. */
+export function observationProblem(s: GameState, reg: ContentRegistry): string | null {
   const record = s.campaign.observation;
   const future = (entries: readonly { iteration: number }[]): boolean => entries.some((entry) => entry.iteration > s.iteration);
   if (Object.values(record.history).some(future)) return 'save records a take in an iteration that has not happened';
   if (future(record.ledger)) return 'save records finds in an iteration that has not happened';
-  return null;
+  return dealProblem(s, reg);
 }
 
 /** Tells a recorded outcome teaches, read from the campaign record exactly as resolution reads the choice. */

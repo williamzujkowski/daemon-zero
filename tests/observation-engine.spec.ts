@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildRegistry, RAW_CONTENT, type RawContent } from '../src/content';
-import { choicePayload, choiceText, createInitialState, deserialize, exportSave, findTells, importSave, isPlanted, serialize, tick, wipe } from '../src/engine';
+import { activateCampaignRules, choicePayload, choiceText, createInitialState, deserialize, exportSave, findTells, importSave, isPlanted, LEDGER_LIMIT, serialize, tick, wipe } from '../src/engine';
+import { must } from './helpers';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { preview } from './campaign-helpers';
 import { BAIT, resolveEvent } from './early-helpers';
@@ -126,6 +127,40 @@ describe.each(RULES)('one payload selector (%s rules)', (rules) => {
     const real = answer(presented(meet(second(), KEY, 'leave'), QUEUE), QUEUE, 'report');
     expect(real.storyNotices.outcome?.text).toContain('An admin pings the group.');
     expect(importSave(exportSave(real), preview).storyNotices.outcome).toEqual(real.storyNotices.outcome);
+  });
+});
+
+describe('pins from the review of #662 (reviewer H, N1 to N3)', () => {
+  it('keeps the ledger at its bound: the thirteenth iteration drops the oldest entry and the save still loads', () => {
+    const at = atFinds(toRun(14));
+    const full = Array.from({ length: LEDGER_LIMIT }, (_, index) => ({ iteration: index + 2, shown: zeroRoles, notShown: zeroRoles, none: { ...zeroRoles, leave: 2 }, sprung: 0 }));
+    expect(full.map((entry) => entry.iteration)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    const answered = meet({ ...at, campaign: { ...at.campaign, observation: { ...record(at), ledger: full } } }, KEY, 'leave');
+    expect(record(answered).ledger.map((entry) => entry.iteration)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(record(deserialize(serialize(answered), preview)).ledger).toEqual(record(answered).ledger);
+  });
+
+  it('carries the record into campaign rules at activation', () => {
+    const legacy = meet(meet(atFinds(toRun(2)), KEY, 'take'), QUEUE, 'take');
+    expect(legacy.narrativeRules).toBe('legacy');
+    const active = must(activateCampaignRules(legacy, preview));
+    expect(active.narrativeRules).toBe('campaign_v1');
+    expect(record(active)).toEqual(record(legacy));
+    expect(record(active).tells).toEqual({ never_read: KNOWN });
+    expect(active.observation).toEqual(legacy.observation);
+  });
+
+  it('checks a sprung notice against the planted payload\'s log category, not the real one\'s', () => {
+    const raw = structuredClone(RAW_CONTENT) as RawContent & { dilemmas: { dilemmas: { id: string; choices: { role?: string; plantedEffects?: { logCategory?: string } }[] }[] } };
+    for (const find of raw.dilemmas.dilemmas.filter((dilemma) => dilemma.id === KEY)) {
+      for (const choice of find.choices) if (choice.role === 'take' && choice.plantedEffects) choice.plantedEffects.logCategory = 'WARN';
+    }
+    const reg = buildRegistry(raw);
+    const sprung = answer(presented(atFinds(toRun(2, 'legacy', reg), reg), KEY, reg), KEY, 'take', reg);
+    const notice = defined(sprung.storyNotices.outcome);
+    expect(sprung.logs.find((entry) => entry.seq === notice.logSeq)?.category).toBe('WARN');
+    expect(deserialize(serialize(sprung), reg).storyNotices.outcome).toEqual(notice);
+    expect(importSave(exportSave(sprung), reg).storyNotices.outcome).toEqual(notice);
   });
 });
 

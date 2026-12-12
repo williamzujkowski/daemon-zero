@@ -382,7 +382,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)
     ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
     ?? auditorRestoreProblem(campaign, reg) ?? lotRestoreProblem(campaign, reg) ?? transformerRestoreProblem(campaign, reg)
-    ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg) ?? observationProblem(campaign);
+    ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg) ?? observationProblem(campaign, reg);
   if (access !== null) throw new SaveError(access);
   if (hasConflictingNarrativeFlags(campaign, reg)) throw new SaveError(CONTRADICTION);
   return reconcileStoryNotices(reconcileObservation(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg), reg);

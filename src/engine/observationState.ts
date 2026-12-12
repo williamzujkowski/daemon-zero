@@ -41,8 +41,13 @@ export const ObservationRecordSchema = z.strictObject({
   ledger: z.array(LedgerEntrySchema).max(LEDGER_LIMIT).refine(ascending, 'iterations must ascend'),
 });
 
-/** This iteration's deals: the planted member ids of each deck dealt so far. */
-export const IterationObservationSchema = z.strictObject({ deals: z.record(id, z.array(id)) });
+/**
+ * This iteration's deals: the planted member ids of each deck dealt so far, each find once. How many a deck may plant
+ * and when it opens are content's to say, so the load check holds a deal to those (observationSave.ts).
+ */
+export const IterationObservationSchema = z.strictObject({
+  deals: z.record(id, z.array(id).refine((planted) => new Set(planted).size === planted.length, 'a find is dealt once')),
+});
 
 /** A finished run's find counts by role, and how many takes sprang a test. */
 export const FindCountsSchema = z.strictObject({ take: count, inspect: count, report: count, leave: count, sprung: count });
