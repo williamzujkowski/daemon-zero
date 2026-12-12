@@ -2337,15 +2337,25 @@ refused }`. Schema 42; the v42 step writes nothing, because no earlier build wro
 
 **Eviction (S3).** `keptStatements` keeps the eight most recent iterations holding any statement **and** every
 iteration the window reads, so a lie stays while it is in the window however many decline-only or ask-only lives
-follow. Integrity holds the window no wider than the eight, so `STATEMENT_LIMIT` is `(2 x 8 + 1) x 8`. Keeping again
-what was kept keeps everything, and that is the load check that replaces slice 01's "more than eight earlier
-iterations".
+follow. Integrity holds the window no wider than the eight, so `STATEMENT_LIMIT` is `(2 x 8 + 1) x 8`.
 
 **Loads.** Besides slice 01's refusals: two asks in one note and iteration; an ask naming an answer, or an answer
-naming an ask (an id of the other kind counts as known content, so it is refused rather than dropped); this instance's
-ask granted while the earlier statements discount, or refused while they take (S6; whether a checked ask's grounds
-held cannot be read back, since grounds may be transient); an ask in a note whose opening nodes it does not own. A
-content drop removes an ask's whole note iteration like an answer's.
+naming an ask (an id of the other kind counts as known content, so it is refused rather than dropped); an ask in a
+note whose opening nodes this instance does not own (S6). A content drop removes an ask's whole note iteration like an
+answer's. Then `withKeptStatements` re-runs the wipe's eviction over the earlier iterations: a save holds what a wipe
+kept under the content it was played on, and a build that narrows her window keeps less. That replaces slice 01's
+refusal of "more than eight earlier iterations", which heals the same way.
+
+**What is and is not save-coupled (reviewer Q's B2 on PR #668).** Tuning these never makes a played save unloadable:
+her thresholds (`window`, `matched`, `againstInterest`; a narrower window evicts on load as a wipe would), an answer's
+`againstInterest`, a request's grounds and grant sizes. Her weight is derived on every read, and an ask's status is
+frozen: a load never re-reads it against today's weight, this life's or an earlier one's, so a refused ask stays
+refused if later content would have granted it. Still save-coupled, as slice 01 recorded: an answer's `kind` (a status
+its kind cannot settle to is refused), an answer's or a request's id (a removed one drops that note's iteration whole;
+one moved to the other kind is refused), a gate on its topic holding and a note's opening nodes for the life being
+lived, and a note's `minIteration`. `tests/evaluator-request-save.spec.ts` plays each of Q's probes (matched 2 to 1 with
+a mid-life ask; window 3 to 2 after three candid and eight decline-only lives; an answer newly marked against
+interest) and loads them.
 
 **Integrity (`integrityRequest.ts`).** Non-empty grounds (J2); one grant, an effect or her file; an effect only of
 cycles up or audit activity down, never a trait; a suspicion grant at most the note's cheapest against-interest cost

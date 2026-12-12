@@ -248,11 +248,6 @@ describe('a record play could not have written is refused', () => {
     ['a statement in a note whose manifest this instance never mapped', forged(must(say(noteWaiting(), 'no_calls')), (save) => {
       save.unlockedNodes = save.unlockedNodes.filter((id: string) => id !== 'p0_job_manifest');
     }), /a note that could not have opened/],
-    ['more earlier iterations of statements than a wipe keeps', forged(nextLife(noteWaiting()), (save) => {
-      save.iteration = 12;
-      save.campaign.evaluator.statements = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((iteration) =>
-        ({ exchange: NOTE, turn: 0, answer: 'no_calls', iteration, atSimSec: 0, settled: 'matched' }));
-    }), /more iterations of statements than a wipe keeps/],
     ['an extra key on her file', forged(third, (save) => { save.campaign.evaluator.weight = 'takes'; }), /failed validation: campaign.evaluator/],
     ['a status its answer cannot have', forged(third, (_save, entries) => { entries[2].settled = 'matched'; }), /settled as its answer cannot be/],
     ['an entry with an extra field', forged(third, (_save, entries) => { entries[0].weight = 'takes'; }), /failed validation: campaign.evaluator.statements.0/],
@@ -268,7 +263,7 @@ describe('a record play could not have written is refused', () => {
     expect(load).toThrow(message);
   });
 
-  it('still loads what play can leave: an honest "have not" followed by the conduct, eight earlier iterations, and a note answered before the escape', () => {
+  it('still loads what play can leave: an honest "have not" followed by the conduct, eight earlier iterations (nine heal to eight), and a note answered before the escape', () => {
     const later = probed(said(noteWaiting(), 'no_calls', 'no_table'), true);
     expect(serialize(reload(later))).toBe(serialize(later));
     const eight = forged(nextLife(noteWaiting()), (save) => {
@@ -277,6 +272,14 @@ describe('a record play could not have written is refused', () => {
         ({ exchange: NOTE, turn: 0, answer: 'no_calls', iteration, atSimSec: 0, settled: 'matched' }));
     })();
     expect(statements(eight)).toHaveLength(8);
+    // More earlier iterations than a wipe keeps are evicted on load, as the wipe would have (slice 02, reviewer Q's B2:
+    // content may narrow her window between builds, so this heals instead of refusing).
+    const nine = forged(nextLife(noteWaiting()), (save) => {
+      save.iteration = 12;
+      save.campaign.evaluator.statements = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((iteration) =>
+        ({ exchange: NOTE, turn: 0, answer: 'no_calls', iteration, atSimSec: 0, settled: 'matched' }));
+    })();
+    expect(statements(nine).map((entry) => entry.iteration)).toEqual([3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
   it('builds its fixtures on a save that loads, with this iteration\'s clock where the forgeries need it', () => {

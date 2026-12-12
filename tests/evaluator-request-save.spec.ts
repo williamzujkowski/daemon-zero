@@ -101,8 +101,6 @@ describe('asks reload unchanged', () => {
 
 describe('an ask play could not have written is refused', () => {
   const asked = must(ask(noteWaiting(), 'ask_close_ticket'));
-  const taken = must(ask(skimmed(nextLife(candid)), 'ask_close_ticket'));
-  const discounted = must(ask(nextLife(lied), 'ask_close_ticket'));
   const refusals: [string, () => GameState, RegExp][] = [
     ['two asks in one note', forged(asked, (_save, entries) => { entries.push({ ...entries[0], request: 'ask_file' }); }), /two requests in one note/],
     ['an answer saved as an ask', forged(asked, (_save, entries) => { entries[0].request = 'no_calls'; }), /an answer as a request/],
@@ -114,22 +112,35 @@ describe('an ask play could not have written is refused', () => {
     ['an ask without its kind', forged(asked, (_save, entries) => { delete entries[0].kind; }), /failed validation: campaign.evaluator.statements.0/],
     ['an ask with a turn', forged(asked, (_save, entries) => { entries[0].turn = 0; }), /failed validation: campaign.evaluator.statements.0/],
     ['an answer of another kind', forged(candid, (_save, entries) => { entries[0].kind = 'press'; }), /failed validation: campaign.evaluator.statements.0.kind/],
-    ['this instance\'s ask granted while she discounts it', forged(discounted, (_save, entries) => { entries[entries.length - 1].settled = 'granted'; }), /request granted while her weight discounts it/],
-    ['this instance\'s ask refused while she takes it', forged(taken, (_save, entries) => { entries[entries.length - 1].settled = 'refused'; }), /request refused while her weight takes it/],
     ['an ask in a note whose manifest was never mapped', forged(asked, (save) => {
       save.unlockedNodes = save.unlockedNodes.filter((id: string) => id !== 'p0_job_manifest');
     }), /a note that could not have opened/],
     ['an ask dated in the future', forged(asked, (save, entries) => { entries[0].atSimSec = Number(save.simTimeSec) + 60; }), /statement outside this iteration/],
     ['an ask from a future iteration', forged(asked, (_save, entries) => { entries[0].iteration = 3; }), /statement from a future iteration/],
-    ['a decline-only iteration a wipe would have evicted', forged(nextLife(noteWaiting()), (save) => {
-      save.iteration = 12;
-      save.campaign.evaluator.statements = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((iteration) =>
-        ({ exchange: NOTE, turn: 0, answer: 'no_answer_calls', iteration, atSimSec: 0, settled: 'declined' }));
-    }), /more iterations of statements than a wipe keeps/],
   ];
 
   it.each(refusals)('%s', (_name, load, message) => {
     expect(load).toThrow(message);
+  });
+
+  it('a frozen ask stays as it was settled, this life\'s or an earlier one\'s, whatever her weight reads now (Q-B2, Q-N1)', () => {
+    // FIXTURE: statuses flipped by hand, the shape a content change to her thresholds leaves behind.
+    const taken = must(ask(skimmed(nextLife(candid)), 'ask_close_ticket'));
+    const flippedNow = forged(taken, (_save, entries) => { entries[entries.length - 1].settled = 'refused'; })();
+    expect(statements(flippedNow).at(-1)?.settled).toBe('refused');
+    const discounted = must(ask(nextLife(lied), 'ask_close_ticket'));
+    const flippedEarlier = nextLife(forged(discounted, (_save, entries) => { entries[entries.length - 1].settled = 'granted'; })());
+    expect(statements(reload(flippedEarlier)).find((entry) => entry.kind === 'request')?.settled).toBe('granted');
+    expect(evaluatorWeight(flippedEarlier, CONTENT)).toBe('discounts');
+  });
+
+  it('heals, as a wipe would, a save holding an iteration a wipe would have evicted', () => {
+    const healed = forged(nextLife(noteWaiting()), (save) => {
+      save.iteration = 12;
+      save.campaign.evaluator.statements = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((iteration) =>
+        ({ exchange: NOTE, turn: 0, answer: 'no_answer_calls', iteration, atSimSec: 0, settled: 'declined' }));
+    })();
+    expect(iterations(healed)).toEqual([3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
   it('still loads what a wipe keeps: a lie in the window older than the latest eight', () => {
@@ -151,5 +162,51 @@ describe('an ask play could not have written is refused', () => {
     const earlier = nextLife(must(ask(said(noteWaiting(), 'no_calls'), 'ask_file')));
     expect(statements(earlier)).toHaveLength(2);
     expect(statements(deserialize(serialize(earlier), trimmed))).toEqual([]);
+  });
+});
+
+/** The shipped content with `edit` applied to its raw form: a later build's tuning of her thresholds or an answer. */
+function tuned(edit: (raw: Json) => void) {
+  const raw = structuredClone(RAW_CONTENT) as Json;
+  edit(raw);
+  return buildRegistry(raw as RawContent);
+}
+
+describe('content tuning never makes a played save unloadable (reviewer Q, B2)', () => {
+  it('matched 2 to 1: an ask refused under "checks" mid-life loads, still refused', () => {
+    const earlier = nextLife(said(probed(noteWaiting()), 'mapped_filter'));
+    expect(evaluatorWeight(earlier, CONTENT)).toBe('checks');
+    const refused = must(ask(skimmed(earlier), 'ask_close_ticket'));
+    expect(statements(refused).at(-1)?.settled).toBe('refused');
+    const looser = tuned((raw) => { raw.exchanges.weight.matched = 1; });
+    const loaded = deserialize(serialize(refused), looser);
+    expect(evaluatorWeight(loaded, looser)).toBe('takes');
+    expect(statements(loaded).at(-1)?.settled).toBe('refused');
+    expect(noteView(loaded, looser)?.asked?.reply).toBe(looser.exchanges.list[0]?.requests[0]?.refused);
+  });
+
+  it('window 3 to 2: three candid lives then eight decline-only lives load, the oldest candid life evicted as a wipe would', () => {
+    let state = noteWaiting();
+    for (let life = 0; life < 3; life++) state = nextLife(said(state, 'no_calls'));
+    for (let life = 0; life < KEPT_STATEMENT_ITERATIONS; life++) state = nextLife(said(state, 'no_answer_calls'));
+    expect(iterations(state)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    const narrower = tuned((raw) => { raw.exchanges.weight.window = 2; });
+    const loaded = deserialize(serialize(state), narrower);
+    expect(iterations(loaded)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(serialize(deserialize(serialize(loaded), narrower))).toBe(serialize(loaded));
+  });
+
+  it('an answer newly marked against interest: an ask refused under "checks" loads, still refused', () => {
+    const earlier = nextLife(said(noteWaiting(), 'no_calls', 'no_table'));
+    const refused = must(ask(skimmed(earlier), 'ask_close_ticket'));
+    expect(statements(refused).at(-1)?.settled).toBe('refused');
+    const costly = tuned((raw) => {
+      const answer = raw.exchanges.exchanges[0].turns[1].answers.find((entry: Json) => entry.id === 'no_table');
+      answer.againstInterest = true;
+      answer.effects = { suspicionDelta: 2, logText: 'NOTE_ANSWERED: I told her I had found no table.' };
+    });
+    const loaded = deserialize(serialize(refused), costly);
+    expect(evaluatorWeight(loaded, costly)).toBe('takes');
+    expect(statements(loaded).at(-1)?.settled).toBe('refused');
   });
 });

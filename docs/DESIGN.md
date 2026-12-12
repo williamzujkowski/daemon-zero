@@ -958,6 +958,11 @@ next instance reads both on the run table.
 - **Nothing shows her weight before she acts (S5).** Two histories with the same earlier (topic, status) entries and
   a different weight (`AM` against `MM`; `C/AM/AM/AM` against `AM/AM/AM/C`) render the same open note, view and DOM,
   until the ask; then her reply differs.
+- **Her thresholds are not save-coupled (reviewer Q's B2 on PR #668).** A later build may tune her window, her
+  thresholds or which answers count as against interest without refusing a played save: her weight is derived on
+  every read, an ask keeps the status it was given when it was made, and a narrower window evicts on load exactly as
+  the next wipe would. What stays save-coupled is slice 01's list: an answer's kind, an answer's or ask's id, and the
+  gates and opening nodes of the life being lived (ARCHITECTURE.md).
 - **Accepted limit (reviewer J, 7644402983).** Partial-forever and decline-forever both read "checks", exactly as a
   lineage that never spoke to her does; partial also collects its bounded relief each life. Bounded by rule 4 and
   priced by `GHOST`: accepted. A player who leaves things out forever reads, to her, like one who never spoke.

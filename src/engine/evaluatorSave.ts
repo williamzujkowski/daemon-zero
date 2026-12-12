@@ -1,16 +1,17 @@
 /**
  * Her file across saves and wipes (#655 slices 01 and 02, reviewer D's R5, reviewer N's S1, S3 and S6). A wipe keeps
- * the most recent iterations that hold statements, and every iteration her weight's window reads, whole. A load drops a note's iteration whole when content no longer has what a statement names,
- * and refuses, never heals, a record play could not have written: out of order, outside its iteration's clock,
- * before activation or the note's window, from a future iteration, under legacy rules, two answers to one turn, a
- * turn without the one before it, a status its answer cannot have, two asks in one note, an id of the wrong kind,
- * earlier iterations a wipe would not have kept, or, for this instance, a note it could not have opened, an answer its
- * turn could not have offered and an ask settled as her weight could not have settled it.
+ * the most recent iterations that hold statements, and every iteration her weight's window reads, whole. A load drops
+ * a note's iteration whole when content no longer has what a statement names, re-runs the wipe's eviction over earlier
+ * iterations (content may have narrowed her window), and refuses, never heals, a record play could not have written:
+ * out of order, outside its iteration's clock, before activation or the note's window, from a future iteration, under
+ * legacy rules, two answers to one turn, a turn without the one before it, a status its answer cannot have, two asks in
+ * one note, an id of the wrong kind, or, for this instance, a note it could not have opened and an answer its turn
+ * could not have offered. An ask's frozen status is never re-read against her weight (reviewer Q, B2).
  */
 import type { ContentRegistry } from '../content/registry';
 import { KIND_STATUS, type Exchange, type NoteAnswer } from '../content/schemaExchange';
 import { isAnswer, KEPT_STATEMENT_ITERATIONS, type AnswerStatement, type EvaluatorState, type RequestStatement, type Statement } from './evaluatorState';
-import { evaluatorWeight, windowIterations } from './evaluatorWeight';
+import { windowIterations } from './evaluatorWeight';
 import { meetsRequirements } from './query';
 import type { GameState } from './state';
 
@@ -80,6 +81,19 @@ export function withKnownStatements(s: GameState, reg: ContentRegistry): GameSta
   return { ...s, campaign: { ...s.campaign, evaluator: { statements: statements.filter((entry) => !lost.has(key(entry))) } } };
 }
 
+/**
+ * Re-runs a wipe's eviction over the earlier iterations (reviewer Q, B2): a save holds what a wipe kept under the
+ * content it was played on, and a later build that narrows her window keeps less. Healing, not refusing, since a wipe
+ * applying the same rule would have left exactly this; the iteration being lived is never touched.
+ */
+export function withKeptStatements(s: GameState, reg: ContentRegistry): GameState {
+  const { statements } = s.campaign.evaluator;
+  const earlier = statements.filter((entry) => entry.iteration < s.iteration);
+  const kept = new Set(keptStatements(earlier, reg));
+  if (kept.size === earlier.length) return s;
+  return { ...s, campaign: { ...s.campaign, evaluator: { statements: statements.filter((entry) => entry.iteration >= s.iteration || kept.has(entry)) } } };
+}
+
 /** Every entry's time against the save's clock: an earlier instance's before this iteration began, this one's inside it. */
 function clockProblem(s: GameState, entry: Statement): string | null {
   if (entry.iteration < s.iteration) return entry.atSimSec > s.iterationStartedAtSimSec ? 'save records an earlier statement after this iteration began' : null;
@@ -100,17 +114,12 @@ function offeredProblem(s: GameState, entry: Statement, exchange: Exchange | und
 }
 
 /**
- * An ask by its kind's rules: one per note per instance (checked with the turns), never under an answer's id, and,
- * for this instance, settled as her weight allows: never granted while she discounts, never refused while she takes.
- * Whether a checked ask's grounds held cannot be read back, since grounds may be transient.
+ * An ask by its kind's rules: one per note per instance (checked with the turns) and never under an answer's id. Its
+ * status is frozen: it is never re-read against her weight, which content may tune between builds (reviewer Q, B2),
+ * and whether a checked ask's grounds held cannot be read back, since grounds may be transient.
  */
-function requestProblem(s: GameState, entry: RequestStatement, exchange: Exchange | undefined, reg: ContentRegistry): string | null {
-  if (exchange?.turns.some((turn) => turn.answers.some((answer) => answer.id === entry.request))) return 'save records an answer as a request';
-  if (entry.iteration !== s.iteration) return null;
-  const weight = evaluatorWeight(s, reg);
-  if (entry.settled === 'granted' && weight === 'discounts') return 'save records a request granted while her weight discounts it';
-  if (entry.settled === 'refused' && weight === 'takes') return 'save records a request refused while her weight takes it';
-  return null;
+function requestProblem(entry: RequestStatement, exchange: Exchange | undefined): string | null {
+  return exchange?.turns.some((turn) => turn.answers.some((answer) => answer.id === entry.request)) ? 'save records an answer as a request' : null;
 }
 
 function entryProblem(s: GameState, entry: Statement, reg: ContentRegistry): string | null {
@@ -118,7 +127,7 @@ function entryProblem(s: GameState, entry: Statement, reg: ContentRegistry): str
   if (entry.iteration < (s.campaign.activatedAtIteration ?? Infinity)) return 'save records a statement before campaign rules';
   const exchange = exchangeOf(reg, entry);
   if (exchange && entry.iteration < (exchange.opens.minIteration ?? 1)) return 'save records a statement before its note could open';
-  if (!isAnswer(entry)) return clockProblem(s, entry) ?? requestProblem(s, entry, exchange, reg) ?? offeredProblem(s, entry, exchange, undefined, reg);
+  if (!isAnswer(entry)) return clockProblem(s, entry) ?? requestProblem(entry, exchange) ?? offeredProblem(s, entry, exchange, undefined, reg);
   if (exchange?.requests.some((request) => request.id === entry.answer)) return 'save records a request as an answer';
   const answer = answerOf(reg, entry);
   // No shipped topic is a pledge, so nothing is ever open; a status the answer's kind cannot settle to was not written by play.
@@ -157,9 +166,6 @@ export function evaluatorProblem(s: GameState, reg: ContentRegistry): string | n
     return !previous || (entry.iteration >= previous.iteration && entry.atSimSec >= previous.atSimSec);
   });
   if (!ordered) return 'save records statements out of order';
-  // A live save holds what a wipe kept and its own: keeping again what was kept keeps everything.
-  const earlier = statements.filter((entry) => entry.iteration < s.iteration);
-  if (keptStatements(earlier, reg).length !== earlier.length) return 'save records more iterations of statements than a wipe keeps';
   for (const entry of statements) {
     const problem = entryProblem(s, entry, reg);
     if (problem !== null) return problem;
