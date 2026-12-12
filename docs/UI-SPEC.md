@@ -1359,7 +1359,7 @@ route event has moved the instance off the guest job.
 - **The run table.** Under each listed run that left statements, one muted, indented line per statement: what was
   said, then the record's side (`run-said-<iteration>-<n>`).
 - **Measured** (docs/UI-SIZES.md, "The evaluator's note"): at 360x640 the row is 44 px, one line, below the last
-  purchase, and hiding it moves the first purchase by 0 px. At 200% text the row wraps to 120 px on a phone width and
+  purchase, and hiding it moves the first purchase by 0 px. At 200% text the row wraps to 114 px on a phone width and
   every control of the open note stays reachable with no sideways scroll.
 
 ## Who you are becoming (#535)

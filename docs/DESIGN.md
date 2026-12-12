@@ -819,8 +819,11 @@ in-game reference entries that say this to the player ship with slice 03.
   slice, and the folded row sits below the purchases: at 360x640 it measured 554 px below the viewport's bottom edge
   on the audited save (docs/UI-SIZES.md). A screen-reader user hears the announcer's one line; a sighted player has to
   scroll. This is the spec's own attack point 7 and is left to design review, not tuned in the implementation.
-- **GHOST may be wanted.** A covert player may take the lie for the trait. Two `GHOST` a life count only in the
-  iteration that ends, and changed the ending of no measured route (docs/BALANCE.md).
+- **GHOST may be wanted, and two can tip a close record.** A covert player may take the lie for the trait. A note's
+  `GHOST` is operational evidence, so it counts only in the iteration that ends. Reviewer C asked BALANCE.md to show
+  that two a life cannot alone flip an ending. Measured, that holds for the three sim routes that reach an ending and
+  for every route with a clear lead, and **does not hold** for a record with nothing on it or one already tied with the
+  Ghost family (docs/BALANCE.md, "The evaluator's note"). Left for reviewer C and the slice 02 playtest note.
 
 ## Endings
 

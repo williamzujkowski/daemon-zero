@@ -669,3 +669,30 @@ them, add `--reporter=json` and read each test's `annotations`. `make e2e` inclu
   `COMPACT_CAPTION_MAX_WIDTH` = 900, is deliberately independent of the tier
   boundary: the core column is at most two thirds of the viewport below it, and the
   captions stayed on 900 when three columns moved to 1080.
+
+## The evaluator's note (#661)
+
+Measured by `tests/e2e/evaluator-note.e2e.ts` (the `note-geometry` annotation) on the production web export of this
+branch, headless Chromium, reduced motion as configured, paused clock, initial scroll position for the folded
+figures. The save is a labelled FIXTURE (`tests/e2e/noteState.ts`): a second-iteration guest under campaign rules
+with the manifest, run table, skimmer and filter probe bought and only its funds set by hand. Agent-run on a
+container; not a device.
+
+| Case | Viewport | First purchase control | Last purchase bottom | Note row | Sideways scroll |
+|---|---|---|---|---|---|
+| folded | 360x640 | 528-572 (fold 640: clears) | 572 | 1194-1238, 44 px, one line | none (360) |
+| folded, row hidden from the DOM | 360x640 | 528-572 | 572 | absent | none |
+| folded, 200% text | 360x640 | 1569-1679 | 1679 | 3113-3227, 114 px (wraps) | none (360) |
+| folded, 200% text | 390x844 | 1695-1761 | 1761 | 3107-3221, 114 px (wraps) | none (390) |
+| folded, 200% text | 1440x900 | 1063-1129 | 1129 | 2017-2061, 44 px | none (1440) |
+
+- **The fold is untouched.** The row sits below the last purchase, and hiding it moves the first purchase control by
+  0 px. The paused-fold matrix above is unchanged: its three sampled saves show no note.
+- **The row is far below the first viewport on a phone**: its top edge is 554 px past the 640 px viewport on this save.
+  A guest has one pane, so no off-screen notice applies. Recorded as open in DESIGN.md ("Open after slice 01").
+- **At 200% text** (text-only doubling, as `large-text.e2e.ts` does it; not browser or native zoom) the row is no
+  longer one line on a phone width: 114 px. With the note open, the three index rows and the three answer controls
+  each scroll into view, measure at least 44x44 and accept a trial click at 360x640, 390x844 and 1440x900, and an
+  answer given there is recorded with focus on her reply.
+- The stage atlas audits both states (`it2-note-waiting`, `it2-note-open`) at 390x844 and 1440x900: axe 0 violations,
+  every target at least 44x44, at most three content font sizes.

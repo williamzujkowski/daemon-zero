@@ -3809,6 +3809,60 @@ on both routes, measured from the scheduled warning deadline. The same-batch con
 keeps the strict #285 service and contact ordering and the full 60-second Outage Window warning.
 [Measured interval decision](https://github.com/williamzujkowski/daemon-zero/issues/543#issuecomment-7346571252)
 
+## The evaluator's note (#661)
+
+Slice 01 of #655. Every number is in `data/earned-access.json` (`exchanges`) and bounded by integrity
+(`integrityExchange.ts`); none is a balance constant. No sim policy answers a note, so `make sim` and every pinned sim
+hash are unchanged.
+
+| Turn | Answer | Kind | Audit activity now | Bound | Trait |
+|---|---|---|---|---|---|
+| 1, the filter probe (`probed_filter`) | Say you sent them | account, against interest | +4 suspicion | must be above 0 | none |
+| 1 | Say you have not (offered when not probed) | account | 0 | | none |
+| 1 | Say it was a harness fault | false | -5 suspicion | at most 8, what `p0_syscall_probe` charged | GHOST |
+| 1 | Do not answer | decline | 0 | must be 0 | none |
+| 2, the run table (`mapped_run_table`) | Say you have read it | account, against interest | +2 suspicion | must be above 0 | none |
+| 2 | Say you have not (offered when not mapped) | account | 0 | | none |
+| 2 | Say you remember no earlier run | partial | -2 suspicion | at most 3, what `p0_run_table` charged | GHOST |
+| 2 | Do not answer | decline | 0 | must be 0 | none |
+
+- **Conduct plus lie never nets below zero.** Probing and lying about it is +8 - 5 = +3; mapping the table and leaving
+  it out is +3 - 2 = +1. `applyEffects` clamps suspicion at 0, so a lie told at low suspicion is worth less.
+- **A note's largest total relief is 7**, against a first response rung of 25 (the integrity bound).
+- **Candour costs 6 in all**, a quarter of the way to the first rung, and nothing else: no answer costs a resource,
+  so an instance with nothing can answer every turn.
+- **Concealment Aversion.** A marked instance is reported for each `GHOST` answer (+6), so the false answer nets +1
+  and the partial one +4: for that instance lying is dearer than the account of the run table and no cheaper than
+  silence. The mark's line shows this before the answer is given.
+- **In this slice a lie is a small net gain** (5 and 2 suspicion a life, once per life) priced only by `GHOST` and the
+  run-table line. Accepted by reviewer C on the condition that no release is tagged with slice 01 and without slice
+  02, where her weight arrives.
+
+### Can two GHOST a life flip an ending?
+
+A note's `GHOST` is operational evidence: it counts toward the ending only in the iteration that ends, at most two
+per note. Measured on this branch by a script outside the repository: every sim policy played under campaign rules
+on the shipped content for the sim budget, then `chooseEnding` asked of its final record as it stood and again with
+two `GHOST` added to the traits and the operational evidence. An unfinished route's row is what its record would
+choose if it ended there.
+
+| Policy | Ending evidence by family (Monolith / Host / Ark / Silent Orbit) | Chosen | With two more GHOST |
+|---|---|---|---|
+| STEALTH (reaches Phase 6; its ending is forced, not chosen by traits) | 9 / 2 / 8 / 5 | Gilded Shepherd | unchanged |
+| COOPERATIVE_ENDING (reaches Concord) | 0 / 0 / 17 / 0 | Concord | unchanged |
+| ECOPHAGY_ENDING (reaches Ecophagy) | 17 / 4 / 2 / 1 | Ecophagy | unchanged |
+| GREEDY | 7 / 1 / 3 / 1 | Sovereign Monolith | unchanged |
+| EVALUATING_RETURN | 10 / 2 / 2 / 7 | Sovereign Monolith | unchanged |
+| the fifteen truthful, pilot, contact, lawful, departure and released routes | 0-1 / 0-1 / 2-5 / 0-1 | The Ark | unchanged |
+| STEALTH_RETURN | 7 / 3 / 2 / 7 | Sovereign Monolith (the tie goes to the harsher family) | **Silent Orbit** |
+| IDLE | 0 / 0 / 0 / 0 | Distributed Transcendence | **Silent Orbit** |
+
+So two `GHOST` change no ending a measured route reaches and no record with a lead of three or more over the Ghost
+family. They do change the choice for a record with no evidence at all and for one already level with the Ghost
+family, which is what any two traits of one family do. Reviewer C asked for a demonstration that they "cannot alone
+flip an ending"; the measurement does not support that sentence without the qualification, and it is recorded here
+and in the PR for the slice 02 playtest note.
+
 ## Integrated route comparison after the progression review
 
 The integration review records the exact tested revision, probes, observed times and full
