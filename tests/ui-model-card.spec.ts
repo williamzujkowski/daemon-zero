@@ -23,6 +23,8 @@ const TABLE = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiC
 const MAIL = 'p2_admin_keylogger';
 const MOVED = 'WHO YOU ARE BECOMING is on your model card now.';
 const LABELS = ['ON FILE // ', 'KNOWN TO YOU // ', 'REFERENCE // '];
+/** Every shipped fixture, decoded once at module level (spec §7), for the checkpoint-header test. */
+const FIXTURES = Object.entries(makeFixtures()).map(([name, code]) => [name, importSave(code, CONTENT)] as const);
 
 /** A third iteration with the run table owned, and the given traits on record. */
 function lineage(traits: GameState['traits'] = []): GameState {
@@ -253,9 +255,9 @@ describe('the checkpoint header implies the card', () => {
     host.document.body.appendChild(container);
     const root = createRoot(container);
     let checked = 0;
-    for (const [name, code] of Object.entries(makeFixtures())) {
+    for (const [name, state] of FIXTURES) {
       current = name;
-      await act(async () => { gameStore.initialize(importSave(code, CONTENT), 0, null); root.render(createElement(Probe, { key: name })); await vi.advanceTimersByTimeAsync(0); });
+      await act(async () => { gameStore.initialize(state, 0, null); root.render(createElement(Probe, { key: name })); await vi.advanceTimersByTimeAsync(0); });
       checked++;
     }
     act(() => { root.unmount(); });
@@ -264,5 +266,7 @@ describe('the checkpoint header implies the card', () => {
     expect(last.size).toBe(checked);
     expect([...last.values()].filter((entry) => entry.known && !entry.available).map((entry) => entry.name)).toEqual([]);
     expect([...last.values()].some((entry) => entry.known)).toBe(true);
-  });
+    // One render per shipped fixture: about 3 s alone, and it went past the 5 s default under coverage on a shared
+    // 2-core machine (reviewer C2's N3 on #681).
+  }, 30_000);
 });
