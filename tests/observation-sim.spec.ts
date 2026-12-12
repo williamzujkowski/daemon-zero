@@ -29,10 +29,20 @@ function played(scenario: SimScenario): Promise<SimReport> {
 
 const zero = { take: 0, inspect: 0, report: 0, leave: 0 };
 
+/**
+ * Slice 02 (#671): the first deal now sets the salt from the log sequence, so each run's salt and deal are pinned, and
+ * its phase times must equal slice 01's BALANCE.md figures exactly: the careful bot leaves both finds, and Leave says
+ * and does the same whatever the deal.
+ */
+const PINNED = {
+  legacy: { salt: 93, planted: 'dil_find_idle_reservation', phases: [2882.8, 5601.2, 7943.9, 9802.3], end: 11382.5 },
+  campaign: { salt: 96, planted: 'dil_find_operator_key', phases: [2882.9, 5811.6, 8213.1, 10072.5], end: 11652.7 },
+} as const;
+
 describe.each([
   ['legacy', 'secondCareful', 'secondCarefulWithoutFinds'],
   ['campaign', 'secondCampaignCareful', 'secondCampaignCarefulWithoutFinds'],
-] as const)('the careful bot\'s second iteration under %s rules', (_rules, withFinds, baseline) => {
+] as const)('the careful bot\'s second iteration under %s rules', (rules, withFinds, baseline) => {
   it('finishes with every find left, and within the pacing gates', async () => {
     const run = await played(withFinds);
     expect(run.victory).toBe(true);
@@ -45,8 +55,17 @@ describe.each([
     expect(record.ledger).toEqual([{ iteration: 2, shown: zero, notShown: zero, none: { ...zero, leave: 2 }, sprung: 0, reportedPlanted: 0 }]);
     expect(record.history).toEqual({});
     expect(record.tells).toEqual({});
-    // The deck was dealt once, at the first omen: no history and a null salt plant the first member at iteration 2.
-    expect(run.finalState.observation.deals).toEqual({ subnet_finds: ['dil_find_operator_key'] });
+    // The deck was dealt once, at the first omen, which set the salt: with no history an odd salt plants the second
+    // member at iteration 2 and an even one the first.
+    expect(record.salt).toBe(PINNED[rules].salt);
+    expect(run.finalState.observation.deals).toEqual({ subnet_finds: [PINNED[rules].planted] });
+  }, SLOW_MS);
+
+  it('reaches every phase at slice 01\'s measured times, whatever the salt dealt', async () => {
+    const run = await played(withFinds);
+    const at = (sec: number | undefined) => Math.round((sec ?? NaN) * 10) / 10;
+    expect([3, 4, 5, 6].map((phase) => at(run.phaseReachedAtSec[phase]))).toEqual(PINNED[rules].phases);
+    expect(at(run.simSeconds)).toBe(PINNED[rules].end);
   }, SLOW_MS);
 
   it('reaches every phase within one find\'s hold of the baseline without finds', async () => {

@@ -85,6 +85,8 @@ describe('observed play and the evaluator stay apart in code (S4)', () => {
   it('no evaluator module imports an observation module', () => {
     const modules = readdirSync('src/engine').filter((name) => name.startsWith('evaluator') && name.endsWith('.ts'));
     expect(modules.length).toBeGreaterThan(0);
+    // The names come from listing src/engine itself, not from input.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
     for (const name of modules) expect(readFileSync('src/engine/' + name, 'utf8'), name).not.toMatch(/from '\.\/observation/);
   });
 });

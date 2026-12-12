@@ -38,12 +38,14 @@ export function findOpen(s: Pick<GameState, 'currentPhase'>, dilemma: Dilemma, r
 
 /**
  * Draft-only, when an omen is reserved. Deals the whole deck of a find once per iteration, from saved conduct alone,
- * so the answer is fixed before anything is presented and a reload cannot change it.
+ * so the answer is fixed before anything is presented and a reload cannot change it. The first deal of a campaign
+ * sets the salt from the log sequence (#671): saved, so a replay deals the same, and set once, so it survives wipes.
  */
 export function reserveDeal(d: GameState, dilemma: Dilemma, reg: ContentRegistry): void {
   const deck = reg.observation.decks.get(reg.observation.finds.get(dilemma.id)?.deck ?? '');
   if (deck === undefined || Object.hasOwn(d.observation.deals, deck.id)) return;
-  const record = d.campaign.observation;
+  const record = { ...d.campaign.observation, salt: d.campaign.observation.salt ?? d.logSeq };
+  d.campaign = { ...d.campaign, observation: record };
   const planted = dealPlanted(deck.members, deck.plantedCount, d.iteration, record.salt, record.history[deck.id] ?? []);
   d.observation = { deals: { ...d.observation.deals, [deck.id]: planted } };
 }

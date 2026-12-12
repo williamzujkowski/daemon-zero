@@ -44,9 +44,7 @@ describe('save v43 (acceptance 10)', () => {
       { take: 0, inspect: 0, report: 0, leave: 0, sprung: 0, reportedPlanted: null },
       { take: 0, inspect: 2, report: 0, leave: 0, sprung: 0, reportedPlanted: null },
     ]);
-    const { observation: _o, ...campaign } = migrated.campaign;
-    const { observation: _p, ...before } = raw.campaign;
-    expect(campaign).toEqual(before);
+    expect({ ...migrated.campaign, observation: null }).toEqual({ ...raw.campaign, observation: null });
     expect(migrated.legacy.runs.map(({ finds: _f, ...run }: Json) => run)).toEqual(raw.legacy.runs.map(({ finds: _f, ...run }: Json) => run));
     expect({ ...migrated, schemaVersion: 0, campaign: null, legacy: null }).toEqual({ ...raw, schemaVersion: 0, campaign: null, legacy: null });
   });
