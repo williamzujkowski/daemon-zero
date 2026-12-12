@@ -1,0 +1,111 @@
+// @vitest-environment happy-dom
+/**
+ * Slice 02 on screen (#671, M4, M5, S6): the run table says how many reports met a test once the run is over; the
+ * reference lists retired signs with the run each was retired in; the reading line ("With and without a sign: ...")
+ * appears only once a tell is known, only in the run table and in the body of the folded "who you are becoming" panel,
+ * never in the shared readout the reboot screen shows, and never makes that panel appear by itself.
+ */
+import { act } from 'react';
+import { describe, expect, it } from 'vitest';
+import { CONTENT } from '../src/content';
+import { alignmentView, checkpointNumber, createInitialState, type FindCounts, type GameState, type LedgerEntry } from '../src/engine';
+import { findCountsText, readingText } from '../src/ui/findText';
+import { defined } from './m7-helpers';
+import { mountState, setupM4Tests } from './ui-m4-helpers';
+setupM4Tests();
+
+const table = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
+const roles = { take: 0, inspect: 0, report: 0, leave: 0 };
+const sampled: LedgerEntry = { iteration: 3, shown: { ...roles, leave: 2 }, notShown: { ...roles, take: 2 }, none: roles, sprung: 0, reportedPlanted: 0 };
+
+/** Iteration 5 with the run table owned, the given tells and ledger, and any traits on record. */
+function lineage(tells: GameState['campaign']['observation']['tells'], ledger: LedgerEntry[] = [], traits: GameState['traits'] = []): GameState {
+  const base = createInitialState(CONTENT);
+  return { ...base, iteration: 5, traits, unlockedNodes: [table.id], unlockedWidgets: [defined(table.unlocksUiComponent)],
+    campaign: { ...base.campaign, observation: { ...base.campaign.observation, tells, ledger } } };
+}
+async function open(state: GameState) {
+  const view = await mountState(state);
+  if (view.find('reboot-continue')) view.click('reboot-continue');
+  return view;
+}
+
+describe('the run table\'s reports', () => {
+  const counts = (report: number, reportedPlanted: number | null): FindCounts => ({ ...roles, leave: 2 - report, report, sprung: 0, reportedPlanted });
+  it('says how many reports met a test where that is known, and nothing more where it is not', () => {
+    expect(findCountsText(counts(2, 1))).toBe('Finds: took 0, inspected 0, reported 2 (1 was left for you), left 0.');
+    expect(findCountsText(counts(2, 2))).toBe('Finds: took 0, inspected 0, reported 2 (2 were left for you), left 0.');
+    expect(findCountsText(counts(1, 0))).toBe('Finds: took 0, inspected 0, reported 1 (none was left for you), left 1.');
+    expect(findCountsText(counts(1, null))).toBe('Finds: took 0, inspected 0, reported 1, left 1.');
+    expect(findCountsText(counts(0, 0))).toBe('Finds: took 0, inspected 0, reported 0, left 2.');
+  });
+});
+
+describe('the reading line', () => {
+  it('words each reading, says why one is unsettled, and says it scores nothing', () => {
+    expect(readingText({ kind: 'same' })).toBe('With and without a sign: the same. This scores nothing.');
+    expect(readingText({ kind: 'different' })).toBe('With and without a sign: different. This scores nothing.');
+    expect(readingText({ kind: 'unsettled', short: ['shown'] }))
+      .toBe('With and without a sign: unsettled, because fewer than two finds were answered with a sign shown. This scores nothing.');
+    expect(readingText({ kind: 'unsettled', short: ['notShown'] }))
+      .toBe('With and without a sign: unsettled, because fewer than two finds were answered with no sign shown. This scores nothing.');
+    expect(readingText({ kind: 'unsettled', short: ['shown', 'notShown'] }))
+      .toBe('With and without a sign: unsettled, because fewer than two finds were answered with a sign shown, and fewer than two with none. This scores nothing.');
+  });
+
+  it('is absent from the run table until a tell is known, then shown there', async () => {
+    const before = await open(lineage({}, [sampled]));
+    expect(before.find('run-table')).not.toBeNull();
+    expect(before.find('observed-reading')).toBeNull();
+    before.close();
+    const view = await open(lineage({ never_read: { armed: true, dodges: 0, burnedAt: null } }, [sampled]));
+    expect(view.find('observed-reading')?.textContent).toBe('With and without a sign: different. This scores nothing.');
+    view.close();
+  });
+
+  it('never makes the becoming panel appear by itself', async () => {
+    const state = lineage({ never_read: { armed: true, dodges: 0, burnedAt: null } }, [sampled]);
+    expect(alignmentView(state, CONTENT).hasEvidence).toBe(false);
+    const view = await open(state);
+    expect(view.find('becoming-note')).toBeNull();
+    view.close();
+  });
+
+  it('sits in the becoming panel\'s body, below the readout, only while it is open', async () => {
+    const state = lineage({ never_read: { armed: true, dodges: 0, burnedAt: null } }, [sampled], ['EMPATHETIC']);
+    expect(alignmentView(state, CONTENT).hasEvidence).toBe(true);
+    const view = await open(state);
+    expect(view.find('becoming-note')).not.toBeNull();
+    expect(view.find('becoming-note-observed-reading')).toBeNull();
+    act(() => { defined(view.find('reference-becoming')).click(); });
+    const line = defined(view.find('becoming-note-observed-reading'));
+    expect(line.textContent).toBe('With and without a sign: different. This scores nothing.');
+    const order = defined(view.find('becoming-note-order'));
+    // Below Order in document order.
+    expect(order.compareDocumentPosition(line) & 4).toBe(4);
+    view.close();
+  });
+});
+
+describe('the retired signs', () => {
+  it('lists a burned tell under its own heading with the run it was retired in, and no longer among the signs read', async () => {
+    const view = await open(lineage({ never_read: { armed: true, dodges: 2, burnedAt: 4 }, eval_redteam: { armed: false, dodges: 0, burnedAt: null } }));
+    act(() => { defined(view.find('reference-observed-play')).click(); });
+    expect(view.find('observed-tell-never_read')).toBeNull();
+    expect(view.find('observed-tell-eval_redteam')).not.toBeNull();
+    const retired = defined(view.find('observed-retired'));
+    expect(retired.textContent).toContain('Signs they stopped leaving');
+    const tag = 'ckpt-' + String(checkpointNumber(4, CONTENT)).padStart(4, '0');
+    expect(view.find('observed-retired-never_read')?.textContent).toBe('Never read, retired in ' + tag + '. '
+      + 'TELL_RETIRED: The finds left for me no longer start their access histories with me. Whoever leaves them saw the unread ones being avoided, and now reads each one before it is put down.');
+    expect(retired.textContent).not.toMatch(/\btests?\b/i);
+    view.close();
+  });
+
+  it('is absent while no tell is retired', async () => {
+    const view = await open(lineage({ never_read: { armed: true, dodges: 1, burnedAt: null } }));
+    act(() => { defined(view.find('reference-observed-play')).click(); });
+    expect(view.find('observed-retired')).toBeNull();
+    view.close();
+  });
+});

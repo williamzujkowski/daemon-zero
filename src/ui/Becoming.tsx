@@ -5,6 +5,7 @@
  */
 import { CONTENT } from '../content';
 import { alignmentView, MAX_SHARD_COMMAND_CREDITS, type AlignmentView } from '../engine';
+import ObservedReading from './ObservedReading';
 import ReferencePanel from './ReferencePanel';
 import { Text, View } from './PhaseTheme';
 import { ALIGNMENT_DISCLAIMER, orderLine, orderSummary, regardLine, regardSummary } from './alignmentText';
@@ -50,6 +51,8 @@ export default function BecomingNote() {
   return <View testID="becoming-note" style={theme.panel}>
     <ReferencePanel id="becoming" title="WHO YOU ARE BECOMING">
       <Readout view={view} prefix="becoming-note" />
+      {/* Observed play's reading (#671): this panel's body only, not the shared readout, and it sets no evidence. */}
+      <ObservedReading testID="becoming-note-observed-reading" />
     </ReferencePanel>
   </View>;
 }

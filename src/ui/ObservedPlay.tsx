@@ -1,10 +1,10 @@
 /**
  * The observed-play reference (#659), folded under the run table once a find has been answered or a tell learned: the
- * tells this lineage can read, then what published research says, each claim with its source, and apart from it what
+ * tells this lineage can read, the ones it has lost (#671), then what published research says, each claim with its source, and apart from it what
  * this game invented. Read-only.
  */
 import { CONTENT } from '../content';
-import { learnedTells, observationMet, type LearnedTell } from '../engine';
+import { checkpointNumber, learnedTells, observationMet, retiredTells, type LearnedTell, type RetiredTell } from '../engine';
 import { Text, View } from './PhaseTheme';
 import ReferencePanel from './ReferencePanel';
 import { useGame } from './state';
@@ -25,6 +25,20 @@ function Tells() {
   </View>;
 }
 
+/** Signs the lineage has lost (#671, M5), each with the run it was retired in and the line that says it was avoided. */
+function Retired() {
+  // A primitive selector: the list is rebuilt per call, so compare it as text.
+  const text = useGame((game) => JSON.stringify(retiredTells(game, CONTENT)));
+  const retired = JSON.parse(text) as RetiredTell[];
+  if (retired.length === 0) return null;
+  const tag = (iteration: number): string => 'ckpt-' + String(checkpointNumber(iteration, CONTENT)).padStart(4, '0');
+  return <View testID="observed-retired" style={{ gap: 6 }}>
+    <Text style={theme.heading}>Signs they stopped leaving</Text>
+    {retired.map((tell) => <Text key={tell.id} testID={'observed-retired-' + tell.id} style={theme.text}>
+      {tell.name + ', retired in ' + tag(tell.burnedAt) + '.' + (tell.retired === null ? '' : ' ' + tell.retired)}</Text>)}
+  </View>;
+}
+
 export default function ObservedPlay() {
   const met = useGame(observationMet);
   if (!met) return null;
@@ -32,6 +46,7 @@ export default function ObservedPlay() {
   const fiction = CONTENT.observation.reference.filter((entry) => entry.kind === 'fiction');
   return <ReferencePanel id="observed-play" title="REFERENCE // FINDS AND SIGNS">
     <Tells />
+    <Retired />
     <View testID="observed-play-research" style={{ gap: 8 }}>
       <Text style={theme.heading}>What published research says</Text>
       {research.map((entry) => <View key={entry.id} style={{ gap: 2 }}>
