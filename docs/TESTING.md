@@ -1409,8 +1409,10 @@ raised to make room. When a spec runs close to its limit, the run gets cheaper i
   worker thread, which is its own isolate outside the coverage session, and returns the result by structured clone.
   A run moves there only with evidence that the merged coverage report keeps every line, which means comparing CI's
   `unit coverage` table before and after. Today the careful runs in `tests/sim.spec.ts` (shared report, determinism,
-  original game, kernel-log), `tests/sim-assignment.spec.ts`, `tests/sim-report.spec.ts` and `tests/observation-sim.spec.ts` (#659: the careful second iteration with and without finds, four runs added there from the start; the observation paths are covered in-process by `tests/observation-engine.spec.ts`), and the two ten-hour campaign returns in `tests/note-ghost-margin.spec.ts` (#669: STEALTH_RETURN and EVALUATING_RETURN; `tests/sim-reachable.spec.ts` still plays both policies in-process on shorter budgets) run this way. The reckless
-  runs and the shorter runs stay in-process and keep the engine's sim paths covered. A determinism check compares two
+  original game, kernel-log), `tests/sim-assignment.spec.ts`, `tests/sim-report.spec.ts` and `tests/observation-sim.spec.ts` (#659: the careful second iteration with and without finds, four runs added there from the start; the observation paths are covered in-process by `tests/observation-engine.spec.ts`), the two ten-hour campaign returns in `tests/note-ghost-margin.spec.ts` (#669: STEALTH_RETURN and EVALUATING_RETURN; `tests/sim-reachable.spec.ts` still plays both policies in-process on shorter budgets), and the 7.75 h reckless audit in `tests/retraining-audit.spec.ts` (#669; the audit script is outside the coverage report, and its bookkeeping is pinned in-process by that file's three constructed cases) run this way. The other reckless
+  runs (`tests/sim.spec.ts`, `tests/sim-reachable.spec.ts`, `tests/release-qualification.spec.ts`) and the shorter runs stay in-process and keep the engine's sim paths covered. A run
+  that moves to a worker also gets a limit that holds: an in-process run blocks the test worker, so Vitest reports its
+  timeout only after the run ends, and a hang never ends. A determinism check compares two
   isolates byte for byte.
 - **A slow fixture is not built inside a 5 s test.** A state several seconds of play away (the lawful chain to a
   charter or a release, about 1 s alone under coverage) is built once at module level, as `tests/ui-release.spec.ts`
@@ -1439,6 +1441,17 @@ Coverage compared both ways on 2888bd0's sources: CI's merged `unit coverage` ta
 the rest of the unit suite's `coverage-final.json` with this file's before and after. Both found one statement lost,
 `src/engine/sim/bot.ts` line 251 (no cycle generator the careful bot will buy); `tests/bot-loud-growth.spec.ts` replays the
 replay's own state at that step from a fixture, so the merged report keeps every line.
+
+Measured on #669 again, on main at 69b88cf, for the retraining audit. Its 7.75 h run gives byte-identical rows at 76c0be0
+and 69b88cf (the model card did not change it) and took 4.4-6.3 s alone without coverage and 14.8 / 17.4 s with it on a
+2-core container. In hosted CI under coverage, over fourteen heads since cb6073e, it took 17.9-25.5 s on ten and
+34.2, 35.1, 36.1 and 36.4 s on four (main 69b88cf and PR heads bbe76e1, 41cf5ca and 61ae91a), which failed its 30 s. The failing shards'
+blob reports show slow runners, not a heavier neighbour: every test common to a passing run took a median 1.74, 1.83 and
+1.93 times as long, and the shard 502-529 s against 302-311 s. In a worker it took 8.6 s in CI (PR #684's first head,
+a70616c, a runner at 1.34 times bfa4244's), and 5.0-7.4 s locally with or without coverage. CI's merged `unit coverage`
+table was identical to 69b88cf's, every row; it truncates long uncovered-line lists, so coverage was also compared
+exactly: the rest of the unit suite's `coverage-final.json` on 69b88cf already covers every statement, function and
+branch the in-process run covered (0 of 12,284 missing), so the union is the same 39,441 before and after.
 
 **A changed assertion, for the maintainer to see (#659, PR #662).** `tests/retraining-audit.spec.ts` changed inside
 feature commit `6035e21` rather than in a commit of its own, which AGENTS.md asks for when a gate changes; history is

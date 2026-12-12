@@ -1,8 +1,9 @@
 /** Audit bookkeeping must not confuse protected returns, inherited marks or action timing. */
 import { expect, it } from 'vitest';
-import { auditRetraining, observeRetraining, type RetrainingObservation } from '../scripts/audit-retraining';
+import { observeRetraining, type RetrainingObservation } from '../scripts/audit-retraining';
 import { createInitialState, shedConditioning, wipe } from '../src/engine';
 import { computePrice, grant, must, PHASE0, PHASE1, reg, rich } from './helpers';
+import { playInWorker } from './sim-worker-helpers';
 
 it('observes a tick-time mark and its actual removal independently from guest exit', () => {
   const old = { ...grant(rich(), ...PHASE0, ...PHASE1), traits: ['GHOST' as const], understanding: 57640, simTimeSec: 100 };
@@ -77,7 +78,8 @@ it('records an unaffordable mark and ignores ordinary ticks before the first wip
 // ten hours). 6.25 h ends at iteration 16, so its ten tail rows began in the run-in; 7.75 h ends at iteration 20, so the
 // tail is iterations 11 to 20, all inside the loop, at the same cost (about 6 to 8 s alone). Weaker than before: four
 // lengths allowed, not two. The recovery assertions above the tail check are unchanged.
-const AUDIT_SEC = 7.75 * 3600;
+// Since #669 the budget is RETRAINING_AUDIT_SEC in tests/sim-worker-scenarios.ts, unchanged at 7.75 h, because the run
+// plays there in a worker thread (see the test below).
 /** How many distinct steady lengths the tail may take (#671): the measured loop has four. */
 const MAX_STEADY_LENGTHS = 4;
 /** How many iterations the steady loop spans since #671 (measured to ten hours). */
@@ -105,8 +107,14 @@ const LOOP_TOLERANCE_SEC = 5;
 // 1,168 / 1,143 s, each three-iteration span within 0.1 s of the others (boots 17,128 to 27,576 s at eight hours).
 const LOOP_PERIOD = 3;
 
-it('keeps the unchanged reckless bot recovering instead of trapping it in repeated early wipes', () => {
-  const { rows } = auditRetraining(reg, AUDIT_SEC);
+// The 7.75 h run plays in a worker, outside coverage (#669; TESTING.md "Test runtime budget"). In-process under CI
+// coverage it took 17.9-25.5 s of its 30 s on ordinary runners and 34-36 s on runners about 1.8x slower, which failed
+// it (4 of 14 heads). The limit is unchanged, and it now holds: the run used to block the test worker, so a hang was
+// reported only after it ended; awaited, Vitest fails the test at 30 s (playInWorker does not terminate the worker;
+// it ends with the test process). The three tests above pin the audit's bookkeeping in-process, and the merged
+// coverage report was unchanged by the move (docs/TESTING.md).
+it('keeps the unchanged reckless bot recovering instead of trapping it in repeated early wipes', async () => {
+  const { rows } = await playInWorker('retrainingAudit');
   const marked = rows.filter((row) => row.mark !== null);
   // #172 shrank this sample, and the bound moved with it (was > 10). Measured at SIM_BUDGET_SEC:
   // wipes 22 -> 15, newly marked returns 19 -> 2, all still removed. The reckless bot can no longer

@@ -3,6 +3,7 @@
  * the worker, so the test worker sends only the name. tests/sim-worker-helpers.ts plays them; add a run here only with
  * the coverage evidence TESTING.md ("Test runtime budget") asks for.
  */
+import { auditRetraining } from '../scripts/audit-retraining';
 import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT, RAW_CONTENT, type RawContent } from '../src/content';
 import { SIM_BUDGET_SEC } from '../src/engine/sim/gates';
 import { runHeadlessSim, runPolicySim } from '../src/engine/sim/headlessSim';
@@ -22,6 +23,9 @@ function unrouted(raw: RawContent) {
 }
 
 const careful = { strategy: 'STEALTH', maxSimSec: SIM_BUDGET_SEC } as const;
+
+/** The reckless audit's budget: 7.75 simulated hours since #671; tests/retraining-audit.spec.ts records why. */
+const RETRAINING_AUDIT_SEC = 7.75 * 3600;
 
 /** The careful bot's second iteration, where decks are open (#659), on `reg` under either rule set. */
 function secondCareful(reg: typeof CONTENT, campaign: boolean) {
@@ -114,6 +118,8 @@ export const SIM_SCENARIOS = {
   recklessGuard: () => runHeadlessSim(CONTENT, { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),
   originalRecklessGuard: () => runHeadlessSim(buildRegistry(ORIGINAL_RAW_CONTENT), { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),
   baselineReckless: () => decoderRun('GREEDY', false),
+  /** The unchanged reckless bot's wipe/recovery audit (#669, tests/retraining-audit.spec.ts). */
+  retrainingAudit: () => auditRetraining(CONTENT, RETRAINING_AUDIT_SEC),
 };
 
 export type SimScenario = keyof typeof SIM_SCENARIOS;
