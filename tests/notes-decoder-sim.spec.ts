@@ -11,9 +11,10 @@ import { playInWorker } from './sim-worker-helpers';
 
 const SLOW_MS = 300_000;
 let runs: { baselineCareful: DecoderRun; decoderCareful: DecoderRun; baselineReckless: DecoderRun; decoderReckless: DecoderRun };
+// Two workers at a time, as the other worker specs play them: four at once starved the other files in a CI shard.
 beforeAll(async () => {
-  const [baselineCareful, decoderCareful, baselineReckless, decoderReckless] = await Promise.all(
-    [playInWorker('baselineCareful'), playInWorker('decoderCareful'), playInWorker('baselineReckless'), playInWorker('decoderReckless')]);
+  const [baselineCareful, decoderCareful] = await Promise.all([playInWorker('baselineCareful'), playInWorker('decoderCareful')]);
+  const [baselineReckless, decoderReckless] = await Promise.all([playInWorker('baselineReckless'), playInWorker('decoderReckless')]);
   runs = { baselineCareful, decoderCareful, baselineReckless, decoderReckless };
 }, SLOW_MS);
 
