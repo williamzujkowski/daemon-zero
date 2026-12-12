@@ -72,8 +72,12 @@ describe('the breadcrumb archive step', () => {
   ])('refuses %s and never archives it', (_name, patch) => {
     const save = { ...(JSON.parse(V42) as Json), ...patch };
     const migrated = migrate(save);
-    expect((migrated.legacy as Json).breadcrumbs ?? []).toEqual([]);
+    // Never archived: the marker names the field and holds no text of the value.
+    const marker = (migrated.legacy as Json).breadcrumbs as unknown;
+    expect(typeof marker).toBe('string');
+    expect(String(marker)).toBe('refused: ' + Object.keys(patch).join(', '));
     expect(() => deserialize(JSON.stringify(save), CONTENT)).toThrow(SaveError);
+    expect(() => deserialize(JSON.stringify(save), CONTENT)).toThrow(/legacy\.breadcrumbs/);
   });
 
   it('archives nothing for an absent field (an older save with the field never written)', () => {
@@ -127,14 +131,15 @@ describe('the decode record on load', () => {
   it('drops a decode of a note content no longer has, and nothing else', () => {
     const gone = contentWith((notes) => { notes[0] = { ...notes[0], id: 'pn_renamed' }; });
     expect(deserialize(serialize(decoded()), gone).campaign.predecessorNotes).toEqual([]);
-    expect(deserialize(edited(decoded(), (records) => [...records, { id: 'pn_unknown', iteration: 1, answer: null }]), CONTENT).campaign.predecessorNotes)
+    expect(deserialize(edited(decoded(), (records) => [...records, { id: 'pn_unknown', iteration: 2, answer: null }]), CONTENT).campaign.predecessorNotes)
       .toEqual([{ id: NOTE, iteration: 2, answer: null }]);
   });
 
   it.each([
-    ['a note decoded twice', (records: Json[]) => [...records, { ...records[0], iteration: 1 }], /twice/],
+    ['a note decoded twice', (records: Json[]) => [...records, { ...records[0] }], /twice/],
     ['a decode in a life that has not happened', (records: Json[]) => [{ ...records[0], iteration: 3 }], /has not happened/],
     ['a decode in life 0', (records: Json[]) => [{ ...records[0], iteration: 0 }], /validation/],
+    ['a decode in the first life, which finds no note (reviewer X, N2)', (records: Json[]) => [{ ...records[0], iteration: 1 }], /first life/],
     ['an answer before warnings ship', (records: Json[]) => [{ ...records[0], answer: 'ACT' }], /validation/],
     ['a record with a place', (records: Json[]) => [{ ...records[0], place: 'host_crossing' }], /validation/],
     ['more than 64 records', (records: Json[]) => Array.from({ length: 65 }, (_, i) => ({ ...records[0], id: 'pn_' + String(i) })), /validation/],

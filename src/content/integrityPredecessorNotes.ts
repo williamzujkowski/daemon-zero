@@ -9,12 +9,14 @@ import type { PredecessorNote } from './schemaPredecessorNotes';
 /** The most notes content may hold; the saved decode record has the same bound. */
 export const MAX_PREDECESSOR_NOTES = 64;
 export const MAX_NOTE_CHARS = 320;
+/** No note is found before this life (spec integrity 1): a fixed rule, not tunable content, so a load check may read it. */
+export const FIRST_FINDING_LIFE = 2;
 const SNAKE = /^[a-z0-9_]+$/;
 const TAG = /^ckpt-(\d{4})$/;
 
 function phaseProblems(reg: ContentRegistry, note: PredecessorNote, owner: string): string[] {
   const problems: string[] = [];
-  if (note.minIteration < 2) problems.push(`${owner}: minIteration must be at least 2; the first life finds nothing`);
+  if (note.minIteration < FIRST_FINDING_LIFE) problems.push(`${owner}: minIteration must be at least ${String(FIRST_FINDING_LIFE)}; the first life finds nothing`);
   if (note.phaseId < 1) problems.push(`${owner}: phaseId must be at least 1; the guest phase finds nothing`);
   if (note.foundWhen.phaseAtLeast !== note.phaseId) problems.push(`${owner}: foundWhen.phaseAtLeast must equal its phaseId`);
   for (const id of note.foundWhen.nodes ?? []) {
