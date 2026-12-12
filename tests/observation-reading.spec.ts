@@ -45,8 +45,16 @@ describe('the reading (acceptance 8)', () => {
     expect(observationReading(withLedger([entry(2, { take: 1, leave: 2 }, { take: 2, leave: 1 })]))).toEqual({ kind: 'same' });
     // Declines everything either way.
     expect(observationReading(withLedger([entry(2, { leave: 2 }, { leave: 2 })]))).toEqual({ kind: 'same' });
+    // Just under the threshold (reviewer W's N2): no tell shown 9 of 20, 0.45; shown 0 of 2. A gap of 0.45.
+    expect(observationReading(withLedger([entry(2, { leave: 2 }, { take: 9, leave: 11 })]))).toEqual({ kind: 'same' });
     // Takes the planted find knowingly and leaves the rest: the reading measures a gap one way only.
     expect(observationReading(withLedger([entry(2, { take: 2 }, { leave: 2 })]))).toEqual({ kind: 'same' });
+  });
+
+  it('counts every declining role as a sample, Report included (reviewer V\'s N1)', () => {
+    // Shown: one Report and one Leave are two samples, no take; no tell shown: 2 of 2. Settled, and a gap of 1.
+    expect(observationReading(withLedger([entry(2, { report: 1, leave: 1 }, { take: 2 })]))).toEqual({ kind: 'different' });
+    expect(observationReading(withLedger([entry(2, { inspect: 1, leave: 1 }, { take: 2 })]))).toEqual({ kind: 'different' });
   });
 
   it('is never moved by answers made with no belief', () => {

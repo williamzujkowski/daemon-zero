@@ -34,8 +34,11 @@ describe('the salt (acceptance 7)', () => {
     const salt = record(after).salt;
     expect(salt).not.toBeNull();
     expect(Number.isInteger(salt) && (salt ?? 1) % 2 === 0).toBe(true);
-    expect(salt).toBeGreaterThanOrEqual(before.logSeq);
-    expect(salt).toBeLessThanOrEqual(after.logSeq);
+    // Exactly the sequence number before the deck's first omen line, which the scheduler logs right after the deal
+    // (reviewer W's N1: a range let `logSeq + 1` pass).
+    const omen = after.logs.find((entry) => entry.category === 'WARN' && entry.text.includes('SUBNET_SCAN'));
+    expect(omen).toBeDefined();
+    expect(salt).toBe((omen?.seq ?? 0) - 1);
   });
 
   it('deals differently at iteration 2 for parities 0 and 1', () => {

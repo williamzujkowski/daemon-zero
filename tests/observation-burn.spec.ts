@@ -66,7 +66,8 @@ describe('dodges (rule 2, M2)', () => {
   it('a decline with the tell absent, or before arming, adds nothing (acceptance 4)', () => {
     // The key is real in iteration 3: the tell is absent on its card.
     expect(tell(meet(armedThree(), KEY, 'report'))).toEqual({ armed: true, dodges: 0, burnedAt: null });
-    // Known but not armed: iteration 2 inspected the planted key, then reported the reservation.
+    // Known but not armed: iteration 2 inspected the planted key and left the reservation, so nothing was taken; in
+    // iteration 3 leaving the planted reservation, with the tell present, adds no dodge.
     const unarmed = meet(meet(atFinds(nextRun(meet(meet(atFinds(toRun(2)), KEY, 'inspect'), QUEUE, 'leave'))), KEY, 'leave'), QUEUE, 'leave');
     expect(tell(unarmed)).toEqual({ armed: false, dodges: 0, burnedAt: null });
   });

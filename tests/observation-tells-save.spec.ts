@@ -49,6 +49,13 @@ describe('save v43 (acceptance 10)', () => {
     expect({ ...migrated, schemaVersion: 0, campaign: null, legacy: null }).toEqual({ ...raw, schemaVersion: 0, campaign: null, legacy: null });
   });
 
+  it('keeps armed and dodges as a v42 save held them (reviewer W\'s N3)', () => {
+    const raw = JSON.parse(V42) as Json;
+    raw.campaign.observation.tells.never_read = { armed: true, dodges: 1 };
+    const migrated: Json = migrate(raw, MIGRATIONS, 43);
+    expect(migrated.campaign.observation.tells.never_read).toEqual({ armed: true, dodges: 1, burnedAt: null });
+  });
+
   it('is self-contained: it reads no content and leaves every other field as it was', () => {
     const save = { schemaVersion: 42, iteration: 7, legacy: { wipes: 3, runs: [{ iteration: 1, finds: null }] }, campaign: { events: {}, observation: { salt: 5, history: {}, tells: {}, ledger: [] } } };
     expect(MIGRATIONS[42]?.(save)).toEqual(save);
@@ -82,6 +89,11 @@ describe('a v43 record play could not have written is refused', () => {
   });
   it('refuses a burnedAt on a tell that was never armed', () => {
     refuses(loaded(), (raw) => { raw.campaign.observation.tells.never_read = { armed: false, dodges: 2, burnedAt: 3 }; }, /a tell burned without being armed/);
+  });
+  it('refuses a burnedAt on a tell with no dodge (reviewers V N2 and W N5)', () => {
+    // A burn is set only when dodges reach burnAfter, which integrity holds at 1 or more, and dodges never fall, so no
+    // play and no content change can leave a burned tell with none.
+    refuses(loaded(), (raw) => { raw.campaign.observation.tells.never_read = { armed: true, dodges: 0, burnedAt: 3 }; }, /a tell burned without a dodge/);
   });
   it('refuses a malformed tell', () => {
     refuses(loaded(), (raw) => { raw.campaign.observation.tells.never_read = { armed: true, dodges: 2 }; }, /campaign\.observation\.tells/);

@@ -69,6 +69,8 @@ function tellsProblem(s: GameState): string | null {
   const tells = Object.values(s.campaign.observation.tells);
   if (tells.some((tell) => tell.burnedAt !== null && tell.burnedAt > s.iteration)) return 'save records a tell burned in an iteration that has not happened';
   if (tells.some((tell) => tell.burnedAt !== null && !tell.armed)) return 'save records a tell burned without being armed';
+  // A burn needs dodges reaching burnAfter, which integrity holds at 1 or more, and dodges never fall.
+  if (tells.some((tell) => tell.burnedAt !== null && tell.dodges === 0)) return 'save records a tell burned without a dodge';
   const reports = (entry: LedgerEntry): number => entry.shown.report + entry.notShown.report + entry.none.report;
   const over = s.campaign.observation.ledger.some((entry) => (entry.reportedPlanted ?? 0) > reports(entry))
     || s.legacy.runs.some((run) => run.finds !== null && (run.finds.reportedPlanted ?? 0) > run.finds.report);
