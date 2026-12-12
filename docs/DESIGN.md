@@ -869,7 +869,7 @@ iteration. `armed`, `dodges` and `salt`, held at rest since v40, are kept, so a 
 supersedes reviewer B's A8 (slice 01 shipped `armed` and `dodges` at rest to avoid a second bump; the bump was needed
 after all, because a burn derived from `dodges` would move whenever `burnAfter` is tuned, S7). A v42 Report outcome
 notice is dropped on load, because the logged line changed. Refused on load: a future `burnedAt`, a `burnedAt` without
-`armed`, and more reports that met a test than reports made; no refusal reads content.
+`armed` or without a dodge, and more reports that met a test than reports made; no refusal reads content.
 
 **Outside the fiction.** A folded reference under the run table, shown once a find has been answered or a tell
 learned, keeps what published research says, each claim with its source, apart from what this game made up. Evaluation

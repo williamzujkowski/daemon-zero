@@ -322,7 +322,7 @@ mechanic: a find is a dilemma the existing omen scheduler delivers, and the only
   schema holds order (iterations strictly ascending) and bounds, and `observationProblem` refuses a take or a ledger
   entry from an iteration that has not happened. A well-formed record naming a tell, deck or find content no longer has
   is reconciled by dropping that id (`reconcileObservation`), burned tells included. Since v43 a `burnedAt` from the
-  future or on an unarmed tell, and more reports that met a test than reports made, are refused; no refusal reads
+  future, on an unarmed tell or on one with no dodge, and more reports that met a test than reports made, are refused; no refusal reads
   content, so retuning `burnAfter` never refuses a played save. One thing is learned on load: a tell whose named outcome
   the campaign record already holds, so a save that read the bait note's metadata before v40 knows `eval_redteam`.
 - **Integrity (`integrityObservation.ts`).** The spec's checks 1 to 7, each with a failing fixture in
