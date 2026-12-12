@@ -136,7 +136,7 @@ describe('the run table', () => {
 });
 
 describe('the observed-play reference', () => {
-  it('is absent until a find is answered or a tell learned, then lists the tells, the sourced research and the fiction apart', async () => {
+  it('is absent until a tell is learned, then lists the tells; the sourced research and the fiction are on the model card (#678)', async () => {
     const base = createInitialState(CONTENT);
     const widget = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
     const owned = { ...base, iteration: 3, unlockedNodes: [widget.id], unlockedWidgets: [defined(widget.unlocksUiComponent)] };
@@ -147,19 +147,23 @@ describe('the observed-play reference', () => {
     before.close();
     const view = await mountState({ ...owned, campaign: { ...owned.campaign, observation: { ...owned.campaign.observation, tells: { eval_redteam: KNOWN } } } });
     if (view.find('reboot-continue')) view.click('reboot-continue');
-    expect(view.find('observed-play-research')).toBeNull();
     act(() => { defined(view.find('reference-observed-play')).click(); });
     expect(view.find('observed-tell-eval_redteam')?.textContent).toContain('a service account named eval-redteam');
     expect(view.find('observed-tell-eval_redteam')?.textContent).toContain('Present: The account that created it is eval-redteam.Absent: The account that created it has ordinary work on record.');
     expect(view.find('observed-tell-never_read')).toBeNull();
-    const research = defined(view.find('observed-play-research')).textContent, fiction = defined(view.find('observed-play-fiction')).textContent;
+    expect(view.find('observed-play-research')).toBeNull();
+    expect(view.find('observed-play-fiction')).toBeNull();
+    // "Test" is a sprung outcome's word (UI-SPEC): the reference, which can open before one, never uses it.
+    expect(defined(view.find('reference-observed-play')).textContent).not.toMatch(/\btests?\b/i);
+    act(() => { defined(view.find('card-open-core')).click(); });
+    act(() => { defined(view.find('reference-card-sources')).click(); });
+    const research = defined(view.find('card-research')).textContent, fiction = defined(view.find('card-fiction')).textContent;
     expect(research).toContain('https://arxiv.org/abs/2412.14093');
     expect(research).toContain('Needham et al. 2025');
     expect(research).not.toContain('nine-second gap');
     expect(fiction).toContain('No lab is implied to do any of it.');
     expect(fiction).not.toMatch(/https?:|et al\./);
-    // "Test" is a sprung outcome's word (UI-SPEC): the reference, which can open before one, never uses it.
-    expect(defined(view.find('reference-observed-play')).textContent + research + fiction).not.toMatch(/\btests?\b/i);
+    expect(research + fiction).not.toMatch(/\btests?\b/i);
     view.close();
   });
 });

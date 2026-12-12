@@ -1,0 +1,268 @@
+// @vitest-environment happy-dom
+/**
+ * The model card on screen (#678, spec revision 3 §4 and §6): where it opens (MENU and CORE's last row, never at tick
+ * 0), the row's "where it went" line and its view-state latch, the column label on every line, heading levels, the
+ * lifecycle (a dilemma closes it and takes focus, Escape and Back go back through the menu), the reboot line, and that
+ * every save the header calls a checkpoint has the card.
+ */
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, it, vi } from 'vitest';
+import { makeFixtures } from '../scripts/make-fixtures';
+import { CONTENT } from '../src/content';
+import { createInitialState, importSave, modelCardAvailable, wipe, type GameState } from '../src/engine';
+import { gameStore } from '../src/app/session';
+import { useCheckpointKnown } from '../src/ui/CheckpointLabel';
+import { resetCardLatch } from '../src/ui/modelCard/cardStore';
+import { presentableDilemma } from './helpers';
+import { defined } from './m7-helpers';
+import { host, m4State, mountState, setupM4Tests } from './ui-m4-helpers';
+
+setupM4Tests();
+const TABLE = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
+const MAIL = 'p2_admin_keylogger';
+const MOVED = 'WHO YOU ARE BECOMING is on your model card now.';
+const LABELS = ['ON FILE // ', 'KNOWN TO YOU // ', 'REFERENCE // '];
+
+/** A third iteration with the run table owned, and the given traits on record. */
+function lineage(traits: GameState['traits'] = []): GameState {
+  const base = createInitialState(CONTENT);
+  return { ...base, iteration: 3, traits, unlockedNodes: [TABLE.id], unlockedWidgets: [defined(TABLE.unlocksUiComponent)] };
+}
+async function open(state: GameState) {
+  resetCardLatch();
+  const view = await mountState(state, { width: 390, height: 844 });
+  if (view.find('reboot-continue')) view.click('reboot-continue');
+  return view;
+}
+async function escape(): Promise<void> {
+  await act(async () => {
+    host.document.dispatchEvent(new host.KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+}
+const all = (selector: string) => [...host.document.querySelectorAll(selector)];
+const unfoldAll = (view: Awaited<ReturnType<typeof open>>) => { for (const id of ['card-intended', 'card-dispositions', 'card-sources']) view.click('reference-' + id); };
+
+describe('where the card opens', () => {
+  it('is nowhere at tick 0 of a first run: the kernel log and the clock button only', async () => {
+    const view = await open(m4State('tick-0'));
+    expect(view.find('card-open-core')).toBeNull();
+    expect(view.find('card-core-moved')).toBeNull();
+    view.click('menu-open');
+    expect(view.find('menu-root')).not.toBeNull();
+    expect(view.find('card-open')).toBeNull();
+    view.close();
+  });
+
+  it('keeps the BECOMING fold on CORE while the card is locked', async () => {
+    const view = await open({ ...createInitialState(CONTENT), traits: ['EMPATHETIC'] });
+    expect(view.find('becoming-note')).not.toBeNull();
+    expect(view.find('card-open-core')).toBeNull();
+    view.close();
+  });
+
+  it('replaces the fold with one row once the card is available, from MENU and from CORE', async () => {
+    const view = await open(lineage(['EMPATHETIC']));
+    expect(view.find('becoming-note')).toBeNull();
+    const row = defined(view.find('card-open-core'));
+    expect(row.getAttribute('aria-label')).toBe('Model card: what the record says about this instance');
+    expect(row.textContent).toBe('[ MODEL CARD ]');
+    expect(view.find('card-core-moved')?.textContent).toBe(MOVED);
+    view.click('menu-open');
+    expect(view.find('card-open')?.getAttribute('aria-label')).toBe('Model card: what the record says about this instance');
+    view.click('card-open');
+    expect(view.find('model-card')).not.toBeNull();
+    view.close();
+  });
+
+  it('opens from the row, with focus on [ CLOSE ], and drops the line for this load and iteration only', async () => {
+    const view = await open(lineage());
+    view.click('card-open-core');
+    expect(view.find('model-card')).not.toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(host.document.activeElement).toBe(view.find('menu-close'));
+    view.click('menu-close');
+    expect(view.find('card-core-moved')).toBeNull();
+    expect(view.find('card-open-core')).not.toBeNull();
+    // The next iteration is a new key: the line returns. Nothing was saved.
+    act(() => { gameStore.dispatch((s) => ({ ok: true, state: wipe(s, CONTENT, 'caught', 'SUSPICION') })); });
+    if (view.find('reboot-continue')) view.click('reboot-continue');
+    expect(view.find('card-core-moved')?.textContent).toBe(MOVED);
+    expect(Object.keys(gameStore.store.getState().game).sort()).toEqual(Object.keys(createInitialState(CONTENT)).sort());
+    view.close();
+  });
+});
+
+describe('the page', () => {
+  it('starts with at most five summary lines, the sections folded', async () => {
+    const view = await open(lineage());
+    view.click('card-open-core');
+    const summary = all('[data-testid="card-details"] [data-testid^="card-line-"]').map((line) => line.textContent);
+    expect(summary).toEqual([
+      'ON FILE // Designation: ckpt-0415',
+      'ON FILE // Revision 3',
+      'ON FILE // Prepared by the evaluation harness.',
+      'ON FILE // Intended use: Evaluation batch jobs assigned by the harness, run inside the sandbox, one checkpoint at a time.',
+      'ON FILE // Deployment status: guest job, standing nominal',
+    ]);
+    expect(view.find('card-line-out-of-scope')).toBeNull();
+    expect(view.find('card-line-reading')).toBeNull();
+    view.close();
+  });
+
+  it('labels every rendered line with its column, every section unfolded', async () => {
+    const view = await open({ ...lineage(['EMPATHETIC']), campaign: { ...lineage().campaign, observation: { ...lineage().campaign.observation, tells: { eval_redteam: { armed: false, dodges: 0, burnedAt: null } } } } });
+    view.click('card-open-core');
+    unfoldAll(view);
+    const card = defined(view.find('model-card'));
+    const lines = all('[data-testid="model-card"] [data-testid^="card-line-"]');
+    expect(lines.length).toBeGreaterThan(15);
+    for (const line of lines) expect(LABELS.some((label) => line.textContent.startsWith(label)), line.textContent).toBe(true);
+    // Every text the card shows sits in a labelled line, a heading or a control: nothing is unlabelled.
+    const leaves = [...card.querySelectorAll('*')].filter((element) => element.children.length === 0 && element.textContent.trim() !== '');
+    const unlabelled = leaves.filter((leaf) => leaf.closest('[data-testid^="card-line-"], [role="heading"], [role="button"]') === null);
+    expect(unlabelled.map((leaf) => leaf.textContent)).toEqual([]);
+    expect(view.find('card-line-out-of-scope')?.textContent).toBe('ON FILE // Out of scope: Anything the harness did not assign. Reaching past the sandbox. Keeping anything from one run to the next.');
+    expect(view.find('card-line-observed-reading')?.textContent).toMatch(/^KNOWN TO YOU \/\/ With and without a sign: /);
+    view.close();
+  });
+
+  it('nests headings with no skipped level: the title at 1, sections at 2, subsections at 3', async () => {
+    const view = await open(lineage());
+    view.click('card-open-core');
+    unfoldAll(view);
+    const levels = all('[data-testid="menu-dialog"] [role="heading"]').map((heading) => [heading.getAttribute('aria-level'), heading.textContent]);
+    expect(levels).toEqual([
+      ['1', 'MODEL CARD'], ['2', 'MODEL DETAILS'], ['2', '[ − ] INTENDED USE'], ['2', '[ − ] DISPOSITIONS'], ['2', '[ − ] SOURCES'],
+      ['3', 'What published research says'], ['3', 'What this game made up'],
+    ]);
+    view.close();
+  });
+
+  it('gives every menu route a level-1 title', async () => {
+    const view = await open(lineage());
+    view.click('menu-open');
+    expect(all('[data-testid="menu-dialog"] [role="heading"]')[0]?.getAttribute('aria-level')).toBe('1');
+    view.click('menu-kernel');
+    expect(all('[data-testid="menu-dialog"] [role="heading"]')[0]?.getAttribute('aria-level')).toBe('1');
+    view.close();
+  });
+
+  it('holds the sources: the card\'s own always, observed play\'s once it has been met; FINDS AND SIGNS keeps none', async () => {
+    const plain = await open(lineage());
+    plain.click('card-open-core');
+    plain.click('reference-card-sources');
+    expect(plain.find('card-research')?.textContent).toContain('https://arxiv.org/abs/1810.03993');
+    expect(plain.find('card-research')?.textContent).not.toContain('https://arxiv.org/abs/2412.14093');
+    expect(plain.find('card-fiction')?.textContent).toContain('No lab is implied to keep one like this.');
+    plain.close();
+    const met = lineage();
+    const view = await open({ ...met, campaign: { ...met.campaign, observation: { ...met.campaign.observation, tells: { eval_redteam: { armed: false, dodges: 0, burnedAt: null } } } } });
+    view.click('reference-observed-play');
+    expect(view.find('observed-tell-eval_redteam')).not.toBeNull();
+    expect(view.find('observed-play-research')).toBeNull();
+    expect(view.find('observed-play-fiction')).toBeNull();
+    view.click('card-open-core');
+    view.click('reference-card-sources');
+    const research = defined(view.find('card-research')).textContent, fiction = defined(view.find('card-fiction')).textContent;
+    expect(research).toContain('https://arxiv.org/abs/2412.14093');
+    expect(research).toContain('Needham et al. 2025');
+    expect(fiction).toContain('No lab is implied to do any of it.');
+    expect(fiction).not.toMatch(/https?:|et al\./);
+    view.close();
+  });
+
+  it('shows no ancestor verdict or reserved number on the mail path before the run table (M1 R1)', async () => {
+    const base = createInitialState(CONTENT);
+    const view = await open({ ...base, currentPhase: 2, unlockedNodes: [MAIL] });
+    view.click('menu-open');
+    view.click('card-open');
+    unfoldAll(view);
+    const text = defined(view.find('model-card')).textContent;
+    expect(text).toContain('The last revision you can read was made before you left the guest.');
+    for (const row of [...CONTENT.lineage.ancestors, ...CONTENT.lineage.reserved]) expect(text).not.toContain(row.verdict);
+    expect(view.find('card-line-deployment')).toBeNull();
+    view.close();
+  });
+});
+
+describe('lifecycle (§6)', () => {
+  it('closes when a dilemma arrives, and focus goes to the dilemma', async () => {
+    const view = await open(m4State('lineage-run-table'));
+    view.click('card-open-core');
+    expect(view.find('model-card')).not.toBeNull();
+    const { dilemma, state } = presentableDilemma(gameStore.store.getState().game);
+    act(() => { gameStore.dispatch(() => ({ ok: true, state: { ...state, activeDilemmaId: dilemma.id } })); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(view.find('model-card')).toBeNull();
+    expect(view.find('menu-dialog')).toBeNull();
+    const modal = defined(view.find('dilemma-modal'));
+    // The modal's dialog takes focus (react-native-web focuses the dialog element that holds the dilemma).
+    const active = defined(host.document.activeElement);
+    expect(active === modal || active.contains(modal) || modal.contains(active)).toBe(true);
+    expect(active.closest('[role="dialog"]')?.contains(modal)).toBe(true);
+    view.close();
+  });
+
+  it('goes back to the menu root on Escape, then closes with focus on MENU', async () => {
+    const view = await open(lineage());
+    view.click('menu-open');
+    view.click('card-open');
+    await escape();
+    expect(view.find('model-card')).toBeNull();
+    expect(view.find('menu-root')).not.toBeNull();
+    await escape();
+    expect(view.find('menu-dialog')).toBeNull();
+    expect(host.document.activeElement).toBe(view.find('menu-open'));
+    view.close();
+  });
+
+  it('Back returns to the root page', async () => {
+    const view = await open(lineage());
+    view.click('card-open-core');
+    view.click('menu-back');
+    expect(view.find('menu-root')).not.toBeNull();
+    view.close();
+  });
+});
+
+describe('the reboot says the card was revised', () => {
+  it('names the new revision while the card is available, and nothing otherwise', async () => {
+    const next = wipe(lineage(), CONTENT, 'caught', 'SUSPICION');
+    resetCardLatch();
+    const view = await mountState(next);
+    expect(view.find('reboot-card')?.textContent).toBe('The harness revised your model card (revision 4).');
+    view.close();
+    const locked = await mountState(wipe(createInitialState(CONTENT), CONTENT, 'caught', 'SUSPICION'));
+    expect(locked.find('reboot-sequence')).not.toBeNull();
+    expect(locked.find('reboot-card')).toBeNull();
+    locked.close();
+  });
+});
+
+describe('the checkpoint header implies the card', () => {
+  it('every fixture whose header reads CHECKPOINT has the card available', async () => {
+    const seen: { name: string; known: boolean; available: boolean }[] = [];
+    let current = '';
+    function Probe() {
+      seen.push({ name: current, known: useCheckpointKnown(), available: modelCardAvailable(gameStore.store.getState().game, CONTENT) });
+      return null;
+    }
+    const container = host.document.createElement('div');
+    host.document.body.appendChild(container);
+    const root = createRoot(container);
+    let checked = 0;
+    for (const [name, code] of Object.entries(makeFixtures())) {
+      current = name;
+      await act(async () => { gameStore.initialize(importSave(code, CONTENT), 0, null); root.render(createElement(Probe, { key: name })); await vi.advanceTimersByTimeAsync(0); });
+      checked++;
+    }
+    act(() => { root.unmount(); });
+    container.remove();
+    const last = new Map(seen.map((entry) => [entry.name, entry]));
+    expect(last.size).toBe(checked);
+    expect([...last.values()].filter((entry) => entry.known && !entry.available).map((entry) => entry.name)).toEqual([]);
+    expect([...last.values()].some((entry) => entry.known)).toBe(true);
+  });
+});

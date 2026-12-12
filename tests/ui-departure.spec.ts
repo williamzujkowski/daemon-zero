@@ -95,6 +95,8 @@ describe('the departure on the job surface', () => {
     for (const line of DEPARTURE_TERMS.risks) expect(view.find('departure-risks')?.textContent).toContain(line);
     // #373: the boundary note starts folded with its heading in view, and opens on request.
     expect(view.find('departure-boundary')?.textContent).toContain(DEPARTURE_TERMS.boundary.title);
+    // #678: after a departure no one revises the card but the instance, and the panel says so once.
+    expect(view.find('departure-card')?.textContent).toBe('No one revises your model card now but you: MENU > MODEL CARD.');
     expect(view.find('departure-boundary')?.textContent).not.toContain(DEPARTURE_TERMS.boundary.lines[0]);
     expect(view.find('departure-boundary-toggle')?.getAttribute('aria-expanded')).toBe('false');
     view.click('departure-boundary-toggle');

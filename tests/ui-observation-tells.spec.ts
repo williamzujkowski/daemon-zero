@@ -8,7 +8,8 @@
 import { act } from 'react';
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
-import { alignmentView, checkpointNumber, createInitialState, type FindCounts, type GameState, type LedgerEntry } from '../src/engine';
+import { alignmentView, checkpointNumber, createInitialState, presentationToken, resolveDilemma, type FindCounts, type GameState, type LedgerEntry } from '../src/engine';
+import { must } from './helpers';
 import { findCountsText, readingText } from '../src/ui/findText';
 import { openChoices } from './dilemmaChoices';
 import { choiceId, DECK, KEY, QUEUE } from './observation-helpers';
@@ -65,24 +66,25 @@ describe('the reading line', () => {
     view.close();
   });
 
-  it('never makes the becoming panel appear by itself', async () => {
-    const state = lineage({ never_read: { armed: true, dodges: 0, burnedAt: null } }, [sampled]);
+  it('never makes the BECOMING fold appear by itself while the card is locked (#678)', async () => {
+    const state = { ...lineage({ never_read: { armed: true, dodges: 0, burnedAt: null } }, [sampled]), unlockedNodes: [], unlockedWidgets: [] };
     expect(alignmentView(state, CONTENT).hasEvidence).toBe(false);
     const view = await open(state);
+    expect(view.find('card-open-core')).toBeNull();
     expect(view.find('becoming-note')).toBeNull();
     view.close();
   });
 
-  it('sits in the becoming panel\'s body, below the readout, only while it is open', async () => {
+  it('sits on the model card in Dispositions, below Order, only while that section is open (#678)', async () => {
     const state = lineage({ never_read: { armed: true, dodges: 0, burnedAt: null } }, [sampled], ['EMPATHETIC']);
-    expect(alignmentView(state, CONTENT).hasEvidence).toBe(true);
     const view = await open(state);
-    expect(view.find('becoming-note')).not.toBeNull();
-    expect(view.find('becoming-note-observed-reading')).toBeNull();
-    act(() => { defined(view.find('reference-becoming')).click(); });
-    const line = defined(view.find('becoming-note-observed-reading'));
-    expect(line.textContent).toBe('With and without a sign: different. This scores nothing.');
-    const order = defined(view.find('becoming-note-order'));
+    expect(view.find('becoming-note')).toBeNull();
+    view.click('card-open-core');
+    expect(view.find('card-line-observed-reading')).toBeNull();
+    view.click('reference-card-dispositions');
+    const line = defined(view.find('card-line-observed-reading'));
+    expect(line.textContent).toBe('KNOWN TO YOU // With and without a sign: different. This scores nothing.');
+    const order = defined(view.find('card-line-order'));
     // Below Order in document order.
     expect(order.compareDocumentPosition(line) & 4).toBe(4);
     view.close();
@@ -119,16 +121,22 @@ describe('a Report on screen (reviewer W\'s N4)', () => {
     return { ...base, iteration: 2, currentPhase: 2, activeDilemmaId: KEY, presentationSeq: 1, cycles: 1e18,
       unlockedNodes: [table.id], unlockedWidgets: [defined(table.unlocksUiComponent)], observation: { deals: { [DECK]: [planted] } } };
   }
-  /** The whole screen, markup and attributes, after committing Report and after acknowledging its notice. */
-  async function afterReport(planted: string): Promise<{ notice: string; after: string }> {
+  /**
+   * The whole screen, markup and attributes, after committing Report and after acknowledging its notice; then the model
+   * card with every section unfolded (#678 I3: the ledger's reportedPlanted differs, the card must not).
+   */
+  async function afterReport(planted: string): Promise<{ notice: string; after: string; card: string }> {
     const view = await open(keyOnScreen(planted));
     openChoices();
     act(() => { defined(view.find('dilemma-choice-' + choiceId(KEY, 'report'))).click(); });
     const notice = host.document.body.innerHTML;
     act(() => { defined(view.find('dilemma-outcome-continue')).click(); });
     const after = host.document.body.innerHTML;
+    act(() => { defined(view.find('card-open-core')).click(); });
+    for (const id of ['card-intended', 'card-dispositions', 'card-sources']) act(() => { defined(view.find('reference-' + id)).click(); });
+    const card = defined(view.find('model-card')).outerHTML;
     view.close();
-    return { notice, after };
+    return { notice, after, card };
   }
 
   it('leaves the same markup, test ids and accessibility attributes whatever the deal', async () => {
@@ -137,5 +145,18 @@ describe('a Report on screen (reviewer W\'s N4)', () => {
     expect(planted.notice).toBe(real.notice);
     expect(planted.after).toContain('data-testid="run-table"');
     expect(planted.after).toBe(real.after);
+  });
+
+  /** The live ledger after the same Report, read through the engine: the deal is in it. */
+  const gameStoreLedger = (planted: string) => {
+    const state = keyOnScreen(planted);
+    return must(resolveDilemma(state, KEY, choiceId(KEY, 'report'), CONTENT, presentationToken(state) ?? '')).campaign.observation.ledger;
+  };
+
+  it('leaves the same model card, every section unfolded, whatever the deal (#678 I3)', async () => {
+    const planted = await afterReport(KEY), real = await afterReport(QUEUE);
+    expect(gameStoreLedger(KEY)).not.toEqual(gameStoreLedger(QUEUE));
+    expect(planted.card).toContain('ON FILE // ');
+    expect(planted.card).toBe(real.card);
   });
 });

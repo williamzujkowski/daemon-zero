@@ -280,11 +280,11 @@ make e2e-atlas        # the full matrix: also 360x640 and each stage's extra siz
 make e2e-atlas-aria   # regenerate the committed partial ARIA baseline (Playwright bumps, deliberate renames)
 ```
 
-**Stages.** `tests/e2e/atlas/stages*.ts` hold 61 P1 rows: the 56 of the stage inventory
+**Stages.** `tests/e2e/atlas/stages*.ts` hold 64 P1 rows: the 56 of the stage inventory
 (`research/ui-review-stage-inventory`, section 1), `p1-exit-ready` (the host exit affordable, from the
 `phase-2-ready` fixture), added by nexus vote `vote-1795150367732-oqyajz6` so the host-to-subnet transition
 references a stage id, `p4-world-view` (NETWORK > FACTIONS from Phase 4, #463), `p0-dilemma-outcome` (the outcome notice a committed
-choice opens, where its trait is first named, #653), and `it2-note-waiting` and `it2-note-open` (the evaluator's note as a folded row and opened, #655; a labelled FIXTURE built by `tests/e2e/noteState.ts`; since slice 02 the open stage includes the ask block, waiting for an answer). `tests/e2e/evaluator-ask.e2e.ts` covers the asks themselves (#667) on saves from `tests/e2e/askState.ts`. Rows are typed by `atlas/types.ts`. A row names its save's source
+choice opens, where its trait is first named, #653), `it2-model-card` and `it1-model-card-mail` (the model card from CORE's row on a return and from MENU on a first run's mail path, #678, overlay `model-card`), and `it2-note-waiting` and `it2-note-open` (the evaluator's note as a folded row and opened, #655; a labelled FIXTURE built by `tests/e2e/noteState.ts`; since slice 02 the open stage includes the ask block, waiting for an answer). `tests/e2e/evaluator-ask.e2e.ts` covers the asks themselves (#667) on saves from `tests/e2e/askState.ts`. Rows are typed by `atlas/types.ts`. A row names its save's source
 (a `makeFixtures()` name, a `ROUTE_STATES` entry, a cooperative-campaign moment, a careful-campaign moment, or a
 gap recipe built in place and labelled FIXTURE), an optional patch, tags, the tab and workspace area, a page
 step for live-only overlays (thresholds, reveals, the live reboot, the response notice, menus, PROC, confirms),
@@ -386,6 +386,17 @@ is asserted to still fail, and a fix flips the cell and forces the entry out. Th
 `tests/ui-atlas-transitions.spec.ts`. Each cell runs the audit on its after-frame, so the gallery and
 `cells/` hold a card per transition (screenshot after the trigger, failures, announcements, focus, displacement).
 `make e2e-atlas` runs the transitions too, at the two gated sizes only.
+
+### The model card's CORE measurement (#678)
+
+`tests/e2e/model-card.e2e.ts` holds CORE's scroll height, the top of its last control and the first purchase on four
+saves (`lineage-notes`, the same with one trait so main draws the BECOMING fold, `lineage-run-table`, and the
+evaluator's 616 px save with signs known) at 360x640, 390x844 and 1440x900 against the `BASE` table: the same spec run
+against the production export of `main` at `76c0be0` (a `git archive` copy with this checkout's `node_modules`
+linked, so no checkout changed). The first purchase must equal main's, and CORE may grow by no more than the controls
+the slice added minus the blocks it removed (spec revision 3 §8, the net form). When a later change moves CORE on
+these saves, re-measure main the same way and update `BASE` and docs/UI-SIZES.md together. It runs in `make e2e`
+under the `phone` project (it sets its own viewports).
 
 ### Content composition and preview saves
 

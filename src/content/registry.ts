@@ -23,6 +23,7 @@ import { TransformerSchema, type Transformer } from './schemaTransformer';
 import { ContinuitySchema, type ContinuityCase } from './schemaContinuity';
 import { EndingSchema } from './schemaEnding';
 import { EMPTY_OBSERVATION, ObservationManifestSchema, type ObservationIndex, type ObservationManifest } from './schemaObservation';
+import { ModelCardManifestSchema, type ModelCardManifest } from './schemaModelCard';
 
 export type RegistryNode = S.TechNode & { phaseId: number };
 
@@ -92,6 +93,8 @@ export interface ContentRegistry {
   alignment: AlignmentManifest;
   /** Observed play (#659): decks with their finds, tells and reference entries. Empty when content has none. */
   observation: ObservationIndex;
+  /** The model card (#675): what makes it available, its copy and sources. Null when the composition has none. */
+  modelCard: ModelCardManifest | null;
 }
 
 export interface RawContent {
@@ -123,6 +126,7 @@ export interface RawContent {
   world: unknown;
   alignment: unknown;
   observation?: unknown;
+  modelCard?: unknown;
 }
 
 export class ContentError extends Error {
@@ -213,7 +217,7 @@ function indexObservation(raw: unknown, dilemmas: readonly S.Dilemma[], problems
 }
 
 /** The copy manifests: text the engine and UI read, indexed as parsed. */
-function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity' | 'exchanges'> | null {
+function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity' | 'exchanges' | 'modelCard'> | null {
   const contextCopy = parse(ContextCopyManifestSchema, raw.contextCopy, 'contextCopy', problems);
   const routeCopy = parse(RouteCopyManifestSchema, raw.routeCopy, 'routeCopy', problems);
   const world = parse(WorldManifestSchema, raw.world, 'world', problems);
@@ -227,7 +231,9 @@ function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, '
   const notes = parse(ExchangesManifestSchema, raw.exchanges ?? { topics: [], exchanges: [] }, 'exchanges', problems);
   if (!contextCopy || !routeCopy || !world || !alignment || !continuity || !notes) return null;
   const exchanges = { topics: toMap(notes.topics, 'exchange topics', problems), list: [...toMap(notes.exchanges, 'exchanges', problems).values()], weight: notes.weight ?? null };
-  return { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity, exchanges };
+  // The model card (#675): a composition without the manifest has no card.
+  const modelCard = raw.modelCard === undefined ? null : parse(ModelCardManifestSchema, raw.modelCard, 'modelCard', problems);
+  return { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity, exchanges, modelCard };
 }
 
 function discoveryScenes(scenes: S.Dilemma[], copy: Pick<ContentRegistry, 'auditor' | 'lot' | 'transformer' | 'continuity'>): S.Dilemma[] {

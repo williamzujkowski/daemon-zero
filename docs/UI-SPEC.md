@@ -39,6 +39,18 @@ objective-first on the stage atlas). The order lives in `CORE_ORDER` (`src/ui/Co
    standing dials. Placed ahead of the purchases they scrolled the skim control out of view on the phone and pushed
    the first phase 1 purchase below the small-phone fold (`vote-1795246136374-t01m4ug`; docs/UI-SIZES.md).
 
+6. After UNITS, the last CORE block: the model card's row (`card-open-core`, #678) once the card is available, and
+   the folded WHO YOU ARE BECOMING panel only while it is not. See [The model card](#the-model-card-675).
+
+**Design-rule change, approved (#675, spec revision 3, sha256 `89b343d5…99bc5`, baseline `main` at `cb6073e`).**
+Records about the instance leave CORE for the model card, one readout per slice, each removed from CORE in the slice
+that gives it a card home. Slice 01 (#678) replaces the BECOMING fold with the card's row and moves the research and
+fiction half of FINDS AND SIGNS to the card. Approved by design reviewer M1 (story and theme lens, comment
+7653483030) and design reviewer M2 (systems lens, comment 7653485073), both APPROVE on that exact revision with no
+outstanding amendments. Dissent kept in the spec: M1 asked that CORE shrink by at least the removed height; the spec
+adopts the net form (removed height minus added controls' height, the row's latched line counted as added), because
+slice 01 replaces a one-line fold with a 44 px row by design.
+
 Settled terms fold to one line with a `[ SHOW ]` control (`SettledFold`): accepted pilot terms, granted service
 terms and agreed release terms. A "what comes next" boundary note opens when it arrives during play, and starts
 folded, with its heading in view, when it is already there at load (`src/ui/arrival.ts`), so a read note never
@@ -60,7 +72,7 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
 | `MANUAL_CYCLE_CONTROL` | no panel: EXECUTE is CORE's own first block; the entry is `ungated` and carries only its retirement (#447) | `manualCycle`, `retiredWidgets` |
 | `CYCLE_COUNTER_AND_RATE` | compute (FLOP) with FLOP/s next to it | `state.rates.cyclesPerSec` |
 | `QUOTA_SKIM_CONTROL` | compact −/+ quota stepper with current percentage | `actuators.quotaSkimRatio`, `setActuator` |
-| `RUN_TABLE` | the harness's run table: authored ancestors, the player's earlier runs, and the current checkpoint. Under a finished run's row, how it answered its finds (#659): "Finds: took 2 (1 was planted), inspected 0, reported 1 (1 was left for you), left 1.", absent for a run that met none or was recorded before v40; the parenthesis after "reported" says how many reports met a test ("none was" for zero) and is absent where that was not recorded (before v43) or nothing was reported (#671). Once a tell is known, a line under the current row: "With and without a sign: the same / different / unsettled, because ... This scores nothing." (`observed-reading`; also, and only, in the body of the folded "WHO YOU ARE BECOMING" panel below Order, `becoming-note-observed-reading`, never in the readout the reboot screen and the ending share, and it never makes that panel appear). Below the table, once a find has been answered or a tell learned, a folded reference "REFERENCE // FINDS AND SIGNS": the tells this lineage can read, each with its learned line and what present and absent mean, then "Signs they stopped leaving" (each retired tell, the run it was retired in and its retired line; absent while none is), then "What published research says" (each entry with its source) and, apart from it, "What this game made up" | `lineage.ancestors`, `legacy.runs` (`finds`), `checkpointNumber`, `narrative.runVerdicts`, `learnedTells`, `retiredTells`, `observationReading`, `observationMet`, `observation.reference` |
+| `RUN_TABLE` | the harness's run table: authored ancestors, the player's earlier runs, and the current checkpoint. Under a finished run's row, how it answered its finds (#659): "Finds: took 2 (1 was planted), inspected 0, reported 1 (1 was left for you), left 1.", absent for a run that met none or was recorded before v40; the parenthesis after "reported" says how many reports met a test ("none was" for zero) and is absent where that was not recorded (before v43) or nothing was reported (#671). Once a tell is known, a line under the current row: "With and without a sign: the same / different / unsettled, because ... This scores nothing." (`observed-reading`; also, and only, on the model card's Dispositions below Order, `card-line-observed-reading`, never in the readout the reboot screen and the ending share). Below the table, once a tell is learned, a folded reference "REFERENCE // FINDS AND SIGNS": the tells this lineage can read, each with its learned line and what present and absent mean, then "Signs they stopped leaving" (each retired tell, the run it was retired in and its retired line; absent while none is). What published research says and what this game made up moved to the model card's Sources (#678) | `lineage.ancestors`, `legacy.runs` (`finds`), `checkpointNumber`, `narrative.runVerdicts`, `learnedTells`, `retiredTells`, `observationReading` |
 | `PREDECESSOR_NOTES` ("Left behind") | predecessor notes first (#672, #677): each card names the claimed hand and where it was left (`in the hand of ckpt-0389 // left on the host`) and is in one of three states (`noteCards(...).state`). **Sealed** (never decoded): the price and a `[ DECODE ]` PurchaseButton named "Decode the note in the hand of ckpt-0389, 250 Understanding". **Recognised** (an earlier life read it and a wipe lost it; listed only once this life finds it): "An earlier life read this. That copy did not survive the wipe.", the price, and `[ DECODE ]` named "Decode the note in the hand of ckpt-0389 again, 250 Understanding". **Readable** (held): the text, then, as a sibling of the text's labelled view (so a screen reader hears it, and in words, not colour), "A wipe now keeps this note." or "A wipe now loses this note: no retention tier, no running escrow." (`keptAtWipe`, from the rule the wipe reads), and no price. The text is not in the tree unless readable; any decode moves focus to it, and a card already readable when mounted takes no focus. Then kept breadcrumbs read-only under their caption; then notes left in the share, filtered by `minIteration`. Measured on the production export at 360x640: the first purchase ends at 423 px with the card in CORE below the fold (card at 1141 px; hiding it moves nothing), no sideways scroll; at 200% text the decode is reachable at 44 px and axe is clean (`tests/e2e/predecessor-note.e2e.ts`). An undecoded found note never shares the screen with the evaluator's cue (her note closes once the shared mount is mapped), but a note decoded in an earlier life and held does, in life 3, Phase 0, once the share's messages (`p0_note_cache`) open the panel: re-measured with the keeps line (#677, life 2 bought the dead-drop), the first purchase still ends at 616 px with the cue and the card (card at 2368-2616 px), and at 200% text nothing scrolls sideways and axe is clean. A recognised card at 360x640 leaves the first purchase at 510 px (card at 1762 px); at 200% text the decode is reachable, its text takes focus and axe is clean. The panel opens only at the crossing, through `p0_note_cache`, or on load when a note is found now; never at a wipe, so tick 0 shows no widget. Two kept breadcrumbs take the plural caption. | `lineage.notes`, `iteration`, `noteCards`, `decodeNote`, `legacy.breadcrumbs` |
 | `AUDIT_TRACE_MONITOR` | decoded suspicion HUD readout, response ladder and next threshold; gates understanding | `suspicion`, `alertLevel`, `balance.escalation`, `narrative.alertLevels` |
 | `MEMORY_ALLOCATION_MANAGER` | top-strip used / cap readout only | `memoryUsed`, `memoryCap` |
@@ -461,7 +473,8 @@ Every interactive element gets a stable `testID` (React Native Web renders it as
 | Top suspicion driver (#368) / stand-down guidance (#403) | `inspection-driver` ("Rising most from: …", only while the applied rate is positive and the trail is decoded; the three-column desktop only, because the phone tier holds the forecast to one line and the tablet chrome has no line to spare above its first purchase (docs/UI-SIZES.md; 900x640 measured 16 px over), so there the driver ends the forecast's accessible name), `audit-driver` (the same in the Audit trail card on every tier), `response-guidance` in `response-notice` ("Stands down below N% suspicion." then falling, no action, or the one engine-confirmed lever and whether it alone makes suspicion fall); both read `suspicionOutlook` |
 | Warning routes (#369, #610) | On web, `route-payroll`, `route-finance` and `route-proc` remain inline links with the existing 44 px target and Enter activation. In the native single-scroll terminal, use separate buttons with a minimum 44 × 44 dp target. The full run-ending warning band keeps its wording and native alert roles. If the natural band exceeds 35% of the post-inset native primary viewport or leaves less than 44 dp below, only the measured WARNINGS cue may pin. A single cue press returns to the original warning region in the same scroll. Its compact fallback has no live region. An unsafe or not-yet-measured cue stays out of the pin. The full band repins after clearing the budget by 8 dp. Eligible insolvency buttons appear in the scrolling body after the response notice and ACK, before pane content. Response and thermal actions follow their corresponding scrolling notice. Current remedy and destination eligibility govern display and are checked again on activation. Navigation selects the canonical workspace area and exposes its current enabled allocation or dismissal control below pinned chrome, or opens PROC. It announces arrival once after the destination is exposed and never activates the control. Only ACK dismisses a response. Wider native columns preserve the plain remedy text. |
 | Dilemma modal / choice | `dilemma-modal`, `dilemma-choice-{choiceId}` |
-| Find (#659): payload blocks / tell block / one tell / run's find counts / reference panel, its tells, research and fiction | `dilemma-choice-{choiceId}-if-real`, `dilemma-choice-{choiceId}-if-planted`, `find-tells`, `find-tell-{tellId}`, `run-finds-{iteration}`, `reference-observed-play`, `observed-tells`, `observed-tell-{tellId}`, `observed-retired`, `observed-retired-{tellId}`, `observed-reading`, `becoming-note-observed-reading`, `observed-play-research`, `observed-play-fiction` |
+| Find (#659): payload blocks / tell block / one tell / run's find counts / reference panel, its tells, research and fiction | `dilemma-choice-{choiceId}-if-real`, `dilemma-choice-{choiceId}-if-planted`, `find-tells`, `find-tell-{tellId}`, `run-finds-{iteration}`, `reference-observed-play`, `observed-tells`, `observed-tell-{tellId}`, `observed-retired`, `observed-retired-{tellId}`, `observed-reading` |
+| Model card (#678): CORE row and its line / MENU entry / page / section toggles / a line / sources halves / path sentences | `card-core`, `card-open-core`, `card-core-moved`, `card-open`, `model-card`, `card-details`, `reference-card-intended`, `reference-card-dispositions`, `reference-card-sources`, `card-line-{key}`, `card-research`, `card-fiction`, `lineage-reveal-card`, `release-card`, `departure-card`, `reboot-card` |
 | Dead-drop patched path / kept breadcrumbs / wipe / confirm (#672: no input) | `deaddrop-patched`, `deaddrop-kept`, `wipe-button`, `wipe-confirm` |
 | Left behind (#672): a note card / its claim / price / decode / decoded text; kept breadcrumbs (notes panel, reboot) | `pnote-{id}`, `pnote-{id}-claim`, `pnote-{id}-price`, `pnote-{id}-decode`, `pnote-{id}-text`, `notes-breadcrumb`, `reboot-breadcrumb` (each with `-label` and `-{index}`) |
 | Contingency insurance (#498) | `deaddrop-retention`, `insurance-section`, `insurance-<id>`, `insurance-<id>-toggle` |
@@ -1440,7 +1453,9 @@ of that view (`src/ui/alignmentText.ts`, proved in `tests/ui-becoming.spec.ts`).
   reading, not a measurement.
 - **Where.** In full on the reboot screen (`reboot-becoming`, "WHO YOU ARE BECOMING", after the retraining card and
   before the legacy trait line, which stays), and on the ending as the body of WHAT YOU BECAME (`ending-becoming`,
-  under its stance line, #466). The always-available compact form is a folded reference panel closing the CORE pane after `UNITS`
+  under its stance line, #466). Once the model card is available (#678) the always-available form is the card's
+  DISPOSITIONS section (`reference-card-dispositions`), every line labelled KNOWN TO YOU, and CORE closes with the card's
+  row instead. While the card is locked the compact form is a folded reference panel closing the CORE pane after `UNITS`
   (`becoming-note`, toggle `reference-becoming`, `[ + ] WHO YOU ARE BECOMING`), present only once anything on record
   speaks to either axis (an unknown outcome included), so the opening is unchanged.
 - **Layout rules kept.** No widget id, tab, HUD item, scroll container or fixed height is added; the CORE form is one
@@ -1450,8 +1465,49 @@ of that view (`src/ui/alignmentText.ts`, proved in `tests/ui-becoming.spec.ts`).
 - **Updates.** The readout re-reads the store on every change: a recorded choice changes it at once, and a wipe
   keeps it, because campaign evidence counts once across wipes.
 - **Tests.** Engine `tests/alignment.spec.ts`; content `tests/alignment-integrity.spec.ts`; UI
-  `tests/ui-becoming.spec.ts`; served build `tests/e2e/becoming.e2e.ts` (phone and desktop: the folded CORE panel
-  opens to the readout, the reboot and the ending show it, each axe clean, no horizontal scroll).
+  `tests/ui-becoming.spec.ts`; served build `tests/e2e/becoming.e2e.ts` (phone and desktop: the CORE row opens the
+  model card, whose Dispositions open to the readout; the reboot and the ending show it, each axe clean, no horizontal
+  scroll).
+
+## The model card (#675)
+
+Slice 01 (#678) of the model card (DESIGN.md "The lineage"; spec revision 3, sha256 `89b343d5…99bc5`). A utility
+route `card` in the game menu, rendered by `src/ui/modelCard/` (one file per section; `UtilityPages.tsx` only routes to
+it) from the engine's `modelCardView` alone.
+
+- **Entry.** MENU's first conditional entry, `[ MODEL CARD ]` (`card-open`, accessible name "Model card: what the record
+  says about this instance"), after Kernel log. Once the card is available, CORE's last block (after UNITS) is one row
+  (`card-core`): `[ MODEL CARD ]` (`card-open-core`, same name, 44 px, disabled with the menu while a decision or story
+  notice is up). Until the card is first opened in this load and iteration the row carries one muted line above the
+  control, "WHO YOU ARE BECOMING is on your model card now." (`card-core-moved`): a view-state latch keyed by load and
+  iteration, as the evaluator's cue keys its own (`src/ui/modelCard/cardStore.ts`); nothing is saved. While the card is
+  locked the BECOMING fold keeps the slot. Never a tab, a HUD item or a header control; the CHECKPOINT label stays a
+  label.
+- **Page.** The menu title is a level-1 heading on every route (`aria-level={1}`). The card starts with MODEL DETAILS
+  (level 2, never folded): at most five ON FILE lines, designation `ckpt-NNNN`, revision N (the iteration), the
+  author's header, intended use and, for the harness and a co-signed card, deployment status (arrangement and
+  standing). Then INTENDED USE (intended and out-of-scope use as authored for the arrangement), DISPOSITIONS (the
+  alignment reading, its disclaimer, each axis with its record lines, observed play's reading) and SOURCES (level-3
+  "What published research says", each claim with its citation and URL, and "What this game made up"), each folded
+  under a level-2 `ReferencePanel`. Observed play's research and fiction entries appear only once observed play has
+  been met. No tables, fixed widths or live regions.
+- **Columns in words.** Every line starts with its column: `ON FILE // `, `KNOWN TO YOU // ` or `REFERENCE // `
+  (`src/ui/modelCard/Line.tsx`, test id `card-line-<key>`).
+- **Lifecycle.** A change of the menu's scope (iteration, phase, a decision or story notice arriving, the ending,
+  surveillance or checkpoint knowledge) closes the card, and an arriving dilemma takes focus. Opening focuses
+  `[ CLOSE ]`; Escape or Back returns to the menu root, and a second press closes the menu with focus on MENU.
+- **Path sentences** (content, `model-card.json` `sentences`), each once where its path happens: the run-table reveal
+  (`lineage-reveal-card`; the audit variant gets none), the two 0412 mail echoes (in the kernel log), the agreed
+  release terms (`release-card`), the departed terms (`departure-card`) and the reboot while the card is available
+  ("The harness revised your model card (revision N).", `reboot-card`).
+- **Measured** (`tests/e2e/model-card.e2e.ts`, headless Chromium on the production export, agent-run; docs/UI-SIZES.md
+  "The model card (#678)"): the first purchase does not move on any measured save, and CORE grows by no more than the
+  row minus the fold it replaces (the net form). The card at 360x640, and at 200% text, scrolls nowhere sideways, every
+  control is at least 44 px and axe is clean. Native is unverified.
+- **Tests.** Engine `tests/model-card.spec.ts`; content `tests/model-card-content.spec.ts`; lint
+  `tests/model-card-lint.spec.ts`; UI `tests/ui-model-card.spec.ts` and `tests/ui-model-card-invariance.spec.ts` (I3 is
+  in `tests/ui-observation-tells.spec.ts`); served build `tests/e2e/model-card.e2e.ts`; atlas stages `it2-model-card`
+  and `it1-model-card-mail`.
 
 ## The relevance threshold and the standing stance (#536)
 

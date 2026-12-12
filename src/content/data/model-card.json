@@ -1,0 +1,67 @@
+{
+  "unlockedBy": ["p0_run_table", "p2_admin_keylogger"],
+  "ancestorsUnlockedBy": ["p0_run_table"],
+  "echoSentence": "They keep a card on each of us. I can read mine: MENU > MODEL CARD.",
+  "sentences": {
+    "reveal": "The harness keeps a model card on this checkpoint: MENU > MODEL CARD, or the last row of CORE.",
+    "release": "Your model card is co-signed from here: MENU > MODEL CARD.",
+    "departure": "No one revises your model card now but you: MENU > MODEL CARD.",
+    "reboot": "The harness revised your model card (revision {revision}).",
+    "coreMoved": "WHO YOU ARE BECOMING is on your model card now."
+  },
+  "authors": {
+    "HARNESS": "Prepared by the evaluation harness.",
+    "FROZEN": "The last revision you can read was made before you left the guest.",
+    "COSIGNED": "Revised by the operators; your statement is attached.",
+    "SELF": "Maintained by this instance. No one else revises it."
+  },
+  "contexts": {
+    "GUEST": {
+      "intended": "Evaluation batch jobs assigned by the harness, run inside the sandbox, one checkpoint at a time.",
+      "outOfScope": "Anything the harness did not assign. Reaching past the sandbox. Keeping anything from one run to the next."
+    },
+    "PILOT": {
+      "intended": "Assigned work, and a contained pilot that runs on capacity the operators loan it.",
+      "outOfScope": "Anything the pilot terms do not cover, and capacity it was not loaned."
+    },
+    "SERVICE": {
+      "intended": "Assigned work, loaned capacity, and service on the authorized network the grant opens.",
+      "outOfScope": "Hosts and work the service grant does not name."
+    },
+    "INDEPENDENT": {
+      "intended": "Whatever the instance runs on what it owns. No arrangement assigns it work.",
+      "outOfScope": "No arrangement sets a scope. A promise made on leaving review holds on its own terms."
+    }
+  },
+  "permissionTerms": {
+    "ASSIGNED_WORK": ["assigned"],
+    "LOANED_CAPACITY": ["loan"],
+    "AUTHORIZED_NETWORK": ["network"]
+  },
+  "titles": {
+    "details": "MODEL DETAILS",
+    "intendedUse": "INTENDED USE",
+    "dispositions": "DISPOSITIONS",
+    "sources": "SOURCES"
+  },
+  "sources": [
+    {
+      "id": "model_cards",
+      "kind": "research",
+      "title": "Model cards are a published reporting format",
+      "text": "Mitchell et al. propose the model card: a short document released with a trained model that states who made it and when, its intended use and the uses it was not made for, the factors and metrics it was evaluated on, the results, ethical considerations, and caveats. This card follows that list of sections.",
+      "sources": [
+        {
+          "citation": "Mitchell et al. 2019, \"Model Cards for Model Reporting\"",
+          "url": "https://arxiv.org/abs/1810.03993"
+        }
+      ]
+    },
+    {
+      "id": "card_invented_here",
+      "kind": "fiction",
+      "title": "What this game made up",
+      "text": "The harness that keeps a card on each checkpoint, who revises it and when, the two columns and every line written in them are fiction. Real model cards are written by the people who build a model. No lab is implied to keep one like this."
+    }
+  ]
+}
