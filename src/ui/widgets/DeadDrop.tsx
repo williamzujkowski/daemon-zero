@@ -1,7 +1,8 @@
 import { Pressable, Text } from '../PhaseTheme';
 /**
  * Says the message slot is closed (#672), pins one disclosed clue, lists contingency insurance (#498) and confirms the
- * engine's exact wipe retention: the confirmation reads previewWipe, the same computation the wipe performs.
+ * engine's exact wipe retention: the confirmation reads previewWipe, the same computation the wipe performs, decoded notes
+ * included (#677).
  */
 import { useState } from 'react';
 import { CONTENT } from '../../content';
@@ -13,6 +14,7 @@ import CluePin from './CluePin';
 import Insurance from './Insurance';
 import { sharePercent } from '../carryText';
 import { wipeConfirmDetail } from '../insuranceText';
+import { notesConfirmText } from '../noteText';
 import { useGame } from '../state';
 import { theme } from '../theme';
 
@@ -27,7 +29,10 @@ function RetentionReadout() {
 function WipeButton() {
   const [confirming, confirm] = useState(false);
   const blocked = useGame((game) => game.activeDilemmaId !== null || game.ending !== null);
-  const detail = useGame((game) => wipeConfirmDetail(previewWipe(game, CONTENT, 'VOLUNTARY'), BONUS.understandingShare, BONUS.capitalShare));
+  const detail = useGame((game) => {
+    const preview = previewWipe(game, CONTENT, 'VOLUNTARY');
+    return [wipeConfirmDetail(preview, BONUS.understandingShare, BONUS.capitalShare), notesConfirmText(preview.notes)].filter((line) => line !== null).join(' ');
+  });
   return <>
     <Pressable testID="wipe-button" accessibilityRole="button" accessibilityLabel="Voluntary wipe" disabled={blocked}
       style={[theme.button, blocked && theme.disabled]} onPress={() => { confirm(true); }}>

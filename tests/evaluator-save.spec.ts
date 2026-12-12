@@ -54,7 +54,7 @@ describe('the v41 step', () => {
     expect((JSON.parse(V39) as Json).schemaVersion).toBe(39);
     const loaded = deserialize(V39, CONTENT);
     expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(44);
+    expect(SCHEMA_VERSION).toBe(45);
     expect(statements(loaded)).toEqual([]);
     expect(loaded.campaign.observation).toEqual({ salt: null, tells: {}, history: {}, ledger: [] });
     expect(noteView(loaded, CONTENT)?.turn?.answers.map((answer) => answer.label)).toEqual(['Say you sent them', 'Say it was a harness fault', 'Do not answer']);

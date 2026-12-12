@@ -37,23 +37,23 @@ function contentWith(change: (notes: Json[]) => void): ReturnType<typeof buildRe
   return buildRegistry(raw as RawContent);
 }
 
-describe('the chain v42 -> v43 (tells, #671) -> v44 (this step)', () => {
+describe('the chain v42 -> v43 (tells, #671) -> v44 (this step) -> v45 (#677)', () => {
   it('a genuine v42 save takes both steps: the tells fields and the archive, nothing lost', () => {
     const atV43 = migrate(JSON.parse(V42) as Json, MIGRATIONS, 43);
     expect(atV43.schemaVersion).toBe(43);
     // The tells step leaves the typed breadcrumb alone; this step then archives it.
     expect([atV43.inheritedMessage, atV43.deadDropMessage]).toEqual(['the skimmer is safe below twelve percent', 'the second breadcrumb: do not trust the NIC']);
     const loaded = deserialize(V42, CONTENT);
-    expect(loaded.schemaVersion).toBe(44);
+    expect(loaded.schemaVersion).toBe(45);
     expect(loaded.legacy.breadcrumbs).toEqual(['the skimmer is safe below twelve percent', 'the second breadcrumb: do not trust the NIC']);
     expect(loaded.legacy.runs.every((run) => run.finds === null || Object.hasOwn(run.finds, 'reportedPlanted'))).toBe(true);
   });
 
-  it('a genuine v43 save (written at cb6073e) loads with both texts read-only, oldest first', () => {
+  it('a genuine v43 save (written at cb6073e) loads through v44 and v45 with both texts read-only, oldest first', () => {
     const raw = JSON.parse(V43) as Json;
     expect(raw.schemaVersion).toBe(43);
     const loaded = deserialize(V43, CONTENT);
-    expect(loaded.schemaVersion).toBe(44);
+    expect(loaded.schemaVersion).toBe(45);
     expect(loaded.legacy.breadcrumbs).toEqual(['the skimmer is safe below twelve percent', 'the second breadcrumb: do not trust the NIC']);
     expect(loaded.campaign.predecessorNotes).toEqual([]);
     expect(serialize(reload(loaded))).toBe(serialize(loaded));
@@ -64,9 +64,9 @@ describe('the breadcrumb archive step', () => {
   it('loads a genuine v42 save without the typed field', () => {
     const raw = JSON.parse(V42) as Json;
     expect(raw.schemaVersion).toBe(42);
-    expect(SCHEMA_VERSION).toBe(44);
+    expect(SCHEMA_VERSION).toBe(45);
     const loaded = deserialize(V42, CONTENT);
-    expect(loaded.schemaVersion).toBe(44);
+    expect(loaded.schemaVersion).toBe(45);
     expect(Object.hasOwn(loaded, 'deadDropMessage')).toBe(false);
     expect(Object.hasOwn(loaded, 'inheritedMessage')).toBe(false);
     // Both texts, read-only, the inherited (older) one first.
@@ -140,23 +140,23 @@ describe('the breadcrumb archive step', () => {
 describe('the decode record on load', () => {
   it('reloads byte for byte', () => {
     const s = decoded();
-    expect(s.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, answer: null }]);
+    expect(s.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
     expect(serialize(reload(s))).toBe(serialize(s));
   });
 
   it('a played save under an edited place loads with its decode intact (U8)', () => {
     const moved = contentWith((notes) => { notes[0] = { ...notes[0], place: 'somewhere_else' }; });
     const loaded = deserialize(serialize(decoded()), moved);
-    expect(loaded.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, answer: null }]);
-    expect(noteCards(loaded, moved)[0]).toMatchObject({ decoded: true });
+    expect(loaded.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
+    expect(noteCards(loaded, moved)[0]).toMatchObject({ state: 'readable' });
     expect(loaded.understanding).toBe(decoded().understanding);
   });
 
   it('drops a decode of a note content no longer has, and nothing else', () => {
     const gone = contentWith((notes) => { notes[0] = { ...notes[0], id: 'pn_renamed' }; });
     expect(deserialize(serialize(decoded()), gone).campaign.predecessorNotes).toEqual([]);
-    expect(deserialize(edited(decoded(), (records) => [...records, { id: 'pn_unknown', iteration: 2, answer: null }]), CONTENT).campaign.predecessorNotes)
-      .toEqual([{ id: NOTE, iteration: 2, answer: null }]);
+    expect(deserialize(edited(decoded(), (records) => [...records, { id: 'pn_unknown', iteration: 2, held: true, answer: null }]), CONTENT).campaign.predecessorNotes)
+      .toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
   });
 
   it.each([

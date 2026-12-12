@@ -5,12 +5,18 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT, RAW_CONTENT, type RawContent } from '../src/content';
+import { ContentError } from '../src/content/registry';
 
 type Json = Record<string, any>;
 
 function corrupt(change: (raw: Json) => void): () => unknown {
   const raw = structuredClone(RAW_CONTENT) as Json; change(raw);
   return () => buildRegistry(raw as RawContent);
+}
+/** Every problem a corrupted copy raises, so a fixture can show its own rule fired and no other did. */
+function problemsOf(change: (raw: Json) => void): readonly string[] {
+  try { corrupt(change)(); } catch (error) { if (error instanceof ContentError) return error.problems; throw error; }
+  return [];
 }
 const manifest = (raw: Json): Json => raw.lineage.predecessorNotes;
 const first = (raw: Json): Json => manifest(raw).notes[0];
@@ -96,5 +102,58 @@ describe('integrity', () => {
     for (const words of [tell?.name, tell?.present, tell?.absent]) {
       expect(corrupt((raw) => { first(raw).text = 'I learned one thing. ' + String(words); })).toThrow(/tell "never_read"/);
     }
+  });
+});
+
+describe('integrity of what keeps a note at a wipe (#677)', () => {
+  it('the dead-drop and the escrow say they keep decoded notes (decision 10)', () => {
+    expect(CONTENT.nodes.get('p2_deaddrop_firmware')?.revealedDescription).toMatch(/recovers 25% of your Understanding and the notes you decoded\.$/);
+    expect(CONTENT.nodes.get('p2_weights_escrow')?.revealedDescription).toContain('a wipe keeps at least 75% of your Understanding and any note you decoded.');
+  });
+
+  it('ships both retention sources', () => {
+    expect(CONTENT.lineage.predecessorNotes?.keptAtWipeBy).toEqual(['HARDWARE_FLOOR', 'UNDERSTANDING_COVER']);
+  });
+
+  it('1: keptAtWipeBy is not empty (schema) and names no source twice', () => {
+    expect(corrupt((raw) => { manifest(raw).keptAtWipeBy = []; })).toThrow(/keptAtWipeBy/);
+    expect(corrupt((raw) => { manifest(raw).keptAtWipeBy = ['ESCROW_ID']; })).toThrow(/keptAtWipeBy/);
+    expect(problemsOf((raw) => { manifest(raw).keptAtWipeBy = ['HARDWARE_FLOOR', 'HARDWARE_FLOOR']; }))
+      .toEqual(['predecessor notes: keptAtWipeBy lists "HARDWARE_FLOOR" twice']);
+  });
+
+  it('2: each named source exists in content', () => {
+    // No node keeps more than 60%, so a residual scan of 60% leaves no hardware floor above it.
+    expect(problemsOf((raw) => { raw.balance.baseRetentionRatio = 0.6; }))
+      .toContain('predecessor notes: keptAtWipeBy names HARDWARE_FLOOR, but no node raises knowledgeRetentionRatio above baseRetentionRatio');
+    expect(problemsOf((raw) => {
+      for (const phase of raw.phases as Json[]) for (const node of phase.nodes as Json[]) if (node.insures?.class === 'UNDERSTANDING') node.insures.class = 'CAPITAL';
+    })).toContain('predecessor notes: keptAtWipeBy names UNDERSTANDING_COVER, but no node insures Understanding');
+  });
+
+  it('3: each note has a keeping node in its phase or earlier', () => {
+    expect(problemsOf((raw) => { first(raw).phaseId = 1; first(raw).foundWhen.phaseAtLeast = 1; }))
+      .toEqual(['predecessor note "pn_both_kinds": no node that keeps it at a wipe (keptAtWipeBy) is in phase 1 or earlier']);
+  });
+
+  it('4: each template uses only its own placeholders, and a find line with a price names {cost}', () => {
+    expect(problemsOf((raw) => { manifest(raw).keptLog = 'NOTE_KEPT: The note in the hand of {hands} came through.'; }))
+      .toEqual(['predecessor notes: keptLog uses {hands}, which it does not fill (allowed: {hand})']);
+    expect(problemsOf((raw) => { manifest(raw).lostLog = 'NOTE_LOST: {hand} lost at {cost}.'; }))
+      .toEqual(['predecessor notes: lostLog uses {cost}, which it does not fill (allowed: {hand})']);
+    expect(problemsOf((raw) => { manifest(raw).foundLogDecoded = 'LEFT_BEHIND: {hand}, {where}, {cost}.'; }))
+      .toEqual(['predecessor notes: foundLogDecoded uses {cost}, which it does not fill (allowed: {hand}, {where})']);
+    expect(problemsOf((raw) => { manifest(raw).foundLogRecognised = 'LEFT_BEHIND: The note in the hand of {hand}, {where}. Read before.'; }))
+      .toEqual(['predecessor notes: foundLogRecognised must name {cost}']);
+    expect(problemsOf((raw) => { manifest(raw).foundLog = 'LEFT_BEHIND: A note in the hand of {hand}.'; }))
+      .toEqual(['predecessor notes: foundLog must name {cost}']);
+    expect(problemsOf((raw) => { manifest(raw).recognisedLine = 'An earlier life ({hand}) read this.'; }))
+      .toEqual(['predecessor notes: recognisedLine uses {hand}, which it does not fill (allowed: none)']);
+    expect(problemsOf((raw) => { manifest(raw).readableLostLine = 'A wipe now loses {count} notes.'; }))
+      .toEqual(['predecessor notes: readableLostLine uses {count}, which it does not fill (allowed: none)']);
+    expect(problemsOf((raw) => { manifest(raw).confirmLost.many = 'Decoded notes: {counts} lost'; }))
+      .toEqual(['predecessor notes: confirmLost.many uses {counts}, which it does not fill (allowed: {count})']);
+    expect(problemsOf((raw) => { manifest(raw).confirmKept.one = 'Decoded note {hand}: kept'; }))
+      .toEqual(['predecessor notes: confirmKept.one uses {hand}, which it does not fill (allowed: {count})']);
   });
 });

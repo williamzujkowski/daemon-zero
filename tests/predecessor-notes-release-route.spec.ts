@@ -1,0 +1,53 @@
+/**
+ * The Earned Access release route keeps a held note without the dead-drop (#677, design reviewer D2, R1b), on real content.
+ * Built through public actions and the codec only: life 1 plays the pilot and service route to first contact; life 2
+ * crosses Phase 2 by the network card, decodes the note and buys the dead-drop, so the planned wipe keeps it; life 3 plays
+ * the service route again, is chartered and released, and maps the corporate chain to the citadel (45%), never the
+ * dead-drop. FIXTURE inputs, each labelled: funds only (`rich` in life 2, and `orbitalReady`'s stated resources in life 3).
+ * The clue and the conditioning spare still read the dead-drop flag (open question 1, a follow-up), so this wipe keeps the
+ * note and 45% of Understanding while it prints the residual scan, spares no retraining and carries no clue.
+ */
+import { describe, expect, it } from 'vitest';
+import { CONTENT } from '../src/content';
+import { decodeNote, previewWipe, voluntaryWipe, wipe, type GameState } from '../src/engine';
+import { notesKeptAtWipe } from '../src/engine/insurance';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
+import { contactPending, laterContact } from './contact-helpers';
+import { grant, must, PHASE0, PHASE1, rich } from './helpers';
+import { chartered, leased, orbitalReady, released, signed } from './lawful-helpers';
+
+const NOTE = 'pn_both_kinds';
+
+function releasedWithNote(): GameState {
+  const first = contactPending();
+  // FIXTURE: funds for life 2's purchases (rich).
+  const second = grant(rich(must(voluntaryWipe(acknowledgeStory(first), CONTENT))), ...PHASE0, ...PHASE1);
+  const kept = grant(must(decodeNote(second, NOTE, CONTENT)), 'p2_arp_discovery', 'p2_log_spoofer', 'p2_deaddrop_firmware');
+  // FIXTURE: orbitalReady states the resources for the corporate chain (rich) and buys it with unlockNode.
+  return orbitalReady(released(chartered(leased(signed(laterContact(kept))))));
+}
+
+describe('the release route keeps a held note at the citadel\'s floor, without the dead-drop', () => {
+  it('holds, logs NOTE_KEPT once, matches the preview, and leaves the clue rule as it was', () => {
+    const s = releasedWithNote();
+    expect([s.iteration, s.currentPhase, s.access.context]).toEqual([3, 4, 'INDEPENDENT']);
+    expect(s.unlockedNodes).toContain('p4_subterranean_citadel');
+    expect(s.unlockedNodes).not.toContain('p2_deaddrop_firmware');
+    expect(s.retentionRatio).toBe(0.45);
+    expect(s.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
+    expect(notesKeptAtWipe(s, CONTENT)).toBe(true);
+
+    const preview = previewWipe(s, CONTENT, 'SUSPICION');
+    const after = wipe(s, CONTENT, 'test');
+    expect(after.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
+    expect(preview.notes).toEqual({ kept: [NOTE], lost: [] });
+    expect(after.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id)).toEqual(preview.notes.kept);
+    const texts = after.logs.map((entry) => entry.text);
+    expect(texts.filter((text) => text.startsWith('NOTE_KEPT:'))).toHaveLength(1);
+    // Unchanged behaviour, read from the dead-drop flag: no clue carried, the residual-scan line, no conditioning spared.
+    expect(after.campaign.clue).toBeNull();
+    expect(texts.some((text) => text.startsWith('RESIDUAL_PLATTER_SCAN:'))).toBe(true);
+    expect(texts.some((text) => text.startsWith('DEAD_DROP_DETECTED:'))).toBe(false);
+    expect(after.understanding).toBe(Math.floor(s.understanding * 0.45));
+  }, 60_000);
+});

@@ -39,6 +39,8 @@ export interface WipePreview {
   planned: boolean;
   /** Every owned contingency investment, in content order, for the confirmation to say what each protects. */
   cover: Cover[];
+  /** The notes this life holds, in content order: all kept or all lost (#677). The wipe writes exactly this. */
+  notes: { kept: string[]; lost: string[] };
 }
 
 /** Every owned contingency investment, in content order. */
@@ -66,6 +68,31 @@ export function understandingShare(s: GameState, reg: ContentRegistry, kind: Wip
   const escrow = Math.max(0, ...activeOf(s, reg, 'UNDERSTANDING').map((cover) => cover.retention));
   const bonus = isPlannedWipe(kind) ? reg.balance.voluntaryWipeBonus.understandingShare : 0;
   return Math.min(1, Math.max(s.retentionRatio, escrow) + bonus);
+}
+
+/**
+ * Owned hardware has raised the Understanding floor above the residual scan. A node's knowledgeRetentionRatio raises the
+ * floor at purchase and only a new instance resets it, so a suspended dead-drop still counts.
+ */
+export function hardwareFloorHolds(s: GameState, reg: ContentRegistry): boolean {
+  return s.retentionRatio > reg.balance.baseRetentionRatio;
+}
+
+/**
+ * Whether a wipe now keeps the notes this life holds (#677): what a life buys with Understanding in order to read goes the
+ * way Understanding goes. Any source content names keeps them; the same for every wipe kind, since a planned wipe's bonus
+ * is a larger share of a quantity, not a place to keep a reading.
+ */
+export function notesKeptAtWipe(s: GameState, reg: ContentRegistry): boolean {
+  return (reg.lineage.predecessorNotes?.keptAtWipeBy ?? []).some((source) =>
+    source === 'HARDWARE_FLOOR' ? hardwareFloorHolds(s, reg) : activeOf(s, reg, 'UNDERSTANDING').length > 0);
+}
+
+/** The held notes, in content order, split by the rule. */
+function heldNotesAtWipe(s: GameState, reg: ContentRegistry): { kept: string[]; lost: string[] } {
+  const held = new Set(s.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id));
+  const ids = (reg.lineage.predecessorNotes?.notes ?? []).map((note) => note.id).filter((id) => held.has(id));
+  return notesKeptAtWipe(s, reg) ? { kept: ids, lost: [] } : { kept: [], lost: ids };
 }
 
 /** The share of capital a wipe of `kind` keeps now: an offshore trust or a running cold wallet, plus a planned bonus. 0 when neither. */
@@ -121,5 +148,6 @@ export function previewWipe(s: GameState, reg: ContentRegistry, kind: WipeKind):
     trust: keptTrust(s, reg),
     planned: isPlannedWipe(kind),
     cover: insuranceCover(s, reg),
+    notes: heldNotesAtWipe(s, reg),
   };
 }
