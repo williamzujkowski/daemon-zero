@@ -50,9 +50,10 @@ describe('the shipped leads', () => {
 
 describe('integrity rules', () => {
   it('1: payload is a union: a lead note needs `lead`, a foresight note may not have one (schema path)', () => {
-    expect(problemsOf((raw) => { delete hunter(raw).lead; }).join('\n')).toMatch(/^lineage: notes\.1\.lead|predecessorNotes\.notes\.1\.lead/m);
-    expect(problemsOf((raw) => { notes(raw)[0] = { ...notes(raw)[0], lead: { kind: 'node', id: 'p3_lead_dead_peering' } }; }).join('\n'))
-      .toMatch(/predecessorNotes\.notes\.0.*lead/);
+    expect(problemsOf((raw) => { delete hunter(raw).lead; }))
+      .toEqual(['lineage: predecessorNotes.notes.1.lead - Invalid input: expected object, received undefined']);
+    expect(problemsOf((raw) => { notes(raw)[0] = { ...notes(raw)[0], lead: { kind: 'node', id: 'p3_lead_dead_peering' } }; }))
+      .toEqual(['lineage: predecessorNotes.notes.0 - Unrecognized key: "lead"']);
   });
 
   it('2: heldNote only in an action\'s or a tech node\'s requirements: an ending, an exchange topic and a dilemma choice are reported', () => {
