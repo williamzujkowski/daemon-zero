@@ -15,18 +15,20 @@ function isRecord(value: unknown): value is RawSave {
 }
 
 const fits = (value: unknown): value is string => typeof value === 'string' && value.length <= BREADCRUMB_MAX_CHARS;
+/** An absent field is nothing typed; a present one must be a value the old schema held. */
+const absent = (save: RawSave, key: string): boolean => !Object.hasOwn(save, key);
 
 /**
  * The v43 step. `legacy.breadcrumbs` holds the distinct non-blank old values, the inherited (older) one first, and
  * `campaign.predecessorNotes` starts empty. A raw value the old schema could not have held (not a string, though the
- * inherited one may be null; over the bound; missing) is never archived: both old fields stay on the save, which the
- * strict schema then refuses. Self-contained: it writes only its own fields, so it can be renumbered past another step.
+ * inherited one may be null; over the bound) is never archived: both old fields stay on the save, which the strict
+ * schema then refuses. An absent field archives nothing: the tests' older-version saves are current saves with newer
+ * fields removed, and a field no save holds was never typed into. Self-contained: it writes only its own fields.
  */
 export function migratePredecessorNotes(save: RawSave): RawSave {
-  const inherited = save.inheritedMessage, current = save.deadDropMessage;
-  if (!(inherited === null || fits(inherited)) || !fits(current)) {
-    return { ...save, inheritedMessage: inherited ?? null, deadDropMessage: current ?? null };
-  }
+  const inherited = absent(save, 'inheritedMessage') ? null : save.inheritedMessage;
+  const current = absent(save, 'deadDropMessage') ? '' : save.deadDropMessage;
+  if (!(inherited === null || fits(inherited)) || !fits(current)) return { ...save, inheritedMessage: inherited, deadDropMessage: current };
   const kept = [inherited, current].filter((text): text is string => text !== null && text.trim().length > 0);
   const rest = { ...save };
   delete rest.deadDropMessage;

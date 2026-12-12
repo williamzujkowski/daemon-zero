@@ -68,12 +68,19 @@ describe('the breadcrumb archive step', () => {
     ['a non-string inherited value', { inheritedMessage: ['x'] }],
     ['an over-long current value', { deadDropMessage: 'x'.repeat(1001) }],
     ['an over-long inherited value', { inheritedMessage: 'y'.repeat(1001) }],
-    ['a missing current value', { deadDropMessage: undefined }],
+    ['a null current value', { deadDropMessage: null }],
   ])('refuses %s and never archives it', (_name, patch) => {
     const save = { ...(JSON.parse(V42) as Json), ...patch };
     const migrated = migrate(save);
     expect((migrated.legacy as Json).breadcrumbs ?? []).toEqual([]);
     expect(() => deserialize(JSON.stringify(save), CONTENT)).toThrow(SaveError);
+  });
+
+  it('archives nothing for an absent field (an older save with the field never written)', () => {
+    const save = JSON.parse(V42) as Json;
+    delete save.deadDropMessage;
+    delete save.inheritedMessage;
+    expect(deserialize(JSON.stringify(save), CONTENT).legacy.breadcrumbs).toEqual([]);
   });
 
   it('refuses an archive past its bounds', () => {
