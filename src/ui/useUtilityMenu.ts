@@ -9,8 +9,9 @@ import { useCheckpointKnown } from './CheckpointLabel';
 import type { Pressable } from './PhaseTheme';
 import { useGame, useSurveillanceKnown } from './state';
 import { useUtilityFocus } from './UtilityFocus';
+import { subscribeCardRequest } from './modelCard/cardStore';
 
-export type UtilityRoute = 'root' | 'save' | 'help' | 'audio' | 'log' | 'import' | 'reset';
+export type UtilityRoute = 'root' | 'save' | 'help' | 'audio' | 'log' | 'card' | 'import' | 'reset';
 /**
  * `pending` is the exact code that passed the check; confirm imports it, never the live field.
  * `notice` counts refusals so a repeated, identical reason remounts its alert and is announced again.
@@ -44,6 +45,8 @@ export function useUtilityMenu() {
     if (!canRestore) replacementFocus.cancel();
     else if (state.route === null && trigger.current !== null) replacementFocus.restore(() => { trigger.current?.focus(); });
   }, [state.route, canRestore, replacementFocus]);
+  // CORE's model card row opens the card here (spec revision 3 §4), within the current scope.
+  useEffect(() => subscribeCardRequest(() => { setState({ ...EMPTY, route: 'card', scope }); }), [scope]);
   if (state.scope !== scope) setState({ ...EMPTY, scope });
   const close = () => { restoreFocus.current = true; setState({ ...EMPTY, scope }); };
   // The import confirmation is reached only through review, so it never describes an unchecked code.

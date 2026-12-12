@@ -9,7 +9,7 @@ import type { RegistryNode } from '../src/content/registry';
 import { multiplierSources } from '../src/engine/rates';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import {
-  activateCampaignRules, alignmentView, departAuthorization, departureToken, foundNotes, previewWipe, unlockNode, wipe,
+  activateCampaignRules, alignmentView, departAuthorization, departureToken, foundNotes, modelCardView, previewWipe, unlockNode, wipe,
   decodeNote, deserialize, isNodeAvailable, isNodeDiscoverable, isNodePending, meetsRequirements, noteCards, serialize, unmetRequirements,
   voluntaryWipe, type GameState, type NoteCard,
 } from '../src/engine';
@@ -303,5 +303,16 @@ describe('hostile and drifted saves (decision 7)', () => {
     expect(reasonOf(decodeNote(both, SURVIVES, CONTENT))).toBe('the note is already decoded');
     const early = grant(rich(must(voluntaryWipe(both, CONTENT))), ...PHASE0, 'p1_clock_interrupt');
     expect(heldHere(wipe(early, CONTENT, 'test'))).toEqual([]);
+  });
+});
+
+describe('the model card (#681) never lists, counts or omits a note or a lead (spec "Interactions")', () => {
+  it('its view is the same before and after decoding 0401 and buying its lead, and names no note, hand or lead', () => {
+    const s = atBreach(2);
+    const before = modelCardView(s, CONTENT);
+    expect(before).not.toBeNull();
+    const after = modelCardView(grant(must(decodeNote(s, HUNTER, CONTENT)), PEERING), CONTENT);
+    expect(after).toEqual(before);
+    expect(JSON.stringify(after)).not.toMatch(/pn_|ckpt-0401|ckpt-0409|forest_edge|past the gateway|p3_lead_|Withdrawn Peering|Cold Volumes/);
   });
 });

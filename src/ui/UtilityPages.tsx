@@ -8,6 +8,9 @@ import { palette, theme } from './theme';
 import type { UtilityMenu } from './useUtilityMenu';
 import { gameRuntime } from '../app/session';
 import { useGameValue } from '../app/selectors';
+import { useCardAvailable } from './modelCard/cardStore';
+import { CARD_LABEL } from './modelCard/CoreCardRow';
+import ModelCardPage from './modelCard/ModelCardPage';
 
 export function MenuButton({ id, label, press, danger = false, caption = label }: {
   id: string; label: string; press: () => void; danger?: boolean; caption?: string;
@@ -25,6 +28,7 @@ function PauseButton() {
 }
 
 function RootPage({ menu }: { menu: UtilityMenu }) {
+  const card = useCardAvailable();
   return <View testID="menu-root" style={{ gap: 14 }}>
     <PauseButton />
     {/* The accessible name starts with the visible word so voice control can say what it sees (WCAG 2.5.3, #366). */}
@@ -34,6 +38,8 @@ function RootPage({ menu }: { menu: UtilityMenu }) {
     {/* The phone tier drops the kernel dock band to keep the first purchase above the fold
         (nexus vote, 6 of 6), so the history needs a home that costs no chrome. */}
     <MenuButton id="menu-kernel" label="Kernel log" press={() => { menu.navigate('log'); }} />
+    {/* The first conditional entry (#675): what the record says about this instance, once the card is available. */}
+    {card && <MenuButton id="card-open" label={CARD_LABEL} caption="Model card" press={() => { menu.navigate('card'); }} />}
     <Text style={theme.muted}>Progress is saved automatically. Export a code to keep a backup.</Text>
   </View>;
 }
@@ -92,5 +98,6 @@ export default function UtilityPages({ menu }: { menu: UtilityMenu }) {
   if (menu.route === 'audio') return <AudioSettings />;
   if (menu.route === 'help') return <HelpPage />;
   if (menu.route === 'log') return <KernelPage />;
+  if (menu.route === 'card') return <ModelCardPage />;
   return <Confirmation menu={menu} />;
 }

@@ -146,6 +146,7 @@ export default function DepartureTermsPanel() {
         <Text style={theme.text}>[ LEAVE AUTHORIZATION ]</Text>
       </Pressable>
     </>}
+    {departed && CONTENT.modelCard !== null && <Text testID="departure-card" style={theme.muted}>{CONTENT.modelCard.sentences.departure}</Text>}
     {departed && <Boundary boundary={view.boundary} />}
   </View>;
 }

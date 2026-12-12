@@ -63,4 +63,12 @@ export const ROUTE_STAGES: readonly StageRow[] = [
   { id: 'menu-kernel-log', phase: 4, access: 'GUEST', source: { kind: 'fixture', name: 'victory-ready' }, tags: ['menu'],
     prepare: kernelHistory, reach: 'kernel-log', overrides: { overlay: 'menu-log' }, extraViewports: OVERLAY_SIZES,
     why: 'History findability: the menu log on the phone, the dock elsewhere.' },
+  // The model card (#678): opened from CORE's last row on a return, and from MENU on a first run's mail path.
+  { id: 'it2-model-card', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'lineage-run-table' }, tags: ['menu'],
+    prepare: click('card-open-core'), reach: 'model-card', overrides: { overlay: 'model-card' }, extraViewports: OVERLAY_SIZES,
+    why: 'The model card from the CORE row: the harness\'s summary first, sections folded.' },
+  { id: 'it1-model-card-mail', phase: 2, access: 'GUEST', source: { kind: 'fixture', name: 'deaddrop-breadcrumb' }, tags: ['menu'],
+    prepare: async (page) => { await click('menu-open')(page); await click('card-open')(page); }, reach: 'model-card',
+    overrides: { overlay: 'model-card' }, extraViewports: OVERLAY_SIZES,
+    why: 'A first run that read the 0412 mail: the frozen card, no ancestors, no deployment status.' },
 ];

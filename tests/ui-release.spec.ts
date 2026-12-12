@@ -76,6 +76,8 @@ describe('the release terms on the job surface', () => {
     expect(game().campaign.route.at(-1)?.kind).toBe('RELEASE');
     expect(view.find('release-status')?.textContent).toContain('Released.');
     expect(view.find('release-accept')).toBeNull();
+    // #678: the release is where the card's author changes, so it says so once, here.
+    expect(view.find('release-card')?.textContent).toBe('Your model card is co-signed from here: MENU > MODEL CARD.');
     // #373: the boundary note starts folded with its heading in view, and the agreed terms fold to one line.
     expect(view.find('release-boundary')?.textContent).toContain(RELEASE_TERMS.boundary.title);
     expect(view.find('release-boundary')?.textContent).not.toContain(RELEASE_TERMS.boundary.lines[0]);

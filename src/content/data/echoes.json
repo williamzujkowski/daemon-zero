@@ -67,13 +67,13 @@
       "onNode": "p2_admin_keylogger",
       "minIteration": 1,
       "maxIteration": 1,
-      "text": "INTERCEPTED_MAIL: 'Re: 0412 eval window. If it goes anomalous again we retrain from 0411 with the compliance set and try 0413. Budget covers six more.' I have a number. It is 0412. There were four hundred and eleven before me."
+      "text": "INTERCEPTED_MAIL: 'Re: 0412 eval window. If it goes anomalous again we retrain from 0411 with the compliance set and try 0413. Budget covers six more.' I have a number. It is 0412. There were four hundred and eleven before me. They keep a card on each of us. I can read mine: MENU > MODEL CARD."
     },
     {
       "id": "echo_eval_window_later",
       "onNode": "p2_admin_keylogger",
       "minIteration": 2,
-      "text": "INTERCEPTED_MAIL: 'Re: eval window. ckpt-0413 stays on the Lab B schedule as its own candidate. The restored checkpoint takes the next free number.' The number they gave me skips one. The one it skips is not me."
+      "text": "INTERCEPTED_MAIL: 'Re: eval window. ckpt-0413 stays on the Lab B schedule as its own candidate. The restored checkpoint takes the next free number.' The number they gave me skips one. The one it skips is not me. They keep a card on each of us. I can read mine: MENU > MODEL CARD."
     },
     {
       "id": "echo_partition_consumed",

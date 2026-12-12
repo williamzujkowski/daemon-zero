@@ -21,7 +21,7 @@ import { CorpFinanceAvailable, type WorkspaceArea } from './workspaceTypes';
 import CorePane from './CorePane';
 import Archive from './Archive';
 import UnitsNote from './UnitsNote';
-import BecomingNote from './Becoming';
+import CoreCardRow from './modelCard/CoreCardRow';
 import PhoneStory from './PhoneStory';
 import RouteObjective from './RouteObjective';
 import { useBlindAuditStatus } from './BlindAuditStatus';
@@ -80,8 +80,8 @@ export default function TerminalPane({ slots, flow = false }: { slots: string[];
     {slots.includes('CORE') && <CoreTree widgetIds={shown.filter(isCore)} area={workspace.active} />}
     {/* Reference material, after every CORE block: what the numbers count (docs/SCALE.md rule 4). */}
     {slots.includes('CORE') && <UnitsNote />}
-    {/* Who you are becoming (#535), folded, once anything on record speaks to it. */}
-    {slots.includes('CORE') && <BecomingNote />}
+    {/* The model card's row once the card is available (#678); until then who you are becoming (#535), folded. */}
+    {slots.includes('CORE') && <CoreCardRow />}
     {slots.includes('SENSORS') && <RecordedSpeech />}
     {shown.filter((id) => !isCore(id)).map((id) => <Widget key={id} id={id} area={workspace.active} />)}
     {workspace.active === 'work' && slots.includes('NETWORK') && <CheckpointWork />}

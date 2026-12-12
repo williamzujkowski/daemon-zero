@@ -701,3 +701,48 @@ container; not a device.
   detect the row entering the viewport (UI-SPEC, "The evaluator's note").
 - The stage atlas audits both states (`it2-note-waiting`, `it2-note-open`) at 390x844 and 1440x900: axe 0 violations,
   every target at least 44x44, at most three content font sizes.
+
+## The model card (#678)
+
+Measured by `tests/e2e/model-card.e2e.ts` (the `card-geometry` annotation) on the production web export, headless
+Chromium, paused clock, initial scroll position. "Main" is the same spec run against the export of `main` at
+`76c0be0` (#674 and #680 merged; `git archive` copy); "slice 01" is this branch with that main merged. Main at
+`447fee8` measured identically; at `cb6073e`, before #674, the same on every row except the first signs-known one
+(2546 there, 19 px less). Agent-run on a container; not a device. CORE scroll is the
+height of whatever scrolls CORE (the page on the phone tier, the pane on the desktop); "last control" is the top of
+CORE's last button in that scroll. The removed block is the BECOMING fold (74 px plus the pane's 14 px gap) where main
+draws one; the research and fiction half of FINDS AND SIGNS sat inside a folded panel, so it added no height at the
+initial state. The added block is the card's row with its gap: 58 px (44 px plus 14) where the save holds no
+alignment evidence, and where it does (only the "life 3, one trait" save here) the row also carries "WHO YOU ARE
+BECOMING is on your model card now, under DISPOSITIONS.", which wraps to two lines at 360 and 390 wide: 102 px there and
+83 px at 1440. The spec pins these figures (reviewer C2's N2 on #681), so a row that grows fails rather than
+loosening its own limit.
+
+| Save | Viewport | First purchase bottom (main = slice 01) | CORE scroll, main | CORE scroll, slice 01 | Net change | Last control top, main / slice 01 |
+|---|---|---|---|---|---|---|
+| life 3 (`lineage-notes`) | 360x640 | 1059 | 3930 | 3988 | +58 (row 58, removed 0) | 3784 / 3857 |
+| life 3 | 390x844 | 1037 | 3788 | 3846 | +58 | 3661 / 3734 |
+| life 3 | 1440x900 | 935 | 2705 | 2763 | +58 | 2630 / 2703 |
+| life 3, one trait (FIXTURE) | 360x640 | 1059 | 4018 | 4032 | +14 (row and line 102, fold 88) | 3872 / 3901 |
+| life 3, one trait | 390x844 | 1037 | 3876 | 3890 | +14 (row and line 102, fold 88) | 3749 / 3778 |
+| life 3, one trait | 1440x900 | 935 | 2793 | 2788 | **−5** (row and line 83, fold 88) | 2718 / 2728 |
+| `it2-run-table` (`lineage-run-table`) | 360x640 | 814 | 3102 | 3160 | +58 | 2956 / 3029 |
+| `it2-run-table` | 390x844 | 814 | 3004 | 3062 | +58 | 2877 / 2950 |
+| `it2-run-table` | 1440x900 | 753 | 2138 | 2196 | +58 | 2063 / 2136 |
+| signs known, cue up (the 616 px save) | 360x640 | 616 | 2565 | 2623 | +58 | 2400 / 2473 |
+| signs known | 390x844 | 692 | 2543 | 2601 | +58 | 2416 / 2489 |
+| signs known | 1440x900 | 580 | 1636 | 1694 | +58 | 1561 / 1634 |
+
+- **The first purchase does not move** on any save at any size, including the 616 px first view at 360x640.
+- **Net form, met with equality.** On every save CORE's scroll after equals main's minus (removed − added): the row is
+  the only change at the initial state. Where main drew the BECOMING fold, the row and its line cost 14 px at 360 and
+  390 wide and save 5 px at 1440; where it did not, CORE grows by the bare row (58 px). The strict form ("shrinks by at
+  least the removed height") fails by construction in slice 01, as spec §8 records; later slices remove taller blocks.
+- **The line's copy.** Naming DISPOSITIONS (review of #681) made the line wrap at 390 as well: before, at 390, the row
+  and line took 83 px and saved 5 px there.
+- **Once the card has been opened** in a load and iteration the row's line goes and the row is 44 px plus its gap.
+- **The card itself** at 360x640 from the CORE row, every section open: no sideways scroll (scroll width 360), every
+  control in the menu at least 44x44, axe 0 violations. At 200% text (text-only doubling, as `large-text.e2e.ts` does
+  it; not browser or native zoom) through MENU > MODEL CARD, every section open: no sideways scroll, every control at
+  least 44 px, the last control reachable. The atlas stages `it2-model-card` and `it1-model-card-mail` pass every hard
+  gate at 390x844 and 1440x900. Native is unverified.
