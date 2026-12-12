@@ -21,6 +21,7 @@ import { revalidateLivePointers, structuralFailure } from './campaignLifecycle';
 import { excludedByHistory } from './narrativeHistory';
 import { isChoiceOffered } from './speechQuery';
 import { choiceText, nodeText } from './routeCopy';
+import { choicePayload, recordObservation } from './observation';
 import { actuatorLimit } from './conditioning';
 import { dialRaiseTrace } from './dialTrace';
 import { wipe } from './prestige';
@@ -273,9 +274,12 @@ export function resolveDilemma(s: GameState, dilemmaId: string, choiceId: string
     nextUnrelatedOmenAtSec: s.simTimeSec + reg.balance.minInterruptGapSec };
   payCost(d, installing ? { ...cost, memory: 0 } : cost);
   // Record, payment, effects and evidence commit together in the returned state.
-  // The log line is this arrangement's wording of the choice (DZ-12); its effects are the authored choice's.
-  const effects = { ...recordResolution(d, dilemma, choice, reg), logText: choiceText(s, { id: dilemmaId }, choice, reg).logText };
+  // The log line is this arrangement's wording of the choice (DZ-12); its effects are the authored choice's, and a
+  // find's are the payload its stored deal puts in force (#659).
+  const inForce = { ...choice, effects: choicePayload(s, dilemmaId, choice, reg) };
+  const effects = { ...recordResolution(d, dilemma, inForce, reg), logText: choiceText(s, { id: dilemmaId }, choice, reg).logText };
   applyEffects(d, effects, reg, dilemmaEvidence(dilemma), cost.memory);
+  recordObservation(d, s, dilemma, choice, reg);
   recordAuditorChoice(d, reg, dilemmaId, choiceId);
   markLotPaid(d, reg, dilemmaId, choiceId);
   if (reg.transformer?.scene.id === dilemmaId) signTransformer(d, reg, choiceId, false);

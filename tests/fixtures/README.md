@@ -261,5 +261,5 @@ state in which the note's every answer is offered.
 |---|---|---|---|
 | `pre-evaluator-v39.json` | 0 (iteration 2) | 65.0 | `519b46280cdaaddd6cbac61d9a4e85f1731faba648210bc8b86a943f483a86b2` |
 
-`tests/evaluator-save.spec.ts` loads it through the v40 step: her file starts empty, nothing else changes, and the
+`tests/evaluator-save.spec.ts` loads it through the v40 (observed play, #659) and v41 (evaluator) steps, and runs those two steps in both orders: her file starts empty, nothing else changes, and the
 note is waiting with every answer offered.

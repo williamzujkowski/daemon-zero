@@ -14,7 +14,7 @@ import type { GameState } from './state';
 
 type Raw = Record<string, unknown>;
 
-/** The v40 step: no earlier build held a note, so her file starts empty. It writes only its own field. */
+/** The v41 step (written as v40's and renumbered past observed play, #659): no earlier build held a note, so her file starts empty. It writes only its own field. */
 export function migrateEvaluator(save: Raw): Raw {
   const campaign = typeof save.campaign === 'object' && save.campaign !== null && !Array.isArray(save.campaign) ? save.campaign as Raw : {};
   return { ...save, campaign: { ...campaign, evaluator: { statements: [] } } };

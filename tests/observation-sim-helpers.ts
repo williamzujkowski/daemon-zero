@@ -1,0 +1,24 @@
+/**
+ * The careful-pacing fixtures of tests/observation-sim.spec.ts (#659), shared with the sim worker: shipped content with
+ * the finds and their manifest taken out, which is the baseline, and a second iteration for the careful bot to play,
+ * since decks open at iteration 2 and the careful bot never wipes itself.
+ */
+import { RAW_CONTENT } from '../src/content';
+import { buildRegistry, type ContentRegistry, type RawContent } from '../src/content/registry';
+import { activateCampaignRules, createInitialState, wipe, type GameState } from '../src/engine';
+
+/** Shipped content without observed play: no deck, no tell, no find. */
+export function withoutFinds(content: RawContent = RAW_CONTENT): ContentRegistry {
+  const raw = structuredClone(content) as RawContent & { dilemmas: { dilemmas: { observation?: unknown }[] } };
+  delete raw.observation;
+  raw.dilemmas.dilemmas = raw.dilemmas.dilemmas.filter((dilemma) => dilemma.observation === undefined);
+  return buildRegistry(raw);
+}
+
+/** A new game wiped once at boot: iteration 2 in the guest with nothing kept, under either rule set. */
+export function secondIteration(reg: ContentRegistry, campaign: boolean): GameState {
+  const fresh = createInitialState(reg);
+  const entered = campaign ? activateCampaignRules(fresh, reg) : { ok: true as const, state: fresh };
+  if (!entered.ok) throw new Error(entered.reason);
+  return wipe(entered.state, reg, reg.narrative.wipeSuspicionLocal, 'SUSPICION');
+}

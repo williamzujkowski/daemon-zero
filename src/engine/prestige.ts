@@ -22,6 +22,7 @@ import { carryCampaign } from './campaignLifecycle';
 import { reorientation } from './campaignClue';
 import { runExit } from './accessQuery';
 import { iterationBootLines } from './contextCopy';
+import { findCounts } from './observation';
 import { createInitialState, type GameState, type RunKept, type RunRecord } from './state';
 import { fmt, pushLog } from './util';
 
@@ -130,6 +131,7 @@ function recordRun(old: GameState, kind: WipeKind, outside: boolean, marked: str
     exit: runExit(old),
     recall: kind === 'RECALL' ? recall ?? 'END' : null,
     kept,
+    finds: findCounts(old),
   };
 }
 

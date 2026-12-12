@@ -6,6 +6,8 @@ import { CONTENT } from '../../content';
 import { activeMarks, checkpointNumber, followUpReceipts, meetsRequirements, notePairs, reorientation, runVerdict, shedConditioning, skippedCheckpoints, type FollowUpReceipt, type NotePair, type RunRecord } from '../../engine';
 import { costText } from '../format';
 import { exitNote, routesPossible } from '../runContext';
+import { findCountsText } from '../findText';
+import ObservedPlay from '../ObservedPlay';
 import PurchaseButton from '../PurchaseButton';
 import RequirementHint from '../RequirementHint';
 import { useComputeUnit, useGame } from '../state';
@@ -54,12 +56,15 @@ export function RunTable({ prefix = '' }: { prefix?: string }) {
       {between(index === 0 ? 0 : number(runs[index - 1]), number(run)).map((entry) => <SkippedRow key={entry.checkpoint} prefix={prefix} entry={entry} />)}
       <Text testID={prefix + 'run-row-' + String(run.iteration)} style={theme.text}>
         {tag(run.iteration)}  {verdict(run)}  ({Math.round(run.durationSec / 60)} min){run.marked !== null ? '  Retrained.' : ''}{exitNote(run.exit, campaignRules)}</Text>
+      {/* How the run answered its finds (#659); nothing for a run recorded before v40 or one that met none. */}
+      {findCountsText(run.finds) !== '' && <Text testID={prefix + 'run-finds-' + String(run.iteration)} style={[theme.muted, { paddingLeft: 24 }]}>{findCountsText(run.finds)}</Text>}
       <SaidRows prefix={prefix} iteration={run.iteration} />
     </View>)}
     {between(runs.length === 0 ? 0 : number(runs[runs.length - 1]), Infinity).map((entry) => <SkippedRow key={entry.checkpoint} prefix={prefix} entry={entry} />)}
     <Text testID={prefix + 'run-row-current'} style={theme.heading}>{tag(iteration)}  {CONTENT.narrative.runVerdicts.RUNNING}  (this is you)</Text>
     {prefix === '' && <Reorientation />}
     {prefix === '' && <FollowUpReceipts />}
+    {prefix === '' && <ObservedPlay />}
   </View>;
 }
 

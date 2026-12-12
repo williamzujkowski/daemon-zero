@@ -257,7 +257,9 @@ engine's public actions or `advance`, not the store or UI.
 **Change saved state.** Bump `SCHEMA_VERSION`, add `MIGRATIONS[oldVersion]`, never edit an existing migration, add a test with a fixture of the old shape. The schema is at v31; `tests/fixtures/` holds a genuine production codec output for every version v1-v15 (`tests/fixtures/README.md`). The v17 step (`saveRescale.ts`) re-denominates balances into physical units by frozen per-phase ratios, adds one log line, and the loaded save's rates are derived again from its ownership. The v18 step (#497) adds `legacy.deepestPhase`, read from the recorded runs' phases (a floor: a history past the run cap may have gone deeper), and an empty `legacy.knownLevels`; it reads only the run record and writes only those two fields, so it can be renumbered past another step unchanged. `reconcile` drops remembered levels of tracks content no longer has, clamps each to its track's `maxLevel` and clamps the deepest phase to the phases content has. The v19 step (#491) adds the empty hostile slot (`hostileState.ts`). The v20 step (#484) writes the scratch storage capacity and nothing held, which reconcile derives from ownership. The v21 step (#464) adds the empty quantum record (`quantumState.ts`); it writes only its own field, so it can be renumbered past another step unchanged. The v22 step (#490) adds `announcedEscalation` with nothing announced. The v23 step (#498) adds contingency insurance (`saveInsurance.ts`). The v24 step (#517) adds the empty conflict record (`conflictState.ts`: no raid, nothing damaged, both counters at 0); it writes only its own field, so it can be renumbered past another step unchanged, and `conflictSave.ts` drops a raid or damaged class content no longer declares, clamps damage to the cap and drops a raid that shares the slot with a hostile mind. The v25 step (#526, `saveCycles.ts`) moves a guest save's compute balance and cached rate, and the pilot's batch progress in any phase, into counted cycles by frozen ratios; it is self-contained too. The v26 step (#518, `migrateFleets` in `conflictSave.ts`) adds empty fleet records and gives a raid under way no engagement and no split share; it writes only the conflict record, so it can be renumbered, and reconcile drops a fleet record content no longer declares, clamps losses to the cap, and drops a raid carrying an engagement its kind cannot fight or a split share that is not a deviant's. The v27 step (#519) adds `conflict.lastRaid` (null) and
 `conflict.silenced` ([]) and writes nothing else; `conflictSave.ts` drops either for a raid content no longer declares,
 drops a harm the breach could not have done and lists a silenced raider once. The v28 step (#541) is the identity: a log
-line gains an optional `merge` key and `times` count, and every older line is a single line, which is what neither field means. The v29 step (#536, `relevanceSave.ts`) adds the standing stance with none taken, an empty record and no paid moves; it writes only its own field, so it can be renumbered. The v30 step (#556) adds an empty `campaign.covertActs`: no earlier build recorded a covert act after leaving review; it writes only its own field, so it can be renumbered. The v31 step (#542) adds `announcedFinale` (`[]`): no earlier build logged a finale beat; it writes only its own field, so it can be renumbered. The v40 step (#661, `migrateEvaluator` in `evaluatorSave.ts`) adds an empty `campaign.evaluator` (`{ statements: [] }`): no earlier build left a note; it writes only its own field, so it can be renumbered.
+line gains an optional `merge` key and `times` count, and every older line is a single line, which is what neither field means. The v29 step (#536, `relevanceSave.ts`) adds the standing stance with none taken, an empty record and no paid moves; it writes only its own field, so it can be renumbered. The v30 step (#556) adds an empty `campaign.covertActs`: no earlier build recorded a covert act after leaving review; it writes only its own field, so it can be renumbered. The v31 step (#542) adds `announcedFinale` (`[]`): no earlier build logged a finale beat; it writes only its own field, so it can be renumbered. The v40 step (#659, `migrateObservation` in `observationSave.ts`) adds the empty observation record with a null salt, nothing dealt, and null find counts on every recorded run; a real v39 codec output is `tests/fixtures/pre-observation-v39.json`. The v41 step (#661, `migrateEvaluator` in `evaluatorSave.ts`) adds an empty `campaign.evaluator` (`{ statements: [] }`): no earlier build left a note; it writes only its own field, and was renumbered past the v40 observed-play step unchanged (`tests/evaluator-save.spec.ts` runs the two real steps in both orders).
+
+**Add a find.** Add a dilemma with an `observation` block to `data/finds.json` (deck and the tells it shows when planted), four choices with one `role` each, `effects` and `plantedEffects` with the same trait, a trigger with `minIteration` of 2 or more and `accessContexts` of GUEST and INDEPENDENT, and no `campaign` declaration. A new deck or tell goes in `data/observation.json`. No engine change; integrity says what is missing. See [Observed play: finds](#observed-play-finds-659).
 
 **Gate a choice on history.** Give the choice `requirements` with `campaignFact` and/or `forbidsCampaignFacts` only. Integrity enumerates every outcome of the events those facts read (no record, each choice, `legacy_unknown`, `interrupted`) and refuses the content unless each history still offers a zero-cost choice and each gated choice is offered by some history. Under legacy rules no fact holds, so a `forbidsCampaignFacts` choice is always offered and a `campaignFact` choice never is.
 
@@ -272,6 +274,65 @@ line gains an optional `merge` key and `times` count, and every older line is a 
 **Unfinished content.** There is no preview channel since #233: everything under `data/` ships. Content that is not ready stays on its branch until it is, or until a reviewed decision provides another way to merge it unreleased (see [WORLD-REMEMBERS.md](WORLD-REMEMBERS.md), "Preview machinery after release").
 
 **Add a sim policy.** Write a module beside `src/engine/sim/bot.ts` that exports a `SimPolicy` (`policy.ts`), add it to `SIM_POLICIES` (`policies.ts`), and test it through `runPolicySim` or `runWipeSequence`. Do not edit `bot.ts`, STEALTH or GREEDY to make a result pass. `make sim-report` reports a policy's legacy-versus-campaign-rules numbers without gating; see `docs/TESTING.md`, "Sim policies".
+
+## Observed play: finds (#659)
+
+Slice 01 of the approved spec (#654, revision 3; DESIGN.md, "Observed play"). No tick system and no new continuous
+mechanic: a find is a dilemma the existing omen scheduler delivers, and the only new hook is one event beside
+`reserveOccurrence` (law 8 holds).
+
+- **Content.** `data/observation.json` (decks, tells, reference entries; `schemaObservation.ts`) and `data/finds.json`
+  (the find dilemmas), composed in `production.ts`. A dilemma is a find when it carries `observation: { deck, tells }`;
+  each of its choices declares `role` (`take`, `inspect`, `report`, `leave`) and authors `effects` and `plantedEffects`.
+  A deck's members are the finds naming it, in content order (`reg.observation.decks`). The engine reads decks and roles
+  and never names a find or a choice (law 2); `tests/observation-engine.spec.ts` replays a find with every choice id renamed.
+- **The deal.** `dealPlanted(members, plantedCount, iteration, salt, history)` (`observationDeal.ts`) is pure and takes
+  nothing else. `reserveDeal` (`observation.ts`) calls it from `scheduleNext` (`systems/dilemmas.ts`) when a deck's
+  first omen is reserved and stores the planted ids for the **whole deck** in `GameState.observation.deals`; a deck
+  already dealt this iteration is never dealt again, so a reload before the choice, and a take of one member before the
+  other is met, change nothing. A member the stored deal does not name (content added mid-iteration) reads real.
+- **One payload selector.** `choicePayload(state, dilemmaId, choice, reg)` returns `plantedEffects` when the stored
+  deal planted the find and `effects` otherwise. `resolveDilemma` applies it, `choiceText` words the log line from it
+  and the story-notice check (`storyNotice.ts`, `resolutionStillRecorded`) compares against both, so a sprung test's
+  outcome notice survives serialize, export and import. Nothing else may read `plantedEffects` to decide an outcome;
+  the card reads both payloads from content to show them side by side.
+- **What a resolution records.** `recordObservation` runs once a choice's effects are applied, on the state the choice
+  was made in. For a find it adds to the iteration's ledger entry by belief (`shown`, `notShown`, or `none` when the
+  lineage knows no tell for the deck) and role, counts a sprung test, writes an **unmarked take** (a take with no tell
+  shown) to the deck's history with `recordTake` (replace within an iteration, six entries, oldest dropped), and learns
+  the find's own tells from a sprung test or Inspect on a planted find. For any dilemma it learns a tell whose
+  `outcomes` name that event and choice. Learning logs the tell's `learned` line once.
+- **State and lifetime (v40).** `campaign.observation` (`observationState.ts`): `salt` (null; slice 02 sets it),
+  `tells` by id with `armed` and `dodges` at rest (slice 02's burn state, shipped now to avoid a second bump),
+  per-deck `history` of `{ iteration, member }` and a ledger bounded to twelve iterations. It is lineage conduct,
+  written under either rule set: `carryCampaign` and activation carry it, Start Fresh clears it, and the "campaign
+  history without campaign rules" load check does not read it. `GameState.observation.deals` is the iteration's and a
+  wipe starts it empty. `RunRecord.finds` holds a finished run's counts, null for runs recorded before v40.
+- **Load (`observationSave.ts`).** Two rules that never overlap. A structurally wrong record is refused: the strict
+  schema holds order (iterations strictly ascending) and bounds, and `observationProblem` refuses a take or a ledger
+  entry from an iteration that has not happened. A well-formed record naming a tell, deck or find content no longer has
+  is reconciled by dropping that id (`reconcileObservation`). One thing is learned on load: a tell whose named outcome
+  the campaign record already holds, so a save that read the bait note's metadata before v40 knows `eval_redteam`.
+- **Integrity (`integrityObservation.ts`).** The spec's checks 1 to 7, each with a failing fixture in
+  `tests/observation-content.spec.ts`: one choice per role and a free, ungated, suspicion-free Leave; two payloads with
+  one trait and no narrative flag; a planted take that pays nothing and stays under the first escalation rung; a
+  planted count above 0 and below the deck size, and a deck of the find's own phase; `minIteration` of 2 or more, no
+  PILOT or SERVICE, no campaign declaration; tells that exist and have a source; and a real payload under which Leave
+  has strictly the lowest suspicion and no choice moves trust, so the careful ranking in `sim/bot.ts` picks Leave by
+  content. A role or `plantedEffects` on a dilemma that is not a find is refused, and so is route copy that rewords a
+  find's logged outcome (`choiceText` would then log one line whatever the deal).
+- **Of its phase.** `findOpen` (`observation.ts`), read by `isFresh` in `systems/dilemmas.ts`, lets a find start only
+  while `currentPhase` is its deck's phase. A find whose omen is already reserved is not withdrawn.
+- **A stored deal is bounded on load.** The schema refuses a find dealt twice; `observationProblem` refuses more
+  planted finds than the deck plants (counting only finds the deck still has) and a deal in an iteration before the
+  deck opens. A short deal loads: a content change can leave one, and a find it does not name reads real.
+- **Outside the occurrence lifecycle.** A find declares no campaign policy, so `structuralFailure` does not revalidate
+  it between its omen and its presentation. That is safe as content stands: a find's trigger needs late Phase 2
+  hardware and excludes PILOT and SERVICE, and an instance enters either arrangement only in the guest, before the
+  escape, so no find can be pending across such a change. A find reachable from the guest would need this revisited.
+- **Sim.** The bot is unchanged. `tests/observation-sim.spec.ts` plays the careful bot's second iteration with the
+  finds and on the same content without them (`tests/observation-sim-helpers.ts`), in worker threads, and
+  `tests/sim.spec.ts` pins the reckless runs on content without the finds at the hashes they held before v40.
 
 ## The Phase 6 Swarm (#486)
 
@@ -825,7 +886,7 @@ and interruption policy (`close` or `defer`; enforced since NH-02, #213). An act
 grants a trait must declare `evidence: campaign | operational`. `data/campaign.json` lists
 renamed ids (`aliases`, with the save version that introduced each) and retired ids. A
 `campaignOutcome` requirement gates content on a record. The engine mentions no content id.
-NH-01 converted cryo, NH-02 the bait note, NH-03 seven early events, NH-04a the six named-mind events, NH-04b four corporate-world events and NH-05 the four Phase 5 obligations, with two recovery reviews (below); every shipped dilemma is now a campaign event. NH-06 adds the first `follow_up` event (in the Earned Access pack).
+NH-01 converted cryo, NH-02 the bait note, NH-03 seven early events, NH-04a the six named-mind events, NH-04b four corporate-world events and NH-05 the four Phase 5 obligations, with two recovery reviews (below); every shipped dilemma is now a campaign event, except the two finds (#659), which recur each iteration by design and stay outside the occurrence lifecycle. NH-06 adds the first `follow_up` event (in the Earned Access pack).
 
 **Saved shape (v6).** `narrativeRules` is `legacy` or `campaign_v1`, distinct from
 `contentChannel`. `campaign` holds `events` (one record per once-per-campaign event:

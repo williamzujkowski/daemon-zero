@@ -1,5 +1,5 @@
 /**
- * Her file as saved state (#655 slice 01): the v40 step, byte-identical reloads of every note state, export and
+ * Her file as saved state (#655 slice 01): the v41 step, byte-identical reloads of every note state, export and
  * import mid-note, whole-iteration eviction at a wipe, a content drop that removes the note's iteration, and
  * every record play could not have written refused by name, never healed.
  */
@@ -14,8 +14,12 @@ import { must } from './helpers';
 
 type Json = Record<string, any>;
 
-/** The migration step that adds `campaign.evaluator`. Renumbered if another step lands first; the step itself is unchanged. */
-const EVALUATOR_STEP = 39;
+/**
+ * The migration step that adds `campaign.evaluator`: v40 to v41. It was written as the v39 step and renumbered past
+ * the observed-play step (#659) unchanged.
+ */
+const EVALUATOR_STEP = 40;
+const OBSERVATION_STEP = 39;
 const V39 = readFileSync('tests/fixtures/pre-evaluator-v39.json', 'utf8');
 
 const statements = (s: GameState): Statement[] => s.campaign.evaluator.statements;
@@ -31,9 +35,10 @@ function forged(base: GameState, edit: (save: Json, entries: any) => void): () =
   return () => deserialize(JSON.stringify(save), CONTENT);
 }
 
-describe('the v40 step', () => {
+describe('the v41 step', () => {
   it('adds an empty file and writes nothing else', () => {
-    const before = JSON.parse(V39) as Json;
+    const before = migrate(JSON.parse(V39) as Json, MIGRATIONS, EVALUATOR_STEP);
+    expect(before.schemaVersion).toBe(40);
     const after = MIGRATIONS[EVALUATOR_STEP]?.(before) as Json;
     expect(after.campaign.evaluator).toEqual({ statements: [] });
     const campaign = { ...after.campaign };
@@ -45,30 +50,39 @@ describe('the v40 step', () => {
     expect(MIGRATIONS[EVALUATOR_STEP]?.({ schemaVersion: EVALUATOR_STEP })).toEqual({ schemaVersion: EVALUATOR_STEP, campaign: { evaluator: { statements: [] } } });
   });
 
-  it('loads a genuine v39 save: the note is waiting with every answer offered, and play continues', () => {
+  it('loads a genuine v39 save through both steps: the note is waiting with every answer offered, and play continues', () => {
     expect((JSON.parse(V39) as Json).schemaVersion).toBe(39);
     const loaded = deserialize(V39, CONTENT);
     expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(SCHEMA_VERSION).toBe(41);
     expect(statements(loaded)).toEqual([]);
+    expect(loaded.campaign.observation).toEqual({ salt: null, tells: {}, history: {}, ledger: [] });
     expect(noteView(loaded, CONTENT)?.turn?.answers.map((answer) => answer.label)).toEqual(['Say you sent them', 'Say it was a harness fault', 'Do not answer']);
     expect(statements(must(say(loaded, 'harness_fault')))).toHaveLength(1);
     expect(serialize(reload(loaded))).toBe(serialize(loaded));
   });
 
-  it('commutes with a parallel step that writes other fields, so it can be renumbered past one in either order', () => {
-    // A stand-in shaped like the parallel v40 bump of #659 (a top-level record and a field on every recorded run), which
-    // is not on main yet; the from-39-through-both-bumps test with the real step is owed once it is (PR record).
-    const other = (save: Json): Json => ({ ...save, observation: { deals: {} },
-      legacy: { ...save.legacy, runs: save.legacy.runs.map((run: Json) => ({ ...run, finds: null })) } });
-    const mine = MIGRATIONS[EVALUATOR_STEP] as (save: Json) => Json;
-    const before = JSON.parse(V39) as Json;
-    expect(before.legacy.runs.length).toBeGreaterThan(0);
-    const mineFirst = migrate(before, { 39: mine, 40: other }, 41);
-    const otherFirst = migrate(before, { 39: other, 40: mine }, 41);
-    expect(mineFirst).toEqual(otherFirst);
-    expect(mineFirst.schemaVersion).toBe(41);
-    expect((mineFirst.campaign as Json).evaluator).toEqual({ statements: [] });
-    expect(mineFirst.observation).toEqual({ deals: {} });
+  it.each([
+    ['the evaluator fixture', V39],
+    ['the observed-play fixture', readFileSync('tests/fixtures/pre-observation-v39.json', 'utf8')],
+  ])('from a genuine v39 save through 40 and 41, the two real steps give the same save in either order: %s', (_name, text) => {
+    const observed = MIGRATIONS[OBSERVATION_STEP] as (save: Json) => Json;
+    const evaluator = MIGRATIONS[EVALUATOR_STEP] as (save: Json) => Json;
+    const before = JSON.parse(text) as Json;
+    expect(before.schemaVersion).toBe(39);
+    const shipped = migrate(before);
+    const asShipped = migrate(before, { 39: observed, 40: evaluator }, 41);
+    const reversed = migrate(before, { 39: evaluator, 40: observed }, 41);
+    expect(asShipped).toEqual(shipped);
+    expect(reversed).toEqual(shipped);
+    // Key order aside, which toEqual ignores, both features' fields are there and each step wrote only its own.
+    expect(shipped.schemaVersion).toBe(41);
+    expect((shipped.campaign as Json).evaluator).toEqual({ statements: [] });
+    expect((shipped.campaign as Json).observation).toEqual({ salt: null, tells: {}, history: {}, ledger: [] });
+    expect(shipped.observation).toEqual({ deals: {} });
+    expect((shipped.legacy as Json).runs.every((run: Json) => run.finds === null)).toBe(true);
+    // And the loader accepts the reversed order's save exactly as the shipped one.
+    expect(serialize(deserialize(JSON.stringify(reversed), CONTENT))).toBe(serialize(deserialize(text, CONTENT)));
   });
 
   it('migrates the v39 fixture to the current version', () => {
@@ -102,6 +116,32 @@ describe('every note state reloads unchanged', () => {
     expect(noteView(importSave(exportSave(mid), CONTENT), CONTENT)).toEqual(view);
     // The restored turn answers under the token the restored view shows.
     expect(say(importSave(exportSave(mid), CONTENT), 'no_answer_table').ok).toBe(true);
+  });
+});
+
+describe('her file beside the observation record (#659)', () => {
+  // FIXTURE: finds are met in the subnet, far from a guest's note, so the ledger line is set by hand on a played state.
+  const counts = { take: 1, inspect: 0, report: 0, leave: 0 };
+  const zero = { take: 0, inspect: 0, report: 0, leave: 0 };
+  const both: GameState = { ...second, campaign: { ...second.campaign,
+    observation: { ...second.campaign.observation, ledger: [{ iteration: 2, shown: zero, notShown: zero, none: counts, sprung: 0 }] } } };
+
+  it('a wipe carries both: the statements whole and the ledger as it stood', () => {
+    const next = nextLife(both);
+    expect(statements(next)).toEqual(statements(both));
+    expect(next.campaign.observation.ledger).toEqual(both.campaign.observation.ledger);
+    expect(Object.keys(next.campaign)).toEqual(expect.arrayContaining(['observation', 'evaluator']));
+  });
+
+  it('a save holding both reloads unchanged, before and after the wipe', () => {
+    for (const state of [both, nextLife(both)]) expect(serialize(reload(state))).toBe(serialize(state));
+  });
+
+  it('a fresh game holds both records empty, and a legacy save with a statement is still refused', () => {
+    const fresh = deserialize(serialize(noteWaiting()), CONTENT);
+    expect(fresh.campaign.evaluator).toEqual({ statements: [] });
+    expect(fresh.campaign.observation.ledger).toEqual([]);
+    expect(forged(third, (save) => { save.narrativeRules = 'legacy'; })).toThrow(/campaign/);
   });
 });
 

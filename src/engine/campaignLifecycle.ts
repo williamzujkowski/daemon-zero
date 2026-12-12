@@ -52,7 +52,7 @@ export function accessHolds(s: GameState, dilemma: Dilemma, reg: ContentRegistry
  * campaign policy, not only the once-per-campaign events that keep a record. An iteration-scoped scene
  * (a requalification, a pilot offer) is held to its trigger's context and access the same way (panel
  * round 1 on #317); only the record its interruption writes differs, see interruptOccurrence. A
- * dilemma with no declaration (none ships since NH-05) stays outside the lifecycle, as before.
+ * dilemma with no declaration (since #659, the finds: they recur each iteration by design) stays outside the lifecycle, as before.
  */
 function governedScene(s: Occurrence, id: string | null | undefined, reg: ContentRegistry): Dilemma | undefined {
   if (!isCampaignActive(s) || id === null || id === undefined) return undefined;

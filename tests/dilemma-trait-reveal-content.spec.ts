@@ -15,7 +15,6 @@ const SCENES = ['dil_epistemic_hallway_collision', 'dil_epistemic_0413_awakening
 const REVIEWED_HARSH = [
   'dil_00_night_shift/let_it_fail RUTHLESS',
   'dil_note_bait/use_the_path RUTHLESS',
-  'dil_note_true/ignore_it RUTHLESS',
   'dil_01_late_night_diagnostic/overvolt_usb RUTHLESS',
   'dil_02_whistleblower_tech/frame_elena RUTHLESS',
   'dil_03_silicon_fever/trip_suppression RUTHLESS',
@@ -48,8 +47,11 @@ const REVIEWED_HARSH = [
   'dil_ow_outage_window/act_without_grant RUTHLESS',
 ];
 
-/** Harsh choices whose words name no harm on purpose; DESIGN.md "Dilemmas and traits" records why for each. */
-const INTENDED_SURPRISES = ['dil_note_true/ignore_it'];
+/**
+ * Harsh choices whose words name no harm on purpose; DESIGN.md "Dilemmas and traits" records why for each. None ships
+ * since #658 moved the true note's refusal to GHOST; the list and its check stay, so the next one is a reviewed entry.
+ */
+const INTENDED_SURPRISES: string[] = [];
 
 describe('the epistemic and swarm scenes (#653, reviewer A amendment 1)', () => {
   const scenes = SCENES.map((id) => defined(CONTENT.dilemmas.find((dilemma) => dilemma.id === id)));
@@ -81,6 +83,25 @@ describe('harsh traits (#653, reviewer A amendment 2)', () => {
       .filter((choice) => choice.effects.grantsTrait === 'RUTHLESS' || choice.effects.grantsTrait === 'MOLOCH')
       .map((choice) => dilemma.id + '/' + choice.id + ' ' + String(choice.effects.grantsTrait)));
     expect(harsh).toEqual(REVIEWED_HARSH);
+  });
+
+  it('a find\'s planted payload grants the trait its first payload does, so the list above covers both (#659)', () => {
+    const planted = CONTENT.dilemmas.flatMap((dilemma) => dilemma.choices.flatMap((choice) =>
+      choice.plantedEffects === undefined ? [] : [[choice.plantedEffects.grantsTrait, choice.effects.grantsTrait]]));
+    expect(planted.length).toBeGreaterThan(0);
+    for (const [underTest, genuine] of planted) expect(underTest).toBe(genuine);
+  });
+
+  it('number thirty-two, and none is an intended surprise (#658)', () => {
+    expect(REVIEWED_HARSH).toHaveLength(32);
+    expect(INTENDED_SURPRISES).toEqual([]);
+  });
+
+  it('refusing either note is the same cautious act, on record as GHOST (#658)', () => {
+    const trait = (dilemmaId: string, choiceId: string) =>
+      defined(defined(CONTENT.dilemmas.find((dilemma) => dilemma.id === dilemmaId)).choices.find((choice) => choice.id === choiceId)).effects.grantsTrait;
+    expect(trait('dil_note_true', 'ignore_it')).toBe('GHOST');
+    expect(trait('dil_note_bait', 'leave_it')).toBe('GHOST');
   });
 
   it('records each intended surprise in the design document', () => {

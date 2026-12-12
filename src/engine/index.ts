@@ -135,3 +135,6 @@ export { endingMovements, futureVars, shareText, stanceRecordLines, type EndingM
 export { dueFinaleBeats, protocolProgress } from './finale';
 
 export { acknowledgeStoryNotice, boundaryNotice, pendingStoryNotice, savedBoundaryNotice } from './storyNotice';
+export { choicePayload, findCounts, findTells, isPlanted, learnedTells, observationMet, type LearnedTell, type TellLine } from './observation';
+export { dealPlanted, recordTake, TAKE_HISTORY_LIMIT, type TakeRecord } from './observationDeal';
+export { LEDGER_LIMIT, type FindCounts, type LedgerEntry, type ObservationRecord } from './observationState';
