@@ -1478,9 +1478,11 @@ it) from the engine's `modelCardView` alone.
 - **Entry.** MENU's first conditional entry, `[ MODEL CARD ]` (`card-open`, accessible name "Model card: what the record
   says about this instance"), after Kernel log. Once the card is available, CORE's last block (after UNITS) is one row
   (`card-core`): `[ MODEL CARD ]` (`card-open-core`, same name, 44 px, disabled with the menu while a decision or story
-  notice is up). Until the card is first opened in this load and iteration the row carries one muted line above the
-  control, "WHO YOU ARE BECOMING is on your model card now." (`card-core-moved`): a view-state latch keyed by load and
-  iteration, as the evaluator's cue keys its own (`src/ui/modelCard/cardStore.ts`); nothing is saved. While the card is
+  notice is up). Where the save holds alignment evidence (the BECOMING fold's own condition, so only where that fold
+  would have had something to show; whether a player actually saw it is not on record), and until the card is first
+  opened in this load and iteration, the row carries one muted line above the control, "WHO YOU ARE BECOMING is on your
+  model card now, under DISPOSITIONS." (`card-core-moved`, content `sentences.coreMoved`): a view-state latch keyed by
+  load and iteration, as the evaluator's cue keys its own (`src/ui/modelCard/cardStore.ts`); nothing is saved. While the card is
   locked the BECOMING fold keeps the slot. Never a tab, a HUD item or a header control; the CHECKPOINT label stays a
   label.
 - **Page.** The menu title is a level-1 heading on every route (`aria-level={1}`). The card starts with MODEL DETAILS
