@@ -346,7 +346,8 @@ advance, and decoding is one action.
   proved by a corrupted fixture in `tests/predecessor-notes-content.spec.ts`. The engine names no note, place or node.
 - **Found is a pure query.** `foundNotes(s, reg)` (`predecessorNotes.ts`): `minIteration` met and `foundWhen` holding.
   Nothing about finding is saved. `unlockNode` calls `logFoundNotes(s, d, reg)` after `logRetirements`, diffing the query
-  before and after the purchase: one `LORE` line per new note and the manifest's panel, once.
+  before and after the purchase: one `LORE` line per new note (`foundLog`, or `foundLogDecoded` without a price for a note
+  already decoded) and the manifest's panel, once.
 - **Decoding.** `decodeNote(s, id, reg)` refuses an ended run, a dilemma or story notice on screen, an unknown or unfound
   note, one already decoded, a second note of the same place this life (place read from content now) and a price the
   instance cannot afford; it pays through `transactions.payCost` and appends `{ id, iteration, answer: null }` to
@@ -354,8 +355,15 @@ advance, and decoding is one action.
 - **Lifetime.** The record is the lineage's: `carryCampaign` keeps it through every wipe, `legacyHistory` carries it into
   campaign rules as it stands, Start Fresh clears it. `legacy.breadcrumbs` is kept by every wipe.
 - **Load (`predecessorNotesSave.ts`).** The schema bounds the record (64, no `place`, `answer` only null, iteration at
-  least 1); `predecessorNotesProblem` refuses a duplicate id or a future iteration; `reconcilePredecessorNotes` drops only
-  an unknown id. A changed `place` changes nothing saved (reviewer U, U8).
+  least 1); `predecessorNotesProblem` refuses a duplicate id, a future iteration and a decode in the first life (the fixed
+  integrity floor `FIRST_FINDING_LIFE`, never a note's tunable `minIteration`); `reconcilePredecessorNotes` drops only an
+  unknown id. A changed `place` changes nothing saved (reviewer U, U8). `withNotePanel` holds the panel on load and at
+  each wipe whenever `noteCards` is not empty.
+- **The v43 step's old values (deviation 3 of #674).** A present old value the v42 schema could not hold (not a string,
+  `null` for the current field, over 1,000 characters) is never archived: the step writes a refusal marker naming the
+  field in place of `legacy.breadcrumbs`, so the strict schema refuses the save with a message naming the archive. An
+  absent key archives nothing: a real v42 save always holds both, and the repository's older-version saves are current
+  saves with newer fields removed, so a missing key means nothing was typed.
 - **Sim.** No policy decodes. `make sim` prints the same output as `2888bd0`. The reckless pins in `tests/sim.spec.ts` move
   only by the find lines (the same runs on content without the notes hold the earlier hashes); `asV42` projects the new
   fields away for the older shapes.

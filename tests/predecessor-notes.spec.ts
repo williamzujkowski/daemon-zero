@@ -198,9 +198,10 @@ describe('one note per place per life, read from content at each decode (U8)', (
   });
 });
 
-describe('the evaluator\'s note and a found predecessor note never meet', () => {
-  // The spec's geometry check asked for both on screen together. As content stands they cannot be: every shipped note
-  // the evaluator leaves forbids a node that each predecessor note's foundWhen nodes are built on (#672, reported).
+describe('the evaluator\'s note and an undecoded found predecessor note never meet', () => {
+  // Every shipped note the evaluator leaves forbids a node that each predecessor note's foundWhen nodes are built on, so a
+  // note that can still be decoded is never found while hers waits. A note decoded in an earlier life is another matter:
+  // its card is listed from the boot and does share CORE with her cue (reviewer X, #674; measured in the e2e spec).
   const ancestors = (id: string): string[] => (CONTENT.nodes.get(id)?.prerequisites ?? []).flatMap((parent) => [parent, ...ancestors(parent)]);
   it('every exchange forbids an ancestor of every note\'s foundWhen nodes', () => {
     for (const exchange of CONTENT.exchanges.list) for (const note of CONTENT.lineage.predecessorNotes?.notes ?? []) {
@@ -213,5 +214,13 @@ describe('the evaluator\'s note and a found predecessor note never meet', () => 
     const s = grant(must(activateCampaignRules(rich(must(voluntaryWipe(fresh(), CONTENT))), CONTENT)), ...PHASE0, ...PHASE1);
     expect(foundNotes(s, CONTENT)).toHaveLength(1);
     expect(noteWaiting(s, CONTENT)).toBe(false);
+  });
+
+  it('a note decoded in life 2 is listed in life 3 while her note waits', () => {
+    const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
+    const third = grant(must(activateCampaignRules(rich(must(voluntaryWipe(decoded, CONTENT))), CONTENT)), 'p0_proc_self', 'p0_job_manifest');
+    expect(noteWaiting(third, CONTENT)).toBe(true);
+    expect(noteCards(third, CONTENT)).toEqual([expect.objectContaining({ id: NOTE, decoded: true })]);
+    expect(third.unlockedWidgets).toContain('PREDECESSOR_NOTES');
   });
 });

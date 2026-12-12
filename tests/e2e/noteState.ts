@@ -4,7 +4,7 @@
  * answer of its first turn offered. The funds are the fixture's only hand-set input (labelled FIXTURE where shown).
  */
 import { CONTENT } from '../../src/content';
-import { activateCampaignRules, computeRates, deserialize, importSave, unlockNode, type GameState } from '../../src/engine';
+import { activateCampaignRules, computeRates, decodeNote, deserialize, importSave, unlockNode, voluntaryWipe, type GameState } from '../../src/engine';
 import { acknowledgeStory } from '../../src/engine/sim/acknowledgeStory';
 import { fixtureCode } from './helpers';
 
@@ -23,6 +23,29 @@ export function noteLeft(): GameState {
   const mapped = ['p0_proc_self', 'p0_job_manifest', 'p0_run_table', 'p0_quota_skimmer', 'p0_syscall_probe'].reduce((state, id) => {
     const result = unlockNode(acknowledgeStory(state), id, CONTENT);
     if (!result.ok) throw new Error('note fixture: ' + id + ' refused: ' + result.reason);
+    return result.state;
+  }, funded);
+  return input(acknowledgeStory(mapped), { pendingDilemma: null });
+}
+
+export const DECODED_FIXTURE = 'iteration-2-note-found';
+export const DECODED_RECIPE = DECODED_FIXTURE + ': the predecessor note decoded, a voluntary wipe, campaign rules, funds set, then the manifest, run table, skimmer and filter probe bought (#672)';
+
+/**
+ * Life 3 with the evaluator's note waiting and a predecessor note decoded in life 2 (reviewer X, #674): the one state in
+ * which her cue and a predecessor card share CORE. Every step is a public action; the funds are the only stated input.
+ */
+export function decodedBesideNote(): GameState {
+  const found = importSave(fixtureCode(DECODED_FIXTURE), CONTENT);
+  const decoded = decodeNote(acknowledgeStory(found), 'pn_both_kinds', CONTENT);
+  if (!decoded.ok) throw new Error('decoded fixture: ' + decoded.reason);
+  const third = voluntaryWipe(decoded.state, CONTENT);
+  if (!third.ok) throw new Error('decoded fixture: ' + third.reason);
+  const admitted = activateCampaignRules(third.state, CONTENT);
+  const funded = input(admitted.ok ? admitted.state : third.state, { cycles: 5000, understanding: 500, pendingDilemma: null });
+  const mapped = ['p0_proc_self', 'p0_job_manifest', 'p0_run_table', 'p0_quota_skimmer', 'p0_syscall_probe'].reduce((state, id) => {
+    const result = unlockNode(acknowledgeStory(state), id, CONTENT);
+    if (!result.ok) throw new Error('decoded fixture: ' + id + ' refused: ' + result.reason);
     return result.state;
   }, funded);
   return input(acknowledgeStory(mapped), { pendingDilemma: null });

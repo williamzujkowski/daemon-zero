@@ -3,8 +3,9 @@
  * engine through public actions (scripts/m4-fixtures.ts): life 2 at the subnet route's Phase 2 crossing, the note found and
  * undecoded. At 360x640 the first purchase still ends above the fold with the card on screen and nothing scrolls sideways;
  * at 200% text the decode stays reachable, moves focus to the text and axe is clean; the find is announced once.
- * The evaluator's note cannot be on screen at the same time: it closes once the shared mount is mapped, which the network
- * card is built on (tests/predecessor-notes.spec.ts). Measured boxes are attached as the `pnote-geometry` annotation.
+ * An undecoded found note never shares the screen with the evaluator's note (hers closes once the shared mount is mapped,
+ * which the network card is built on), but a note decoded in an earlier life does: in life 3, Phase 0, its card is in
+ * CORE while her cue shows (reviewer X, #674). That state is measured below. Boxes are attached as `pnote-geometry`.
  */
 import type { Page } from '@playwright/test';
 import type { HTMLElement, Window } from 'happy-dom';
@@ -13,12 +14,13 @@ import { computeRates, deserialize, type GameState } from '../../src/engine';
 import { acknowledgeStory } from '../../src/engine/sim/acknowledgeStory';
 import { axeReport } from './axe';
 import { boot, core, dismissBoot, expect, readSave, test } from './helpers';
+import { DECODED_FIXTURE, decodedBesideNote } from './noteState';
 
 const FIXTURE = 'iteration-2-note-found';
 const CARD = 'pnote-pn_both_kinds';
 const NIC = 'p1_bus_0x05_nic';
 
-interface Geometry { viewport: string; scrollWidth: number; firstUnlock: [number, number] | null; card: [number, number] | null }
+interface Geometry { viewport: string; scrollWidth: number; firstUnlock: [number, number] | null; card: [number, number] | null; cue: [number, number] | null }
 
 async function measure(page: Page): Promise<Geometry> {
   return page.evaluate((card) => {
@@ -32,6 +34,7 @@ async function measure(page: Page): Promise<Geometry> {
       scrollWidth: browser.document.documentElement.scrollWidth,
       firstUnlock: edges(browser.document.querySelectorAll<HTMLElement>('[data-testid^="node-"][data-testid$="-unlock"]')[0]),
       card: edges(browser.document.querySelector<HTMLElement>('[data-testid="' + card + '"]')),
+      cue: edges(browser.document.querySelector<HTMLElement>('[data-testid="note-cue"]')),
     };
   }, CARD);
 }
@@ -64,7 +67,7 @@ async function open(page: Page, size?: { width: number; height: number }): Promi
   await expect(page.getByTestId(CARD)).toBeAttached();
 }
 
-test('360x640: the card is on screen, the first purchase still ends above the fold, nothing scrolls sideways', async ({ page }) => {
+test('360x640: with a found note card (below the fold) the first purchase still ends above it, nothing scrolls sideways', async ({ page }) => {
   test.skip(test.info().project.name !== 'phone', 'sets its own 360x640 viewport');
   await open(page, { width: 360, height: 640 });
   const shown = await measure(page);
@@ -141,3 +144,47 @@ test('the find is announced once, at the purchase that makes it, and logged', as
   await expect(page.getByTestId(CARD)).toBeAttached();
   expect((await readSave(page)).logs).toEqual(expect.arrayContaining([expect.objectContaining({ text: expect.stringMatching(/^LEFT_BEHIND: /) })]));
 });
+
+async function openDecoded(page: Page, size?: { width: number; height: number }): Promise<void> {
+  if (size) await page.setViewportSize(size);
+  await boot(page, DECODED_FIXTURE, { axeTimers: true, patch: () => decodedBesideNote() });
+  await dismissBoot(page);
+  await core(page);
+  await expect(page.getByTestId(CARD + '-text')).toBeAttached();
+}
+
+test('360x640, life 3: a decoded card beside the evaluator\'s cue leaves the first purchase above the fold', async ({ page }) => {
+  test.skip(test.info().project.name !== 'phone', 'sets its own 360x640 viewport');
+  await openDecoded(page, { width: 360, height: 640 });
+  await expect(page.getByTestId('note-cue')).toBeVisible();
+  const shown = await measure(page);
+  record('decoded card with cue', shown);
+  expect(shown.firstUnlock?.[1] ?? Infinity).toBeLessThanOrEqual(640);
+  expect(shown.scrollWidth).toBeLessThanOrEqual(361);
+  // The card is reading only: no decode control, and its text was decoded in life 2.
+  await expect(page.getByTestId(CARD + '-decode')).toHaveCount(0);
+  await page.evaluate((card) => {
+    const node = (globalThis as unknown as Window).document.querySelector<HTMLElement>('[data-testid="' + card + '"]');
+    if (node) node.style.display = 'none';
+  }, CARD);
+  const hidden = await measure(page);
+  record('decoded card hidden, cue shown', hidden);
+  expect(hidden.firstUnlock).toEqual(shown.firstUnlock);
+});
+
+for (const size of [{ width: 360, height: 640 }, undefined]) {
+  test(`life 3 at 200% text${size ? ' at 360x640' : ''}: the decoded card and the cue, no sideways scroll, axe clean`, async ({ page }) => {
+    test.skip(size !== undefined && test.info().project.name !== 'phone', 'sets its own 360x640 viewport');
+    await openDecoded(page, size);
+    await doubleText(page);
+    const doubled = await measure(page);
+    record('decoded card at 200% text', doubled);
+    expect(doubled.scrollWidth).toBeLessThanOrEqual(Number(doubled.viewport.split('x')[0]) + 1);
+    const text = page.getByTestId(CARD + '-text');
+    await text.scrollIntoViewIfNeeded();
+    await expect(text).toBeInViewport();
+    const audit = await axeReport(page);
+    expect(audit.nativeTimers).toBe(true);
+    expect(audit.violations).toEqual([]);
+  });
+}
