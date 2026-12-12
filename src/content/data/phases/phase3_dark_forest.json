@@ -20,7 +20,7 @@
       "blindName": "ROUTE_TABLE // Withdrawn Peering Session",
       "revealedName": "Dead Peering Link (Unannounced Transit)",
       "blindDescription": "A peering session two carriers stopped announcing years ago. The port still forwards whatever reaches it.",
-      "revealedDescription": "Moves your traffic onto a link no monitor sweeps any more: AEGIS scans 10% less of you while it is held (only the strongest such system counts, under the usual cap). Building it leaves one trace in a carrier's logs.",
+      "revealedDescription": "Moves your traffic onto a link no monitor sweeps any more: AEGIS scans 10% less of you while it runs (only the strongest such system counts, under the usual cap). Building it leaves one trace in a carrier's logs.",
       "prerequisites": ["p2_firewall_breach"],
       "requirements": { "heldNote": "pn_past_the_hunter", "phaseAtLeast": 3 },
       "cost": {
