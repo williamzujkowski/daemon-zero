@@ -13,6 +13,7 @@ import { BAIT, resolveEvent } from '../early-helpers';
 import { atFinds, choiceId, KEY, meet, nextRun, presented, QUEUE, toRun } from '../observation-helpers';
 import { SAVE_KEY } from './routeSave';
 
+interface Sized { scrollWidth: number; clientWidth: number }
 interface BrowserStorage { getItem(key: string): string | null; setItem(key: string, value: string): void }
 
 /** Seeds once: a reload keeps whatever the app has saved since. */
@@ -91,6 +92,39 @@ test('a known tell is stated in words on the planted find', async ({ page }) => 
   await openChoices(page);
   expect(await axeViolations(page)).toEqual([]);
 });
+
+/**
+ * The 360x640 floor is outside the first-view promise, which is measured at 390x844 and 1440x900 (UI-SPEC,
+ * "A find's card"). Reviewer H on #662 measured the folded rows ending at 711 to 718 px there, below the fold. What holds
+ * there, and is asserted, is that the decision starts in view, every row and every commit control is reached by
+ * scrolling the dialog, and nothing overflows sideways. The count of rows in the first view is recorded, not gated.
+ */
+for (const [name, state] of [['the key, no tell known', plantedKey], ['the reservation, both tells listed', bothTells]] as const) {
+  test('at 360x640 ' + name + ': every answer is reached by scrolling, with no sideways overflow', async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'one viewport, set here');
+    await page.setViewportSize({ width: 360, height: 640 });
+    await open(page, state());
+    const rows = await page.locator('[data-testid^="dilemma-card-"][data-testid$="-toggle"]').all();
+    expect(rows).toHaveLength(4);
+    const first = await rows[0]?.boundingBox();
+    expect(first !== null && first !== undefined && first.y >= 0 && first.y + first.height <= 640, 'the first answer is in the first view').toBe(true);
+    let inFirstView = 0;
+    for (const row of rows) { const box = await row.boundingBox(); if (box !== null && box.y >= 0 && box.y + box.height <= 640) inFirstView += 1; }
+    info.annotations.push({ type: 'rows in the first view at 360x640', description: String(inFirstView) + ' of 4' });
+    await openChoices(page);
+    for (const control of await page.locator('[data-testid^="dilemma-choice-"]:not([data-testid*="-if-"])').all()) {
+      await control.scrollIntoViewIfNeeded();
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+    const overflow = await page.evaluate(() => {
+      const { document: doc } = globalThis as unknown as { document: Sized & { documentElement: Sized; querySelectorAll(selector: string): Iterable<Sized> } };
+      const wide = [...doc.querySelectorAll('[data-testid="dilemma-modal"], [data-testid="dilemma-modal"] *')].filter((element) => element.scrollWidth > element.clientWidth + 1);
+      return { page: doc.documentElement.scrollWidth - doc.documentElement.clientWidth, wide: wide.length };
+    });
+    expect(overflow).toEqual({ page: 0, wide: 0 });
+    expect(await axeViolations(page)).toEqual([]);
+  });
+}
 
 test('with both tells listed, every answer to the longer find is still in the first view', async ({ page }) => {
   await open(page, bothTells());

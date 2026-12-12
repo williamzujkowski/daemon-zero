@@ -743,6 +743,14 @@ its outcome, that it was a test. Leave is always free, ungated and without suspi
   is planted by its third repeat, "one find once, then another forever" takes at most two real finds in a row, and no
   eventually-periodic pattern in the tested family takes only real finds for nine deals running (eight is the worst
   measured; `tests/observation-deal.spec.ts`). Tells, not the deal, are the main defence.
+- **Known limitation of slice 01: Report is a free oracle (reviewer G, N3 on #662).** Reporting a planted find costs
+  nothing, earns -6 suspicion and its outcome gives the plant away, so with one of two planted the other is then known
+  real; Inspect, which costs compute, is strictly worse at the same job. Nothing prices this yet, and this slice
+  deliberately leaves it: slice 02's dodge rule (a decline with an armed tell shown) is where a report made to sort
+  the deck must be priced, and slice 02 must not ship without doing so or recording why not.
+- **Decks are of their phase.** A find starts only while the instance is in its deck's phase, so a mind past Phase 2
+  (including a save that was past it when finds shipped) is not offered subnet finds late. A find whose omen is
+  already logged still presents.
 - **Stated limit.** Leave is the best careful answer, and the careful sim bot leaves both finds. This design gives a
   taker something to stake; it does not move the careful run's suspicion. The proposal that would is watch windows
   (Backlog item 1, scheduled human activity), which needs its own issue, measurement and approvals.

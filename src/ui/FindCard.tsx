@@ -39,7 +39,8 @@ export function FindTells({ dilemmaId }: { dilemmaId: string }) {
   const text = useGame((game) => JSON.stringify(findTells(game, dilemmaId, CONTENT)));
   const lines = JSON.parse(text) as TellLine[];
   if (lines.length === 0) return null;
-  return <View testID="find-tells" accessibilityLabel="Signs you have learned to read" style={{ gap: 2 }}>
+  // No accessibility label: on an element with no role a browser drops it, and the visible lead line already says it.
+  return <View testID="find-tells" style={{ gap: 2 }}>
     <Text style={theme.muted}>Signs you have learned to read:</Text>
     {lines.map((line) => <Text key={line.id} testID={'find-tell-' + line.id} style={theme.text}>{tellLineText(line)}</Text>)}
   </View>;

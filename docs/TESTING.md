@@ -1418,6 +1418,17 @@ The careful report sim.spec's setup hook plays took 21.3 / 23.5 s in-process and
 average 8-9). The retraining audit took 10.4 / 11.2 s at eight hours and 7.7 / 8.1 s at five and a half (load 3).
 The release test in ui-job-surface-gates took 1,023 ms inside its 5 s default and takes 1 ms with the chain built once.
 
+**A changed assertion, for the maintainer to see (#659, PR #662).** `tests/retraining-audit.spec.ts` changed inside
+feature commit `6035e21` rather than in a commit of its own, which AGENTS.md asks for when a gate changes; history is
+not rewritten, so it is recorded here and in the spec's header. Before: over 5.5 simulated hours, the ten tail rows
+were unmarked returns from Phase 3 and every three-iteration span of boots was within 5 s of every other (one steady
+loop of three). Now: over 6.25 hours, the ten tail rows are unmarked returns from Phase 3 and every single iteration
+lasts one of two lengths, each held within the same 5 s, with both lengths present. That is a weaker statement about
+steadiness: it no longer shows a fixed period. The cause is that the reckless bot takes both finds from its second
+iteration and the planted one moves from iteration to iteration, which is the likely reason an iteration is long or
+short (not verified); the exact repeat is longer than the audit can afford to read twice. Every recovery assertion (marks removed,
+unmarked returns only from Phase 3, at most 30 rows) is unchanged. Both reviewers of #662 accepted the substance.
+
 Four other workflows run beside it. `ui-atlas.yml` runs `make e2e-atlas` (the stage atlas's full matrix,
 see "Stage atlas") nightly and on demand and uploads its gallery as `ui-atlas-matrix`; the matrix sizes report,
 only a gated cell or an unreachable stage turns it red. `codeql.yml` analyses the source and the workflows on

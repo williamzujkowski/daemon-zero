@@ -58,11 +58,14 @@ it('records an unaffordable mark and ignores ordinary ticks before the first wip
 // coverage (11 s alone on a quiet 16-thread machine, 63 s under load). Five and a half hours end at iteration 16 (boot
 // 19,440 s), so the ten tail rows are iterations 7-16, two iterations inside the steady loop; the tolerance, the period
 // and every assertion are unchanged, so a change that delays or breaks the loop still fails here.
+// CHANGED ASSERTION (#659, PR #662; docs/TESTING.md, "A changed assertion"): the tail check below used to require every
+// three-iteration span of boots to agree within 5 s over 5.5 h. It now requires every single iteration to last one of
+// two lengths, each within 5 s, over 6.25 h: weaker (no fixed period is shown), and made in a feature commit.
 // Six and a quarter since #659: from its second iteration the reckless bot takes both finds, one of them planted (+22
 // suspicion), and its steady state changed shape. Measured over ten hours on this change: every return is still an
 // unmarked one from Phase 3, the steady state begins at the ninth iteration (boot 11,535 s), and an iteration then
-// lasts one of two lengths, 1,120.1 to 1,120.7 s or 1,242.5 to 1,245.1 s, in a repeating pattern of eight (long, short,
-// short, long, short, long, long, short; boots 11,535 to 35,171 s, 28 wipes). A three-iteration span is therefore no
+// lasts one of two lengths, 1,120.1 to 1,120.7 s or 1,242.5 to 1,245.1 s (boots 11,535 to 35,171 s, 28 wipes). The likely
+// reason, not verified: the planted find moves as the deal chases the bot's real takes (tests/observation-engine.spec.ts). A three-iteration span is therefore no
 // longer constant (3,483 or 3,605 s), and checking an eight-iteration span twice over would need eleven hours. The check
 // below reads what stays cheap to read: the ten tail rows (iterations 9 to 18 at this budget) are unmarked returns from
 // Phase 3 and each iteration lasts one of two lengths, each held within the unchanged tolerance.

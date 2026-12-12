@@ -124,11 +124,15 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
   mark's line appears once, since the trait is the same under both. The stored deal never reaches these blocks: with no
   tell known, the planted and the real card of one find are the same markup, labels, attributes and test ids included
   (`tests/ui-observation.spec.ts`). Once the lineage knows a tell for the find's deck, a block above the choices
-  (`find-tells`, labelled "Signs you have learned to read") states each one in words on one line, "Never read: PRESENT"
+  (`find-tells`, under the visible lead line "Signs you have learned to read:", with no `aria-label`: a label on an
+  element with no role is dropped by browsers, and the line is read in order) states each one in words on one line, "Never read: PRESENT"
   or "Never read: absent" (`find-tell-{tellId}`); case and wording carry it, never colour, and a screen reader reads
   it before the choices. What each reading means is in the reference under the run table, so the block stays short:
   with both tells listed, all four answers of the longer find are still in the first view at 390x844
-  (`tests/e2e/observed-play.e2e.ts`). With no tell known the block is not rendered. The word "test" appears only in
+  (`tests/e2e/observed-play.e2e.ts`). That first-view promise is measured at 390x844 and 1440x900 only. At the
+  360x640 floor a find's four rows do not all fit (reviewer H on #662 measured the last row ending at 711 to 718 px);
+  what is asserted there is that the decision starts in view, every row and every commit control is reached by
+  scrolling the dialog, nothing overflows sideways and axe is clean. With no tell known the block is not rendered. The word "test" appears only in
   the outcome of a sprung take. Nothing of this is shown in a first run.
 - M5 feel pass: fires a warning haptic on open, alongside the haptics dependency listed in MILESTONES.md. M3 establishes mandatory decisions and accessible controls.
 

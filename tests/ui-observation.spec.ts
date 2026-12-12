@@ -81,7 +81,9 @@ describe('a find\'s choice card', () => {
 
   it('lists a known tell as present on the planted find and absent on the real one, in words', async () => {
     const planted = await mountState(onScreen(QUEUE, QUEUE, ['never_read']));
-    expect(one('find-tells')?.getAttribute('aria-label')).toBe('Signs you have learned to read');
+    // Named by its visible lead line, read in order; no aria-label on a role-less element (reviewer H, N6).
+    expect(one('find-tells')?.getAttribute('aria-label')).toBeNull();
+    expect(one('find-tells')?.textContent).toBe('Signs you have learned to read:Never read: PRESENT');
     expect(one('find-tell-never_read')?.textContent).toBe('Never read: PRESENT');
     planted.close();
     const real = await mountState(onScreen(QUEUE, KEY, ['never_read', 'eval_redteam']));
