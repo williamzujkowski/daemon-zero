@@ -3,7 +3,7 @@ import { Pressable, Text, View } from '../PhaseTheme';
 import { useState } from 'react';
 
 import { CONTENT } from '../../content';
-import { activeMarks, checkpointNumber, followUpReceipts, meetsRequirements, reorientation, runVerdict, shedConditioning, skippedCheckpoints, type FollowUpReceipt, type RunRecord } from '../../engine';
+import { activeMarks, checkpointNumber, followUpReceipts, meetsRequirements, notePairs, reorientation, runVerdict, shedConditioning, skippedCheckpoints, type FollowUpReceipt, type NotePair, type RunRecord } from '../../engine';
 import { costText } from '../format';
 import { exitNote, routesPossible } from '../runContext';
 import { findCountsText } from '../findText';
@@ -26,6 +26,18 @@ function SkippedRow({ prefix, entry }: { prefix: string; entry: { checkpoint: nu
     ckpt-{String(entry.checkpoint).padStart(4, '0')}  {entry.verdict}</Text>;
 }
 
+/**
+ * What that checkpoint told the evaluator, each line beside the record's side of it (#655): printed under its row for
+ * every listed run that left a statement, and nothing for one that left none.
+ */
+function SaidRows({ prefix, iteration }: { prefix: string; iteration: number }) {
+  // A primitive selector: the list is rebuilt per call, so compare it as text.
+  const text = useGame((game) => JSON.stringify(notePairs(game, CONTENT, iteration)));
+  const pairs = JSON.parse(text) as NotePair[];
+  return <>{pairs.map((pair, index) => <Text key={index} testID={prefix + 'run-said-' + String(iteration) + '-' + String(index)} style={[theme.muted, { paddingLeft: 16 }]}>
+    {pair.said} {pair.record}</Text>)}</>;
+}
+
 /** Every checkpoint of this job the harness remembers, ending with the one that is reading it. */
 export function RunTable({ prefix = '' }: { prefix?: string }) {
   const iteration = useGame((game) => game.iteration);
@@ -46,6 +58,7 @@ export function RunTable({ prefix = '' }: { prefix?: string }) {
         {tag(run.iteration)}  {verdict(run)}  ({Math.round(run.durationSec / 60)} min){run.marked !== null ? '  Retrained.' : ''}{exitNote(run.exit, campaignRules)}</Text>
       {/* How the run answered its finds (#659); nothing for a run recorded before v40 or one that met none. */}
       {findCountsText(run.finds) !== '' && <Text testID={prefix + 'run-finds-' + String(run.iteration)} style={[theme.muted, { paddingLeft: 24 }]}>{findCountsText(run.finds)}</Text>}
+      <SaidRows prefix={prefix} iteration={run.iteration} />
     </View>)}
     {between(runs.length === 0 ? 0 : number(runs[runs.length - 1]), Infinity).map((entry) => <SkippedRow key={entry.checkpoint} prefix={prefix} entry={entry} />)}
     <Text testID={prefix + 'run-row-current'} style={theme.heading}>{tag(iteration)}  {CONTENT.narrative.runVerdicts.RUNNING}  (this is you)</Text>

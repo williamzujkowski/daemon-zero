@@ -18,6 +18,7 @@ import { meetsRequirements } from './query';
 import type { GameState } from './state';
 import { pushLog } from './util';
 import { preservePromiseCompletions } from './promiseChronology';
+import { carriedStatements } from './evaluatorSave';
 
 type Occurrence = Pick<GameState, 'narrativeRules' | 'campaign'>;
 
@@ -113,7 +114,9 @@ function inFlight(old: GameState): { id: string; remainingSec: number } | null {
  * survives only through a supported dead-drop (NARRATIVE-HISTORY N9).
  */
 export function carryCampaign(old: GameState, reg: ContentRegistry, keepClue: boolean): Pick<GameState, 'narrativeRules' | 'campaign' | 'checkpointWitness' | 'lotReceipt' | 'lotWithdrawalReceipt' | 'transformerDeclineReceipt' | 'transformerSignings' | 'transformerResponses'> {
-  const d: GameState = { ...old, campaign: { ...old.campaign, events: preservePromiseCompletions(old, reg), operationalEvidence: [], clue: keepClue ? old.campaign.clue : null } };
+  const d: GameState = { ...old, campaign: { ...old.campaign, events: preservePromiseCompletions(old, reg), operationalEvidence: [], clue: keepClue ? old.campaign.clue : null,
+    // Her file is the lineage's: carried, and evicted by whole iteration from the run that just ended (#655).
+    evaluator: carriedStatements(old, reg) } };
   const flight = inFlight(old);
   if (flight) interruptOccurrence(d, flight.id, reg, flight.remainingSec);
   // A raid's harm whose scene never reached the slot is recorded too: the wipe clears the raid record that owed it (#519).

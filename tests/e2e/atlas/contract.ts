@@ -127,6 +127,8 @@ export const NON_BLOCKING: ReadonlySet<OverlayId> = new Set(['response-notice'])
 
 export const ROUTE_ITEMS: Readonly<Record<RouteSurface, readonly ContractItem[]>> = {
   assignment: [item('route.assignment', 'primary', role('button', /^Accept assignment: /), 40, 'CORE')],
+  // #655: the evaluator's note waits as one folded row below the purchases; optional, so a region and never timely.
+  note: [item('route.note', 'region', role('button', /^NOTE \/\/ /), 82, 'CORE')],
   review: [item('route.standing', 'timely', testId('review-standing', 'the standing line is plain text'), 18, 'CORE')],
   recall: [item('route.recall', 'timely', alert(/^Recall review announced/), 6, 'CORE')],
   'service-grant': [item('route.service-accept', 'primary', role('button', /^Accept service: /), 40, 'CORE')],

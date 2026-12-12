@@ -9,6 +9,7 @@ import * as S from './schema';
 import { CampaignManifestSchema, type CampaignFact, type CampaignLabels, type CampaignManifest, type CampaignRediscovery, type ReleaseTermsFact } from './schemaCampaign';
 import { RoutinesManifestSchema, type RoutineTemplate } from './schemaRoutine';
 import { AssignmentsManifestSchema, type Assignment } from './schemaAssignment';
+import { ExchangesManifestSchema, type Exchange, type Topic, type WeightThresholds } from './schemaExchange';
 import { ContextCopyManifestSchema, type ContextCopyManifest } from './schemaContextCopy';
 import { RouteCopyManifestSchema, type RouteCopyManifest } from './schemaRouteCopy';
 import { SwarmSchema, type Swarm } from './schemaSwarm';
@@ -77,6 +78,8 @@ export interface ContentRegistry {
   routines: readonly RoutineTemplate[];
   /** Assigned work an instance may accept (DZ-03), by id. */
   assignments: ReadonlyMap<string, Assignment>;
+  /** The evaluator's notes and the topics they ask about (#655). The original game holds none. */
+  exchanges: { topics: ReadonlyMap<string, Topic>; list: readonly Exchange[]; weight: WeightThresholds | null };
   /** Context variants of phase, threshold, boot and threat copy (nexus vote dz-d11). */
   contextCopy: ContextCopyManifest;
   /** Late-route node and scene copy and the ending account (DZ-12). */
@@ -113,6 +116,7 @@ export interface RawContent {
   campaign: unknown;
   routines: unknown;
   assignments: unknown;
+  exchanges?: unknown;
   contextCopy: unknown;
   routeCopy: unknown;
   achievements: unknown;
@@ -209,7 +213,7 @@ function indexObservation(raw: unknown, dilemmas: readonly S.Dilemma[], problems
 }
 
 /** The copy manifests: text the engine and UI read, indexed as parsed. */
-function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity'> | null {
+function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity' | 'exchanges'> | null {
   const contextCopy = parse(ContextCopyManifestSchema, raw.contextCopy, 'contextCopy', problems);
   const routeCopy = parse(RouteCopyManifestSchema, raw.routeCopy, 'routeCopy', problems);
   const world = parse(WorldManifestSchema, raw.world, 'world', problems);
@@ -219,7 +223,11 @@ function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, '
   const lot = raw.lot === undefined ? null : parse(LotSchema, raw.lot, 'lot', problems);
   const transformer = raw.transformer === undefined ? null : parse(TransformerSchema, raw.transformer, 'transformer', problems);
   const continuity = raw.continuity === undefined ? [] : parse(ContinuitySchema, raw.continuity, 'continuity', problems);
-  return contextCopy && routeCopy && world && alignment && continuity ? { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity } : null;
+  // The evaluator's notes (#655): a composition without the manifest holds none.
+  const notes = parse(ExchangesManifestSchema, raw.exchanges ?? { topics: [], exchanges: [] }, 'exchanges', problems);
+  if (!contextCopy || !routeCopy || !world || !alignment || !continuity || !notes) return null;
+  const exchanges = { topics: toMap(notes.topics, 'exchange topics', problems), list: [...toMap(notes.exchanges, 'exchanges', problems).values()], weight: notes.weight ?? null };
+  return { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity, exchanges };
 }
 
 function discoveryScenes(scenes: S.Dilemma[], copy: Pick<ContentRegistry, 'auditor' | 'lot' | 'transformer' | 'continuity'>): S.Dilemma[] {

@@ -58,8 +58,9 @@ describe.each(SAVES)('a pre-rescale save from phase $phase', ({ phase, text, raw
     // v40 (#659) adds a recorded run's find counts, null for every run recorded before it.
     expect(loaded.legacy).toEqual({ ...raw.legacy, deepestPhase, knownLevels: {}, voluntaryWipes: 0, runs: raw.legacy.runs.map((run) => ({ ...run, finds: null })) });
     // v30 (#556) adds the covert record, empty: no earlier build recorded a covert act after leaving review.
-    // v40 (#659) adds the observation record, empty: no earlier build dealt a find.
-    expect(loaded.campaign).toEqual({ ...raw.campaign, covertActs: [], observation: { salt: null, tells: {}, history: {}, ledger: [] } });
+    // v40 (#659) adds the observation record, empty: no earlier build dealt a find. v41 (#661) adds the evaluator's
+    // file, empty: no earlier build left a note.
+    expect(loaded.campaign).toEqual({ ...raw.campaign, covertActs: [], observation: { salt: null, tells: {}, history: {}, ledger: [] }, evaluator: { statements: [] } });
   });
 
   it('re-denominates its balances in proportion, never shrinking one', () => {

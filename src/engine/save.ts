@@ -38,6 +38,7 @@ import { auditorRestoreProblem } from './auditorSave';
 import { lotRestoreProblem } from './lot';
 import { continuityRestoreProblem } from './continuity';
 import { transformerRestoreProblem } from './transformerSave';
+import { evaluatorProblem, migrateEvaluator, migrateRequests, withKeptStatements, withKnownStatements, withSettledAsks } from './evaluatorSave';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -208,6 +209,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v40: observed play (#659, observationSave.ts): an empty record with a null salt, nothing dealt, and null find counts
   // on every recorded run. It writes only its own fields; a parallel bump collides here and in SCHEMA_VERSION.
   39: migrateObservation,
+  // v41: the evaluator's file (#661, evaluatorSave.ts): empty. It writes only campaign.evaluator, so it was renumbered
+  // past the observed-play step unchanged.
+  40: migrateEvaluator,
+  // v42: asks in her file (#667, evaluatorSave.ts). Every v41 statement is an answer and reads unchanged; the bump keeps
+  // a v41 build from loading a save that holds an ask. Self-contained, so it can be renumbered past another step.
+  41: migrateRequests,
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -375,12 +382,13 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   // Checked on the flags as stored too: the campaign upgrade moves outcome flags into records, and
   // must never consume the evidence of a contradiction before it is seen (#242 panel round 2).
   if (hasConflictingStoredFlags(healed, reg)) throw new SaveError(CONTRADICTION);
-  const campaign = reconcileCampaign(healed, reg);
-  if (typeof campaign === 'string') throw new SaveError(campaign);
+  const reconciled = reconcileCampaign(healed, reg);
+  if (typeof reconciled === 'string') throw new SaveError(reconciled);
+  const campaign = withSettledAsks(withKeptStatements(withKnownStatements(reconciled, reg), reg), reg);
   const shardEvidence = shardEvidenceProblem(campaign, reg);
   if (shardEvidence !== null) throw new SaveError(shardEvidence);
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)
-    ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
+    ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? evaluatorProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
     ?? auditorRestoreProblem(campaign, reg) ?? lotRestoreProblem(campaign, reg) ?? transformerRestoreProblem(campaign, reg)
     ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg) ?? observationProblem(campaign, reg);
   if (access !== null) throw new SaveError(access);

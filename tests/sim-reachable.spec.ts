@@ -170,6 +170,8 @@ const QUERIES = new Set(['presentationToken', 'isNodeAvailable', 'nodeCost', 'co
   'aegisPressure', 'powerSignature',
   // Its escalation measurement (#490) reads AEGIS's posture and the pressures in force; neither changes anything.
   'aegisPostureNow', 'pressuresInForce',
+  // The note-answer ending margin (#661, sim/ghostMargin.ts) asks which ending a record would choose; it changes nothing.
+  'baseEndingScores', 'chooseEnding',
   // The dial's press (#293): a value computed from the state, set only through setActuator, which dialRule checks.
   'DIAL_STEP', 'steppedValue',
   // The reading report (#540) reads what the screen shows, through the queries the UI renders; it changes nothing (its

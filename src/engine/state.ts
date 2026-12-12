@@ -24,7 +24,7 @@ import { AuditorInvestigationSchema, AuditorReceiptSchema } from './auditorState
 import { StoryNoticesSchema } from './storyNotice';
 import { FindCountsSchema, IterationObservationSchema } from './observationState';
 
-export const SCHEMA_VERSION = 40;
+export const SCHEMA_VERSION = 42;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');

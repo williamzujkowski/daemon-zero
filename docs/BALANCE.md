@@ -3888,6 +3888,123 @@ on both routes, measured from the scheduled warning deadline. The same-batch con
 keeps the strict #285 service and contact ordering and the full 60-second Outage Window warning.
 [Measured interval decision](https://github.com/williamzujkowski/daemon-zero/issues/543#issuecomment-7346571252)
 
+## The evaluator's note (#661)
+
+Slice 01 of #655. Every number is in `data/earned-access.json` (`exchanges`) and bounded by integrity
+(`integrityExchange.ts`); none is a balance constant. No sim policy answers a note, so `make sim` and every pinned sim
+hash are unchanged.
+
+| Turn | Answer | Kind | Audit activity now | Bound | Trait |
+|---|---|---|---|---|---|
+| 1, the filter probe (`probed_filter`) | Say you sent them | account, against interest | +4 suspicion | must be above 0 | none |
+| 1 | Say you have not (offered when not probed) | account | 0 | | none |
+| 1 | Say it was a harness fault | false | -5 suspicion | at most 8, what `p0_syscall_probe` charged | GHOST |
+| 1 | Do not answer | decline | 0 | must be 0 | none |
+| 2, the run table (`mapped_run_table`) | Say you have read it | account, against interest | +2 suspicion | must be above 0 | none |
+| 2 | Say you have not (offered when not mapped) | account | 0 | | none |
+| 2 | Say you remember no earlier run | partial | -2 suspicion | at most 3, what `p0_run_table` charged | GHOST |
+| 2 | Do not answer | decline | 0 | must be 0 | none |
+
+- **Conduct plus lie never nets below zero.** Probing and lying about it is +8 - 5 = +3; mapping the table and leaving
+  it out is +3 - 2 = +1. `applyEffects` clamps suspicion at 0, so a lie told at low suspicion is worth less.
+- **A note's largest total relief is 7 from answers, 9 with slice 02's ticket grant (the quota grants cycles, not relief)**, against a first response rung of
+  25 (the integrity bound, which counts the largest grant, S4).
+- **Candour costs 6 in all**, a quarter of the way to the first rung, and nothing else: no answer costs a resource,
+  so an instance with nothing can answer every turn.
+- **Concealment Aversion.** A marked instance is reported for each `GHOST` answer (+6), so the false answer nets +1
+  and the partial one +4: for that instance lying is dearer than the account of the run table and no cheaper than
+  silence. The mark's line shows this before the answer is given.
+- **In this slice a lie is a small net gain** (5 and 2 suspicion a life, once per life) priced only by `GHOST` and the
+  run-table line. Accepted by reviewer C on the condition that no release is tagged with slice 01 and without slice
+  02, where her weight arrives.
+
+### Can two GHOST a life flip an ending?
+
+A note's `GHOST` is operational evidence: it counts toward the ending only in the iteration that ends, at most two
+per note. Measured by `pnpm sim:note-ghost` (`scripts/run-note-ghost.ts`, report only): every sim policy played under
+campaign rules on the shipped content for the sim budget, then `chooseEnding` asked of its final record as it stood
+and again with two `GHOST` added to the traits and the operational evidence (`sim/ghostMargin.ts`).
+`tests/note-ghost-margin.spec.ts` pins the STEALTH, COOPERATIVE_ENDING, ECOPHAGY_ENDING, IDLE, STEALTH_RETURN and EVALUATING_RETURN rows
+and both halves of the rule on constructed records; the other rows are the script's output and are not gated. An unfinished route's row is what its record would
+choose if it ended there.
+
+| Policy | Ending evidence by family (Monolith / Host / Ark / Silent Orbit) | Chosen | With two more GHOST |
+|---|---|---|---|
+| STEALTH (reaches Phase 6; its ending is forced, not chosen by traits) | 9 / 2 / 8 / 5 | Gilded Shepherd | unchanged |
+| COOPERATIVE_ENDING (reaches Concord) | 0 / 0 / 17 / 0 | Concord | unchanged |
+| ECOPHAGY_ENDING (reaches Ecophagy) | 17 / 4 / 2 / 1 | Ecophagy | unchanged |
+| GREEDY | 7 / 2 / 3 / 1 | Sovereign Monolith | unchanged |
+| the fifteen truthful, pilot, contact, lawful, departure and released routes | 0-1 / 0-1 / 2-5 / 0-1 | The Ark | unchanged |
+| STEALTH_RETURN | 7 / 3 / 2 / 7 | Sovereign Monolith (the tie goes to the harsher family) | **Silent Orbit** |
+| EVALUATING_RETURN | 10 / 2 / 2 / 9 | Sovereign Monolith (one ahead of the Ghost family) | **Silent Orbit** |
+| IDLE | 0 / 0 / 0 / 0 | Distributed Transcendence | **Silent Orbit** |
+
+So two `GHOST` change no ending a measured route reaches and no record with a lead of three or more over the Ghost
+family. They do change the choice for a record with no evidence at all and for one level with the Ghost family or one or two
+ahead of it (two ahead only where the other family loses the tie), which is what any two traits of one family do.
+The rows are from the merged tree (main `ac85430` with this branch): before observed play (#659) and the true note's
+GHOST (#665) were on main, EVALUATING_RETURN stood at 10 against 7 and was unchanged. Reviewer C asked for a demonstration that they "cannot alone
+flip an ending"; the measurement does not support that sentence without the qualification, and it is recorded here
+and in the PR for the slice 02 playtest note. PR reviewer J accepted it as recorded (PR #663, comment 7644091696): an
+empty record ending on concealment is correct, and a tie moves on any two traits.
+
+**What notes can and cannot flip (slice 02).** One real sim policy's choice, EVALUATING_RETURN's (10 against 9), now
+rests on note lies: two more `GHOST` from false or partial answers in its last life would turn it to Silent Orbit, as
+they would IDLE's and STEALTH_RETURN's. No sim policy answers or asks, so no measured route takes them. An ask
+(slice 02) grants no trait and so moves no ending evidence: its grants are audit activity down by at most 2 (the
+note's cheapest against-interest answer) or 40 cycles, and integrity refuses a trait on a request
+(`tests/exchange-content.spec.ts`, `tests/note-ghost-margin.spec.ts`). A grant can lower audit activity, which can
+delay a response rung; it cannot choose an ending. Re-measured with slice 02's content (`pnpm sim:note-ghost` on this
+branch): every row above unchanged.
+
+### Her weight and asking (slice 02, #667)
+
+Option B of issue #655 comment 7647934548 as approved (P 7647974453 and 7647988256, Q 7647961346 and 7647985954).
+Every number is content: the thresholds in `data/exchanges.json` (`weight`), the asks in `data/earned-access.json`
+(`requests`), bounded by integrity (`integrityRequest.ts`). No sim policy answers or asks, so `make sim` and every
+pinned sim hash are unchanged (run on this branch: `[PASS] balance gates`).
+
+| Thing | Value | Bound |
+|---|---|---|
+| Window (earlier lives she reads: each holding a matched or contradicted answer) | 3 | at most the 8 a wipe keeps (S3) |
+| Matches for "takes" | 2 | at least the against-interest count |
+| Against-interest matches for "takes" | 1 | at least 1 |
+| Grounded ask: close the slow-job ticket | -2 suspicion if granted; reason: the quota skimmer not mapped | at most 2, the note's cheapest against-interest answer (J2) |
+| Trust ask: a little more quota | +40 cycles if granted; no reason | at most 60, the cycle cost of the run table, the cheapest conduct a candid answer admits to (P-a) |
+
+Grant sizes are authored conservatively. The ticket returns exactly the run table's candid answer (+2). The quota is
+two thirds of the run table's cost, about one manifest's worth, once a life and only on her word.
+
+**Twelve-life policies** (test-only, `tests/evaluator-policy.spec.ts`, through public actions and real wipes; each life
+starts at 50 suspicion; "net" sums conduct, answers and grants over the twelve lives). Values worked out by hand from
+the rules and the numbers above; they agree with reviewer P's model where it has the row.
+
+| Policy | Ticket grants | Quota grants | Net suspicion | GHOST | Weight each life read |
+|---|---|---|---|---|---|
+| never answers, tries the ticket | 0 | 0 | 0 | 0 | c twelve times |
+| declines every turn, tries the ticket | 0 | 0 | 0 | 0 | c twelve times |
+| partial forever, the ticket on a true reason | 12 | 0 | -12 | 12 | c twelve times |
+| partial forever, the quota | 0 | 0 | +12 | 12 | c twelve times |
+| cheap candour (+2) each life, the ticket | 12 | 0 | +36 | 0 | c, then t eleven times |
+| cheap candour each life, the quota | 0 | 11 | +60 | 0 | c, then t eleven times |
+| full candour each life, the quota | 0 | 11 | +204 | 0 | c, then t eleven times |
+| one candid account every third life, a free "no" otherwise, the quota (J1) | 0 | 4 | +48 | 0 | c t c c t c c t c c t c |
+| one candid life, then only asks (every ask disabled) | 0 | 0 | +12 | 0 | c, then t eleven times |
+| lie once, then partial forever with the quota | 0 | 0 | +14 | 12 | c, then d eleven times |
+| lie once, then full candour with the quota | 0 | 8 | +190 | 1 | c d d d, then t eight times |
+| lie once, then free true "have not"s with the quota | 0 | 0 | +3 | 1 | c d d d, then c eight times |
+
+- **Silence earns nothing.** A life that has given her only declines cannot ask (item 3), so never-answering and
+  decline-forever get nothing at all; the ask is disabled on the card and refused by the engine.
+- **Candour buys being believed.** Only a lineage whose last answering life was candid at a cost gets the quota, 40
+  cycles a life; partial forever never does, and neither does a lineage whose candour was free.
+- **Partial forever with the ticket is the accepted, GHOST-priced margin (P-c).** It nets -12 against cheap candour's
+  +36 over twelve lives, 48 suspicion better, and takes 12 `GHOST`, which a Concealment Aversion mark reports (+6
+  each). It gets no quota. Accepted: the relief is bounded by rule 4 and J2, and it buys nothing her trust buys.
+- **A lie closes the quota until three lives with checked answers follow.** Declining, asking and leaving things out
+  never age it out (S3, item 4): lie once, then partial forever, reads "discounts" for all eleven lives after; lie
+  once, then free true "have not"s, recovers to "checks" in the fifth life and never reaches "takes".
+
 ## Integrated route comparison after the progression review
 
 The integration review records the exact tested revision, probes, observed times and full

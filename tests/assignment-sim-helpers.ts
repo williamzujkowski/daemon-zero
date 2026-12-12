@@ -40,6 +40,11 @@ export function withoutAssignment(): ContentRegistry {
   }));
 }
 
+/** The shipped game with every exchange and topic taken out (#655 slice 01): what the note comparison plays against. */
+export function withoutNotes(): ContentRegistry {
+  return buildRegistry({ ...RAW_CONTENT, exchanges: { topics: [], exchanges: [] } });
+}
+
 /** A bot strategy that first enters campaign rules, as the preview app admits every game. */
 export function inCampaign<Id extends string>(policy: SimPolicy<Id>): SimPolicy<Id> {
   const enter = (s: GameState, reg: ContentRegistry): GameState => {

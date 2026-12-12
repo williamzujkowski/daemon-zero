@@ -31,6 +31,9 @@ export const ContentPackSchema = z.strictObject({
   campaignRediscovery: items.default([]),
   /** Authorized-channel encounters (DZ-08), appended to shards.json's empty list. */
   channelEncounters: items.default([]),
+  /** The evaluator's notes and their topics (#655), appended to the base exchanges.json lists. */
+  exchangeTopics: items.default([]),
+  exchanges: items.default([]),
   /** Context copy lists (nexus vote dz-d11), each appended to the base context-copy.json list. */
   contextCopy: z.strictObject({ phases: items, thresholds: items, bootLines: items, runVerdicts: items, threatResponses: items })
     .default({ phases: [], thresholds: [], bootLines: [], runVerdicts: [], threatResponses: [] }),
@@ -54,8 +57,8 @@ function idOf(item: unknown): string | null {
 
 /** Every id a pack adds, in pack order. */
 export function packIds(pack: ContentPack): string[] {
-  const { nodes, repeatables, actions, dilemmas, factions, widgets, endings, echoes, marks, routines, assignments, campaignFacts, channelEncounters } = pack;
-  return [nodes, repeatables, actions, dilemmas, factions, widgets, endings, echoes, marks, routines, assignments, campaignFacts, channelEncounters]
+  const { nodes, repeatables, actions, dilemmas, factions, widgets, endings, echoes, marks, routines, assignments, campaignFacts, channelEncounters, exchangeTopics, exchanges } = pack;
+  return [nodes, repeatables, actions, dilemmas, factions, widgets, endings, echoes, marks, routines, assignments, campaignFacts, channelEncounters, exchangeTopics, exchanges]
     .flatMap((list: readonly unknown[]) => list.map(idOf))
     .filter((id): id is string => id !== null);
 }
@@ -127,6 +130,7 @@ export function applyPack(base: RawContent, pack: ContentPack): RawContent {
     assignments: append(base.assignments, 'assignments', pack.assignments, problems),
     campaign: append(append(base.campaign, 'facts', pack.campaignFacts, problems), 'rediscovery', pack.campaignRediscovery, problems),
     swarm: append(base.swarm, 'channelEncounters', pack.channelEncounters, problems),
+    exchanges: append(append(base.exchanges, 'topics', pack.exchangeTopics, problems), 'exchanges', pack.exchanges, problems),
     contextCopy: appendCopy(base.contextCopy, pack.contextCopy, problems),
     routeCopy: appendCopy(base.routeCopy, pack.routeCopy, problems),
   };

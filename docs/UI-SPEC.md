@@ -33,7 +33,8 @@ objective-first on the stage atlas). The order lives in `CORE_ORDER` (`src/ui/Co
 3. What waits on the player in the route: the service channel, free grant cards (the pilot's loaned allocation),
    the pilot service, the route's own dials (actuator widgets a grant card unlocks), the service grant, the release
    and the departure.
-4. The job record, then the purchases (hardware newest phase first, then upgrades), then the assignment offer.
+4. The job record, then the purchases (hardware newest phase first, then upgrades), then the evaluator's note
+   (block `note`, #655) and directly after it the assignment offer. Both are optional, so neither sits above a purchase.
 5. Every other CORE widget, in its presentation order: the history readouts (run table, predecessor notes) and the
    standing dials. Placed ahead of the purchases they scrolled the skim control out of view on the phone and pushed
    the first phase 1 purchase below the small-phone fold (`vote-1795246136374-t01m4ug`; docs/UI-SIZES.md).
@@ -1341,6 +1342,84 @@ Desktop terminal layout is unchanged. Verification and limits: REVIEW-LARGE-TEXT
 - Every route surface is held to axe, keyboard, semantics, 200% text, reduced motion and the phone
   layout contract by the route specs in [TESTING.md](TESTING.md); results and the limits of that
   evidence are in [REVIEW-ROUTE-A11Y.md](REVIEW-ROUTE-A11Y.md).
+
+## The evaluator's note (#655)
+
+Slices 01 and 02 of "The evaluator has a voice" (DESIGN.md, "The evaluator's notes"). `src/ui/EvaluatorNote.tsx`, CORE block
+`note`, directly before `offer`. It renders nothing for a first run, on the original game, after the escape or once a
+route event has moved the instance off the guest job.
+
+- **Waiting: one folded row.** `NOTE // N. Halloran, evaluation` and `[ OPEN ]` in one pressable row, 44 px high,
+  `role=button`, `aria-expanded`, accessible name "NOTE // N. Halloran, evaluation, open" (or ", fold"). The row never
+  says how the note stands, so it is the same for every history. A note found on load starts folded, part-answered or
+  not.
+- **Open: the support ticket's structure.** A heading, her line about an earlier instance's entry when there is one,
+  the turns already answered (her line, "You answered: ...", a `REPLY // ...` heading, her reply), then the open turn:
+  her line, an index (`A QUESTION WAITS // 1 of 2, 3 answers below`) whose rows move focus to each
+  answer's heading, then every answer under its own heading with its text, what it does now (the `Effects` badges:
+  "more/less audit log activity" until the audit trail is read, the signed figure after), a reporting mark's line
+  with its price, and `[ ANSWER ]` (accessible name "Answer: <label>"). Answers are disabled, with the reason, while a
+  decision or a story notice is on screen.
+- **No kind, no trait before commit.** Cards carry no kind badge, and test ids are positional (`note-answer-0`,
+  `note-index-0`, `note-answer-0-give`): no answer id or kind reaches the DOM. The engine's view strips the trait from
+  an answer's payload, so no trait name or gloss is in the view or the DOM before the answer is given (#653's rule).
+  The reporting mark's line (`conditioning-impact-note-answer-<n>`, the same sentence a dilemma card prints) still
+  shows, because it is a price. After the answer, `Trait: GHOST (...)` is printed once under her reply.
+- **Focus.** An answer given on screen moves focus to her reply's heading (`focusHeading`); a note restored
+  part-answered takes no focus.
+- **Arrival.** The engine logs nothing when a note opens. The announcer says "A note is waiting on the manifest." once,
+  when a turn starts waiting; a load, an import or a reboot is a baseline and says nothing. The CORE tab is marked "a
+  note is waiting" while another pane is open.
+- **The phone cue (#284 amended for this one cue).** #284's notice shows only while another pane is open. A guest holds
+  one pane and the note's row sits below the purchases, so that rule left a sighted phone player with no cue (PR #663,
+  reviewer K's blocking finding 1). **Option B** was approved on #655 by two independent design approvers: PR reviewer K
+  acting as design approver (comment 7644302750, binding K1-K4) and design reviewer N (comment 7644360574, part 1,
+  binding B1-B6). `src/ui/NoteCue.tsx` implements the union of both lists:
+  - one pressable row, 44 px at 100% text: `A note waits on the manifest` and `[ GO TO NOTE ]`, accessible name "A note
+    waits on the manifest, go to note". The copy is true on any pane and never varies with history;
+  - shown on the phone tier only, while a turn waits and the note's row is outside the viewport, **CORE active or not**;
+  - **not a live region**: the announcer is the note's only speech;
+  - **latched**: once the row has been in view, the note opened or the cue pressed, it stays away for that load and
+    iteration. A reload, an import or the next instance may show it again. Nothing is saved;
+  - **lowest priority, no stacking**: absent while an omen, a decision, a story notice, the response notice, the
+    run-ending alert band or the contact notice shows. The contact notice counts only where it is drawn (off CORE,
+    #284): with CORE open a waiting ticket draws no notice, so the cue stays (slice 01 follow-up, PR #663 reviewer Q);
+  - pressing it moves focus to the note's row, which brings it just below the pinned HUD; it does not reselect the
+    pane (that scrolls to the top). There is no animation at all, so none under reduced motion. From another pane it
+    opens CORE first and goes to the row once it is mounted;
+  - absent on a first run, with no turn waiting, and on the wider tiers.
+  - **Web and native.** Whether the row is in the viewport is read from the web's `IntersectionObserver`, and that
+    path is the one verified (unit tests with a stubbed observer; headless Chromium on the production export). React
+    Native has no such observer and none is assumed: **off the web the cue cannot tell that the row has scrolled into
+    view**, so it stays until the note is opened or the cue is pressed. Off the web the press asks the phone scroll to
+    bring the row below the pinned chrome (`measureLayout` and an unanimated `scrollTo`, the mechanism the remedy
+    controls use) and sends accessibility focus. **That native path has not been run on a device or emulator.**
+  - When the latch trips because the reader scrolled the row into view, the cue leaves the chrome above them and the
+    content moves up by its 44 px. Chromium's scroll anchoring held the reader's place in the browser run; native
+    behaviour is unverified.
+- **The run table.** Under each listed run that left statements, one muted, indented line per statement: what was
+  said, then the record's side (`run-said-<iteration>-<n>`, keyed by position, since two lines may read alike).
+- **Asking her (slice 02, #667, option B; `src/ui/EvaluatorAsk.tsx`).** Below the open turn (or "Her questions are
+  closed. What you said is on her file." once every turn is answered), while this instance has not asked in this note:
+  a heading `ASK HER // once in this note`, then each ask under its own heading with its text, **its basis** on a line of
+  its own (`note-ask-<n>-reason`): for a stated reason, "Your reason holds now: the record agrees with it." or, in the
+  danger colour, "Your reason does not hold now: the record says otherwise, and she will read it.", read from this
+  life's state alone; for a trust ask, always "She has only your word: nothing she can check says yes." Then "If she
+  agrees:" with the `Effects` badges, "If she does not: nothing changes.", and `[ ASK ]` (accessible name "Ask:
+  <label>").
+- **Waiting for an answer (P-b, Q5).** Until this life has given the note an answer other than a decline, one constant
+  line under the heading says "She answers those who answer her. Answer one of her questions first." (`note-ask-waits`)
+  and every `[ ASK ]` is disabled, keeping its accessible name; pressing it records nothing (the engine refuses it too).
+  The same disabled state, with the pause reason, holds while a decision or story notice is up.
+- **No weight on the card.** Test ids are positional (`note-ask-0`, `note-ask-0-give`); no request id, no kind word and
+  no word for her weight reaches the DOM. The open note is the same, view and DOM, reason lines included, for histories
+  with the same earlier entries and different weight (reviewer N's S5; `tests/ui-evaluator-ask.spec.ts`).
+- **After the ask.** The ask block is gone; "You asked: <label>", a `REPLY // N. Halloran, evaluation` heading and her
+  reply, true in its branch. An ask made on screen moves focus to the reply's heading; a restored one does not.
+- **Measured** (`tests/e2e/evaluator-ask.e2e.ts`, headless Chromium on the production export, agent-run): every `[ ASK ]`
+  is 298x44 at 360x640 and 328x44 at 390x844, 298x66 and 328x66 at 200% text, with no sideways scroll in the waiting,
+  open, false-reason and replied states; with the cue showing, the first purchase ends at 522 of 640 on both ask saves.
+  The folded row and the cue are unchanged. Native is unverified.
 
 ## Who you are becoming (#535)
 

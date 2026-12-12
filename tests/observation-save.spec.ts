@@ -33,7 +33,7 @@ function edited(s: GameState, change: (raw: Json) => void, reg = preview): GameS
 
 describe('save v40', () => {
   it('is the current version, with a step from v39', () => {
-    expect(SCHEMA_VERSION).toBe(40);
+    expect(SCHEMA_VERSION).toBe(42);
     expect(MIGRATIONS[39]).toBeDefined();
   });
 
@@ -41,7 +41,9 @@ describe('save v40', () => {
     const raw = JSON.parse(V39) as Json;
     expect(raw.schemaVersion).toBe(39);
     expect(raw.legacy.runs).toHaveLength(4);
-    const migrated: Json = migrate(raw);
+    // To v40 only: the v41 step (#661) adds the evaluator's file beside this record and is tested with it in both orders
+    // in tests/evaluator-save.spec.ts.
+    const migrated: Json = migrate(raw, MIGRATIONS, 40);
     expect(migrated.schemaVersion).toBe(40);
     expect(migrated.campaign.observation).toEqual({ salt: null, tells: {}, history: {}, ledger: [] });
     expect(migrated.observation).toEqual({ deals: {} });
@@ -53,7 +55,7 @@ describe('save v40', () => {
 
   it('loads that save, learns the tell its recorded bait outcome teaches, and is stable across reloads', () => {
     const loaded = deserialize(V39, preview);
-    expect(loaded.schemaVersion).toBe(40);
+    expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
     expect(loaded.iteration).toBe(5);
     expect(loaded.campaign.events.dil_note_bait).toMatchObject({ status: 'resolved', outcome: 'test_it_first' });
     expect(record(loaded)).toEqual({ salt: null, tells: { eval_redteam: { armed: false, dodges: 0 } }, history: {}, ledger: [] });

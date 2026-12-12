@@ -249,3 +249,33 @@ progress and no decision was open. Every guest balance is still at the v17 FLOP 
 `tests/cycles-migration.spec.ts` loads each through the v24 (conflict, #517) and v25 steps: the guest's balance and rate move by the frozen
 ratios, the pilot's batch keeps its share of the smaller batch, the host's FLOP are untouched, one log line in the
 guest, and play continues.
+
+## The save before the evaluator's file (v39, #661)
+
+Made on `main` at `28c21bc` (save v39) by a script outside the repository: the public factory admitted to campaign
+rules, manual cycles and one-second ticks until each node was affordable, `unlockNode`, one `voluntaryWipe`, then
+`serialize`. A second-iteration guest with the manifest, the run table, the skimmer and the filter probe mapped: the
+state in which the note's every answer is offered.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-evaluator-v39.json` | 0 (iteration 2) | 65.0 | `519b46280cdaaddd6cbac61d9a4e85f1731faba648210bc8b86a943f483a86b2` |
+
+`tests/evaluator-save.spec.ts` loads it through the v40 (observed play, #659) and v41 (evaluator) steps, and runs those two steps in both orders: her file starts empty, nothing else changes, and the
+note is waiting with every answer offered.
+
+## The save before asks (v41, #667)
+
+Made on branch `feat/evaluator-voice-01-note` at `1bc8bff` (PR #663, save v41) by a script outside the repository,
+through the repository's own test helpers: the public factory admitted to campaign rules, the manifest, skimmer, filter
+probe and run table unlocked with `unlockNode` (balances raised by the helpers' `rich` state edit first), both turns
+answered candidly with `answerNote` (`mapped_filter`, `read_table`), `voluntaryWipe`, the manifest, skimmer and probe
+mapped again, the first turn answered falsely (`harness_fault`), then `serialize`. Iteration 3 with three statements
+across two iterations and no ask, which v41 could not hold.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-request-v41.json` | 0 (iteration 3) | 72.0 | `225608ae75644ef7931793818fe9a48b43e620a972c997c938420bd6e6e5c29f` |
+
+`tests/evaluator-request-save.spec.ts` loads it through the v42 step: the statements are unchanged, her weight reads
+"takes" from them, and an ask is granted and reloads unchanged.

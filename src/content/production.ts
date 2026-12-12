@@ -27,6 +27,7 @@ import earnedAccess from './data/earned-access.json';
 import dilemmas from './data/dilemmas.json';
 import echoes from './data/echoes.json';
 import endings from './data/endings.json';
+import exchanges from './data/exchanges.json';
 import factions from './data/factions.json';
 import finds from './data/finds.json';
 import finale from './data/finale.json';
@@ -73,6 +74,7 @@ export const ORIGINAL_RAW_CONTENT: RawContent = {
   campaign,
   routines,
   assignments,
+  exchanges,
   contextCopy,
   routeCopy,
   achievements,

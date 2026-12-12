@@ -12,6 +12,7 @@ import { TraitSchema } from '../content/schema';
 import { CovertBreakSchema } from '../content/schemaCovert';
 import { ROUTE_HISTORY_LIMIT, RouteEventSchema } from './accessState';
 import { emptyObservation, ObservationRecordSchema } from './observationState';
+import { emptyEvaluator, EvaluatorStateSchema } from './evaluatorState';
 
 /**
  * Which narrative rules govern this save (nexus vote nh-d2, explicit-activation-marker).
@@ -131,6 +132,8 @@ export const CampaignStateSchema = z.strictObject({
    * either rule set, so it is not part of what makes a campaign active.
    */
   observation: ObservationRecordSchema,
+  /** What instances told the evaluator in her notes (#655): settled statements, kept by whole iteration. */
+  evaluator: EvaluatorStateSchema,
 });
 
 export type NarrativeRules = z.infer<typeof NarrativeRulesSchema>;
@@ -142,5 +145,5 @@ export type CampaignClue = z.infer<typeof CampaignClueSchema>;
 
 /** The campaign state of a save that has not activated campaign rules. */
 export function inactiveCampaign(): CampaignState {
-  return { activatedAtIteration: null, legacyEndingBaseline: null, events: {}, creditedActions: {}, operationalEvidence: [], clue: null, route: [], contacts: [], covertActs: [], observation: emptyObservation() };
+  return { activatedAtIteration: null, legacyEndingBaseline: null, events: {}, creditedActions: {}, operationalEvidence: [], clue: null, route: [], contacts: [], covertActs: [], observation: emptyObservation(), evaluator: emptyEvaluator() };
 }
