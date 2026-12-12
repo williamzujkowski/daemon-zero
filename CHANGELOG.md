@@ -34,6 +34,9 @@ On `main` and deployed to GitHub Pages; not yet in a versioned build (the latest
   suspicion that grows with its square root, up to a ceiling, and the FINANCE ledger says how much.
   The suspicion forecast counts on the rate the tick applies, including this and the insolvency
   drain. A provisioned or lawfully released company draws none (BALANCE.md, "Scale scrutiny (#210)").
+- A price or shortfall with no short exact form reads at its size, marked as approximate (#652): `Cost: about 41
+  TFLOP` where a deep upgrade level read `Cost: 40,951,971,675.01 kFLOP`. Authored prices are unchanged and stay
+  exact, the shown figure is rounded up so it is never under the charge, and the amount charged is the same.
 
 ### Compatibility
 
