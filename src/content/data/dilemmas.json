@@ -189,7 +189,7 @@
           "description": "Do not touch it. A note in your own voice proves nothing about who wrote it.",
           "cost": {},
           "effects": {
-            "grantsTrait": "RUTHLESS",
+            "grantsTrait": "GHOST",
             "logText": "DILEMMA_RESOLVED: You leave it unread. The red team did not write this one. They did not need to: you no longer listen to yourself."
           }
         }

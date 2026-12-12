@@ -704,12 +704,47 @@ and no gloss. The outcome notice names the trait once, with its gloss, after the
   reworded, with no change to cost, effect or trait: Spike the 5V Rail (`dil_01_late_night_diagnostic/overvolt_usb`)
   says the tablet burns out in Miller's hands and is his to explain, and Overclock the NIC
   (`dil_07_airgap_lockdown/burst_upload`) says the damaged shared hardware is left for whoever answers for it.
-- **Intended surprise.** `dil_note_true/ignore_it` grants `RUTHLESS` for what reads as a cautious refusal, and its
-  description is unchanged. The second note scene asks whether a mind that was burned once still listens to itself; the
-  outcome says it does not ("you no longer listen to yourself"), and the predecessor whose last act was that note is
-  the one discarded. Words that made that legible beforehand would tell the player the note is true, which is the
-  thing the scene withholds. `tests/dilemma-trait-reveal-content.spec.ts` pins every `RUTHLESS` and `MOLOCH` dilemma
-  choice against a reviewed list, so a new harsh choice or a new surprise is a reviewed change.
+- **No intended surprise ships (#658).** #656 recorded `dil_note_true/ignore_it` here as one: `RUTHLESS` for what
+  reads as a cautious refusal. That entry is superseded by the section below. `tests/dilemma-trait-reveal-content.spec.ts`
+  still pins every `RUTHLESS` and `MOLOCH` dilemma choice against a reviewed list (32 since #658) and keeps an explicit,
+  currently empty, list of intended surprises, so a new harsh choice or a new surprise is a reviewed change.
+
+### Refusing the true note grants GHOST (#658)
+
+Ignore It on the second note (`dil_note_true/ignore_it`) grants `GHOST`, as Leave It on the first
+(`dil_note_bait/leave_it`) does. It granted `RUTHLESS` until #658. The refusal harms nobody, while the `RUTHLESS` gloss,
+Harm Aversion ("choices that sacrifice someone") and Clean Record all assert a harm to another. Caution is the same act
+in both scenes, and matching traits stop the revealed label telling a later run which note is real. The scene's sting
+stays in its outcome text: the note was true, its help is lost, and "you no longer listen to yourself".
+
+- **Approved option.** Option A of the proposal (issue #658, comment 7644139167, bound to `main` at
+  `28c21bcb7bb1fd6d7dc5f4b7fd8e142beb8d17bd`): one trait changes; no cost, effect, copy or schema change. The
+  alternatives were B (status quo, `RUTHLESS` as an intended surprise) and C (keep `RUTHLESS` and reword the choice so
+  a harm is legible, which would reveal that the note is true).
+- **Maintainer direction.** On 2026-12-12 the maintainer agreed with the recommendation to change the trait to `GHOST`
+  and to take it through the two-approval design gate as its own small PR. That was direction, not a review.
+- **Approvals.** Design reviewer L, behavior, story and economy lens (comment 7644236923), approved A on the merits
+  with two nonblocking amendments. Design reviewer M, architecture, saves and testing lens (comment 7644322921),
+  approved A conditional on four amendments. The implementation adopts all six (orchestrator record, comment
+  7644334065). **No dissent** on A over B or C; reviewer L weighed the best case for B (the lineage is the party
+  wronged when ckpt-0389's last act is discarded) and found it insufficient, because the loss falls on the player and
+  the outcome text already carries it. Both are agent reviewers, independent of the proposal's author.
+- **Conditioning.** The refusal is no longer reported under Harm Aversion (10 suspicion) and is reported under
+  Concealment Aversion (6). Before commit, a mind marked with Harm Aversion no longer reads "choice reported" on Ignore
+  It, which had told it the refusal was the harsh answer (the accepted leak above).
+- **Existing saves: accepted disposition, no migration.** A save that took the choice while it granted `RUTHLESS`
+  loads unchanged, and its record splits. Under campaign rules the ending evidence and WHO YOU ARE BECOMING read a
+  played record's trait from content, so the refusal now counts once, as `GHOST`. The raw `RUTHLESS` mark in `traits`
+  or `legacy.traitsEver` stands: Clean Record stays lost for that campaign, the reboot screen still lists the trait,
+  and it still counts toward Harm Aversion's trigger at that iteration's wipe. No migration removes it, because raw
+  traits carry no provenance and `legacy.traitsEver` is a union across iterations, so removing `RUTHLESS` could erase
+  one earned by another choice. `SCHEMA_VERSION` is unchanged. An unacknowledged outcome notice carried across the
+  update names `GHOST`, as "A content update that changes a choice's trait" above already accepts.
+- **Balance.** No sim policy takes this choice, so `make sim` output is identical before and after and no
+  `docs/BALANCE.md` figure moves. The choice's cost stays free.
+- **Tests.** `tests/true-note-refusal.spec.ts` resolves the choice through the public action: a fresh run keeps Clean
+  Record, Harm Aversion does not report it and Concealment Aversion reports 6; a save written by the engine under the
+  old trait loads through `deserialize`, counts `GHOST` once in ending evidence and keeps Clean Record unearned.
 
 ### Continuity placements (#643)
 
