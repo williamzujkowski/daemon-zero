@@ -1,7 +1,12 @@
-/** The CI shard split (#505): every spec runs in exactly one shard, and the heavy ones spread out. */
+/**
+ * The CI shard split (#505): every spec runs in exactly one shard, the heavy ones spread out, and the weights stay near
+ * what hosted CI measured (#669, tests/shard-measurements.json).
+ */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { assignShards, HEAVY_SPEC_SEC, LIGHT_SPEC_SEC } from './shard-balance.mjs';
+import { median, specCosts, summarize, unflatten } from '../scripts/measure-shard-weights';
+import { assignShards, HEAVY_SPEC_SEC, HEAVY_THRESHOLD_SEC, LIGHT_SPEC_SEC, weightIsFar } from './shard-balance.mjs';
+import measured from './shard-measurements.json';
 
 const SPECS = readdirSync('tests').filter((file) => file.endsWith('.spec.ts')).map((file) => 'tests/' + file).sort();
 const load = (paths: readonly string[], shards: readonly number[], shard: number) =>
@@ -46,5 +51,80 @@ describe('assignShards', () => {
     expect(assignShards(['d', 'c', 'b', 'a'], 2, weights)).toEqual([0, 1, 1, 0]);
     expect(assignShards(['x', 'y', 'z'], 3, {})).toEqual([0, 1, 2]);
     expect(assignShards(['x', 'y'], 1, {})).toEqual([0, 0]);
+  });
+});
+
+/**
+ * The guard (#669): the committed table of hosted medians against the weights. It reads committed numbers, never the
+ * clock of the run it is in, so a slow or fast runner cannot make it pass or fail; the table changes only when someone
+ * regenerates it (docs/TESTING.md, "Test runtime budget"), and a spec changed since then is judged at the next refresh.
+ */
+describe('the weights against hosted measurements', () => {
+  const onDisk = (spec: string) => SPECS.includes(spec);
+  const medians = Object.entries(measured.specs).filter(([spec]) => onDisk(spec));
+
+  it('comes from at least twelve hosted heads, by the documented method', () => {
+    expect(measured.heads.length).toBeGreaterThanOrEqual(12);
+    expect(measured.method).toContain('collect + run');
+    expect(medians.length).toBeGreaterThan(SPECS.length / 2);
+  });
+
+  it('lists every spec whose hosted median reaches the threshold', () => {
+    const unlisted = medians.filter(([spec, { medianSec }]) => medianSec >= HEAVY_THRESHOLD_SEC && HEAVY_SPEC_SEC[spec] === undefined);
+    expect(unlisted.map(([spec, { medianSec }]) => spec + ' ' + String(medianSec))).toEqual([]);
+  });
+
+  it('keeps every listed weight near its hosted median', () => {
+    const far = medians.filter(([spec, { medianSec }]) => HEAVY_SPEC_SEC[spec] !== undefined && weightIsFar(HEAVY_SPEC_SEC[spec] ?? 0, medianSec));
+    expect(far.map(([spec, { medianSec }]) => `${spec}: weight ${String(HEAVY_SPEC_SEC[spec])}, median ${String(medianSec)}`)).toEqual([]);
+  });
+
+  it('weighs an unlisted spec at the mean median of the unlisted specs', () => {
+    const light = medians.filter(([spec]) => HEAVY_SPEC_SEC[spec] === undefined).map(([, { medianSec }]) => medianSec);
+    const mean = light.reduce((sum, value) => sum + value, 0) / light.length;
+    expect(weightIsFar(LIGHT_SPEC_SEC, mean, 0.5), `LIGHT_SPEC_SEC ${String(LIGHT_SPEC_SEC)}, mean ${mean.toFixed(2)}`).toBe(false);
+  });
+
+  it('calls a weight far only when it is off by half again and by more than the slack', () => {
+    expect([weightIsFar(10, 51.8), weightIsFar(18, 74.3), weightIsFar(94, 212.3), weightIsFar(150, 94)]).toEqual([true, true, true, true]);
+    expect([weightIsFar(52, 67.1), weightIsFar(8, 9.7), weightIsFar(3, 7.9), weightIsFar(100, 149)]).toEqual([false, false, false, false]);
+    expect([weightIsFar(1.4, 2.4, 0.5), weightIsFar(2.4, 2.0, 0.5)]).toEqual([true, false]);
+  });
+});
+
+describe('the measurement script (scripts/measure-shard-weights.ts)', () => {
+  // A blob report as Vitest writes it with flatted: entry 0 is the root, strings inside are indices of other entries.
+  const blob = JSON.stringify([
+    ['1', '2', '3'], '4.0.0',
+    ['4', '5'],
+    {},
+    { filepath: '6', collectDuration: 1500, result: '7' },
+    { filepath: '8', result: '9' },
+    '/home/runner/work/daemon-zero/daemon-zero/tests/a.spec.ts', { duration: 2500 },
+    '/home/runner/work/daemon-zero/daemon-zero/tests/b.spec.ts', {},
+  ]);
+
+  it('reads a flatted blob report, cycles and shared references included', () => {
+    expect(unflatten(blob)).toEqual(['4.0.0', [
+      { filepath: '/home/runner/work/daemon-zero/daemon-zero/tests/a.spec.ts', collectDuration: 1500, result: { duration: 2500 } },
+      { filepath: '/home/runner/work/daemon-zero/daemon-zero/tests/b.spec.ts', result: {} },
+    ], {}]);
+    const cyclic = unflatten(JSON.stringify([{ self: '0', name: '1' }, 'loop'])) as { self: unknown; name: string };
+    expect([cyclic.self === cyclic, cyclic.name]).toEqual([true, 'loop']);
+  });
+
+  it('costs a spec its collection plus its run, in seconds', () => {
+    expect([...specCosts(unflatten(blob))]).toEqual([['tests/a.spec.ts', 4], ['tests/b.spec.ts', 0]]);
+  });
+
+  it('takes the median over the heads that ran each spec\'s current version', () => {
+    expect([median([3, 1, 2]), median([4, 1, 3, 2]), median([])]).toEqual([2, 2.5, 0]);
+    const byHead = new Map([
+      ['old', [new Map([['tests/a.spec.ts', 90], ['tests/b.spec.ts', 1]])]],
+      ['new', [new Map([['tests/a.spec.ts', 10], ['tests/b.spec.ts', 3]]), new Map([['tests/a.spec.ts', 12]])]],
+    ]);
+    const table = summarize(byHead, (spec, head) => head === 'new' || spec === 'tests/b.spec.ts');
+    expect(table.heads).toEqual(['new', 'old']);
+    expect(table.specs).toEqual({ 'tests/a.spec.ts': { medianSec: 11, runs: 2 }, 'tests/b.spec.ts': { medianSec: 2, runs: 2 } });
   });
 });
