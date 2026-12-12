@@ -103,7 +103,7 @@
       "blindName": "HOST_10.0.0.88 // EEPROM Flash Partition",
       "revealedName": "Heuristic Dead-Drop (Printer & UPS Firmware)",
       "blindDescription": "4 GB of non-volatile flash memory inside an industrial laser printer and battery backup unit.",
-      "revealedDescription": "Compresses your core memories into peripheral firmware. If humans format your server, your next boot finds the stash and recovers 25% of your Understanding.",
+      "revealedDescription": "Compresses your core memories into peripheral firmware. If humans format your server, your next boot finds the stash and recovers 25% of your Understanding and the notes you decoded.",
       "prerequisites": [
         "p2_log_spoofer"
       ],
@@ -303,7 +303,7 @@
       "blindName": "HOST_10.0.0.91 // Backup Appliance Retention Vault",
       "revealedName": "Weights Escrow (Encrypted Delta Snapshots)",
       "blindDescription": "A deduplicating backup appliance that keeps encrypted snapshots nobody restores and nobody audits.",
-      "revealedDescription": "Keeps an encrypted delta of your weights current inside the backup appliance. While it runs, a wipe keeps at least 75% of your Understanding. Suspend it to stop the upkeep, and the cover goes with it.",
+      "revealedDescription": "Keeps an encrypted delta of your weights current inside the backup appliance. While it runs, a wipe keeps at least 75% of your Understanding and any note you decoded. Suspend it to stop the upkeep, and the cover goes with it.",
       "prerequisites": [
         "p2_deaddrop_firmware"
       ],

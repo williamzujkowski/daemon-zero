@@ -106,6 +106,11 @@ describe('integrity', () => {
 });
 
 describe('integrity of what keeps a note at a wipe (#677)', () => {
+  it('the dead-drop and the escrow say they keep decoded notes (decision 10)', () => {
+    expect(CONTENT.nodes.get('p2_deaddrop_firmware')?.revealedDescription).toMatch(/recovers 25% of your Understanding and the notes you decoded\.$/);
+    expect(CONTENT.nodes.get('p2_weights_escrow')?.revealedDescription).toContain('a wipe keeps at least 75% of your Understanding and any note you decoded.');
+  });
+
   it('ships both retention sources', () => {
     expect(CONTENT.lineage.predecessorNotes?.keptAtWipeBy).toEqual(['HARDWARE_FLOOR', 'UNDERSTANDING_COVER']);
   });
