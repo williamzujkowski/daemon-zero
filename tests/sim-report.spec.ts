@@ -166,9 +166,12 @@ describe('wipe sequences', () => {
     // the reckless bot takes them from its second iteration, and on production it maps the directory again in a return
     // iteration, so it plays apart from the original game from the second iteration on (2 to 4 last 3,123.4 / 1,197.1 /
     // 1,138.4 s against 3,124.2 / 1,421.5 / 1,142.8 s). The first iteration meets no find and is still the original game's.
+    // Moved in #671 (the first deal sets the salt from the log sequence; 163 here, 141 in the original game): both games'
+    // planted finds now fall alike, and production still maps the directory, but its four iteration records are the
+    // original game's again (1,489.3 / 3,140.6 / 1,328.9 / 2,539.9 s in both).
     expect(greedy.finalState.legacy.knownNodes).toContain('p2_service_directory');
-    expect(greedy.iterations[0]).toEqual(original.iterations[0]);
-    expect(greedy.iterations.slice(1)).not.toEqual(original.iterations.slice(1));
+    expect(original.finalState.legacy.knownNodes).not.toContain('p2_service_directory');
+    expect(greedy.iterations).toEqual(original.iterations);
   }, SLOW_MS);
 
   it('starts from a saved campaign state and continues its iteration', () => {
