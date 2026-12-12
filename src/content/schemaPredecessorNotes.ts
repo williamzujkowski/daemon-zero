@@ -33,6 +33,9 @@ export const PredecessorNoteSchema = z.strictObject({
  */
 export const NoteKeeperSchema = z.enum(['HARDWARE_FLOOR', 'UNDERSTANDING_COVER']);
 
+/** A count line in singular and plural, with {count}. */
+const CountLineSchema = z.strictObject({ one: z.string().min(5), many: z.string().min(5) });
+
 export const PredecessorNotesSchema = z.strictObject({
   /** The widget a find unlocks. */
   panel: z.string().min(1),
@@ -40,6 +43,15 @@ export const PredecessorNotesSchema = z.strictObject({
   foundLog: z.string().min(10),
   /** The line for a note the campaign already decoded, with {hand} and {where}: no price, since it reads free. */
   foundLogDecoded: z.string().min(10),
+  /** The line for a note an earlier life decoded and a wipe lost, with {hand}, {where} and {cost}: it is decoded again (#677). */
+  foundLogRecognised: z.string().min(10),
+  /** Card lines (#677), no placeholders: a recognised note, and whether a wipe now keeps a readable one. */
+  recognisedLine: z.string().min(10),
+  readableKeptLine: z.string().min(10),
+  readableLostLine: z.string().min(10),
+  /** The voluntary wipe confirmation's account of the held notes, with {count}. */
+  confirmKept: CountLineSchema,
+  confirmLost: CountLineSchema,
   /** Any one of these keeps every held note at a wipe; otherwise the wipe loses them all (#677). Duplicates: integrity. */
   keptAtWipeBy: z.array(NoteKeeperSchema).min(1),
   /** The boot-log line for a held note a wipe kept, with {hand}. */

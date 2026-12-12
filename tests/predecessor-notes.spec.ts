@@ -53,7 +53,7 @@ describe('finding', () => {
     expect(found(s)).toEqual([FOUND]);
     expect(foundNotes(s, CONTENT).map((note) => note.id)).toEqual([NOTE]);
     expect(s.unlockedWidgets).toContain('PREDECESSOR_NOTES');
-    expect(noteCards(s, CONTENT)).toEqual([{ id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, decoded: false, text: null }]);
+    expect(noteCards(s, CONTENT)).toEqual([{ id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, state: 'sealed', keptAtWipe: null, text: null }]);
     expect(s.campaign.predecessorNotes).toEqual([]);
     // Found is a query: later purchases do not find it again.
     expect(found(grant(s, 'p2_arp_discovery'))).toEqual([FOUND]);
@@ -129,7 +129,7 @@ describe('decoding', () => {
     const decoded = must(decodeNote(s, NOTE, CONTENT));
     expect(decoded.understanding).toBe(750);
     expect(decoded.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
-    expect(noteCards(decoded, CONTENT)[0]).toMatchObject({ decoded: true, text: TEXT });
+    expect(noteCards(decoded, CONTENT)[0]).toMatchObject({ state: 'readable', text: TEXT });
     const loaded = reload(decoded);
     expect(loaded.understanding).toBe(750);
     expect(serialize(loaded)).toBe(serialize(decoded));
@@ -148,7 +148,7 @@ describe('decoding', () => {
     const third = grant(rich(keptInto(decoded)), ...PHASE0, ...PHASE1);
     expect(third.iteration).toBe(3);
     expect(third.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
-    expect(noteCards(third, CONTENT)[0]).toMatchObject({ decoded: true, text: TEXT });
+    expect(noteCards(third, CONTENT)[0]).toMatchObject({ state: 'readable', text: TEXT });
     expect(reasonOf(decodeNote(third, NOTE, CONTENT))).toMatch(/already decoded/);
     // A wipe without a tier keeps the record, no longer held (#677).
     expect(wipe(third, CONTENT, 'test').campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: false, answer: null }]);
@@ -165,7 +165,7 @@ describe('decoding', () => {
     const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
     const third = keptInto(decoded);
     expect(foundNotes(third, CONTENT)).toEqual([]);
-    expect(noteCards(third, CONTENT)).toEqual([{ id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, decoded: true, text: TEXT }]);
+    expect(noteCards(third, CONTENT)).toEqual([{ id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, state: 'readable', keptAtWipe: false, text: TEXT }]);
   });
 
   it('a decode under legacy rules survives activation, unpaid', () => {
@@ -231,7 +231,7 @@ describe('the evaluator\'s note and an undecoded found predecessor note never me
     const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
     const third = grant(must(activateCampaignRules(rich(keptInto(decoded)), CONTENT)), 'p0_proc_self', 'p0_job_manifest', 'p0_run_table', 'p0_note_cache');
     expect(noteWaiting(third, CONTENT)).toBe(true);
-    expect(noteCards(third, CONTENT)).toEqual([expect.objectContaining({ id: NOTE, decoded: true })]);
+    expect(noteCards(third, CONTENT)).toEqual([expect.objectContaining({ id: NOTE, state: 'readable' })]);
     expect(third.unlockedWidgets).toContain('PREDECESSOR_NOTES');
   });
 });

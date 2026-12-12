@@ -148,7 +148,7 @@ describe('the decode record on load', () => {
     const moved = contentWith((notes) => { notes[0] = { ...notes[0], place: 'somewhere_else' }; });
     const loaded = deserialize(serialize(decoded()), moved);
     expect(loaded.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
-    expect(noteCards(loaded, moved)[0]).toMatchObject({ decoded: true });
+    expect(noteCards(loaded, moved)[0]).toMatchObject({ state: 'readable' });
     expect(loaded.understanding).toBe(decoded().understanding);
   });
 

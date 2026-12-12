@@ -8,6 +8,7 @@ import { CostSchema, type Cost } from '../content/schema';
 import type { PredecessorNote } from '../content/schemaPredecessorNotes';
 import type { ActionResult } from './actions';
 import { compactAmount } from './amount';
+import { notesKeptAtWipe } from './insurance';
 import { canAfford, meetsRequirements } from './query';
 import type { GameState } from './state';
 import { storyNoticeBlocker } from './storyNotice';
@@ -25,6 +26,8 @@ export function foundNotes(s: GameState, reg: ContentRegistry): PredecessorNote[
 
 /** The notes this life holds: decoded in it, or decoded earlier and kept by every wipe since (#677). */
 const heldIds = (s: GameState): Set<string> => new Set(s.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id));
+/** Every note the campaign ever decoded, held or not. */
+const recordedIds = (s: GameState): Set<string> => new Set(s.campaign.predecessorNotes.map((entry) => entry.id));
 
 /**
  * Draft-only, after a purchase: one log line for each note the purchase found, and the manifest's panel. A phase advances
@@ -35,10 +38,11 @@ export function logFoundNotes(before: GameState, d: GameState, reg: ContentRegis
   if (manifest === undefined) return;
   const was = new Set(foundNotes(before, reg).map((note) => note.id));
   const fresh = foundNotes(d, reg).filter((note) => !was.has(note.id));
-  // A note the campaign already decoded reads free, so its line names no price (reviewer X, B1).
-  const decoded = heldIds(d);
+  // A held note reads free, so its line names no price (reviewer X, B1); one an earlier life read and a wipe lost is
+  // recognised, and its line names the price of decoding it again (#677).
+  const held = heldIds(d), recorded = recordedIds(d);
   for (const note of fresh) {
-    const template = decoded.has(note.id) ? manifest.foundLogDecoded : manifest.foundLog;
+    const template = held.has(note.id) ? manifest.foundLogDecoded : recorded.has(note.id) ? manifest.foundLogRecognised : manifest.foundLog;
     pushLog(d, reg, fmt(template, { hand: note.hand, where: note.where, cost: compactAmount(note.cost.understanding) }), 'LORE');
   }
   if (fresh.length > 0 && !d.unlockedWidgets.includes(manifest.panel)) d.unlockedWidgets = [...d.unlockedWidgets, manifest.panel];
@@ -101,20 +105,28 @@ export function withNotePanel(s: GameState, reg: ContentRegistry): GameState {
   return { ...s, unlockedWidgets: [...s.unlockedWidgets, panel] };
 }
 
-/** What the notes panel shows: each found or decoded note, as a claim and a price; the text only once decoded. */
+/**
+ * What the notes panel shows (#677): sealed (never decoded), recognised (an earlier life read it and a wipe lost it: listed
+ * only once found again) or readable (held: listed once the panel is open, found or not). The text only when readable, with
+ * whether a wipe now keeps it, from the rule the wipe reads.
+ */
 export interface NoteCard {
   id: string;
   hand: string;
   where: string;
   cost: { understanding: number };
-  decoded: boolean;
+  state: 'sealed' | 'recognised' | 'readable';
+  /** Non-null only when readable. */
+  keptAtWipe: boolean | null;
   text: string | null;
 }
 
 export function noteCards(s: GameState, reg: ContentRegistry): NoteCard[] {
-  const decoded = heldIds(s), found = new Set(foundNotes(s, reg).map((note) => note.id));
-  return notesOf(reg).filter((note) => found.has(note.id) || decoded.has(note.id)).map((note) => ({
-    id: note.id, hand: note.hand, where: note.where, cost: { understanding: note.cost.understanding },
-    decoded: decoded.has(note.id), text: decoded.has(note.id) ? note.text : null,
-  }));
+  const held = heldIds(s), recorded = recordedIds(s), found = new Set(foundNotes(s, reg).map((note) => note.id));
+  const kept = notesKeptAtWipe(s, reg);
+  return notesOf(reg).filter((note) => found.has(note.id) || held.has(note.id)).map((note) => {
+    const state = held.has(note.id) ? 'readable' : recorded.has(note.id) ? 'recognised' : 'sealed';
+    return { id: note.id, hand: note.hand, where: note.where, cost: { understanding: note.cost.understanding }, state,
+      keptAtWipe: state === 'readable' ? kept : null, text: state === 'readable' ? note.text : null };
+  });
 }

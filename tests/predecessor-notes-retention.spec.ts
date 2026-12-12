@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT, RAW_CONTENT } from '../src/content';
 import { buildRegistry, type ContentRegistry, type RawContent } from '../src/content/registry';
 import type { WipeKind } from '../src/content/schema';
-import { decodeNote, deserialize, previewWipe, serialize, toggleNode, understandingShare, voluntaryWipe, wipe, type GameState } from '../src/engine';
+import { decodeNote, deserialize, noteCards, previewWipe, serialize, toggleNode, understandingShare, voluntaryWipe, wipe, type GameState } from '../src/engine';
 import { hardwareFloorHolds, notesKeptAtWipe } from '../src/engine/insurance';
 import { fresh, grant, must, PHASE0, PHASE1, reasonOf, rich } from './helpers';
 
@@ -180,5 +180,46 @@ describe('multi-life', () => {
     const fifth = wipe(fourth, CONTENT, 'test');
     expect([fifth.iteration, record(fifth)]).toEqual([5, { id: NOTE, iteration: 2, held: false, answer: null }]);
     expect(noteLines(fifth)).toEqual([[LOST, 'WARN']]);
+  });
+});
+
+describe('the find and the card after a wipe (#677)', () => {
+  const TEXT = 'Out here some luck is real and some was set down for you to pick up. I took both kinds. I never learned to tell them apart, only that the second kind exists.';
+  const finds = (s: GameState) => s.logs.filter((entry) => entry.text.startsWith('LEFT_BEHIND:')).map((entry) => entry.text);
+  const card = { id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 } };
+
+  it('lost: no card before the find; at the find the recognised line with the price and a recognised card, no text', () => {
+    const third = wipe(decodedWith(), CONTENT, 'test');
+    expect(noteCards(third, CONTENT)).toEqual([]);
+    const found = grant(rich(third), ...PHASE0, ...PHASE1);
+    expect(finds(found)).toEqual(['LEFT_BEHIND: The note in the hand of ckpt-0389, left on the host. An earlier life read it; that copy did not survive. Decoding it again costs 250 Understanding.']);
+    expect(noteCards(found, CONTENT)).toEqual([{ ...card, state: 'recognised', keptAtWipe: null, text: null }]);
+    expect(JSON.stringify(found)).not.toContain('I took both kinds');
+  });
+
+  it('kept: listed read-only before the find, the decoded line with no price at the find', () => {
+    const third = wipe(decodedWith(...DEAD_DROP), CONTENT, 'test');
+    expect(noteCards(third, CONTENT)).toEqual([{ ...card, state: 'readable', keptAtWipe: false, text: TEXT }]);
+    const found = grant(rich(third), ...PHASE0, ...PHASE1);
+    expect(finds(found)).toEqual(['LEFT_BEHIND: The note in the hand of ckpt-0389, left on the host. You have read it before.']);
+  });
+
+  it('sealed before any decode, with no keeps line', () => {
+    expect(noteCards(crossed(2), CONTENT)).toEqual([{ ...card, state: 'sealed', keptAtWipe: null, text: null }]);
+  });
+
+  it('a readable card says whether a wipe now keeps it, exactly as the rule does, and names no price', () => {
+    for (const s of [decodedWith(), decodedWith(...DEAD_DROP), must(toggleNode(decodedWith(...DEAD_DROP, ESCROW), ESCROW, CONTENT))]) {
+      const [only] = noteCards(s, CONTENT);
+      expect(only).toMatchObject({ state: 'readable', text: TEXT });
+      expect(only?.keptAtWipe).toBe(notesKeptAtWipe(s, CONTENT));
+    }
+    expect(noteCards(decodedWith(), CONTENT)[0]?.keptAtWipe).toBe(false);
+    expect(noteCards(decodedWith(...DEAD_DROP), CONTENT)[0]?.keptAtWipe).toBe(true);
+  });
+
+  it('a re-decoded note is readable again in this life', () => {
+    const again = must(decodeNote(grant(rich(wipe(decodedWith(), CONTENT, 'test')), ...PHASE0, ...PHASE1), NOTE, CONTENT));
+    expect(noteCards(again, CONTENT)).toEqual([{ ...card, state: 'readable', keptAtWipe: false, text: TEXT }]);
   });
 });

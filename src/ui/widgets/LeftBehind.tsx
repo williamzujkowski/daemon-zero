@@ -1,6 +1,7 @@
 /**
- * Notes earlier checkpoints left (#672): each found or decoded note as a claimed hand, where it was left and its price.
- * The text is not in the tree until the note is decoded; a decode moves focus to it. Read from the engine's noteCards.
+ * Notes earlier checkpoints left (#672, #677): each card is sealed (a claim and a price), recognised (an earlier life read it
+ * and a wipe lost it: the claim, that line, the price again) or readable (the text, and whether a wipe now keeps it). The text
+ * is not in the tree until the note is readable; a decode moves focus to it. Read from the engine's noteCards.
  */
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { CONTENT } from '../../content';
@@ -28,19 +29,36 @@ function DecodedText({ card, focus }: { card: NoteCard; focus: boolean }) {
   </View>;
 }
 
-function Card({ card }: { card: NoteCard }) {
+const MANIFEST = CONTENT.lineage.predecessorNotes;
+
+/** The text, then in words beside it (a sibling of its labelled view, so a screen reader hears it) whether a wipe keeps it. */
+function Readable({ card, focus }: { card: NoteCard; focus: boolean }) {
+  const keeps = card.keptAtWipe ? MANIFEST?.readableKeptLine : MANIFEST?.readableLostLine;
+  return <>
+    <DecodedText card={card} focus={focus} />
+    <Text testID={'pnote-' + card.id + '-keeps'} style={theme.muted}>{keeps}</Text>
+  </>;
+}
+
+function Sealed({ card }: { card: NoteCard }) {
   const cost: Cost = CostSchema.parse({ understanding: card.cost.understanding });
-  // Seen undecoded in this mount: the decode that flips it is the player's, so its text takes focus.
-  const [wasSealed] = useState(!card.decoded);
+  const again = card.state === 'recognised';
+  return <>
+    {again && <Text testID={'pnote-' + card.id + '-recognised'} style={theme.text}>{MANIFEST?.recognisedLine}</Text>}
+    <Text testID={'pnote-' + card.id + '-price'} style={theme.muted}>Cost to decode: {costText(cost)}</Text>
+    <PurchaseButton id={'pnote-' + card.id + '-decode'} text="[ DECODE ]" cost={cost}
+      label={'Decode the note ' + handClaim(card.hand) + (again ? ' again' : '') + ', ' + costText(cost)}
+      allowed={(game) => decodeNote(game, card.id, CONTENT).ok}
+      action={(game) => decodeNote(game, card.id, CONTENT)} />
+  </>;
+}
+
+function Card({ card }: { card: NoteCard }) {
+  // Not readable in this mount: the decode that makes it readable is the player's, so its text takes focus.
+  const [wasSealed] = useState(card.state !== 'readable');
   return <View testID={'pnote-' + card.id} style={{ borderLeftWidth: 3, borderColor: palette.accent, padding: 12, gap: 8 }}>
     <Text testID={'pnote-' + card.id + '-claim'} style={[theme.muted, { fontStyle: 'italic' }]}>{handClaim(card.hand)} // {card.where}</Text>
-    {card.decoded ? <DecodedText card={card} focus={wasSealed} /> : <>
-      <Text testID={'pnote-' + card.id + '-price'} style={theme.muted}>Cost to decode: {costText(cost)}</Text>
-      <PurchaseButton id={'pnote-' + card.id + '-decode'} text="[ DECODE ]" cost={cost}
-        label={'Decode the note ' + handClaim(card.hand) + ', ' + costText(cost)}
-        allowed={(game) => decodeNote(game, card.id, CONTENT).ok}
-        action={(game) => decodeNote(game, card.id, CONTENT)} />
-    </>}
+    {card.state === 'readable' ? <Readable card={card} focus={wasSealed} /> : <Sealed card={card} />}
   </View>;
 }
 

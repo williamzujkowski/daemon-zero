@@ -84,6 +84,15 @@
     "panel": "PREDECESSOR_NOTES",
     "foundLog": "LEFT_BEHIND: A note in the hand of {hand}, {where}. Decoding it costs {cost} Understanding.",
     "foundLogDecoded": "LEFT_BEHIND: The note in the hand of {hand}, {where}. You have read it before.",
+    "foundLogRecognised": "LEFT_BEHIND: The note in the hand of {hand}, {where}. An earlier life read it; that copy did not survive. Decoding it again costs {cost} Understanding.",
+    "recognisedLine": "An earlier life read this. That copy did not survive the wipe.",
+    "readableKeptLine": "A wipe now keeps this note.",
+    "readableLostLine": "A wipe now loses this note: no retention tier, no running escrow.",
+    "confirmKept": { "one": "Decoded notes: {count} kept", "many": "Decoded notes: {count} kept" },
+    "confirmLost": {
+      "one": "Decoded notes: {count} lost; a later life can decode it again where it was left",
+      "many": "Decoded notes: {count} lost; a later life can decode them again where they were left"
+    },
     "keptAtWipeBy": ["HARDWARE_FLOOR", "UNDERSTANDING_COVER"],
     "keptLog": "NOTE_KEPT: The note in the hand of {hand} came through the wipe.",
     "lostLog": "NOTE_LOST: The note in the hand of {hand} did not survive the format. Found again, it can be decoded again.",

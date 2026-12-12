@@ -2,7 +2,8 @@
  * Predecessor notes (#672, slice 01 of #666, spec revision 2 integrity 1 to 6): no note before the second life or in the
  * guest phase, found only by lasting keys of its own phase that no strike can undo, a claimed hand that is never this
  * job's own number or another mind's, a real panel, and text that teaches no tell of observed play. #677 adds what keeps a
- * note at a wipe: each named retention source served by some node, none twice, and a keeping node in each note's phase or earlier.
+ * note at a wipe: each named retention source served by some node, none twice, a keeping node in each note's phase or earlier,
+ * and each template filled only with its own placeholders.
  */
 import type { ContentRegistry, RegistryNode } from './registry';
 import type { NoteKeeper, PredecessorNote, PredecessorNotes } from './schemaPredecessorNotes';
@@ -74,10 +75,40 @@ function keeperProblems(reg: ContentRegistry, manifest: PredecessorNotes): strin
   return problems;
 }
 
+/** The placeholders each template may use (#677, integrity 4): `fmt` would ship any other one as literal text. */
+const PLACEHOLDERS: Record<string, readonly string[]> = {
+  foundLog: ['hand', 'where', 'cost'], foundLogRecognised: ['hand', 'where', 'cost'], foundLogDecoded: ['hand', 'where'],
+  keptLog: ['hand'], lostLog: ['hand'], recognisedLine: [], readableKeptLine: [], readableLostLine: [],
+  'confirmKept.one': ['count'], 'confirmKept.many': ['count'], 'confirmLost.one': ['count'], 'confirmLost.many': ['count'],
+};
+/** A find line that names a price must state it. */
+const NEEDS_COST = ['foundLog', 'foundLogRecognised'];
+
+function templateProblems(manifest: PredecessorNotes): string[] {
+  const templates: Record<string, string> = {
+    foundLog: manifest.foundLog, foundLogRecognised: manifest.foundLogRecognised, foundLogDecoded: manifest.foundLogDecoded,
+    keptLog: manifest.keptLog, lostLog: manifest.lostLog, recognisedLine: manifest.recognisedLine,
+    readableKeptLine: manifest.readableKeptLine, readableLostLine: manifest.readableLostLine,
+    'confirmKept.one': manifest.confirmKept.one, 'confirmKept.many': manifest.confirmKept.many,
+    'confirmLost.one': manifest.confirmLost.one, 'confirmLost.many': manifest.confirmLost.many,
+  };
+  const problems: string[] = [];
+  for (const [key, text] of Object.entries(templates)) {
+    const allowed = PLACEHOLDERS[key] ?? [];
+    const used = [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? '');
+    const listed = allowed.length === 0 ? 'none' : allowed.map((name) => '{' + name + '}').join(', ');
+    for (const name of new Set(used.filter((entry) => !allowed.includes(entry)))) {
+      problems.push(`predecessor notes: ${key} uses {${name}}, which it does not fill (allowed: ${listed})`);
+    }
+    if (NEEDS_COST.includes(key) && !used.includes('cost')) problems.push(`predecessor notes: ${key} must name {cost}`);
+  }
+  return problems;
+}
+
 export function checkPredecessorNoteIntegrity(reg: ContentRegistry): string[] {
   const manifest = reg.lineage.predecessorNotes;
   if (manifest === undefined) return [];
-  const problems: string[] = keeperProblems(reg, manifest);
+  const problems: string[] = [...keeperProblems(reg, manifest), ...templateProblems(manifest)];
   if (!reg.widgets.has(manifest.panel)) problems.push(`predecessor notes: panel "${manifest.panel}" is not a widget`);
   if (manifest.notes.length > MAX_PREDECESSOR_NOTES) problems.push(`predecessor notes: at most ${String(MAX_PREDECESSOR_NOTES)} notes`);
   const ids = manifest.notes.map((note) => note.id);

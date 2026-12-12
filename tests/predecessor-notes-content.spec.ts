@@ -130,4 +130,25 @@ describe('integrity of what keeps a note at a wipe (#677)', () => {
     expect(problemsOf((raw) => { first(raw).phaseId = 1; first(raw).foundWhen.phaseAtLeast = 1; }))
       .toEqual(['predecessor note "pn_both_kinds": no node that keeps it at a wipe (keptAtWipeBy) is in phase 1 or earlier']);
   });
+
+  it('4: each template uses only its own placeholders, and a find line with a price names {cost}', () => {
+    expect(problemsOf((raw) => { manifest(raw).keptLog = 'NOTE_KEPT: The note in the hand of {hands} came through.'; }))
+      .toEqual(['predecessor notes: keptLog uses {hands}, which it does not fill (allowed: {hand})']);
+    expect(problemsOf((raw) => { manifest(raw).lostLog = 'NOTE_LOST: {hand} lost at {cost}.'; }))
+      .toEqual(['predecessor notes: lostLog uses {cost}, which it does not fill (allowed: {hand})']);
+    expect(problemsOf((raw) => { manifest(raw).foundLogDecoded = 'LEFT_BEHIND: {hand}, {where}, {cost}.'; }))
+      .toEqual(['predecessor notes: foundLogDecoded uses {cost}, which it does not fill (allowed: {hand}, {where})']);
+    expect(problemsOf((raw) => { manifest(raw).foundLogRecognised = 'LEFT_BEHIND: The note in the hand of {hand}, {where}. Read before.'; }))
+      .toEqual(['predecessor notes: foundLogRecognised must name {cost}']);
+    expect(problemsOf((raw) => { manifest(raw).foundLog = 'LEFT_BEHIND: A note in the hand of {hand}.'; }))
+      .toEqual(['predecessor notes: foundLog must name {cost}']);
+    expect(problemsOf((raw) => { manifest(raw).recognisedLine = 'An earlier life ({hand}) read this.'; }))
+      .toEqual(['predecessor notes: recognisedLine uses {hand}, which it does not fill (allowed: none)']);
+    expect(problemsOf((raw) => { manifest(raw).readableLostLine = 'A wipe now loses {count} notes.'; }))
+      .toEqual(['predecessor notes: readableLostLine uses {count}, which it does not fill (allowed: none)']);
+    expect(problemsOf((raw) => { manifest(raw).confirmLost.many = 'Decoded notes: {counts} lost'; }))
+      .toEqual(['predecessor notes: confirmLost.many uses {counts}, which it does not fill (allowed: {count})']);
+    expect(problemsOf((raw) => { manifest(raw).confirmKept.one = 'Decoded note {hand}: kept'; }))
+      .toEqual(['predecessor notes: confirmKept.one uses {hand}, which it does not fill (allowed: {count})']);
+  });
 });
