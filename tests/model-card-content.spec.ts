@@ -1,0 +1,123 @@
+/**
+ * The model card's content (#678, spec revision 3 §4 and §7): corrupt the shipped manifest and prove each rule names its
+ * own mistake. Every check here is one the spec lists; the message each asserts is that rule's message, not a schema
+ * failure that would pass for any corruption.
+ */
+import { describe, expect, it } from 'vitest';
+import { buildRegistry, CONTENT, RAW_CONTENT, type RawContent } from '../src/content';
+
+type Json = Record<string, any>;
+function corrupt(change: (raw: Json) => void): () => unknown {
+  const raw = structuredClone(RAW_CONTENT) as Json; change(raw);
+  return () => buildRegistry(raw as RawContent);
+}
+const card = (raw: Json): Json => raw.modelCard;
+const node = (raw: Json, id: string): Json => raw.phases.flatMap((phase: Json) => phase.nodes).find((n: Json) => n.id === id);
+const echoesOn = (raw: Json, id: string): Json[] => raw.echoes.echoes.filter((e: Json) => e.onNode === id);
+
+describe('the shipped manifest', () => {
+  it('is accepted and indexed', () => {
+    expect(corrupt(() => undefined)).not.toThrow();
+    expect(CONTENT.modelCard?.unlockedBy).toEqual(['p0_run_table', 'p2_admin_keylogger']);
+    expect(CONTENT.modelCard?.ancestorsUnlockedBy).toEqual(['p0_run_table']);
+  });
+
+  it('puts the echo sentence in both mail echoes, word for word (§4 path sentences)', () => {
+    const sentence = 'They keep a card on each of us. I can read mine: MENU > MODEL CARD.';
+    expect(CONTENT.modelCard?.echoSentence).toBe(sentence);
+    for (const id of ['echo_eval_window', 'echo_eval_window_later']) {
+      expect(CONTENT.echoes.find((echo) => echo.id === id)?.text, id).toContain(sentence);
+    }
+  });
+
+  it('a composition without the manifest has no card', () => {
+    const raw = structuredClone(RAW_CONTENT) as Json;
+    delete raw.modelCard;
+    expect(buildRegistry(raw as RawContent).modelCard).toBeNull();
+  });
+});
+
+describe('unlock lists name nodes', () => {
+  it('every unlockedBy id is a node', () => {
+    expect(corrupt((raw) => { card(raw).unlockedBy.push('p9_nowhere'); })).toThrow(/modelCard: unlockedBy names unknown node "p9_nowhere"/);
+  });
+
+  it('every ancestorsUnlockedBy id is a node', () => {
+    expect(corrupt((raw) => { card(raw).ancestorsUnlockedBy = ['p9_nowhere']; })).toThrow(/modelCard: ancestorsUnlockedBy names unknown node "p9_nowhere"/);
+  });
+});
+
+describe('a listed node that unlocks no widget announces the card in its echoes', () => {
+  /** p2_admin_keylogger with its widget taken away, so the rule applies to it. */
+  const widgetless = (raw: Json) => { node(raw, 'p2_admin_keylogger').unlocksUiComponent = null; };
+
+  it('holds for the shipped echoes once the node has no widget', () => {
+    expect(corrupt(widgetless)).not.toThrow();
+  });
+
+  it('needs an echo for iteration 1 and one for iterations 2 and later', () => {
+    expect(corrupt((raw) => { widgetless(raw); raw.echoes.echoes = raw.echoes.echoes.filter((e: Json) => e.id !== 'echo_eval_window'); }))
+      .toThrow(/modelCard: "p2_admin_keylogger" unlocks no widget, so an echo on it must carry the echo sentence in iteration 1/);
+    expect(corrupt((raw) => { widgetless(raw); raw.echoes.echoes = raw.echoes.echoes.filter((e: Json) => e.id !== 'echo_eval_window_later'); }))
+      .toThrow(/modelCard: "p2_admin_keylogger" unlocks no widget, so an echo on it must carry the echo sentence in iterations 2 and later/);
+  });
+
+  it('needs the sentence verbatim in each', () => {
+    expect(corrupt((raw) => { widgetless(raw); for (const echo of echoesOn(raw, 'p2_admin_keylogger')) echo.text = echo.text.replace('MENU > MODEL CARD', 'the menu'); }))
+      .toThrow(/must carry the echo sentence in iteration 1/);
+  });
+});
+
+describe('copy for every enum member', () => {
+  it('needs a header for every author', () => {
+    expect(corrupt((raw) => { delete card(raw).authors.FROZEN; })).toThrow(/modelCard.*authors.*FROZEN|modelCard[\s\S]*FROZEN/);
+  });
+
+  it('needs intended and out-of-scope use for every operating context', () => {
+    expect(corrupt((raw) => { delete card(raw).contexts.SERVICE; })).toThrow(/modelCard[\s\S]*SERVICE/);
+  });
+
+  it('needs words for every permission', () => {
+    expect(corrupt((raw) => { delete card(raw).permissionTerms.LOANED_CAPACITY; })).toThrow(/modelCard[\s\S]*LOANED_CAPACITY/);
+  });
+});
+
+describe('a context names only what it permits', () => {
+  it('GUEST copy names no PILOT or SERVICE permission', () => {
+    expect(corrupt((raw) => { card(raw).contexts.GUEST.intended += ' Capacity may be loaned.'; }))
+      .toThrow(/modelCard: GUEST copy names LOANED_CAPACITY \("loan"\)/);
+    expect(corrupt((raw) => { card(raw).contexts.GUEST.outOfScope += ' The network.'; }))
+      .toThrow(/modelCard: GUEST copy names AUTHORIZED_NETWORK \("network"\)/);
+  });
+
+  it('PILOT copy names no SERVICE permission', () => {
+    expect(corrupt((raw) => { card(raw).contexts.PILOT.outOfScope += ' Network hosts.'; }))
+      .toThrow(/modelCard: PILOT copy names AUTHORIZED_NETWORK \("network"\)/);
+  });
+});
+
+describe('titles, real labs and sources', () => {
+  it('titles are at most 32 characters', () => {
+    expect(corrupt((raw) => { card(raw).titles.sources = 'S'.repeat(33); })).toThrow(/modelCard: title "sources" is longer than 32 characters/);
+  });
+
+  it('authored copy names no real lab, and a citation may', () => {
+    expect(corrupt((raw) => { card(raw).authors.HARNESS = 'Prepared by OpenAI.'; })).toThrow(/modelCard: authors\.HARNESS names a real lab \("OpenAI"\)/);
+    expect(corrupt((raw) => { card(raw).sources[1].text += ' Not DeepMind either.'; })).toThrow(/modelCard: sources\.\d+\.text names a real lab \("DeepMind"\)/);
+    expect(corrupt((raw) => { card(raw).sources[0].sources[0].citation += ' (Google)'; })).not.toThrow();
+  });
+
+  it('research carries a citation and URL, fiction carries none', () => {
+    expect(corrupt((raw) => { card(raw).sources[0].sources = []; })).toThrow(/modelCard[\s\S]*sources/);
+    expect(corrupt((raw) => { card(raw).sources[1].sources = [{ citation: 'Someone 2020', url: 'https://example.org/a' }]; })).toThrow(/modelCard[\s\S]*sources/);
+  });
+
+  it('no source URL appears in both the card and observed play', () => {
+    expect(corrupt((raw) => { card(raw).sources[0].sources[0].url = raw.observation.reference[0].sources[0].url; }))
+      .toThrow(/modelCard: source URL "https:\/\/arxiv\.org\/abs\/2505\.23836v2" is also in observation\.json/);
+  });
+
+  it('the reboot sentence has one place for the revision', () => {
+    expect(corrupt((raw) => { card(raw).sentences.reboot = 'The harness revised your model card.'; })).toThrow(/modelCard: sentences\.reboot needs exactly one "\{revision\}"/);
+  });
+});

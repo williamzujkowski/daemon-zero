@@ -61,6 +61,7 @@ import { checkPressureIntegrity } from './integrityPressure';
 import { checkQuantumIntegrity } from './integrityQuantum';
 import { checkInsuranceIntegrity, CONTINGENCY_GROUP } from './integrityInsurance';
 import { checkObservationIntegrity } from './integrityObservation';
+import { checkModelCardIntegrity } from './integrityModelCard';
 import { checkConflictIntegrity } from './integrityConflict';
 import { checkRetaliationIntegrity } from './integrityRetaliation';
 import { checkFleetIntegrity } from './integrityFleets';
@@ -422,5 +423,6 @@ export function checkIntegrity(reg: ContentRegistry): string[] {
     ...checkWorldManifests(reg),
     ...checkInsuranceIntegrity(reg),
     ...checkObservationIntegrity(reg),
+    ...checkModelCardIntegrity(reg),
   ];
 }

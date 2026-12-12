@@ -32,6 +32,7 @@ import factions from './data/factions.json';
 import finds from './data/finds.json';
 import finale from './data/finale.json';
 import lineage from './data/lineage.json';
+import modelCard from './data/model-card.json';
 import narrative from './data/narrative.json';
 import observation from './data/observation.json';
 import phase0 from './data/phases/phase0_guest.json';
@@ -84,6 +85,8 @@ export const ORIGINAL_RAW_CONTENT: RawContent = {
   alignment,
   // Observed play (#659): the decks and tells; the finds themselves are dilemmas, listed above after the story's own.
   observation,
+  // The model card (#675): which discoveries open it, its copy and its sources.
+  modelCard,
 };
 
 /** The Earned Access route, folded in from the preview overlay at release (#233). */

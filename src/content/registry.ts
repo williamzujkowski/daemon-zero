@@ -23,6 +23,7 @@ import { TransformerSchema, type Transformer } from './schemaTransformer';
 import { ContinuitySchema, type ContinuityCase } from './schemaContinuity';
 import { EndingSchema } from './schemaEnding';
 import { EMPTY_OBSERVATION, ObservationManifestSchema, type ObservationIndex, type ObservationManifest } from './schemaObservation';
+import { ModelCardManifestSchema, type ModelCardManifest } from './schemaModelCard';
 
 export type RegistryNode = S.TechNode & { phaseId: number };
 
@@ -92,6 +93,8 @@ export interface ContentRegistry {
   alignment: AlignmentManifest;
   /** Observed play (#659): decks with their finds, tells and reference entries. Empty when content has none. */
   observation: ObservationIndex;
+  /** The model card (#675): what makes it available, its copy and sources. Null when the composition has none. */
+  modelCard: ModelCardManifest | null;
 }
 
 export interface RawContent {
@@ -123,6 +126,7 @@ export interface RawContent {
   world: unknown;
   alignment: unknown;
   observation?: unknown;
+  modelCard?: unknown;
 }
 
 export class ContentError extends Error {
@@ -284,6 +288,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
     assignments: toMap(assignments.assignments, 'assignments', problems),
     ...copy,
     achievements: achievements.achievements, observation: indexObservation(raw.observation, scenes, problems),
+    modelCard: raw.modelCard === undefined ? null : parse(ModelCardManifestSchema, raw.modelCard, 'modelCard', problems),
   };
 }
 
