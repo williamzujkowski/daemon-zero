@@ -86,6 +86,16 @@ describe('decoding', () => {
     expect(result.state).toEqual(s);
   });
 
+  it('is refused when the run has ended, a dilemma waits, or a story notice is unread (reviewer Y, 1)', () => {
+    const s = crossed(2);
+    expect(reasonOf(decodeNote({ ...s, ending: 'OPEN_HORIZON' }, NOTE, CONTENT))).toBe('the run has ended');
+    expect(reasonOf(decodeNote({ ...s, activeDilemmaId: CONTENT.dilemmas[0]?.id ?? 'x' }, NOTE, CONTENT))).toBe('a dilemma is awaiting a decision');
+    // FIXTURE: an unread phase notice stated on the state (this crossing shows none).
+    const unread: GameState = { ...s, storyNotices: { ...s.storyNotices, phase: { from: 1, to: 2, context: 'GUEST', provenance: null } } };
+    expect(reasonOf(decodeNote(unread, NOTE, CONTENT))).toBe('a story notice is awaiting acknowledgement');
+    expect(decodeNote(acknowledgeStory(unread), NOTE, CONTENT).ok).toBe(true);
+  });
+
   it('is refused for a note not found, and for an unknown id', () => {
     expect(reasonOf(decodeNote(beforeNic(2), NOTE, CONTENT))).toMatch(/not been found/);
     expect(reasonOf(decodeNote(crossed(2), 'pn_nope', CONTENT))).toMatch(/unknown note/);
@@ -126,6 +136,13 @@ describe('decoding', () => {
     const third = grant(rich(must(voluntaryWipe(decoded, CONTENT))), ...PHASE0, ...PHASE1);
     expect(found(third)).toEqual(['LEFT_BEHIND: The note in the hand of ckpt-0389, left on the host. You have read it before.']);
     expect(found(third).some((line) => line.includes('250'))).toBe(false);
+  });
+
+  it('a note decoded in an earlier life is listed, read-only, before this life finds it again (deviation 4)', () => {
+    const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
+    const third = must(voluntaryWipe(decoded, CONTENT));
+    expect(foundNotes(third, CONTENT)).toEqual([]);
+    expect(noteCards(third, CONTENT)).toEqual([{ id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, decoded: true, text: TEXT }]);
   });
 
   it('a decode under legacy rules survives activation, unpaid', () => {
