@@ -3,7 +3,7 @@
  * grandchild holds the output pipes (pnpm -> expo -> Metro workers), and a failed one fails with its own log.
  */
 import { describe, expect, it } from 'vitest';
-import { assertFinished, runCommand } from './export-process';
+import { assertFinished, groupTarget, runCommand } from './export-process';
 
 const node = process.execPath;
 const env = { ...process.env };
@@ -43,6 +43,12 @@ describe('runCommand', () => {
     expect(run).toMatchObject({ status: 0, signal: null, timedOut: false });
     expect(run.log).toContain('Exported: dist');
     expect(() => { assertFinished(run, 'expo export', 10_000); }).not.toThrow();
+  });
+
+  it('never signals the caller\'s own group or every process: only a real child pid becomes a group (#685 review)', () => {
+    // process.kill(-0) signals the caller's own group and process.kill(-1) every process it may signal.
+    expect([undefined, 0, 1, -5, Number.NaN, 2.5].map(groupTarget)).toEqual([null, null, null, null, null, null]);
+    expect(groupTarget(4242)).toBe(-4242);
   });
 
   it('rejects when the command cannot start', async () => {

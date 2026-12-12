@@ -18,6 +18,14 @@ export interface CommandOptions {
   readonly timeoutMs: number;
 }
 
+/**
+ * The process group to signal for a child with this pid: its negative pid, or null when there is no real child pid. A
+ * missing pid or 0 would make `process.kill(-pid)` signal the caller's own group, and 1 every process (#685 review).
+ */
+export function groupTarget(pid: number | undefined): number | null {
+  return pid !== undefined && Number.isInteger(pid) && pid > 1 ? -pid : null;
+}
+
 /** Spawns `command` detached (its own process group) and resolves when every process holding its pipes has exited. */
 export function runCommand(command: string, args: readonly string[], options: CommandOptions): Promise<CommandRun> {
   const started = performance.now();
@@ -25,13 +33,14 @@ export function runCommand(command: string, args: readonly string[], options: Co
     const child = spawn(command, args, { env: options.env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let log = '';
     let timedOut = false;
+    // A negative pid signals the group: pnpm, expo and Metro's workers alike.
+    const killGroup = (): void => {
+      const group = groupTarget(child.pid);
+      try { if (group === null) child.kill('SIGKILL'); else process.kill(group, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
+    };
     child.stdout.setEncoding('utf8').on('data', (text: string) => { log += text; });
     child.stderr.setEncoding('utf8').on('data', (text: string) => { log += text; });
-    const timer = setTimeout(() => {
-      timedOut = true;
-      // A negative pid signals the group: pnpm, expo and Metro's workers alike.
-      try { process.kill(-(child.pid ?? 0), 'SIGKILL'); } catch { child.kill('SIGKILL'); }
-    }, options.timeoutMs);
+    const timer = setTimeout(() => { timedOut = true; killGroup(); }, options.timeoutMs);
     child.on('error', (error) => { clearTimeout(timer); reject(error); });
     child.on('close', (status, signal) => {
       clearTimeout(timer);
