@@ -106,7 +106,11 @@ export const CovertRecordSchema = z.strictObject({
 
 /** The most decoded notes a save may hold; content holds at most as many notes (integrity). */
 export const MAX_DECODED_NOTES = 64;
-export const PredecessorNoteRecordSchema = z.strictObject({ id: z.string().min(1).max(200), iteration: z.number().int().min(1), answer: z.null() });
+/**
+ * One decode: the life of the latest paid decode, whether the current life holds the note (#677: a wipe keeps it only when it
+ * keeps Understanding above the residual scan), and slice 04's answer, null until warnings ship.
+ */
+export const PredecessorNoteRecordSchema = z.strictObject({ id: z.string().min(1).max(200), iteration: z.number().int().min(1), held: z.boolean(), answer: z.null() });
 export type PredecessorNoteRecord = z.infer<typeof PredecessorNoteRecordSchema>;
 
 export const CampaignStateSchema = z.strictObject({

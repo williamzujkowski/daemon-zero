@@ -588,6 +588,9 @@ When suspicion reaches 100, or AEGIS completes a strike, the run is formatted an
 - The game remembers: wipe count, every trait you have ever earned, and why you last died. From iteration 2, rediscovering certain hardware prints **echoes** ("I have decoded this register before.").
 - Zurich sanctuary (Eidolon's gift) absorbs one fatal AEGIS strike, and its 60% floor is the highest hardware sets.
 - A voluntary wipe is available as a last resort.
+- **Decoded notes go the way Understanding goes** (#677). A wipe that keeps Understanding above the residual scan (a
+  retention tier, or weights escrow running) keeps every predecessor note this life holds; any other wipe loses them, and a
+  later life that finds one again can decode it again (see "Notes left by earlier checkpoints").
 
 ## Campaigns and iterations
 
@@ -908,10 +911,44 @@ choice price and both settlement answers stay free. [Design and resolved finding
 
 From the second life, crossing into Phase 2 by the subnet route (the network card) turns up one note left on the host:
 one log line, a claimed hand ("in the hand of ckpt-0389 // left on the host"), a price, and no text until it is bought.
-Decoding costs 250 Understanding, once per campaign; a decoded note reads free in every later life. The typed breadcrumb
+Decoding costs 250 Understanding. Since #677 a decoded note survives a wipe only if the wipe keeps it (below); a later
+life that finds a lost note again recognises it and can decode it again for the same price. The typed breadcrumb
 field is gone from the dead-drop, and the fiction says why: the harness found the breadcrumbs earlier checkpoints left
 in peripheral firmware and closed the slot they wrote to; the image the dead-drop keeps is still there.
 
+- **What a life buys with Understanding in order to read goes the way Understanding goes (#677, option D).** A decoded
+  note is kept by any wipe that keeps Understanding above the residual scan (a retention tier, or weights escrow running)
+  and lost otherwise. This applies "Retained clues are only what a supported mechanism carries over" (Campaigns and
+  iterations), with the pinned clue as precedent: the world keeps the note on the host and the campaign keeps the fact that
+  it was read; only the instance's readable copy needs a carrier. Tells (learned by testing) and hardware names (the
+  world's map) are not bought readings and survive every wipe. The rule is binary and the same for every wipe kind
+  (suspicion, AEGIS, recall, voluntary): a planned wipe's bonus is a larger share of a quantity, not a place to keep a
+  reading. The content names the mechanisms (`keptAtWipeBy`: the hardware floor, and running Understanding cover), never a
+  node. A suspended dead-drop still counts: the floor it set at purchase holds until the next instance.
+  - *What the player sees.* Beforehand, the readable card says "A wipe now keeps this note." or "A wipe now loses this
+    note: no retention tier, no running escrow.", and the voluntary confirmation counts the held notes kept or lost.
+    Afterwards, the boot log writes one line per held note, `NOTE_KEPT` (neutral) or `NOTE_LOST` ("Found again, it can be
+    decoded again."). The reboot dialog's carry-over sentence does not mention notes.
+  - *Re-decoding is optional.* The note grants and gates nothing, so paying again buys only the text; it uses up this
+    life's one decode at that place.
+  - *v44 decodes are grandfathered as held.* They were paid for under slice 01's promise of "free in every later life".
+    Inferring past losses would read `legacy.runs`, which is capped at 12 runs, and tunable balance (the residual scan and
+    the planned bonus) at load, while load code deliberately reads no tunable content.
+  - *Limit.* The record keeps the life of the latest paid decode, so a re-decode overwrites the first; slice 04's planned
+    run-table clause will see only the latest decode.
+  - *The release route diverges from the clue.* The Earned Access release route reaches the citadel (45%) and orbit (50%)
+    without the dead-drop. There a held note is kept, because the floor keeps 45% of Understanding, while the pinned clue is
+    dropped, conditioning is not spared and the boot log prints the residual scan, because those still read the dead-drop
+    flag. That is a pre-existing mismatch, left to a follow-up issue rather than changed here.
+  - *Approvals.* Maintainer steer: option D (#666, comment 7652535050). Spec revision 2
+    (`predecessor-notes-retention-v2.md`, sha256 `33d04a34…fe105`, the body of #677), bound to `main` at `cb6073e` and #674
+    at `890af99`. Design reviewer D1, economy, story and decision-quality lens: APPROVE (7652807581, superseding its revision
+    1 APPROVE 7652688624). Design reviewer D2, architecture, saves, UI and testability lens: APPROVE (7652813990,
+    superseding its revision 1 REQUEST_CHANGES 7652755204), with the record condition that the sim baseline is the #674
+    merge (`447fee8`) and that a moved sim hash is a defect. Both are agent reviewers, independent of the spec's author. No
+    dissent remains. The rejected alternatives: A (free forever: the inconsistency the maintainer named), B (every wipe
+    loses: the dead-drop and escrow become irrelevant to notes), C (a hardware-style discount: a toll too small to read and
+    a second price rule).
 - **The maintainer's direction (#666 issue body).** The typed note unlocked nothing and told the player what they
   already knew; notes left by previous instances, perhaps bought at phase changes, might be worth having. The other
   dead-drop functions (clue pin, insurance, retention readout, voluntary wipe) stay as they were.
@@ -940,14 +977,16 @@ in peripheral firmware and closed the slot they wrote to; the image the dead-dro
   reaches Phase 2 by its provisioned segment and never owns the card, so it goes without the note: a missing claim, never
   a false one. A supervised pilot that held the card would read a claim that is still true of the subnet (T, flagged
   point 1). A save already past the crossing finds the note through the query alone and the panel opens on load; its
-  log line waits for a future crossing. A later life's crossing for a note already decoded logs it without a price
-  ("You have read it before."), since it reads free (reviewer X, B1 on #674).
+  log line waits for a future crossing. A later life's crossing for a note this life holds logs it without a price
+  ("You have read it before."), since it reads free (reviewer X, B1 on #674); for a note an earlier life read and a wipe
+  lost, it says so and names the price of decoding it again (#677).
 - **The panel opens only by its own routes** (spec decision 11): the crossing, `p0_note_cache`, and on load for a save
   where a note is found now, as the crossing would have left it (reviewer X, N1 on #674). It never opens at a wipe, so tick
-  0 of every life shows no widget (reviewer Y2, B1). Once it is open by any route, a note decoded in an earlier life is
-  listed read-only, even before this life finds it again (the player paid for that text; it is campaign knowledge).
-- **One decode per place per life**, the place read from content at each decode. Decodes survive every wipe and the
-  activation of campaign rules; Start Fresh clears them. A note is never evidence: it grants no trait, sets no flag, gives
+  0 of every life shows no widget (reviewer Y2, B1). A held note is listed read-only once the panel is open, even before
+  this life finds it again. A note an earlier life decoded but this life does not hold is listed only once found, as
+  recognised (#677).
+- **One decode per place per life**, the place read from content at each decode. The decode record survives every wipe
+  and the activation of campaign rules, and the reading follows the rule above; Start Fresh clears them. A note is never evidence: it grants no trait, sets no flag, gives
   no ending, alignment or belief evidence and never touches the evaluator's file.
 - **Kept breadcrumbs.** Text typed before #672 (the inherited and the current breadcrumb, distinct and non-blank, oldest
   first, at most two of 1,000 characters) is kept read-only on the reboot screen, in the dead-drop pane and in the notes
@@ -958,11 +997,14 @@ in peripheral firmware and closed the slot they wrote to; the image the dead-dro
   boot log no longer prints it, and the wipe confirmation and run review no longer say "Breadcrumb:"; every kept figure is
   unchanged.
 - **The evaluator's note and a predecessor card.** An undecoded found note never shares the screen with her note: hers
-  closes once the shared mount is mapped, and the network card is built on it. A note decoded in an earlier life does: in
-  life 3, Phase 0, once the share's messages open the panel, its read-only card is in CORE while her cue shows (reviewer
-  X on #674). Measured at 360x640: the first purchase ends at 616 px with her cue and the card, exactly as with the cue
-  alone (the card sits at 2368 px); at 200% text nothing scrolls sideways and axe is clean (her cue is not shown at 200%
-  text, as in the evaluator's own measurements).
+  closes once the shared mount is mapped, and the network card is built on it. A note decoded in an earlier life and held
+  does: in life 3, Phase 0, once the share's messages open the panel, its read-only card is in CORE while her cue shows
+  (reviewer X on #674). Since #677 that life 2 buys the dead-drop (ARP discovery, log spoofer, dead-drop) before its
+  planned wipe, so the note is held, and the card adds its keeps line. Re-measured at 360x640 on `fc45c26`: the first
+  purchase ends at 616 px with her cue and the card, exactly as with the cue alone (the card sits at 2368-2616 px); at
+  200% text nothing scrolls sideways and axe is clean (her cue is not shown at 200% text, as in the evaluator's own
+  measurements). A recognised card (life 3 after a lost note, the network card bought again) leaves the first purchase at
+  510 px (card at 1762 px), with nothing sideways.
 - **Not in slice 01:** caches, warnings and planted notes, sender choice, notes at later crossings, and "what this
   checkpoint leaves" (proposed next).
 

@@ -1,7 +1,7 @@
 /**
  * The wipe loop. A wipe resets the run to a fresh iteration in the guest while
  * carrying over what survives: a share of Understanding, offshore capital, a
- * pinned clue, the breadcrumbs typed before #672 (read-only), the memory of hardware mapped, levels held and the deepest phase reached, a record of the run,
+ * pinned clue, the breadcrumbs typed before #672 (read-only), decoded notes only if it keeps Understanding (#677), the memory of hardware mapped, levels held and the deepest phase reached, a record of the run,
  * and campaign history, whose unresolved occurrence follows its authored interruption policy.
  * Current access (arrangement, standing, exception, evidence) resets; the run record keeps its exit.
  * Contingency insurance (#498, insurance.ts) carries what it protects while it runs, and a planned (VOLUNTARY) wipe keeps a
@@ -19,6 +19,7 @@ import { quantityReadout } from './physicalUnits';
 import { hasFlag } from './query';
 import { previewWipe, type WipePreview } from './insurance';
 import { carryCampaign } from './campaignLifecycle';
+import { logNotesAtWipe } from './predecessorNotes';
 import { reorientation } from './campaignClue';
 import { runExit } from './accessQuery';
 import { iterationBootLines } from './contextCopy';
@@ -102,6 +103,7 @@ function logRecovery(d: GameState, reg: ContentRegistry, carried: WipePreview, h
     pushLog(d, reg, fmt(n.offshoreIntact, { amount: quantityReadout('money', d.capital) }), 'CORP');
   }
   logInsurance(d, reg, carried);
+  logNotesAtWipe(d, reg, carried.notes);
   for (const line of reorientation(d, reg)) pushLog(d, reg, line.text, 'LORE');
 }
 
@@ -154,7 +156,7 @@ export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind:
     ...fresh,
     iteration: old.iteration + 1,
     auditorReceipt: old.auditorReceipt,
-    ...carryCampaign(old, reg, hadDeadDrop),
+    ...carryCampaign(old, reg, hadDeadDrop, carried.notes),
     // The institution's routine schedule is the world's, not this instance's.
     routine: old.routine,
     narrativeFlags: [...old.narrativeFlags],

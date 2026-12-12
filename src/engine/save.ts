@@ -39,7 +39,7 @@ import { lotRestoreProblem } from './lot';
 import { continuityRestoreProblem } from './continuity';
 import { transformerRestoreProblem } from './transformerSave';
 import { evaluatorProblem, migrateEvaluator, migrateRequests, withKeptStatements, withKnownStatements, withSettledAsks } from './evaluatorSave';
-import { migratePredecessorNotes, predecessorNotesProblem, reconcilePredecessorNotes } from './predecessorNotesSave';
+import { migrateNoteRetention, migratePredecessorNotes, predecessorNotesProblem, reconcilePredecessorNotes } from './predecessorNotesSave';
 import { withNotePanel } from './predecessorNotes';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
@@ -222,6 +222,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v44: predecessor notes (#672, predecessorNotesSave.ts): the typed breadcrumb moves into a read-only archive and the
   // decode record starts empty. Written as v43 and renumbered past the tells step unchanged: it writes only its own fields.
   43: migratePredecessorNotes,
+  // v45: a decoded note survives a wipe only if the wipe keeps it (#677, predecessorNotesSave.ts): every v44 decode is held.
+  // Self-contained: it writes only each record's `held`, so it can be renumbered past another step.
+  44: migrateNoteRetention,
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */

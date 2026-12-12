@@ -332,3 +332,18 @@ with `unlockNode`, `setDeadDropMessage` ("the skimmer is safe below twelve perce
 | `pre-notes-v43.json` | 3 (iteration 2) | 0.0 | `68a061537fb1527b61b0730c890a542d8eb6a4d8799eb017eaa8fdffe5fd44cb` |
 
 `tests/predecessor-notes-save.spec.ts` loads it through the v44 step, and runs `pre-notes-v42.json` through v43 and v44.
+
+## The save before note retention (v44, #677)
+
+Made on `main` at `447fee8` (save v44, the #674 merge), before any edit for #677, by a script outside the repository
+through the repository's own test helpers: the public factory, `voluntaryWipe`, Phases 0 and 1 unlocked on `rich`
+balances with `unlockNode` (the network card crosses into Phase 2 and finds the note), `decodeNote`, `voluntaryWipe`
+without a dead-drop, Phases 0 and 1 again on `rich` balances, then `serialize`. Iteration 3 past the crossing, holding a
+decode record from iteration 2 (`{ id, iteration: 2, answer: null }`, no `held`).
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-retention-v44.json` | 2 (iteration 3) | 0.0 | `0c842c95a4b7478946bf56fed80c994c6ea25ad49b479b17c8f3897f79cadb63` |
+
+`tests/predecessor-notes-retention-save.spec.ts` loads it through the v45 step: the decode is grandfathered as held and
+reads free, as slice 01 promised when it was paid for.

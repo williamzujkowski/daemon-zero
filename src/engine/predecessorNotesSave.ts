@@ -1,6 +1,6 @@
 /**
- * Save rules for #672 (slice 01 of #666). The v44 step (written as v43, renumbered past #671) moves the typed breadcrumb into a read-only archive and starts an
- * empty decode record. On load, a decode record play could not have written is refused; a record naming a note content no
+ * Save rules for #672 (slice 01 of #666) and #677. The v44 step (written as v43, renumbered past #671) moves the typed breadcrumb into a read-only archive and starts an
+ * empty decode record; the v45 step marks every v44 decode held. On load, a decode record play could not have written is refused; a record naming a note content no
  * longer has is dropped; a content change to a note's place changes nothing saved (reviewer U, U8).
  */
 import { FIRST_FINDING_LIFE } from '../content/integrityPredecessorNotes';
@@ -42,6 +42,22 @@ export function migratePredecessorNotes(save: RawSave): RawSave {
 }
 
 /**
+ * The v45 step (#677). Every v44 decode was paid for under slice 01's "free in every later life", so each plain-object
+ * record gains `held: true`; past losses are not inferred, since that would read the capped run history and tunable
+ * balance at load. A record that already has a `held` key was not written by a v44 build: its value is neither kept nor
+ * replaced by a lawful one, but by a refusal marker, so the strict schema refuses the save and its message names the field
+ * (design reviewer D2, R6). Anything else is left for the schema to refuse. Self-contained: it writes only `held`.
+ */
+export function migrateNoteRetention(save: RawSave): RawSave {
+  if (!isRecord(save.campaign) || !Array.isArray(save.campaign.predecessorNotes)) return save;
+  const records: unknown[] = save.campaign.predecessorNotes.map((record: unknown) => {
+    if (!isRecord(record)) return record;
+    return Object.hasOwn(record, 'held') ? { ...record, held: 'refused: a v44 record cannot carry held' } : { ...record, held: true };
+  });
+  return { ...save, campaign: { ...save.campaign, predecessorNotes: records } };
+}
+
+/**
  * Why the save must be refused, or null: a note decoded twice, in a life that has not happened, or in the first life,
  * which integrity guarantees finds no note (reviewer X, N2: refused rather than reconciled, because that floor is a fixed
  * rule and no content edit can make such a record lawful). The schema already refuses an iteration below 1 and any answer
@@ -53,6 +69,8 @@ export function predecessorNotesProblem(s: GameState): string | null {
   if (new Set(ids).size !== ids.length) return 'save decodes a predecessor note twice';
   if (s.campaign.predecessorNotes.some((entry) => entry.iteration > s.iteration)) return 'save decodes a predecessor note in an iteration that has not happened';
   if (s.campaign.predecessorNotes.some((entry) => entry.iteration < FIRST_FINDING_LIFE)) return 'save decodes a predecessor note in the first life, which finds none';
+  // Only a wipe advances the life and only a wipe drops a note (#677), so a note lost in its own decode's life is forged.
+  if (s.campaign.predecessorNotes.some((entry) => !entry.held && entry.iteration === s.iteration)) return 'save holds a predecessor note lost in the life that decoded it';
   return null;
 }
 

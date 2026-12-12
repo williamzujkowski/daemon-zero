@@ -52,8 +52,9 @@ export const WIDGET_ITEMS: Readonly<Record<string, SurfaceItems>> = {
     return items;
   },
   RUN_TABLE: [],
-  // A found note not yet decoded is something to act on (#672); once decoded it is only reading.
-  PREDECESSOR_NOTES: ({ state }) => noteCards(state, CONTENT).some((card) => !card.decoded)
+  // A found note not yet readable (sealed, or recognised after a wipe lost it, #677) is something to act on (#672); a
+  // readable one is only reading. The atlas name matches "Decode the note ... again" too.
+  PREDECESSOR_NOTES: ({ state }) => noteCards(state, CONTENT).some((card) => card.state !== 'readable')
     ? [item('notes.decode', 'primary', role('button', /^Decode the note/), 65, 'CORE')] : [],
   MEMORY_ALLOCATION_MANAGER: [item('hud.memory', 'timely', testId('res-memory', READOUT), 36)],
   THERMAL_AND_SUSPICION_BARS: ({ state }) => [

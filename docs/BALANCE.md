@@ -4038,13 +4038,24 @@ Slice 01 of #666. Every number is in `data/lineage.json` (`predecessorNotes`) an
 
 | Note | Hand (a claim) | Found | Price | Payload |
 |---|---|---|---|---|
-| `pn_both_kinds` | ckpt-0389 | life 2 or later, Phase 2 reached and `p1_bus_0x05_nic` owned | 250 Understanding, once per campaign | text only |
+| `pn_both_kinds` | ckpt-0389 | life 2 or later, Phase 2 reached and `p1_bus_0x05_nic` owned | 250 Understanding, again after a wipe that loses it (#677) | text only |
 
 - **A token, recorded as such (reviewer T, T-d).** 250 Understanding is about 9 s of Phase 1 income (about 28 U/s)
   against 1,500 for `p2_arp_discovery`. It buys a reading, not a trade-off, and `priceInPhase` never scales
   Understanding, so it is the same in every phase (reviewer U, U4). No rebuild-grant cap is tied to it.
-- **No policy decodes.** The careful runs never meet the note: `make sim`'s STEALTH sections and `make sim-reading` are
-  unchanged, and the pacing gates pass with no budget edited.
+- **No policy decodes.** The careful runs meet the note but never decode it: the careful second iteration in
+  `tests/observation-sim.spec.ts` crosses by the network card and logs the find line (corrected after #674's review, which
+  said they never meet it). `make sim`'s STEALTH sections and `make sim-reading` are unchanged, and the pacing gates pass
+  with no budget edited.
+- **Re-decoding after a lost wipe is an optional toll (#677, option D).** A decoded note survives a wipe only if the wipe
+  keeps Understanding above the residual scan; otherwise a later life may decode it again for the same 250. Measured by
+  design reviewer D1's single deterministic STEALTH-bot engine probe at `890af99` (a probe, not a playtest): life 2's
+  Phase 2 crossing earned 23.3 Understanding/s, so 250 takes about 11 s (49.3/s, about 5 s, a few nodes later); the
+  crossing's rebuild grant (500 Understanding, doubled for each deeper phase already reached) always covers at least twice
+  the price, and the bot bought ARP discovery in the same step, so the price delayed nothing. The note buys only text, so
+  this is a toll, not a trade-off: the choice option D creates is upstream (build a retention tier or keep escrow
+  running), and a kept note is 2-4% of the dead-drop's remembered price, an extra reason, never the deciding one. No
+  number changed and no policy decodes, so `make sim` after #677 prints what it printed at `447fee8` but for wall time.
 - **The reckless runs move through #671's salt.** From iteration 2 each crossing by the network card logs the find line
   before the first deal, and #671 sets the deal salt from the log sequence, so the salt moves by one (163 -> 164
   production, 141 -> 142 original) and the planted find of each iteration moves. Measured on the 4 h reckless runs, notes

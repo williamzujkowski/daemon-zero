@@ -14,7 +14,8 @@ vi.mock('../src/app/platform', () => ({ getPlatform: () => ({
   lifecycle: { current: () => true, subscribe: () => () => undefined },
 }) }));
 import { CONTENT } from '../src/content';
-import { decodeNote, voluntaryWipe, type GameState } from '../src/engine';
+import { decodeNote, voluntaryWipe, wipe, type GameState } from '../src/engine';
+import { notesConfirmText } from '../src/ui/noteText';
 import { gameRuntime, gameStore } from '../src/app/session';
 import { PredecessorNotes } from '../src/ui/widgets/Lineage';
 import DeadDrop from '../src/ui/widgets/DeadDrop';
@@ -69,13 +70,59 @@ describe('a found note', () => {
     expect(view.find('pnote-' + NOTE + '-decode')).toBeNull();
   });
 
-  it('a note decoded in an earlier life reads free, and its remount takes no focus', async () => {
-    const decoded = must(decodeNote(found(), NOTE, CONTENT));
+  it('a note decoded in an earlier life and kept by the wipe (the dead-drop, #677) reads free, and its remount takes no focus', async () => {
+    const decoded = grant(rich(must(decodeNote(found(), NOTE, CONTENT))), ...PHASE2.slice(0, 4));
     const third = grant(rich(must(voluntaryWipe(decoded, CONTENT))), ...PHASE0, ...PHASE1);
     const view = await mount(third, createElement(PredecessorNotes));
     expect(view.find('pnote-' + NOTE + '-text')?.textContent).toContain(TEXT);
     expect(view.find('pnote-' + NOTE + '-decode')).toBeNull();
     expect(host.document.activeElement).not.toBe(view.find('pnote-' + NOTE + '-text'));
+  });
+});
+
+describe('after a wipe (#677)', () => {
+  const lostThenFound = (understanding = 1000): GameState =>
+    ({ ...grant(rich(wipe(must(decodeNote(found(), NOTE, CONTENT)), CONTENT, 'test')), ...PHASE0, ...PHASE1), understanding });
+
+  it('a recognised note shows the claim, the recognised line, the price and a decode named "again", and no text', async () => {
+    const view = await mount(lostThenFound(), createElement(PredecessorNotes));
+    expect(view.find('pnote-' + NOTE + '-recognised')?.textContent).toBe('An earlier life read this. That copy did not survive the wipe.');
+    expect(view.find('pnote-' + NOTE + '-price')?.textContent).toContain('250');
+    expect(view.find('pnote-' + NOTE + '-decode')?.getAttribute('aria-label')).toMatch(/^Decode the note in the hand of ckpt-0389 again, 250/);
+    expect(view.container.textContent).not.toContain(TEXT);
+    expect(view.find('pnote-' + NOTE + '-keeps')).toBeNull();
+  });
+
+  it('decoding it again charges 250 and moves focus to the text', async () => {
+    const view = await mount(lostThenFound(), createElement(PredecessorNotes));
+    view.click('pnote-' + NOTE + '-decode');
+    expect(gameStore.store.getState().game.understanding).toBe(750);
+    expect(host.document.activeElement).toBe(view.find('pnote-' + NOTE + '-text'));
+    expect(view.find('pnote-' + NOTE + '-recognised')).toBeNull();
+  });
+
+  it('a readable card says, in words beside the text and not inside its label, whether a wipe keeps it; no price', async () => {
+    const lost = await mount(must(decodeNote(found(), NOTE, CONTENT)), createElement(PredecessorNotes));
+    const keeps = lost.find('pnote-' + NOTE + '-keeps');
+    expect(keeps?.textContent).toBe('A wipe now loses this note: no retention tier, no running escrow.');
+    expect(keeps === null ? null : lost.find('pnote-' + NOTE + '-text')?.contains(keeps)).toBe(false);
+    expect(lost.find('pnote-' + NOTE + '-price')).toBeNull();
+    const kept = await mount(grant(rich(must(decodeNote(found(), NOTE, CONTENT))), ...PHASE2.slice(0, 4)), createElement(PredecessorNotes));
+    expect(kept.find('pnote-' + NOTE + '-keeps')?.textContent).toBe('A wipe now keeps this note.');
+  });
+
+  it('the voluntary wipe confirmation counts the held notes, kept or lost, in singular and plural', () => {
+    expect(notesConfirmText({ kept: [], lost: [] })).toBeNull();
+    expect(notesConfirmText({ kept: [NOTE], lost: [] })).toBe('Decoded notes: 1 kept.');
+    expect(notesConfirmText({ kept: [NOTE, 'b'], lost: [] })).toBe('Decoded notes: 2 kept.');
+    expect(notesConfirmText({ kept: [], lost: [NOTE] })).toBe('Decoded notes: 1 lost; a later life can decode it again where it was left.');
+    expect(notesConfirmText({ kept: [], lost: [NOTE, 'b'] })).toBe('Decoded notes: 2 lost; a later life can decode them again where they were left.');
+  });
+
+  it('the dead-drop\'s confirmation carries the line', async () => {
+    const view = await mount(grant(rich(must(decodeNote(found(), NOTE, CONTENT))), ...PHASE2.slice(0, 4)), createElement(DeadDrop));
+    view.click('wipe-button');
+    expect(host.document.querySelector('[data-testid="wipe-dialog"]')?.textContent).toContain('Decoded notes: 1 kept.');
   });
 });
 
