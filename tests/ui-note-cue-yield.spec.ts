@@ -28,7 +28,7 @@ import { gameRuntime, gameStore } from '../src/app/session';
 import { noteCueOutranked } from '../src/ui/NoteCue';
 import { resetNoteCue } from '../src/ui/noteCue';
 import TerminalScreen from '../src/ui/TerminalScreen';
-import { corporateAlertShown } from '../src/ui/widgets/Corporate';
+import { corporateAlerts, corporateAlertShown } from '../src/ui/widgets/Corporate';
 import { settle } from './app-helpers';
 import { contactPending } from './contact-helpers';
 import { noteWaiting, probed } from './evaluator-helpers';
@@ -141,3 +141,10 @@ describe('the cue on the mounted phone terminal', () => {
   });
 });
 
+describe('the band and the cue read one predicate (slice 01 follow-up, PR #663 reviewer Q, N2)', () => {
+  it('names exactly the three conditions the band prints, and is shown when any holds', () => {
+    expect(corporateAlerts(guest)).toEqual({ insolvent: false, shortfall: false, brownout: false });
+    expect(corporateAlerts({ ...shortfall(guest), brownout: true })).toEqual({ insolvent: false, shortfall: true, brownout: true });
+    expect(corporateAlertShown({ ...guest, insolvent: true })).toBe(true);
+  });
+});
