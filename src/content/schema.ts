@@ -513,6 +513,8 @@ export const NarrativeSchema = z.strictObject({
   residualRecovered: z.string(),
   /** Where the dead-drop's typed breadcrumb field was (#672): only the message slot closed; the image it keeps is still there. */
   writePathPatched: z.string(),
+  /** Above a breadcrumb typed before #672, wherever the archive is shown read-only. */
+  breadcrumbKept: z.string(),
   offshoreIntact: z.string(),
   /** Contingency insurance at a wipe (#498): the hardware cache's stash, a level reinstalled, the trust ledger, a planned wipe. */
   cacheStashed: z.string().includes('{count}'), cacheRestored: z.string().includes('{name}'), ledgerKept: z.string(), plannedWipe: z.string().includes('{percent}'),

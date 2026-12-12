@@ -8,6 +8,7 @@ import { CONTENT } from '../../content';
 import { previewWipe, understandingShare, voluntaryWipe } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import ConfirmDialog from '../ConfirmDialog';
+import KeptBreadcrumbs from '../KeptBreadcrumbs';
 import CluePin from './CluePin';
 import Insurance from './Insurance';
 import { sharePercent } from '../carryText';
@@ -53,6 +54,7 @@ export default function DeadDrop() {
     <RetentionReadout />
     {/* Where the typed breadcrumb was (#672): the fiction closes the message slot, not the dead-drop. */}
     <Text testID="deaddrop-patched" style={theme.muted}>{CONTENT.narrative.writePathPatched}</Text>
+    <KeptBreadcrumbs testID="deaddrop-kept" />
     {/* A reboot is an ordinary dispatch, not a remount (#411 panel), so the key starts each iteration's list folded. */}
     <CluePin key={iteration} />
     <Insurance />

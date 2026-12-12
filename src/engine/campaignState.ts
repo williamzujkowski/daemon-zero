@@ -63,7 +63,7 @@ export const CampaignRecordSchema = z.discriminatedUnion('status', [
 ]);
 
 /**
- * The one consequential clue pinned beside the dead-drop breadcrumb (NARRATIVE-HISTORY N9). It
+ * The one consequential clue pinned in the dead-drop (NARRATIVE-HISTORY N9). It
  * names an event record already disclosed to the instance that pinned it; a supported dead-drop
  * carries it across a wipe. It grants nothing.
  */

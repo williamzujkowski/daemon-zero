@@ -1,7 +1,7 @@
 /**
  * The wipe loop. A wipe resets the run to a fresh iteration in the guest while
  * carrying over what survives: a share of Understanding, offshore capital, a
- * pinned clue, the memory of hardware mapped, levels held and the deepest phase reached, a record of the run,
+ * pinned clue, the breadcrumbs typed before #672 (read-only), the memory of hardware mapped, levels held and the deepest phase reached, a record of the run,
  * and campaign history, whose unresolved occurrence follows its authored interruption policy.
  * Current access (arrangement, standing, exception, evidence) resets; the run record keeps its exit.
  * Contingency insurance (#498, insurance.ts) carries what it protects while it runs, and a planned (VOLUNTARY) wipe keeps a
@@ -186,6 +186,8 @@ export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind:
       knownLevels: highestLevels(old.legacy.knownLevels, old.levels),
       voluntaryWipes: old.legacy.voluntaryWipes + (carried.planned ? 1 : 0),
       lastWipeCause: reason,
+      // Read-only since #672: every wipe keeps them, with or without a dead-drop (before, a wipe without one dropped the text).
+      breadcrumbs: [...old.legacy.breadcrumbs],
     },
     logs: [],
     logSeq: old.logSeq,

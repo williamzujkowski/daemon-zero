@@ -1,6 +1,6 @@
 /**
  * Controlled review saves, validated by the unchanged engine codec.
- * Purchases, breadcrumbs, wipes and ending selection use real engine functions.
+ * Purchases, wipes and ending selection use real engine functions; the kept breadcrumb is a stated input (#672).
  */
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { CONTENT } from '../src/content';
@@ -50,9 +50,9 @@ function throughPhase(phase: number): GameState {
   return input(game, {});
 }
 
-/** The archive a v42 save's typed breadcrumb leaves (#672): no action writes one, so the fixture states it. */
+/** The archive a v42 save's typed breadcrumb leaves (#672): only the v43 step writes one, so the fixture states it. */
 function withBreadcrumb(game: GameState): GameState {
-  return game;
+  return input(game, { legacy: { ...game.legacy, breadcrumbs: [REVIEW_BREADCRUMB] } });
 }
 
 function hazard(game: GameState): GameState {

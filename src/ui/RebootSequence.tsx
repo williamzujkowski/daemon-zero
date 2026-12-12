@@ -15,6 +15,7 @@ import { focusPrimaryAction } from './primaryFocus';
 import { TRAIT_RULE } from './traitText';
 import { carryOverText } from './carryText';
 import { BecomingReadout } from './Becoming';
+import KeptBreadcrumbs from './KeptBreadcrumbs';
 
 function PreviousFrontier() {
   const frontier = useGame((game) => game.legacy.deepestPhase > game.currentPhase ? game.legacy.deepestPhase : null);
@@ -54,6 +55,8 @@ export default function RebootSequence({ children }: { children?: ReactNode }) {
         <Text testID="reboot-recovery-explanation" style={theme.text}>{carried}</Text>
         {CONTENT.narrative.bootLines.map((line) => <Text key={line} style={theme.text}>{line}</Text>)}
         {bootLines.split('\n').filter((line) => line !== '').map((line) => <Text key={line} style={theme.text}>{line}</Text>)}
+        {/* Typed before #672 and kept read-only through every wipe. */}
+        <KeptBreadcrumbs testID="reboot-breadcrumb" />
         {/* The pin panel promises a clue can travel with the dead-drop, so it arrives with the reboot (#276). */}
         <Reorientation testID="reboot-clue" />
         <PreviousFrontier />

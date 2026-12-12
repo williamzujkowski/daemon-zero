@@ -1,6 +1,7 @@
 /** Validates controlled review inputs and proves their promised engine transitions. */
 import { describe, expect, it } from 'vitest';
 import { makeFixtures } from '../scripts/make-fixtures';
+import { REVIEW_BREADCRUMB } from '../scripts/m4-fixtures';
 import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT } from '../src/content';
 import { activateCampaignRules, canAfford, computeRates, importSave, isNodeAvailable, meetsRequirements, pinnableClues, responseRungFor, serialize, tick, voluntaryWipe } from '../src/engine';
 
@@ -64,13 +65,16 @@ describe('M4 review fixtures', () => {
     expect(pinnableClues(activateCampaignRules(state('deaddrop-breadcrumb'), CONTENT).state, CONTENT).length).toBeGreaterThan(0);
   });
 
-  it('wipes the dead-drop save through real voluntary and fixed-tick forced wipes', () => {
+  it('keeps the read-only breadcrumb through real voluntary and fixed-tick forced wipes (#672)', () => {
     const before = state('deaddrop-breadcrumb');
+    expect(before.legacy.breadcrumbs).toEqual([REVIEW_BREADCRUMB]);
     const voluntary = voluntaryWipe(before, CONTENT);
     expect(voluntary.ok).toBe(true);
+    expect(voluntary.state.legacy.breadcrumbs).toEqual([REVIEW_BREADCRUMB]);
     expect(state('iteration-2-breadcrumb').iteration).toBe(2);
     const forced = tick(state('one-tick-wipe'), 1 / CONTENT.balance.tickHz, CONTENT);
     expect(forced.iteration).toBe(2);
+    expect(forced.legacy.breadcrumbs).toEqual([REVIEW_BREADCRUMB]);
     expect(state('suspicion-99').suspicion).toBe(99);
     expect(tick(state('suspicion-99'), 1 / CONTENT.balance.tickHz, CONTENT).iteration).toBe(1);
   });

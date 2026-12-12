@@ -29,7 +29,11 @@ describe('base64', () => {
 });
 
 describe('save codec', () => {
-  const played = () => grant(rich(), ...PHASE0, ...PHASE1, ...PHASE2);
+  // A kept breadcrumb with multi-unit text (#672: only the v43 step writes one, so it is stated here).
+  const played = () => {
+    const s = grant(rich(), ...PHASE0, ...PHASE1, ...PHASE2);
+    return { ...s, legacy: { ...s.legacy, breadcrumbs: ['keypad 4819 🛰️'] } };
+  };
 
   it('round-trips a played state through JSON and through a paste code', () => {
     const state = played();

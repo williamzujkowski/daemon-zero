@@ -33,8 +33,8 @@ export function pinnableClues(s: GameState, reg: ContentRegistry): string[] {
 }
 
 /**
- * Pins one disclosed record beside the breadcrumb, or clears the pin with null. Like the breadcrumb
- * it needs a supported dead-drop, and it is the only field it changes.
+ * Pins one disclosed record in the dead-drop, or clears the pin with null. It needs a supported
+ * dead-drop, and it is the only field it changes.
  */
 export function pinClue(s: GameState, eventId: string | null, reg: ContentRegistry): ActionResult {
   if (s.ending !== null) return { ok: false, state: s, reason: 'the run has ended' };

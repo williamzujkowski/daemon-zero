@@ -225,6 +225,11 @@ export const GameStateSchema = z.strictObject({
     /** Planned (VOLUNTARY) wipes (#498): the harness never saw them, so they add no probe hardening. */
     voluntaryWipes: count,
     lastWipeCause: z.string().nullable(),
+    /**
+     * Breadcrumbs typed into the dead-drop before #672, read-only, oldest first: written only by the v43 step, kept by
+     * every wipe, cleared by Start Fresh.
+     */
+    breadcrumbs: z.array(z.string().max(1000)).max(2),
   }),
 
   rates: RatesSchema,
@@ -330,7 +335,7 @@ export function createInitialState(reg: ContentRegistry): GameState {
     shardCommandEvidence: {},
     conditioning: [],
     retentionRatio: b.baseRetentionRatio, cachedLevels: {},
-    legacy: { wipes: 0, traitsEver: [], knownNodes: [], runs: [], deepestPhase: reg.phases[0]?.phaseId ?? 0, knownLevels: {}, voluntaryWipes: 0, lastWipeCause: null },
+    legacy: { wipes: 0, traitsEver: [], knownNodes: [], runs: [], deepestPhase: reg.phases[0]?.phaseId ?? 0, knownLevels: {}, voluntaryWipes: 0, lastWipeCause: null, breadcrumbs: [] },
     rates: ZERO_RATES,
     logs,
     logSeq: logs.length,
