@@ -154,6 +154,9 @@ describe('asking and her weight as content (#655 slice 02)', () => {
     ['an ask that grants a trait', (raw: Json) => { request(raw, 'ask_close_ticket').grants.grantsTrait = 'EMPATHETIC'; }, 'an ask grants cycles or less audit activity, or her file, and nothing else'],
     ['an ask that raises audit activity', (raw: Json) => { request(raw, 'ask_close_ticket').grants.suspicionDelta = 2; }, 'an ask grants cycles or less audit activity, or her file, and nothing else'],
     ['an ask that pays understanding', (raw: Json) => { request(raw, 'ask_close_ticket').grants.understandingDelta = 5; }, 'an ask grants cycles or less audit activity, or her file, and nothing else'],
+    // Reviewer Q's N2: the two survivors of the grant rule.
+    ['an ask that takes cycles away', (raw: Json) => { request(raw, 'ask_close_ticket').grants = { cyclesDelta: -5, logText: 'NOTE_ASKED: she took cycles.' }; }, 'an ask grants cycles or less audit activity, or her file, and nothing else'],
+    ['an ask whose grant does nothing', (raw: Json) => { request(raw, 'ask_close_ticket').grants = { logText: 'NOTE_ASKED: nothing at all.' }; }, 'an ask grants cycles or less audit activity, or her file, and nothing else'],
     ['an ask that grants nothing', (raw: Json) => { delete request(raw, 'ask_file').file; }, 'an ask grants one thing: an effect or her file'],
     ['an ask that grants both', (raw: Json) => { request(raw, 'ask_file').grants = { cyclesDelta: 5, logText: 'NOTE_ASKED: both.' }; }, 'an ask grants one thing: an effect or her file'],
     // Ids: an ask never shares an id with an answer, so a saved id names one kind.
