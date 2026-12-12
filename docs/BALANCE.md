@@ -4005,6 +4005,25 @@ the rules and the numbers above; they agree with reviewer P's model where it has
   never age it out (S3, item 4): lie once, then partial forever, reads "discounts" for all eleven lives after; lie
   once, then free true "have not"s, recovers to "checks" in the fifth life and never reaches "takes".
 
+## Predecessor notes (#672)
+
+Slice 01 of #666. Every number is in `data/lineage.json` (`predecessorNotes`) and bounded by integrity
+(`integrityPredecessorNotes.ts`); `deadDropMaxChars` (140) is removed from `balance.json` with the typed breadcrumb.
+
+| Note | Hand (a claim) | Found | Price | Payload |
+|---|---|---|---|---|
+| `pn_both_kinds` | ckpt-0389 | life 2 or later, Phase 2 reached and `p1_bus_0x05_nic` owned | 250 Understanding, once per campaign | text only |
+
+- **A token, recorded as such (reviewer T, T-d).** 250 Understanding is about 9 s of Phase 1 income (about 28 U/s)
+  against 1,500 for `p2_arp_discovery`. It buys a reading, not a trade-off, and `priceInPhase` never scales
+  Understanding, so it is the same in every phase (reviewer U, U4). No rebuild-grant cap is tied to it.
+- **No policy decodes.** `make sim` output is identical to `2888bd0`'s (diff in the PR, wall-time line aside), and so is
+  `make sim-reading`'s (the careful run never wipes, so it never meets the note or the reworded `note_first`).
+- **The reckless pins moved only by the log.** From iteration 2 each crossing by the network card logs the find line:
+  production's 4 h reckless run logs 10 more lines (logSeq 1242 -> 1252), the original game's 9 (1124 -> 1133). Wipes
+  (10), the clock (14346.3 s and 14349.0 s), phases first reached, dilemmas resolved and every activity count are
+  unchanged; the same runs on content without the notes hold the pre-#672 hashes (`tests/sim.spec.ts`).
+
 ## Integrated route comparison after the progression review
 
 The integration review records the exact tested revision, probes, observed times and full

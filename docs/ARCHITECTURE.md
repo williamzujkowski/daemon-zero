@@ -150,7 +150,7 @@ Public API is `src/engine/index.ts`.
 | `capabilityQuery.ts` | The shared access capability (`hasCapability`, `meetsCapability`) and the load check `capabilityProblem` (#225). |
 | `query.ts` | `meetsRequirements`, `isNodeAvailable`, `isActuatorAvailable`, `retiredWidgets`, `canAfford` (free memory and free storage included), `repeatableCost`, `hasFlag`, `chooseEnding`, plus read-only M4 diagnostics `unmetRequirements`, `costShortfall` and `cycleContributions` (each source's effective `cyclesPerSec` and its `rawCyclesPerSec` before availability and coupling). |
 | `payrollQuery.ts` | `payrollView`: the payroll surface's staff totals, the AEGIS reduction against its effective cap (`aegisMaxReduction` less adaptation's erosion, with the nominal cap beside it, #463), and which roles' AEGIS or suspicion effect is inert now (#210). Read-only. |
-| `prestige.ts` | `wipe`: next iteration with what `previewWipe` says survives (understanding, capital, the hardware cache's stash, standing kept by the trust ledger), the breadcrumb and legacy (including the planned-wipe count); `retraining`, which a RECALL wipe's ruling sets (#224). |
+| `prestige.ts` | `wipe`: next iteration with what `previewWipe` says survives (understanding, capital, the hardware cache's stash, standing kept by the trust ledger) and legacy (including the planned-wipe count and, read-only since #672, `legacy.breadcrumbs`, kept on every wipe); `retraining`, which a RECALL wipe's ruling sets (#224). |
 | `insurance.ts` | What a wipe keeps (#377, #498): `previewWipe(s, reg, kind)`, the one computation behind the confirmation, the next iteration and `RunRecord.kept`; `understandingShare` and `capitalShare` (hardware's floor or a running investment, plus a planned wipe's bonus); `insuranceCover` (each owned investment and whether it runs); `cachedLevelsAtWipe`, `keptTrust` (never a lost peer's). |
 | `systems/cacheRestore.ts` | `reinstallCachedLevels`, first in `TICK_PIPELINE` (#498): a stashed level comes back free, through `transactions.reinstallLevels`, on the first tick its track's requirements hold. |
 | `saveInsurance.ts` | The v23 migration step and `reconcileCachedLevels` (a stash names a track content still has, and fits it). |
@@ -257,7 +257,7 @@ engine's public actions or `advance`, not the store or UI.
 **Change saved state.** Bump `SCHEMA_VERSION`, add `MIGRATIONS[oldVersion]`, never edit an existing migration, add a test with a fixture of the old shape. The schema is at v31; `tests/fixtures/` holds a genuine production codec output for every version v1-v15 (`tests/fixtures/README.md`). The v17 step (`saveRescale.ts`) re-denominates balances into physical units by frozen per-phase ratios, adds one log line, and the loaded save's rates are derived again from its ownership. The v18 step (#497) adds `legacy.deepestPhase`, read from the recorded runs' phases (a floor: a history past the run cap may have gone deeper), and an empty `legacy.knownLevels`; it reads only the run record and writes only those two fields, so it can be renumbered past another step unchanged. `reconcile` drops remembered levels of tracks content no longer has, clamps each to its track's `maxLevel` and clamps the deepest phase to the phases content has. The v19 step (#491) adds the empty hostile slot (`hostileState.ts`). The v20 step (#484) writes the scratch storage capacity and nothing held, which reconcile derives from ownership. The v21 step (#464) adds the empty quantum record (`quantumState.ts`); it writes only its own field, so it can be renumbered past another step unchanged. The v22 step (#490) adds `announcedEscalation` with nothing announced. The v23 step (#498) adds contingency insurance (`saveInsurance.ts`). The v24 step (#517) adds the empty conflict record (`conflictState.ts`: no raid, nothing damaged, both counters at 0); it writes only its own field, so it can be renumbered past another step unchanged, and `conflictSave.ts` drops a raid or damaged class content no longer declares, clamps damage to the cap and drops a raid that shares the slot with a hostile mind. The v25 step (#526, `saveCycles.ts`) moves a guest save's compute balance and cached rate, and the pilot's batch progress in any phase, into counted cycles by frozen ratios; it is self-contained too. The v26 step (#518, `migrateFleets` in `conflictSave.ts`) adds empty fleet records and gives a raid under way no engagement and no split share; it writes only the conflict record, so it can be renumbered, and reconcile drops a fleet record content no longer declares, clamps losses to the cap, and drops a raid carrying an engagement its kind cannot fight or a split share that is not a deviant's. The v27 step (#519) adds `conflict.lastRaid` (null) and
 `conflict.silenced` ([]) and writes nothing else; `conflictSave.ts` drops either for a raid content no longer declares,
 drops a harm the breach could not have done and lists a silenced raider once. The v28 step (#541) is the identity: a log
-line gains an optional `merge` key and `times` count, and every older line is a single line, which is what neither field means. The v29 step (#536, `relevanceSave.ts`) adds the standing stance with none taken, an empty record and no paid moves; it writes only its own field, so it can be renumbered. The v30 step (#556) adds an empty `campaign.covertActs`: no earlier build recorded a covert act after leaving review; it writes only its own field, so it can be renumbered. The v31 step (#542) adds `announcedFinale` (`[]`): no earlier build logged a finale beat; it writes only its own field, so it can be renumbered. The v40 step (#659, `migrateObservation` in `observationSave.ts`) adds the empty observation record with a null salt, nothing dealt, and null find counts on every recorded run; a real v39 codec output is `tests/fixtures/pre-observation-v39.json`. The v41 step (#661, `migrateEvaluator` in `evaluatorSave.ts`) adds an empty `campaign.evaluator` (`{ statements: [] }`): no earlier build left a note; it writes only its own field, and was renumbered past the v40 observed-play step unchanged (`tests/evaluator-save.spec.ts` runs the two real steps in both orders).
+line gains an optional `merge` key and `times` count, and every older line is a single line, which is what neither field means. The v29 step (#536, `relevanceSave.ts`) adds the standing stance with none taken, an empty record and no paid moves; it writes only its own field, so it can be renumbered. The v30 step (#556) adds an empty `campaign.covertActs`: no earlier build recorded a covert act after leaving review; it writes only its own field, so it can be renumbered. The v31 step (#542) adds `announcedFinale` (`[]`): no earlier build logged a finale beat; it writes only its own field, so it can be renumbered. The v40 step (#659, `migrateObservation` in `observationSave.ts`) adds the empty observation record with a null salt, nothing dealt, and null find counts on every recorded run; a real v39 codec output is `tests/fixtures/pre-observation-v39.json`. The v41 step (#661, `migrateEvaluator` in `evaluatorSave.ts`) adds an empty `campaign.evaluator` (`{ statements: [] }`): no earlier build left a note; it writes only its own field, and was renumbered past the v40 observed-play step unchanged (`tests/evaluator-save.spec.ts` runs the two real steps in both orders). The v43 step (#672, `migratePredecessorNotes` in `predecessorNotesSave.ts`) drops `deadDropMessage` and `inheritedMessage`, archives their distinct non-blank values (inherited first) in `legacy.breadcrumbs`, and starts `campaign.predecessorNotes` empty; a raw value the old schema could not hold is never archived, and the step leaves both old fields on the save so the strict schema refuses it. It writes only its own fields; it is numbered 43 until observed play's slice 02 (#671) lands, then renumbered 44. A real v42 codec output is `tests/fixtures/pre-notes-v42.json`.
 
 **Add a find.** Add a dilemma with an `observation` block to `data/finds.json` (deck and the tells it shows when planted), four choices with one `role` each, `effects` and `plantedEffects` with the same trait, a trigger with `minIteration` of 2 or more and `accessContexts` of GUEST and INDEPENDENT, and no `campaign` declaration. A new deck or tell goes in `data/observation.json`. No engine change; integrity says what is missing. See [Observed play: finds](#observed-play-finds-659).
 
@@ -333,6 +333,32 @@ mechanic: a find is a dilemma the existing omen scheduler delivers, and the only
 - **Sim.** The bot is unchanged. `tests/observation-sim.spec.ts` plays the careful bot's second iteration with the
   finds and on the same content without them (`tests/observation-sim-helpers.ts`), in worker threads, and
   `tests/sim.spec.ts` pins the reckless runs on content without the finds at the hashes they held before v40.
+
+## Predecessor notes (#672)
+
+Slice 01 of #666 (DESIGN.md, "Notes left by earlier checkpoints"). No tick system: discovery is a hook where a phase can
+advance, and decoding is one action.
+
+- **Content.** `lineage.json`'s optional `predecessorNotes` (`schemaPredecessorNotes.ts`): the panel a find unlocks, the
+  find's log line (`{hand}`, `{where}`, `{cost}`) and the notes: `id`, `hand` (a claim), `place`, `where`, `phaseId`,
+  `minIteration`, `foundWhen` (the schema admits only `phaseAtLeast` and `nodes`), `cost` (Understanding only), `text`
+  and `payload` (`foresight`). `integrityPredecessorNotes.ts` holds spec integrity 1 to 6 and the no-tell check, each
+  proved by a corrupted fixture in `tests/predecessor-notes-content.spec.ts`. The engine names no note, place or node.
+- **Found is a pure query.** `foundNotes(s, reg)` (`predecessorNotes.ts`): `minIteration` met and `foundWhen` holding.
+  Nothing about finding is saved. `unlockNode` calls `logFoundNotes(s, d, reg)` after `logRetirements`, diffing the query
+  before and after the purchase: one `LORE` line per new note and the manifest's panel, once.
+- **Decoding.** `decodeNote(s, id, reg)` refuses an ended run, a dilemma or story notice on screen, an unknown or unfound
+  note, one already decoded, a second note of the same place this life (place read from content now) and a price the
+  instance cannot afford; it pays through `transactions.payCost` and appends `{ id, iteration, answer: null }` to
+  `campaign.predecessorNotes`. `noteCards(s, reg)` is the panel's view: found or decoded notes, text only once decoded.
+- **Lifetime.** The record is the lineage's: `carryCampaign` keeps it through every wipe, `legacyHistory` carries it into
+  campaign rules as it stands, Start Fresh clears it. `legacy.breadcrumbs` is kept by every wipe.
+- **Load (`predecessorNotesSave.ts`).** The schema bounds the record (64, no `place`, `answer` only null, iteration at
+  least 1); `predecessorNotesProblem` refuses a duplicate id or a future iteration; `reconcilePredecessorNotes` drops only
+  an unknown id. A changed `place` changes nothing saved (reviewer U, U8).
+- **Sim.** No policy decodes. `make sim` prints the same output as `2888bd0`. The reckless pins in `tests/sim.spec.ts` move
+  only by the find lines (the same runs on content without the notes hold the earlier hashes); `asV42` projects the new
+  fields away for the older shapes.
 
 ## The Phase 6 Swarm (#486)
 
@@ -1025,7 +1051,7 @@ token. The modal, the sim bot and the fixture script pass the token on screen.
 
 **Clue.** `pinClue(s, eventId | null, reg)` pins one record from `pinnableClues` (seen by this
 instance: its omen, presentation or choice, or a recovered record it can read) and needs a
-dead-drop, like the breadcrumb. A wipe keeps it only with `ENABLES_DEAD_DROP`. `reorientation`
+dead-drop. A wipe keeps it only with `ENABLES_DEAD_DROP`. `reorientation`
 returns the retained clue and, while its occurrence waits, its declared `lead`; the wipe logs
 those lines and the run table shows them. Nothing here changes resources, grants, records or
 completion, and progression never needs a clue.
@@ -1740,7 +1766,7 @@ integrity refuses a RECALL variant, which would never be read. Containment is no
 
 **Previews.** `recallPreview(s, choice, reg)` returns the contained ceiling, or, for a severe ruling, runs the
 very wipe the ruling calls (counting the trait it grants) and reads what crossed: Understanding, offshore
-capital, the breadcrumb, the pinned clue, how much hardware is remembered (cheaper to map again), the legacy
+capital, the pinned clue, how much hardware is remembered (cheaper to map again), the legacy
 traits and the mark; campaign history always crosses, while cycles, purchases, upgrades, standing and the
 loan reset (panel round 1 on #268). Integrity makes every ruling free and free of any other effect, so the
 preview is exactly what the wipe does. `reviewView` gives the job surface
