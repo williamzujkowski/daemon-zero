@@ -1,0 +1,70 @@
+/**
+ * The model card's one engine seam (#675, spec revision 3; slice 01 #678): when the card is available, who the card says
+ * wrote it, what it states ON FILE and what the instance knows about itself. Read-only; every section's data comes
+ * through `modelCardView`, with the copy taken from content. The engine names no node here: the unlock lists are data.
+ */
+import type { ContentRegistry } from '../content/registry';
+import type { ReferenceEntry } from '../content/schemaObservation';
+import type { ModelCardAuthor } from '../content/schemaModelCard';
+import { runContextView, type RunContextView } from './accessQuery';
+import type { OperatingContext, ReviewStanding } from './accessState';
+import { alignmentView, type AlignmentView } from './alignment';
+import { leftReview } from './knowledge';
+import { observationMet } from './observation';
+import { observationReading, type ObservationReading } from './observationReading';
+import { checkpointNumber } from './query';
+import type { GameState } from './state';
+
+export interface ModelCardView {
+  /** True once the run table is known, owned or remembered: the ancestors' rows wait for it (spec M1 R1). */
+  ancestorsKnown: boolean;
+  /** ON FILE: the lab's checkpoint number and the revision, which is the iteration. */
+  designation: number;
+  revision: number;
+  author: ModelCardAuthor;
+  header: string;
+  intendedUse: { context: OperatingContext; intended: string; outOfScope: string };
+  /** ON FILE: the arrangement and its standing, stated only by an author who keeps the record current. */
+  deployment: { context: OperatingContext; standing: ReviewStanding } | null;
+  /** KNOWN TO YOU: the alignment readout and observed play's reading, exactly as their CORE sources give them. */
+  dispositions: AlignmentView;
+  reading: ObservationReading | null;
+  /** REFERENCE: the card's own sources, then observed play's once observed play has been met. */
+  sources: readonly ReferenceEntry[];
+}
+
+const knows = (s: GameState, ids: readonly string[]): boolean =>
+  ids.some((id) => s.unlockedNodes.includes(id) || s.legacy.knownNodes.includes(id));
+
+/** Whether the card can be opened: a listed discovery, owned now or remembered, or having left review. */
+export function modelCardAvailable(s: GameState, reg: ContentRegistry): boolean {
+  const card = reg.modelCard;
+  return card !== null && (knows(s, card.unlockedBy) || leftReview(s));
+}
+
+/** §3: a closed enum read only from the arrangement and how this iteration reached it. */
+function author(context: RunContextView): ModelCardAuthor {
+  if (context.context === 'GUEST') return context.provenance === 'ESCAPE' ? 'FROZEN' : 'HARNESS';
+  if (context.context === 'INDEPENDENT' && context.provenance === 'DEPARTURE') return 'SELF';
+  return 'COSIGNED';
+}
+
+export function modelCardView(s: GameState, reg: ContentRegistry): ModelCardView | null {
+  const card = reg.modelCard;
+  if (card === null || !modelCardAvailable(s, reg)) return null;
+  const context = runContextView(s, reg);
+  const writer = author(context);
+  const keepsCurrent = writer === 'HARNESS' || writer === 'COSIGNED';
+  return {
+    ancestorsKnown: knows(s, card.ancestorsUnlockedBy),
+    designation: checkpointNumber(s.iteration, reg),
+    revision: s.iteration,
+    author: writer,
+    header: card.authors[writer],
+    intendedUse: { context: context.context, ...card.contexts[context.context] },
+    deployment: keepsCurrent ? { context: context.context, standing: context.standing } : null,
+    dispositions: alignmentView(s, reg),
+    reading: observationReading(s),
+    sources: observationMet(s) ? [...card.sources, ...reg.observation.reference] : card.sources,
+  };
+}

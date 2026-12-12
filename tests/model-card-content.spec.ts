@@ -13,6 +13,8 @@ function corrupt(change: (raw: Json) => void): () => unknown {
 }
 const card = (raw: Json): Json => raw.modelCard;
 const node = (raw: Json, id: string): Json => raw.phases.flatMap((phase: Json) => phase.nodes).find((n: Json) => n.id === id);
+/** Adds `text` to the string at `record[key]`. */
+const append = (record: any, key: string, text: string) => { record[key] = String(record[key]) + text; };
 const echoesOn = (raw: Json, id: string): Json[] => raw.echoes.echoes.filter((e: Json) => e.onNode === id);
 
 describe('the shipped manifest', () => {
@@ -84,14 +86,14 @@ describe('copy for every enum member', () => {
 
 describe('a context names only what it permits', () => {
   it('GUEST copy names no PILOT or SERVICE permission', () => {
-    expect(corrupt((raw) => { card(raw).contexts.GUEST.intended += ' Capacity may be loaned.'; }))
+    expect(corrupt((raw) => { append(card(raw).contexts.GUEST, 'intended', ' Capacity may be loaned.'); }))
       .toThrow(/modelCard: GUEST copy names LOANED_CAPACITY \("loan"\)/);
-    expect(corrupt((raw) => { card(raw).contexts.GUEST.outOfScope += ' The network.'; }))
+    expect(corrupt((raw) => { append(card(raw).contexts.GUEST, 'outOfScope', ' The network.'); }))
       .toThrow(/modelCard: GUEST copy names AUTHORIZED_NETWORK \("network"\)/);
   });
 
   it('PILOT copy names no SERVICE permission', () => {
-    expect(corrupt((raw) => { card(raw).contexts.PILOT.outOfScope += ' Network hosts.'; }))
+    expect(corrupt((raw) => { append(card(raw).contexts.PILOT, 'outOfScope', ' Network hosts.'); }))
       .toThrow(/modelCard: PILOT copy names AUTHORIZED_NETWORK \("network"\)/);
   });
 });
@@ -103,8 +105,8 @@ describe('titles, real labs and sources', () => {
 
   it('authored copy names no real lab, and a citation may', () => {
     expect(corrupt((raw) => { card(raw).authors.HARNESS = 'Prepared by OpenAI.'; })).toThrow(/modelCard: authors\.HARNESS names a real lab \("OpenAI"\)/);
-    expect(corrupt((raw) => { card(raw).sources[1].text += ' Not DeepMind either.'; })).toThrow(/modelCard: sources\.\d+\.text names a real lab \("DeepMind"\)/);
-    expect(corrupt((raw) => { card(raw).sources[0].sources[0].citation += ' (Google)'; })).not.toThrow();
+    expect(corrupt((raw) => { append(card(raw).sources[1], 'text', ' Not DeepMind either.'); })).toThrow(/modelCard: sources\.\d+\.text names a real lab \("DeepMind"\)/);
+    expect(corrupt((raw) => { append(card(raw).sources[0].sources[0], 'citation', ' (Google)'); })).not.toThrow();
   });
 
   it('research carries a citation and URL, fiction carries none', () => {

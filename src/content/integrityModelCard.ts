@@ -19,8 +19,7 @@ const UNPERMITTED: Readonly<Partial<Record<keyof ModelCardManifest['contexts'], 
 };
 
 /** Real AI labs and their products, matched as whole words. Applied to authored copy, never to a citation or URL. */
-const REAL_LABS = ['Anthropic', 'OpenAI', 'DeepMind', 'Google', 'Meta', 'Microsoft', 'xAI', 'Mistral', 'Cohere', 'Claude', 'ChatGPT', 'GPT', 'Gemini', 'Llama', 'Grok'];
-const LAB_PATTERN = new RegExp('\\b(' + REAL_LABS.join('|') + ')\\b', 'i');
+const LAB_PATTERN = /\b(Anthropic|OpenAI|DeepMind|Google|Meta|Microsoft|xAI|Mistral|Cohere|Claude|ChatGPT|GPT|Gemini|Llama|Grok)\b/i;
 
 function checkNodes(card: ModelCardManifest, reg: ContentRegistry): string[] {
   const problems: string[] = [];
