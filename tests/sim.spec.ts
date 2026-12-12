@@ -749,6 +749,8 @@ describe('headless balance simulation', () => {
     expect(createHash('sha256').update(JSON.stringify(asV30(greedy))).digest('hex')).toBe('fa6e3b3faf7e6b337fb311662e68302d826e99e54a91cccdd34f31d0b263a286');
     expect(createHash('sha256').update(JSON.stringify(asV29(asV30(greedy)))).digest('hex')).toBe('38e9c6dabd07567ab7e46c3b943f65d54902c8dcfb940278dae732d607c16f62');
     expect(createHash('sha256').update(JSON.stringify(asV14(greedy))).digest('hex')).toBe('2b2a5d1393cccc902cd0bc27b6e4ac8d6f596bc609d917c93b8798b1ab93fc24');
+    // GREEDY never declines a find, so it never dodges and never retires a tell (#671, reviewer S's S5).
+    expect(Object.values(greedy.finalState.campaign.observation.tells).every((tell) => tell.burnedAt === null && tell.dodges === 0)).toBe(true);
     expect(greedy.wipes).toBeGreaterThan(0);
     expect(greedy.activity.markApplications).toBeGreaterThan(0);
     expect(greedy.activity.markRemovals).toBeGreaterThan(0);
@@ -814,6 +816,7 @@ describe('headless balance simulation', () => {
     // and asV29 restore the prior hashes, and every stripped hash below is unchanged.
     // Moved in #659 (v40, finds) with every hash below, as the production reckless run above: clock 14345.5 -> 14349.0 s,
     // wipes 10 -> 10, Phase 3 first reached 3988.6 -> 4116.7 s, final phase 2 -> 1, dilemmas at the end 7 -> 2.
+    expect(Object.values(originalGreedy.finalState.campaign.observation.tells).every((tell) => tell.burnedAt === null && tell.dodges === 0)).toBe(true);
     expect(createHash('sha256').update(JSON.stringify(asV35(originalGreedy))).digest('hex')).toBe('c07f360b25afd878fbcf4d7491c1f8e2b8c2c816cf0d39b04a54e3006ce6f3cb');
     expect(createHash('sha256').update(JSON.stringify(asV31(originalGreedy))).digest('hex')).toBe('01df6665b7858ff7c663298e3c6360cd079bbae72a1d87b1c99d8892882f25f2');
     expect(createHash('sha256').update(JSON.stringify(asV30(originalGreedy))).digest('hex')).toBe('d0fa251917f8b8af36be8db542b52321a6fe7f05709ed89c7782180a45aa0e9b');
