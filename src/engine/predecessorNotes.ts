@@ -73,12 +73,13 @@ export function decodeNote(s: GameState, noteId: string, reg: ContentRegistry): 
 }
 
 /**
- * The state with the manifest's panel held whenever it has something to show: a found note or a decoded one (reviewer X,
- * N1). Applied on load and at each wipe; the crossing adds it itself. Unchanged when it is already held or nothing shows.
+ * On load, the state with the manifest's panel held when a note is found now, as the crossing would have left it (a save
+ * upgraded past the crossing, reviewer X N1). Never at a wipe, and never for a decoded note alone: the panel opens only by
+ * the crossing or `p0_note_cache` (spec decision 11; reviewer Y2 B1, so tick 0 of a life shows no widget).
  */
 export function withNotePanel(s: GameState, reg: ContentRegistry): GameState {
   const panel = reg.lineage.predecessorNotes?.panel;
-  if (panel === undefined || s.unlockedWidgets.includes(panel) || noteCards(s, reg).length === 0) return s;
+  if (panel === undefined || s.unlockedWidgets.includes(panel) || foundNotes(s, reg).length === 0) return s;
   return { ...s, unlockedWidgets: [...s.unlockedWidgets, panel] };
 }
 

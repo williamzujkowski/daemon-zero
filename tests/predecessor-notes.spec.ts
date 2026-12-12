@@ -64,16 +64,24 @@ describe('finding', () => {
     expect(found(loaded)).toEqual([]);
   });
 
-  it('the panel opens on load for a save already past the crossing, and at boot for a life with a decoded note (reviewer X, N1)', () => {
+  it('the panel opens on load only for a save where a note is found now, as the crossing would (reviewers X N1, Y2 B1)', () => {
     const s = crossed(2);
     const upgraded = reload({ ...s, unlockedWidgets: s.unlockedWidgets.filter((id) => id !== 'PREDECESSOR_NOTES') });
     expect(upgraded.unlockedWidgets).toContain('PREDECESSOR_NOTES');
     expect(found(upgraded)).toEqual(found(s));
-    const third = must(voluntaryWipe(must(decodeNote(s, NOTE, CONTENT)), CONTENT));
-    expect(third.unlockedWidgets).toContain('PREDECESSOR_NOTES');
-    // Nothing found and nothing decoded: no panel.
-    expect(must(voluntaryWipe(s, CONTENT)).unlockedWidgets).not.toContain('PREDECESSOR_NOTES');
+    // Nothing found: no panel on load, decoded or not.
     expect(reload(beforeNic(2)).unlockedWidgets).not.toContain('PREDECESSOR_NOTES');
+    const third = must(voluntaryWipe(must(decodeNote(s, NOTE, CONTENT)), CONTENT));
+    expect(reload(third).unlockedWidgets).not.toContain('PREDECESSOR_NOTES');
+  });
+
+  it('a life after a decode boots with no widgets: the panel opens only by its own routes (reviewer Y2, B1)', () => {
+    const third = must(voluntaryWipe(must(decodeNote(crossed(2), NOTE, CONTENT)), CONTENT));
+    expect(third.unlockedWidgets).toEqual([]);
+    expect(wipe(must(decodeNote(crossed(2), NOTE, CONTENT)), CONTENT, 'test').unlockedWidgets).toEqual([]);
+    // The crossing opens it again, with the decoded card and no price.
+    const crossedAgain = grant(rich(third), ...PHASE0, ...PHASE1);
+    expect(crossedAgain.unlockedWidgets).toContain('PREDECESSOR_NOTES');
   });
 
   it('life 2 by the service route opens Phase 2 and finds nothing (FIXTURE: the service instance is moved to life 2 by a codec edit)', () => {
@@ -216,9 +224,9 @@ describe('the evaluator\'s note and an undecoded found predecessor note never me
     expect(noteWaiting(s, CONTENT)).toBe(false);
   });
 
-  it('a note decoded in life 2 is listed in life 3 while her note waits', () => {
+  it('a note decoded in life 2 is listed in life 3 while her note waits, once the share is read (p0_note_cache)', () => {
     const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
-    const third = grant(must(activateCampaignRules(rich(must(voluntaryWipe(decoded, CONTENT))), CONTENT)), 'p0_proc_self', 'p0_job_manifest');
+    const third = grant(must(activateCampaignRules(rich(must(voluntaryWipe(decoded, CONTENT))), CONTENT)), 'p0_proc_self', 'p0_job_manifest', 'p0_run_table', 'p0_note_cache');
     expect(noteWaiting(third, CONTENT)).toBe(true);
     expect(noteCards(third, CONTENT)).toEqual([expect.objectContaining({ id: NOTE, decoded: true })]);
     expect(third.unlockedWidgets).toContain('PREDECESSOR_NOTES');

@@ -23,7 +23,6 @@ import { reorientation } from './campaignClue';
 import { runExit } from './accessQuery';
 import { iterationBootLines } from './contextCopy';
 import { findCounts } from './observation';
-import { withNotePanel } from './predecessorNotes';
 import { createInitialState, type GameState, type RunKept, type RunRecord } from './state';
 import { fmt, pushLog } from './util';
 
@@ -196,6 +195,5 @@ export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind:
 
   logBoot(d, reg, reason, retrained);
   logRecovery(d, reg, carried, hadDeadDrop);
-  // A decoded note reads free in every later life, so its panel is there from the boot (#672, reviewer X N1).
-  return withNotePanel(d, reg);
+  return d;
 }
