@@ -135,8 +135,8 @@ it('keeps the unchanged reckless bot recovering instead of trapping it in repeat
   expect(groups.length).toBeLessThanOrEqual(MAX_STEADY_LENGTHS);
   expect(groups.every((group) => group.length >= 2)).toBe(true);
   expect(longest - shortest).toBeGreaterThan(LOOP_TOLERANCE_SEC);
-  // The loop repeats every eight iterations, and nine tail lengths span one full period: the first matches the one
-  // eight rows later (1,207.6 and 1,207.8 s), so a period is proved again, not just bounded lengths (reviewer W).
+  // The loop repeats every eight iterations (measured to ten hours): the first tail length matches the one eight rows
+  // later (1,207.6 and 1,207.8 s). One pair: consistent with that period, not a proof of it (reviewers W and V2).
   expect(lengths).toHaveLength(9);
   expect(Math.abs((lengths[0] ?? NaN) - (lengths[STEADY_PERIOD] ?? NaN))).toBeLessThanOrEqual(LOOP_TOLERANCE_SEC);
 }, 30_000);

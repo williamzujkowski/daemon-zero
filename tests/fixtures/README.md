@@ -280,6 +280,15 @@ across two iterations and no ask, which v41 could not hold.
 `tests/evaluator-request-save.spec.ts` loads it through the v42 step: the statements are unchanged, her weight reads
 "takes" from them, and an ask is granted and reloads unchanged.
 
+Bot decision input (#669):
+- `bot-loud-growth-v42.json`: genuine version 42 codec output from `2888bd0`, made by playing
+  `inCampaign(STEALTH_RETURN)` on production content with `runPolicySim` (the ten-hour replay of
+  `tests/note-ghost-margin.spec.ts`) and serializing the input of the first `botStep` (iteration 3,
+  10,084.9 simulated seconds) at which the careful bot meets a node that would push cycle income
+  negative with only loud cycle growth on offer. `tests/bot-loud-growth.spec.ts` replays that step, so
+  the line keeps in-process coverage after the replay moved to a worker. SHA256:
+  `d592cb0d30d9a2b70ed18c1128d93b4117e63c32e089d5200fb639a370da899f`.
+
 ## The save before tells could be lost (v42, #671)
 
 Made on `main` at `2888bd0` (save v42), before any slice 02 change, by a script outside the repository through the

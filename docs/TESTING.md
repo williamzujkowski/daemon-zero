@@ -1395,7 +1395,7 @@ raised to make room. When a spec runs close to its limit, the run gets cheaper i
   worker thread, which is its own isolate outside the coverage session, and returns the result by structured clone.
   A run moves there only with evidence that the merged coverage report keeps every line, which means comparing CI's
   `unit coverage` table before and after. Today the careful runs in `tests/sim.spec.ts` (shared report, determinism,
-  original game, kernel-log), `tests/sim-assignment.spec.ts`, `tests/sim-report.spec.ts` and `tests/observation-sim.spec.ts` (#659: the careful second iteration with and without finds, four runs added there from the start; the observation paths are covered in-process by `tests/observation-engine.spec.ts`) run this way. The reckless
+  original game, kernel-log), `tests/sim-assignment.spec.ts`, `tests/sim-report.spec.ts` and `tests/observation-sim.spec.ts` (#659: the careful second iteration with and without finds, four runs added there from the start; the observation paths are covered in-process by `tests/observation-engine.spec.ts`), and the two ten-hour campaign returns in `tests/note-ghost-margin.spec.ts` (#669: STEALTH_RETURN and EVALUATING_RETURN; `tests/sim-reachable.spec.ts` still plays both policies in-process on shorter budgets) run this way. The reckless
   runs and the shorter runs stay in-process and keep the engine's sim paths covered. A determinism check compares two
   isolates byte for byte.
 - **A slow fixture is not built inside a 5 s test.** A state several seconds of play away (the lawful chain to a
@@ -1418,6 +1418,14 @@ The careful report sim.spec's setup hook plays took 21.3 / 23.5 s in-process and
 average 8-9). The retraining audit took 10.4 / 11.2 s at eight hours and 7.7 / 8.1 s at five and a half (load 3).
 The release test in ui-job-surface-gates took 1,023 ms inside its 5 s default and takes 1 ms with the chain built once.
 
+Measured on #669 on main at 2888bd0. In hosted CI under coverage the note-ghost-margin STEALTH_RETURN case took 74-140 s of
+its 120 s (timeouts at 129, 134, 138 and 140 s) and EVALUATING_RETURN 73 s; the file took 203-311 s. On a shared 2-core
+container, with a full unit run alongside: in-process 133-140 s and 111-156 s (both timed out), in a worker 42 s and 51 s.
+Coverage compared both ways on 2888bd0's sources: CI's merged `unit coverage` table against main's, and locally the union of
+the rest of the unit suite's `coverage-final.json` with this file's before and after. Both found one statement lost,
+`src/engine/sim/bot.ts` line 251 (no cycle generator the careful bot will buy); `tests/bot-loud-growth.spec.ts` replays the
+replay's own state at that step from a fixture, so the merged report keeps every line.
+
 **A changed assertion, for the maintainer to see (#659, PR #662).** `tests/retraining-audit.spec.ts` changed inside
 feature commit `6035e21` rather than in a commit of its own, which AGENTS.md asks for when a gate changes; history is
 not rewritten, so it is recorded here and in the spec's header. Before: over 5.5 simulated hours, the ten tail rows
@@ -1435,10 +1443,11 @@ steady state became a loop of eight iterations lasting one of four lengths (abou
 each held within 5 s; measured to ten hours), from the eleventh iteration. Before: over 6.25 hours, every tail
 iteration lasts one of two lengths. Now: over 7.75 hours (the ten tail rows are iterations 11 to 20, all inside the
 loop; the run costs the same, about 6 to 8 s alone), every tail iteration lasts one of at most four lengths, each
-within 5 s and each occurring at least twice. On reviewer W's finding it also checks the period: the nine tail lengths
-span one full loop, and the first is within 5 s of the one eight rows later (1,207.6 and 1,207.8 s), so a repeating
-period is proved again, as the check did before #659. It is still weaker than the original in allowing four lengths,
-not two. Every recovery assertion is unchanged, and so is the bot. Reviewers V and W accepted it on #673.
+within 5 s and each occurring at least twice. On reviewer W's finding it also compares one pair: the first tail length
+is within 5 s of the one eight rows later (1,207.6 and 1,207.8 s). That single pair is consistent with an
+eight-iteration period but does not prove one: the other seven lengths are never compared with their own repeats (the
+period itself was measured to ten hours, outside the test). The check before #659 compared every three-iteration span.
+It is still weaker than the original in allowing four lengths, not two. Every recovery assertion is unchanged, and so is the bot. Reviewers V and W accepted it on #673.
 
 **A changed setup, in a commit of its own (#671).** `tests/routine-activity.spec.ts`, "routine text is mechanically
 neutral (H24)", now starts both runs from a new game whose campaign salt is already 0. The first deal of a find takes
