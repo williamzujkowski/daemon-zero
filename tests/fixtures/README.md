@@ -279,3 +279,18 @@ across two iterations and no ask, which v41 could not hold.
 
 `tests/evaluator-request-save.spec.ts` loads it through the v42 step: the statements are unchanged, her weight reads
 "takes" from them, and an ask is granted and reloads unchanged.
+
+## The save before predecessor notes (v42, #672)
+
+Made on `main` at `2888bd0` (save v42), before any edit for #672, by a script outside the repository through the
+repository's own test helpers: the public factory with the helpers' `rich` balances, Phases 0 to 2 unlocked with
+`unlockNode`, `setDeadDropMessage` ("the skimmer is safe below twelve percent"), `voluntaryWipe`, Phases 0 to 2 unlocked
+again on `rich` balances, `setDeadDropMessage` again ("the second breadcrumb: do not trust the NIC"), then `serialize`.
+Iteration 2 holding two different typed breadcrumbs: the inherited one and the current one.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-notes-v42.json` | 3 (iteration 2) | 0.0 | `a2ee5a97039cebc8c3135a600cf036f955b60ef359a6cd1dd844321877df097a` |
+
+`tests/predecessor-notes-save.spec.ts` loads it through the breadcrumb archive step: both texts are kept read-only,
+the inherited one first, and the wipe-preview figures equal the values recorded at `2888bd0`.
