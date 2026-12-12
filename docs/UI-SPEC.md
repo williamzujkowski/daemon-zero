@@ -39,6 +39,18 @@ objective-first on the stage atlas). The order lives in `CORE_ORDER` (`src/ui/Co
    standing dials. Placed ahead of the purchases they scrolled the skim control out of view on the phone and pushed
    the first phase 1 purchase below the small-phone fold (`vote-1795246136374-t01m4ug`; docs/UI-SIZES.md).
 
+6. After UNITS, the last CORE block: the model card's row (`card-open-core`, #678) once the card is available, and
+   the folded WHO YOU ARE BECOMING panel only while it is not. See [The model card](#the-model-card-675).
+
+**Design-rule change, approved (#675, spec revision 3, sha256 `89b343d5…99bc5`, baseline `main` at `cb6073e`).**
+Records about the instance leave CORE for the model card, one readout per slice, each removed from CORE in the slice
+that gives it a card home. Slice 01 (#678) replaces the BECOMING fold with the card's row and moves the research and
+fiction half of FINDS AND SIGNS to the card. Approved by design reviewer M1 (story and theme lens, comment
+7653483030) and design reviewer M2 (systems lens, comment 7653485073), both APPROVE on that exact revision with no
+outstanding amendments. Dissent kept in the spec: M1 asked that CORE shrink by at least the removed height; the spec
+adopts the net form (removed height minus added controls' height, the row's latched line counted as added), because
+slice 01 replaces a one-line fold with a 44 px row by design.
+
 Settled terms fold to one line with a `[ SHOW ]` control (`SettledFold`): accepted pilot terms, granted service
 terms and agreed release terms. A "what comes next" boundary note opens when it arrives during play, and starts
 folded, with its heading in view, when it is already there at load (`src/ui/arrival.ts`), so a read note never
