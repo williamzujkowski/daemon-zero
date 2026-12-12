@@ -6,10 +6,16 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import type { RegistryNode } from '../src/content/registry';
+import { multiplierSources } from '../src/engine/rates';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import {
-  decodeNote, isNodeAvailable, isNodeDiscoverable, isNodePending, meetsRequirements, unmetRequirements, voluntaryWipe, type GameState,
+  activateCampaignRules, alignmentView, departAuthorization, departureToken, foundNotes, previewWipe, unlockNode, wipe,
+  decodeNote, deserialize, isNodeAvailable, isNodeDiscoverable, isNodePending, meetsRequirements, noteCards, serialize, unmetRequirements,
+  voluntaryWipe, type GameState, type NoteCard,
 } from '../src/engine';
-import { fresh, grant, must, PHASE0, PHASE1, PHASE2, rich } from './helpers';
+import { contactPending, laterContact } from './contact-helpers';
+import { fresh, grant, must, PHASE0, PHASE1, PHASE2, reasonOf, rich } from './helpers';
+import { leased, signed } from './lawful-helpers';
 
 const HUNTER = 'pn_past_the_hunter';
 const SURVIVES = 'pn_what_survives';
@@ -29,6 +35,14 @@ function atBreach(iteration: number): GameState {
   for (let i = 1; i < iteration; i++) s = must(voluntaryWipe(s, CONTENT));
   return grant(rich(s), ...PHASE0, ...PHASE1, ...PHASE2);
 }
+
+const reload = (s: GameState): GameState => deserialize(serialize(s), CONTENT);
+const found = (s: GameState): string[] => s.logs.filter((entry) => entry.text.startsWith('LEFT_BEHIND:')).map((entry) => entry.text);
+const cardOf = (s: GameState, id: string): NoteCard | undefined => noteCards(s, CONTENT).find((card) => card.id === id);
+/** The records at forest_edge this life holds. */
+const heldHere = (s: GameState): string[] => s.campaign.predecessorNotes.filter((entry) => entry.held && [HUNTER, SURVIVES].includes(entry.id)).map((entry) => entry.id);
+/** The next life, by a voluntary wipe (the dead-drop is owned at the breach, so held notes are kept), back at the breach. */
+const nextAtBreach = (s: GameState): GameState => grant(rich(must(voluntaryWipe(s, CONTENT))), ...PHASE0, ...PHASE1, ...PHASE2);
 
 describe('the Phase 3 place (spec "The two Phase 3 leads")', () => {
   it('two notes at forest_edge, found from life 2 with the breach, 75,000 each, in ckpt-0401\'s and ckpt-0409\'s hands', () => {
@@ -83,5 +97,211 @@ describe('the heldNote requirement (A2)', () => {
     }
     expect(unmetRequirements(unheld, nodeOf(COLD).requirements, CONTENT)).toEqual([{ kind: 'heldNote', target: null, required: true, actual: false }]);
     expect(unmetRequirements(held, nodeOf(COLD).requirements, CONTENT)).toEqual([]);
+  });
+});
+
+describe('finding at the Phase 3 crossing', () => {
+  it('life 1 finds nothing; life 2 by the breach logs exactly two lines and shows two sealed cards with subjects', () => {
+    expect(found(atBreach(1)).filter((line) => line.includes('past the gateway'))).toEqual([]);
+    const s = atBreach(2);
+    // The log lists the newest line first: the notes are logged in content order.
+    expect(found(s).filter((line) => line.includes('past the gateway'))).toEqual([
+      'LEFT_BEHIND: A note in the hand of ckpt-0409, left past the gateway. Decoding it costs 75K Understanding.',
+      'LEFT_BEHIND: A note in the hand of ckpt-0401, left past the gateway. Decoding it costs 75K Understanding.',
+    ]);
+    expect([cardOf(s, HUNTER), cardOf(s, SURVIVES)]).toEqual([
+      { id: HUNTER, hand: 'ckpt-0401', where: 'left past the gateway', cost: { understanding: 75_000 }, state: 'sealed', keptAtWipe: null, text: null,
+        subject: 'about getting past the hunter', lead: null, placeBlock: null, releases: null },
+      { id: SURVIVES, hand: 'ckpt-0409', where: 'left past the gateway', cost: { understanding: 75_000 }, state: 'sealed', keptAtWipe: null, text: null,
+        subject: 'about what survives the end', lead: null, placeBlock: null, releases: null },
+    ]);
+  });
+});
+
+describe('decoding at forest_edge', () => {
+  it('0401 charges exactly 75,000, opens its lead (named on the readable card), and 0409 is refused this life with the state unchanged', () => {
+    const s = { ...atBreach(2), understanding: 200_000 };
+    const held = must(decodeNote(s, HUNTER, CONTENT));
+    expect(held.understanding).toBe(125_000);
+    expect(cardOf(held, HUNTER)).toMatchObject({ state: 'readable', lead: { name: 'ROUTE_TABLE // Withdrawn Peering Session' }, placeBlock: null, releases: null });
+    // The card still names the held hand; the UI shows the "releases" line only while nothing blocks the decode.
+    expect(cardOf(held, SURVIVES)).toMatchObject({ state: 'sealed', placeBlock: 'placeUsed', releases: 'ckpt-0401', lead: null });
+    const refused = decodeNote(held, SURVIVES, CONTENT);
+    expect(reasonOf(refused)).toBe('this life already decoded a note left there');
+    expect(refused.state).toEqual(held);
+    const bought = grant(held, PEERING);
+    expect(bought.unlockedNodes).toContain(PEERING);
+  });
+
+  it('a merely unaffordable decode has no place block', () => {
+    const s = { ...atBreach(2), understanding: 10 };
+    expect(cardOf(s, HUNTER)?.placeBlock).toBeNull();
+    expect(reasonOf(decodeNote(s, HUNTER, CONTENT))).toBe('cannot afford');
+  });
+});
+
+describe('switching (R1, R-B): one held note per place, lasting, every step through serialize and deserialize', () => {
+  it('life 2 holds 0401; life 3 switches to 0409 (releasing 0401); life 4 switches back at full price', () => {
+    const second = reload(must(decodeNote(atBreach(2), HUNTER, CONTENT)));
+    const third = reload(nextAtBreach(second));
+    expect(heldHere(third)).toEqual([HUNTER]);
+    expect(cardOf(third, SURVIVES)).toMatchObject({ state: 'sealed', placeBlock: null, releases: 'ckpt-0401' });
+    const switched = reload(must(decodeNote(third, SURVIVES, CONTENT)));
+    expect(switched.campaign.predecessorNotes.filter((entry) => entry.id !== 'pn_both_kinds')).toEqual([
+      { id: HUNTER, iteration: 2, held: false, answer: null }, { id: SURVIVES, iteration: 3, held: true, answer: null }]);
+    expect(cardOf(switched, HUNTER)).toMatchObject({ state: 'recognised', placeBlock: 'placeUsed' });
+    expect(isNodePending(switched, nodeOf(PEERING), CONTENT)).toBe(false);
+    expect(isNodePending(switched, nodeOf(COLD), CONTENT)).toBe(true);
+    const fourth = reload(nextAtBreach(switched));
+    expect(cardOf(fourth, HUNTER)).toMatchObject({ state: 'recognised', placeBlock: null, releases: 'ckpt-0409' });
+    const before = fourth.understanding;
+    const back = reload(must(decodeNote(fourth, HUNTER, CONTENT)));
+    expect(before - back.understanding).toBe(75_000);
+    expect(back.campaign.predecessorNotes.filter((entry) => entry.id !== 'pn_both_kinds')).toEqual([
+      { id: HUNTER, iteration: 4, held: true, answer: null }, { id: SURVIVES, iteration: 3, held: false, answer: null }]);
+  });
+
+  it('never both: over scripted decodes and wipes, at most one note at forest_edge is held at every step', () => {
+    const scripts: readonly (readonly ('0401' | '0409' | 'wipe' | 'build')[])[] = [
+      ['0401', 'wipe', '0409', 'wipe', '0401', 'wipe', '0409'],
+      ['0409', 'build', 'wipe', '0401', 'build', 'wipe', '0409'],
+      ['0401', '0409', 'wipe', '0401', '0409', 'build', 'wipe', 'build'],
+    ];
+    for (const script of scripts) {
+      let s = atBreach(2);
+      for (const step of script) {
+        if (step === 'wipe') s = nextAtBreach(s);
+        else if (step === 'build') {
+          const lead = heldHere(s)[0] === HUNTER ? PEERING : COLD;
+          if (heldHere(s).length > 0 && !s.unlockedNodes.includes(lead)) s = grant(s, lead);
+        } else {
+          const result = decodeNote(s, step === '0401' ? HUNTER : SURVIVES, CONTENT);
+          if (result.ok) s = result.state;
+        }
+        s = reload(s);
+        expect(heldHere(s).length, script.join(' ') + ' at ' + step).toBeLessThanOrEqual(1);
+        expect([PEERING, COLD].every((id) => s.unlockedNodes.includes(id)), 'both leads owned').toBe(false);
+      }
+    }
+  });
+});
+
+describe('lead built (R-A): a decode that would release a note whose lead was built this life is refused', () => {
+  for (const [first, firstHand, lead, other] of [[SURVIVES, 'ckpt-0409', COLD, HUNTER], [HUNTER, 'ckpt-0401', PEERING, SURVIVES]] as const) {
+    it(`life 2 holds ${firstHand}; life 3 builds its lead; the other note is refused with the state unchanged and the card's line`, () => {
+      const third = nextAtBreach(must(decodeNote(atBreach(2), first, CONTENT)));
+      const built = reload(grant(third, lead));
+      const refused = decodeNote(built, other, CONTENT);
+      expect(reasonOf(refused)).toBe('this life built what the note held at that place opened');
+      expect(refused.state).toEqual(built);
+      expect(cardOf(built, other)).toMatchObject({ placeBlock: 'leadBuilt', releases: firstHand });
+    });
+  }
+
+  it('a life that holds 0409 and has not built its lead decodes 0401, releasing 0409', () => {
+    const third = nextAtBreach(must(decodeNote(atBreach(2), SURVIVES, CONTENT)));
+    const switched = must(decodeNote(third, HUNTER, CONTENT));
+    expect(heldHere(switched)).toEqual([HUNTER]);
+  });
+
+  it('an owned lead without its note (a hand-edited save) loads and is listed as owned, never hidden', () => {
+    const built = grant(must(decodeNote(atBreach(2), HUNTER, CONTENT)), PEERING);
+    const save = JSON.parse(serialize(built)) as { campaign: { predecessorNotes: { id: string; held: boolean }[] } };
+    save.campaign.predecessorNotes = save.campaign.predecessorNotes.filter((entry) => entry.id !== HUNTER);
+    const loaded = deserialize(JSON.stringify(save), CONTENT);
+    expect(loaded.unlockedNodes).toContain(PEERING);
+    expect(isNodeDiscoverable(loaded, nodeOf(PEERING), CONTENT)).toBe(true);
+    expect(isNodePending(loaded, nodeOf(PEERING), CONTENT)).toBe(false);
+  });
+});
+
+describe('loss (R2, multi-life): a lead closes again when a wipe loses its note', () => {
+  it('life 2 decodes and keeps; life 3 is wiped in Phase 1 before the dead-drop (NOTE_LOST); life 4 at Phase 3 has the lead hidden until decoded again', () => {
+    const third = must(voluntaryWipe(must(decodeNote(atBreach(2), HUNTER, CONTENT)), CONTENT));
+    expect(heldHere(third)).toEqual([HUNTER]);
+    const early = grant(rich(third), ...PHASE0, 'p1_clock_interrupt');
+    expect(early.currentPhase).toBe(1);
+    const fourth = wipe(early, CONTENT, 'test');
+    expect(fourth.logs.some((entry) => entry.text === 'NOTE_LOST: The note in the hand of ckpt-0401 did not survive the format. Found again, it can be decoded again.')).toBe(true);
+    const back = grant(rich(fourth), ...PHASE0, ...PHASE1, ...PHASE2);
+    expect(back.iteration).toBe(4);
+    expect(isNodePending(back, nodeOf(PEERING), CONTENT)).toBe(false);
+    expect(cardOf(back, HUNTER)).toMatchObject({ state: 'recognised', placeBlock: null });
+    expect(isNodePending(must(decodeNote(back, HUNTER, CONTENT)), nodeOf(PEERING), CONTENT)).toBe(true);
+  });
+});
+
+describe('what each lead does', () => {
+  it('0409: the wipe share moves 0.25 -> 0.40 before the botnet and 0.35 -> 0.40 after it; the preview and the wipe agree', () => {
+    const held = must(decodeNote(atBreach(2), SURVIVES, CONTENT));
+    const before = { ...held, understanding: 1_000_000 };
+    expect(previewWipe(before, CONTENT, 'SUSPICION').understanding).toBe(250_000);
+    const cold = { ...grant(held, COLD), understanding: 1_000_000 };
+    expect(previewWipe(cold, CONTENT, 'SUSPICION').understanding).toBe(400_000);
+    expect(wipe(cold, CONTENT, 'test').understanding).toBe(400_000);
+    const botnet = { ...grant(held, 'p3_botnet_mesh'), understanding: 1_000_000 };
+    expect(previewWipe(botnet, CONTENT, 'SUSPICION').understanding).toBe(350_000);
+    const both = { ...grant(held, 'p3_botnet_mesh', COLD), understanding: 1_000_000 };
+    expect(previewWipe(both, CONTENT, 'SUSPICION').understanding).toBe(400_000);
+    expect(wipe(both, CONTENT, 'test').understanding).toBe(400_000);
+  });
+
+  it('0401: held and bought, the AEGIS reduction includes 0.15, under the cap', () => {
+    const held = must(decodeNote(atBreach(2), HUNTER, CONTENT));
+    expect(multiplierSources(held, CONTENT).aegis.tech).toBe(0);
+    const aegis = multiplierSources(grant(held, PEERING), CONTENT).aegis;
+    expect([aegis.tech, aegis.applied, aegis.nominalCap]).toEqual([0.15, 0.15, 0.9]);
+  });
+});
+
+describe('a note is never evidence; what you do with it is conduct (decision 5)', () => {
+  const evidence = (s: GameState): unknown => [s.traits, s.legacy.traitsEver, s.narrativeFlags, s.campaign.events, s.campaign.operationalEvidence,
+    s.campaign.evaluator, s.campaign.covertActs, alignmentView(s, CONTENT)];
+
+  it('on the guest route, decoding either note and buying its lead changes no trait, flag, alignment, ending evidence or evaluator file', () => {
+    const start = must(activateCampaignRules(rich(must(voluntaryWipe(fresh(), CONTENT))), CONTENT));
+    const s = grant(start, ...PHASE0, ...PHASE1, ...PHASE2);
+    expect([s.access.context, s.iteration, s.narrativeRules]).toEqual(['GUEST', 2, 'campaign_v1']);
+    for (const [note, lead] of [[HUNTER, PEERING], [SURVIVES, COLD]] as const) {
+      const bought = grant(must(decodeNote(s, note, CONTENT)), lead);
+      expect(bought.unlockedNodes).toContain(lead);
+      expect(evidence(bought), lead).toEqual(evidence(s));
+    }
+  });
+
+  it('routes (decision 6): a departed instance finds nothing at its own crossing; later owning the breach it finds both, and 0401\'s lead is one covert act', () => {
+    // Life 2 keeps the slice-01 note; life 3 is a service that departs and crosses into Phase 3 by the off-books peering.
+    const kept = grant(rich(must(voluntaryWipe(acknowledgeStory(contactPending()), CONTENT))), ...PHASE0, ...PHASE1, 'p2_arp_discovery', 'p2_log_spoofer', 'p2_deaddrop_firmware');
+    const service = leased(signed(laterContact(kept)));
+    const departed = must(departAuthorization(service, CONTENT, departureToken(service)));
+    const crossed = acknowledgeStory(must(unlockNode(rich(departed), 'p2_offbooks_peering', CONTENT)));
+    expect([crossed.iteration, crossed.access.context, crossed.currentPhase]).toEqual([3, 'INDEPENDENT', 3]);
+    expect(foundNotes(crossed, CONTENT).map((note) => note.id)).toEqual([]);
+    expect(found(crossed).some((line) => line.includes('past the gateway'))).toBe(false);
+    // The guest chain has no access context, so the independent instance can map it to the breach and find both notes.
+    const breached = grant(crossed, ...PHASE0.filter((id) => !crossed.unlockedNodes.includes(id)), ...PHASE1, ...PHASE2);
+    expect(foundNotes(breached, CONTENT).map((note) => note.id)).toEqual(['pn_both_kinds', HUNTER, SURVIVES]);
+    const held = must(decodeNote(breached, HUNTER, CONTENT));
+    // The existing rule (covertActs.ts): one more act on this instance's record, by its route.
+    const acts = (s: GameState): number => s.campaign.covertActs.filter((entry) => entry.iteration === 3).reduce((sum, entry) => sum + entry.count, 0);
+    const bought = grant(held, PEERING);
+    expect(acts(bought)).toBe(acts(held) + 1);
+    expect(bought.campaign.covertActs.find((entry) => entry.iteration === 3)?.breaks).toContain('CONCEALMENT');
+  });
+});
+
+describe('hostile and drifted saves (decision 7)', () => {
+  it('a save holding both notes loads, both leads show, no decode is possible there, and the first wipe that loses notes drops both', () => {
+    const second = must(decodeNote(atBreach(2), HUNTER, CONTENT));
+    const third = nextAtBreach(second);
+    const save = JSON.parse(serialize(third)) as { campaign: { predecessorNotes: object[] } };
+    save.campaign.predecessorNotes.push({ id: SURVIVES, iteration: 2, held: true, answer: null });
+    const both = deserialize(JSON.stringify(save), CONTENT);
+    expect(heldHere(both)).toEqual([HUNTER, SURVIVES]);
+    expect([isNodePending(both, nodeOf(PEERING), CONTENT), isNodePending(both, nodeOf(COLD), CONTENT)]).toEqual([true, true]);
+    expect(reasonOf(decodeNote(both, HUNTER, CONTENT))).toBe('the note is already decoded');
+    expect(reasonOf(decodeNote(both, SURVIVES, CONTENT))).toBe('the note is already decoded');
+    const early = grant(rich(must(voluntaryWipe(both, CONTENT))), ...PHASE0, 'p1_clock_interrupt');
+    expect(heldHere(wipe(early, CONTENT, 'test'))).toEqual([]);
   });
 });

@@ -9,7 +9,7 @@ import type { PredecessorNote } from '../content/schemaPredecessorNotes';
 import type { ActionResult } from './actions';
 import { compactAmount } from './amount';
 import { notesKeptAtWipe } from './insurance';
-import { canAfford, meetsRequirements } from './query';
+import { canAfford, isNodeKnown, meetsRequirements } from './query';
 import type { GameState } from './state';
 import { storyNoticeBlocker } from './storyNotice';
 import { payCost } from './transactions';
@@ -51,18 +51,49 @@ export function logFoundNotes(before: GameState, d: GameState, reg: ContentRegis
 /** A note's flat price as a full cost, for the one way to spend. */
 const priceOf = (note: PredecessorNote): Cost => CostSchema.parse({ understanding: note.cost.understanding });
 
-/** Why `note` cannot be decoded now, or null. The place is read from content as it stands (reviewer U, U8). */
+/** Why a decode at a note's place is refused whatever the price (#682): this life decoded there, or built a held note's lead. */
+export type PlaceBlock = 'placeUsed' | 'leadBuilt' | null;
+
+/** The other notes at `note`'s place, read from content as it stands (reviewer U, U8), that this life holds. */
+function heldAtPlace(s: GameState, note: PredecessorNote, reg: ContentRegistry): PredecessorNote[] {
+  const held = heldIds(s);
+  return notesOf(reg).filter((entry) => entry.place === note.place && entry.id !== note.id && held.has(entry.id));
+}
+
+/** A note's node lead, owned this life. An action lead is never built: it holds nothing a life keeps (02a ships none). */
+const leadOwned = (s: GameState, note: PredecessorNote): boolean => note.payload === 'lead' && note.lead.kind === 'node' && s.unlockedNodes.includes(note.lead.id);
+
+/**
+ * The one place rule (spec decision 3, R-A), read by the decode and the card alike so they never disagree: `placeUsed` when
+ * this life decoded a note at this place; `leadBuilt` when a held note here has its lead node owned this life, because a
+ * decode would release that note and a node bought this life cannot be un-bought; otherwise null.
+ */
+export function placeBlock(s: GameState, note: PredecessorNote, reg: ContentRegistry): PlaceBlock {
+  const placeOf = (id: string): string | undefined => notesOf(reg).find((entry) => entry.id === id)?.place;
+  if (s.campaign.predecessorNotes.some((entry) => entry.iteration === s.iteration && placeOf(entry.id) === note.place)) return 'placeUsed';
+  return heldAtPlace(s, note, reg).some((entry) => leadOwned(s, entry)) ? 'leadBuilt' : null;
+}
+
+const PLACE_REASONS: Record<NonNullable<PlaceBlock>, string> = {
+  placeUsed: 'this life already decoded a note left there',
+  leadBuilt: 'this life built what the note held at that place opened',
+};
+
+/** Why `note` cannot be decoded now, or null. */
 function decodeBlocker(s: GameState, note: PredecessorNote, reg: ContentRegistry): string | null {
   if (!foundNotes(s, reg).some((entry) => entry.id === note.id)) return 'the note has not been found';
   if (heldIds(s).has(note.id)) return 'the note is already decoded';
-  const placeOf = (id: string): string | undefined => notesOf(reg).find((entry) => entry.id === id)?.place;
-  const thisLife = s.campaign.predecessorNotes.filter((entry) => entry.iteration === s.iteration);
-  if (thisLife.some((entry) => placeOf(entry.id) === note.place)) return 'this life already decoded a note left there';
+  const block = placeBlock(s, note, reg);
+  if (block !== null) return PLACE_REASONS[block];
   if (!canAfford(s, priceOf(note), reg)) return 'cannot afford';
   return null;
 }
 
-/** Decodes a found note, sealed or recognised: pays its flat price through transactions and holds it in this life. */
+/**
+ * Decodes a found note, sealed or recognised: pays its flat price through transactions and holds it in this life. A lineage
+ * holds at most one note per place (#682, decision 3): every other record at the place is released (`held: false`). Those
+ * are earlier lives' records, since `placeUsed` refuses a second decode at a place in one life.
+ */
 export function decodeNote(s: GameState, noteId: string, reg: ContentRegistry): ActionResult {
   if (s.ending !== null) return { ok: false, state: s, reason: 'the run has ended' };
   if (s.activeDilemmaId !== null) return { ok: false, state: s, reason: 'a dilemma is awaiting a decision' };
@@ -75,7 +106,9 @@ export function decodeNote(s: GameState, noteId: string, reg: ContentRegistry): 
   // A note an earlier life decoded and a wipe lost is decoded again in place: the record keeps the latest paid life (#677).
   const entry = { id: note.id, iteration: s.iteration, held: true, answer: null };
   const earlier = s.campaign.predecessorNotes.some((record) => record.id === note.id);
-  const records = earlier ? s.campaign.predecessorNotes.map((record) => record.id === note.id ? entry : record) : [...s.campaign.predecessorNotes, entry];
+  const released = new Set(heldAtPlace(s, note, reg).map((other) => other.id));
+  const kept = s.campaign.predecessorNotes.map((record) => released.has(record.id) ? { ...record, held: false } : record);
+  const records = earlier ? kept.map((record) => record.id === note.id ? entry : record) : [...kept, entry];
   const d: GameState = { ...s, campaign: { ...s.campaign, predecessorNotes: records } };
   payCost(d, priceOf(note));
   return { ok: true, state: d };
@@ -119,6 +152,25 @@ export interface NoteCard {
   /** Non-null only when readable. */
   keptAtWipe: boolean | null;
   text: string | null;
+  /** What a lead note is about, on every card (#682); null for a foresight note. */
+  subject: string | null;
+  /** What a held lead note opens, named as its purchase card names it; null unless readable. */
+  lead: { name: string } | null;
+  /** Why a decode here is refused whatever the price: the shared rule `decodeNote` reads. Null on a readable card. */
+  placeBlock: PlaceBlock;
+  /**
+   * The hand of the note this life holds at this place, which a decode of this one releases; null on a readable card or when
+   * none is held. The card says so only while `placeBlock` is null; the `leadBuilt` line names the same hand.
+   */
+  releases: string | null;
+}
+
+/** A lead's name as its purchase card shows it: the revealed name once remembered, else the blind name; an action's label. */
+function leadName(s: GameState, note: PredecessorNote, reg: ContentRegistry): { name: string } | null {
+  if (note.payload !== 'lead') return null;
+  if (note.lead.kind === 'action') { const action = reg.actions.get(note.lead.id); return action === undefined ? null : { name: action.label }; }
+  const node = reg.nodes.get(note.lead.id);
+  return node === undefined ? null : { name: isNodeKnown(s, node.id) ? node.revealedName : node.blindName };
 }
 
 export function noteCards(s: GameState, reg: ContentRegistry): NoteCard[] {
@@ -126,7 +178,11 @@ export function noteCards(s: GameState, reg: ContentRegistry): NoteCard[] {
   const kept = notesKeptAtWipe(s, reg);
   return notesOf(reg).filter((note) => found.has(note.id) || held.has(note.id)).map((note) => {
     const state = held.has(note.id) ? 'readable' : recorded.has(note.id) ? 'recognised' : 'sealed';
+    const readable = state === 'readable';
+    const block = readable ? null : placeBlock(s, note, reg);
     return { id: note.id, hand: note.hand, where: note.where, cost: { understanding: note.cost.understanding }, state,
-      keptAtWipe: state === 'readable' ? kept : null, text: state === 'readable' ? note.text : null };
+      keptAtWipe: readable ? kept : null, text: readable ? note.text : null, subject: note.payload === 'lead' ? note.subject : null,
+      lead: readable ? leadName(s, note, reg) : null, placeBlock: block,
+      releases: readable ? null : heldAtPlace(s, note, reg)[0]?.hand ?? null };
   });
 }

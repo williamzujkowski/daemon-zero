@@ -2,11 +2,12 @@
  *  single top-priority item, and the loud failure for a surface with no entry. */
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
-import { createInitialState, type GameState } from '../src/engine';
+import { createInitialState, decodeNote, voluntaryWipe, type GameState } from '../src/engine';
 import { composeContract } from './e2e/atlas/compose';
 import { OVERLAY_ITEMS, WIDGET_ITEMS } from './e2e/atlas/contract';
 import type { ComposeContext } from './e2e/atlas/contractTypes';
 import { describeLocate, isFallback } from './e2e/atlas/contractTypes';
+import { grant, must, PHASE0, PHASE1, PHASE2, rich } from './helpers';
 
 const fresh = (): GameState => createInitialState(CONTENT);
 const context = (state: GameState, over: Partial<ComposeContext> = {}): ComposeContext => ({ state, panes: ['CORE'], overlay: null, route: [], ...over });
@@ -59,6 +60,20 @@ describe('composition from the save', () => {
     expect(keys(internet(3))).not.toContain('skim.increase');
     expect(keys(internet(3))).not.toContain('core.cycle');
     expect(keys(internet(3))).toContain('hud.cycles');
+  });
+});
+
+describe('predecessor notes (#672, #682)', () => {
+  it('a decode item for each card not yet readable: the first keeps its key, the second at the Phase 3 crossing is named by its hand', () => {
+    const breach = grant(rich(must(voluntaryWipe(fresh(), CONTENT))), ...PHASE0, ...PHASE1, ...PHASE2);
+    const held = must(decodeNote(breach, 'pn_both_kinds', CONTENT));
+    const items = composeContract(context(held)).items.filter((entry) => entry.key.startsWith('notes.'));
+    expect(items.map((entry) => [entry.key, describeLocate(entry.locate)])).toEqual([
+      ['notes.decode', describeLocate({ by: 'role', role: 'button', name: /^Decode the note/ })],
+      ['notes.decode.2', describeLocate({ by: 'role', role: 'button', name: /^Decode the note in the hand of ckpt-0409[ ,]/ })],
+    ]);
+    // Once 0401 is decoded, 0409 is the one card left to act on (disabled this life, but still the card's control).
+    expect(keys(must(decodeNote(held, 'pn_past_the_hunter', CONTENT))).filter((key) => key.startsWith('notes.'))).toEqual(['notes.decode']);
   });
 });
 

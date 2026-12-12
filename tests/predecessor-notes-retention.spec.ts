@@ -186,7 +186,7 @@ describe('multi-life', () => {
 describe('the find and the card after a wipe (#677)', () => {
   const TEXT = 'Out here some luck is real and some was set down for you to pick up. I took both kinds. I never learned to tell them apart, only that the second kind exists.';
   const finds = (s: GameState) => s.logs.filter((entry) => entry.text.startsWith('LEFT_BEHIND:')).map((entry) => entry.text);
-  const card = { id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 } };
+  const card = { id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, subject: null, lead: null, placeBlock: null, releases: null };
 
   it('lost: no card before the find; at the find the recognised line with the price and a recognised card, no text', () => {
     const third = wipe(decodedWith(), CONTENT, 'test');

@@ -53,7 +53,7 @@ describe('finding', () => {
     expect(found(s)).toEqual([FOUND]);
     expect(foundNotes(s, CONTENT).map((note) => note.id)).toEqual([NOTE]);
     expect(s.unlockedWidgets).toContain('PREDECESSOR_NOTES');
-    expect(noteCards(s, CONTENT)).toEqual([{ id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, state: 'sealed', keptAtWipe: null, text: null }]);
+    expect(noteCards(s, CONTENT)).toEqual([{ id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, state: 'sealed', keptAtWipe: null, text: null, subject: null, lead: null, placeBlock: null, releases: null }]);
     expect(s.campaign.predecessorNotes).toEqual([]);
     // Found is a query: later purchases do not find it again.
     expect(found(grant(s, 'p2_arp_discovery'))).toEqual([FOUND]);
@@ -165,7 +165,7 @@ describe('decoding', () => {
     const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
     const third = keptInto(decoded);
     expect(foundNotes(third, CONTENT)).toEqual([]);
-    expect(noteCards(third, CONTENT)).toEqual([{ id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, state: 'readable', keptAtWipe: false, text: TEXT }]);
+    expect(noteCards(third, CONTENT)).toEqual([{ id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, state: 'readable', keptAtWipe: false, text: TEXT, subject: null, lead: null, placeBlock: null, releases: null }]);
   });
 
   it('a decode under legacy rules survives activation, unpaid', () => {

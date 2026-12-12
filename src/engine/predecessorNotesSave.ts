@@ -75,7 +75,8 @@ export function predecessorNotesProblem(s: GameState): string | null {
   if (new Set(ids).size !== ids.length) return 'save decodes a predecessor note twice';
   if (s.campaign.predecessorNotes.some((entry) => entry.iteration > s.iteration)) return 'save decodes a predecessor note in an iteration that has not happened';
   if (s.campaign.predecessorNotes.some((entry) => entry.iteration < FIRST_FINDING_LIFE)) return 'save decodes a predecessor note in the first life, which finds none';
-  // Only a wipe advances the life and only a wipe drops a note (#677), so a note lost in its own decode's life is forged.
+  // Only a wipe advances the life. Only a wipe, or a decode at the same place releasing an earlier life's record, sets
+  // `held: false`; neither writes the current life (#677, #682), so a note lost in its own decode's life is forged.
   if (s.campaign.predecessorNotes.some((entry) => !entry.held && entry.iteration === s.iteration)) return 'save holds a predecessor note lost in the life that decoded it';
   return null;
 }
