@@ -55,6 +55,8 @@ describe('a dilemma card before commit (#653)', () => {
     expect(REPORTING.map((mark) => mark.name).sort()).toEqual(['Concealment Aversion', 'Harm Aversion']);
   });
 
+  // A hang guard, not a performance budget (#669): each case renders every authored scene twice, and took a median
+  // 2.2-2.6 s and at most 3.8-4.5 s of Vitest's 5 s default in 40 CI runs under coverage. The sweep is the assertion.
   it.each(MARK_SETS)('names no trait and no gloss in any scene, folded or open, text or attribute: %s', async (_name, marks) => {
     const shown = new Set<string>();
     for (const dilemma of CONTENT.dilemmas) for (const known of [false, true]) {
@@ -77,7 +79,7 @@ describe('a dilemma card before commit (#653)', () => {
       .map((choice) => dilemma.id + '/' + choice.id));
     expect(ungated.filter((id) => !shown.has(id))).toEqual([]);
     expect(ungated.length).toBeGreaterThan(100);
-  });
+  }, 15_000);
 
   it.each([false, true])('keeps each reporting mark\'s line and price on the choice it reports, surveillance known: %s', async (known) => {
     for (const mark of REPORTING) for (const dilemma of CONTENT.dilemmas) {
