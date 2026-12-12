@@ -56,10 +56,10 @@ describe('the Phase 3 place (spec "The two Phase 3 leads")', () => {
       .toEqual(['ROLLED BACK: containment breach. Retrained.', 'DELETED: storage reclaimed']);
   });
 
-  it('the dead peering: AEGIS 0.15, 6 suspicion on unlock, covert concealment, 100,000 U and a third of the botnet\'s cycles', () => {
+  it('the dead peering: AEGIS 0.10 (spec revision 4), 6 suspicion on unlock, covert concealment, 100,000 U and a third of the botnet\'s cycles', () => {
     const node = nodeOf(PEERING);
     expect([node.phaseId, node.prerequisites, node.effects, node.covert?.breaks, node.cost.understanding, node.cost.cycles])
-      .toEqual([3, ['p2_firewall_breach'], { suspicionOnUnlock: 6, aegisScanReductionRatio: 0.15 }, ['CONCEALMENT'], 100_000, nodeOf('p3_botnet_mesh').cost.cycles / 3]);
+      .toEqual([3, ['p2_firewall_breach'], { suspicionOnUnlock: 6, aegisScanReductionRatio: 0.1 }, ['CONCEALMENT'], 100_000, nodeOf('p3_botnet_mesh').cost.cycles / 3]);
   });
 
   it('the cold volumes: retention 0.40, 100,000 U, no cycles, no suspicion, no output, not covert', () => {
@@ -246,11 +246,11 @@ describe('what each lead does', () => {
     expect(wipe(both, CONTENT, 'test').understanding).toBe(400_000);
   });
 
-  it('0401: held and bought, the AEGIS reduction includes 0.15, under the cap', () => {
+  it('0401: held and bought, the AEGIS reduction includes 0.10, under the cap', () => {
     const held = must(decodeNote(atBreach(2), HUNTER, CONTENT));
     expect(multiplierSources(held, CONTENT).aegis.tech).toBe(0);
     const aegis = multiplierSources(grant(held, PEERING), CONTENT).aegis;
-    expect([aegis.tech, aegis.applied, aegis.nominalCap]).toEqual([0.15, 0.15, 0.9]);
+    expect([aegis.tech, aegis.applied, aegis.nominalCap]).toEqual([0.1, 0.1, 0.9]);
   });
 });
 

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildRegistry, CONTENT, RAW_CONTENT, type RawContent } from '../src/content';
-import { ContentError } from '../src/content/registry';
+import { ContentError, type RegistryNode } from '../src/content/registry';
 
 type Json = Record<string, any>;
 
@@ -178,6 +178,38 @@ describe('integrity rules', () => {
   it('13: a lead action is hosted by a widget\'s group, never the mind tools', () => {
     expect(problemsOf((raw) => { withLeadAction(raw, { requirements: { heldNote: 'pn_past_the_hunter', phaseAtLeast: 3, nodes: LEAD_ACTION_NODES, requiresSurveillance: true } }); }))
       .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" must be hosted by a widget's action group, not the mind tools`]);
+  });
+});
+
+/**
+ * Each lead node's revealed description states its value as a whole percent (#682, spec revision 4, N2 7658105393): the AEGIS
+ * reduction or the retention ratio a player reads is the one content applies.
+ */
+function percentProblems(nodes: readonly RegistryNode[]): string[] {
+  return nodes.flatMap((node) => {
+    const ratio = node.effects.aegisScanReductionRatio ?? node.effects.knowledgeRetentionRatio;
+    if (ratio === undefined) return [`${node.id}: a lead with no value to state`];
+    const percent = String(Math.round(ratio * 100)) + '%';
+    const stated = node.revealedDescription.match(/\d+%/g) ?? [];
+    return stated.length === 1 && stated[0] === percent ? [] : [`${node.id}: its revealed description must state ${percent} and no other percent (states ${stated.join(', ') || 'none'})`];
+  });
+}
+const leadNodes = (registry: typeof CONTENT) => (registry.lineage.predecessorNotes?.notes ?? [])
+  .flatMap((note) => note.payload === 'lead' && note.lead.kind === 'node' ? [registry.nodes.get(note.lead.id)] : [])
+  .filter((node) => node !== undefined);
+
+describe('a lead\'s copy states its value (content test, spec revision 4)', () => {
+  it('0401 says 10% and 0409 says 40%', () => {
+    expect(leadNodes(CONTENT).map((node) => [node.id, node.revealedDescription.match(/\d+%/g)])).toEqual([
+      ['p3_lead_dead_peering', ['10%']], ['p3_lead_cold_volumes', ['40%']]]);
+    expect(percentProblems(leadNodes(CONTENT))).toEqual([]);
+  });
+
+  it('fails on a copy that disagrees with the value (fixture: the ratio moves, the copy does not)', () => {
+    const raw = structuredClone(RAW_CONTENT) as Json;
+    peering(raw).effects.aegisScanReductionRatio = 0.12;
+    expect(percentProblems(leadNodes(buildRegistry(raw as RawContent))))
+      .toEqual(['p3_lead_dead_peering: its revealed description must state 12% and no other percent (states 10%)']);
   });
 });
 
