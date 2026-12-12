@@ -1409,7 +1409,7 @@ raised to make room. When a spec runs close to its limit, the run gets cheaper i
   worker thread, which is its own isolate outside the coverage session, and returns the result by structured clone.
   A run moves there only with evidence that the merged coverage report keeps every line, which means comparing CI's
   `unit coverage` table before and after. Today the careful runs in `tests/sim.spec.ts` (shared report, determinism,
-  original game, kernel-log), `tests/sim-assignment.spec.ts`, `tests/sim-report.spec.ts` and `tests/observation-sim.spec.ts` (#659: the careful second iteration with and without finds, four runs added there from the start; the observation paths are covered in-process by `tests/observation-engine.spec.ts`), the two ten-hour campaign returns in `tests/note-ghost-margin.spec.ts` (#669: STEALTH_RETURN and EVALUATING_RETURN; `tests/sim-reachable.spec.ts` still plays both policies in-process on shorter budgets), the 7.75 h reckless audit in `tests/retraining-audit.spec.ts` (#669; the audit script is outside the coverage report, and its bookkeeping is pinned in-process by that file's three constructed cases), and since the near-limit pass (#669, PR #686) `tests/sim.spec.ts`'s six reckless runs, `tests/ending-saves.spec.ts`'s 12,000 s legacy run, `tests/assignment-window.spec.ts`'s careful run by phase, the careful campaign behind `campaignMoment()` (`tests/continuity.spec.ts`, `tests/two-invoices.spec.ts`, `tests/unattended-auditor.spec.ts`, `tests/reserved-transformer.spec.ts`) and `tests/reserved-transformer.spec.ts`'s play from a declined grid offer to the ending (a scenario may take its start state as input, by structured clone) run this way. The other reckless
+  original game, kernel-log), `tests/sim-assignment.spec.ts`, `tests/sim-report.spec.ts` and `tests/observation-sim.spec.ts` (#659: the careful second iteration with and without finds, four runs added there from the start; the observation paths are covered in-process by `tests/observation-engine.spec.ts`), the two ten-hour campaign returns in `tests/note-ghost-margin.spec.ts` (#669: STEALTH_RETURN and EVALUATING_RETURN; `tests/sim-reachable.spec.ts` still plays both policies in-process on shorter budgets), the 7.75 h reckless audit in `tests/retraining-audit.spec.ts` (#669; the audit script is outside the coverage report, and its bookkeeping is pinned in-process by that file's three constructed cases), and since the near-limit pass (#669, PR #686) `tests/sim.spec.ts`'s six reckless runs, `tests/ending-saves.spec.ts`'s 12,000 s legacy run, `tests/assignment-window.spec.ts`'s careful run by phase, the careful campaign behind `campaignMoment()` (`tests/continuity.spec.ts`, `tests/two-invoices.spec.ts`, `tests/unattended-auditor.spec.ts`, `tests/reserved-transformer.spec.ts`) and `tests/reserved-transformer.spec.ts`'s play from a declined grid offer to the ending (a scenario may take its start state as input, by structured clone) run this way; `tests/predecessor-notes-absent.spec.ts` keeps the no-notes paths the reckless pins reached covered in-process. The other reckless
   runs (`tests/sim-reachable.spec.ts`, `tests/release-qualification.spec.ts`) and the shorter runs stay in-process and keep the engine's sim paths covered. A run
   that moves to a worker also gets a limit that holds: an in-process run blocks the test worker, so Vitest reports its
   timeout only after the run ends, and a hang never ends. A determinism check compares two
@@ -1466,6 +1466,26 @@ a70616c, a runner at 1.34 times bfa4244's), and 5.0-7.4 s locally with or withou
 table was identical to 69b88cf's, every row; it truncates long uncovered-line lists, so coverage was also compared
 exactly: the rest of the unit suite's `coverage-final.json` on 69b88cf already covers every statement, function and
 branch the in-process run covered (0 of 12,284 missing), so the union is the same 39,441 before and after.
+
+Measured on #669 a third time, for the near-limit pass (PR #686, on main at da8e386 and 29abf6f). Over the merged `unit
+coverage` logs of 40 hosted heads, counting each test only on heads with its current spec, these were within 35% of
+their limit or would pass it at 2.4 times their median: ending-saves' legacy ending (median 32.9 s, max 55.6 s, two
+timeouts, of 60 s), continuity's player-selected offer (34.1 / 54.3 of 60), assignment-window's careful run (34.7 / 52.6
+of 60), reserved-transformer's decline (18.6 / 34.2 of 45), the 60 s hooks of two-invoices, unattended-auditor and
+reserved-transformer that play the same campaign (about 33-36 s / 53-56 s, read from file minus test time), sim.spec's
+six reckless runs (12-18 / 20.8 of 30), and on the 5 s default ui-number-surfaces (two timeouts), cooperative-route,
+departed-route-copy, ui-release-covert (two), release-covert-onramp, release-save, authorized-network, access-roundtrip,
+ui-dilemma-trait-hidden (three) and second-pass-fixtures (medians 2.0-3.3 s, maxima 3.0-4.8 s). The campaigns moved to
+worker threads; the fixtures built inside 5 s tests are built once; the three inherent sweeps got 15 s hang guards in a
+limits-only commit. On the PR's two heads (78069589, 6e4c5b6) the worker tests took 18.7 / 20.5 s (legacy ending), 21.9
+/ 19.0 s (careful run by phase), 9.2 / 12.0 s (decline) and 5.6-8.2 s (reckless runs), on shards whose other tests ran
+1.57 and 1.62 times their usual time; the fixture tests took 1-30 ms and the authorized-network test 0.6-1.0 s. The
+merged coverage table at 6e4c5b6 equals main 29abf6f's in all 563 lines, and the coverage maps in the blob reports
+match item for item (18,825 statements, 5,703 functions, 15,728 branches). The first head lost 10 items (3 statements,
+7 branches): the no-manifest paths that only sim.spec's reckless runs on notes-less content reached.
+`tests/predecessor-notes-absent.spec.ts` now pins those paths in-process, and the old in-process runs' 19,567 covered
+items locally are all in the second head's coverage. sim-report's careful sequence (already in a worker, 11.6 / 19.6 s
+of 30) and audio-assets' decode (29 / 42 s of 60, ffmpeg) were left as they are.
 
 **A changed assertion, for the maintainer to see (#659, PR #662).** `tests/retraining-audit.spec.ts` changed inside
 feature commit `6035e21` rather than in a commit of its own, which AGENTS.md asks for when a gate changes; history is
