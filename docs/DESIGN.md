@@ -1046,9 +1046,10 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   (`p2_lawful_charter`). The guest chain has no access context, so an independent instance that later maps it to the
   breach does find both notes (tested).
 - **What each lead is for.** For reckless or pressured lineages, Phase 3 is where AEGIS strikes: 0401 means fewer strikes
-  (later, not abolished; 0.30 abolished them in the probe, so 0.15 is the cap), and 0409 means more kept per strike. For a
-  careful returner both leads move Phase 3 by under 1%; the choice matters for lineages struck in Phase 3. The decoder rows
-  are in docs/BALANCE.md.
+  and 0409 means more kept per strike. The spec capped 0401 at 0.15 because 0.30 abolished the reckless wall in its probe;
+  the decoder's measurement shows 0.15 also lets GREEDY through to an ending in 10 h (13 wipes, ENCLOSURE at 8.26 h,
+  against 22 wipes and never past Phase 3). That is reported as an open design question on #682; the approved value
+  ships until it is decided. For a careful returner both leads move Phase 3 by under 1%. Rows: docs/BALANCE.md.
 - **Hostile and drifted saves.** Load runs no requirement check on owned nodes and reads no content place. Accepted and
   bounded: a save that owns a lead without its note (now reachable only by editing the save: one node worth about its
   price); a forged `held: true` (one lead); two held records at one place, forged or after a content edit that merges
