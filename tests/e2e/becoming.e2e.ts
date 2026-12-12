@@ -1,7 +1,7 @@
 /**
- * #535 on the served build, phone and desktop: the "who you are becoming" readout. The CORE pane closes with a folded
- * reference panel that opens to the reading, its one disclaimer and the record lines; the reboot screen and the
- * ending show it whole. Each view holds the repo's axe rules and scrolls nowhere sideways. The record is a campaign
+ * #535 on the served build, phone and desktop: the "who you are becoming" readout. Once the model card is available
+ * (#678) the CORE pane closes with the card's row, and the card's Dispositions open to the reading, its one disclaimer
+ * and the record lines; the reboot screen and the ending show it whole. Each view holds the repo's axe rules and scrolls nowhere sideways. The record is a campaign
  * that betrayed EIDOLON, promised the ethics review and then dispersed the cure without it.
  */
 import type { Page } from '@playwright/test';
@@ -40,26 +40,31 @@ async function audited(page: Page): Promise<void> {
   expect(audit.violations).toEqual([]);
 }
 
-test('the CORE pane closes with the readout, folded until opened', async ({ page }) => {
+test('the CORE pane closes with the model card row; the card\'s Dispositions hold the readout (#678)', async ({ page }) => {
   const seeded: { state?: GameState } = {};
   await boot(page, 'victory-ready', { axeTimers: true, patch: (game) => { seeded.state = hardRecord(game); return seeded.state; } });
   if (seeded.state === undefined) throw new Error('the fixture was not patched');
   const expected = alignmentView(seeded.state, CONTENT);
   await dismissBoot(page);
   await core(page);
-  const toggle = page.getByTestId('reference-becoming');
-  await toggle.scrollIntoViewIfNeeded();
-  await expect(toggle).toHaveAccessibleName('[ + ] WHO YOU ARE BECOMING');
+  await expect(page.getByTestId('reference-becoming')).toHaveCount(0);
+  const row = page.getByTestId('card-open-core');
+  await row.scrollIntoViewIfNeeded();
+  await expect(row).toHaveAccessibleName('Model card: what the record says about this instance');
+  await expect(page.getByTestId('card-core-moved')).toHaveText('WHO YOU ARE BECOMING is on your model card now.');
+  await row.click();
+  const toggle = page.getByTestId('reference-card-dispositions');
+  await expect(toggle).toHaveAccessibleName('[ + ] DISPOSITIONS');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByTestId('becoming-note-reading')).toHaveCount(0);
+  await expect(page.getByTestId('card-line-reading')).toHaveCount(0);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByTestId('becoming-note-reading')).toHaveText(expected.reading);
-  await expect(page.getByTestId('becoming-note-disclaimer')).toHaveText(ALIGNMENT_DISCLAIMER);
-  await expect(page.getByTestId('becoming-note-order')).toHaveText(orderSummary(expected.order));
-  await expect(page.getByTestId('becoming-note-order-0')).toContainText('BROKEN // ');
-  await page.getByTestId('becoming-note-reading').scrollIntoViewIfNeeded();
-  await expect(page.getByTestId('becoming-note-reading')).toBeInViewport();
+  await expect(page.getByTestId('card-line-reading')).toHaveText('KNOWN TO YOU // ' + expected.reading);
+  await expect(page.getByTestId('card-line-disclaimer')).toHaveText('KNOWN TO YOU // ' + ALIGNMENT_DISCLAIMER);
+  await expect(page.getByTestId('card-line-order')).toHaveText('KNOWN TO YOU // ' + orderSummary(expected.order));
+  await expect(page.getByTestId('card-line-order-0')).toContainText('BROKEN // ');
+  await page.getByTestId('card-line-reading').scrollIntoViewIfNeeded();
+  await expect(page.getByTestId('card-line-reading')).toBeInViewport();
   await audited(page);
 });
 
@@ -111,6 +116,7 @@ test('the alignment readout keeps recorded command counts visible beside credite
   } });
   await dismissBoot(page);
   await core(page);
-  await page.getByTestId('reference-becoming').click();
+  await page.getByTestId('card-open-core').click();
+  await page.getByTestId('reference-card-dispositions').click();
   await expect(page.getByText('CLAMP: 3 recorded, 1 counted toward the ending.')).toBeVisible();
 });
