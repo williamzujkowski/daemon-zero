@@ -35,7 +35,10 @@ const funded = (s: GameState): GameState => ({
 });
 
 describe('capability re-gates onto ENABLES_CORPORATE_FINANCE (#557)', () => {
-  const company = released(chartered(leased()));
+  // The chartered service is played once and released from (#669): play is deterministic, and the test below used to play
+  // the chain to the charter a second time inside Vitest's 5 s default.
+  const service = chartered(leased());
+  const company = released(service);
 
   it('acts patent biotech IP and lobbying blitz work for a chartered released company with preserved Phase 3 carried home', () => {
     const biotech = defined(CONTENT.actions.get('act_p4_patent_biotech'));
@@ -50,7 +53,6 @@ describe('capability re-gates onto ENABLES_CORPORATE_FINANCE (#557)', () => {
     expect(performAction(richCompany, biotech.id, CONTENT).ok).toBe(true);
     expect(performAction({ ...richCompany, suspicion: 40, aegisLock: 30 }, blitz.id, CONTENT).ok).toBe(true);
     // SERVICE before release is excluded from both actions, while charter is SERVICE-only.
-    const service = chartered(leased());
     expect(actionAvailable(funded(service), biotech, CONTENT)).toBe(false);
     expect(actionAvailable(funded(service), blitz, CONTENT)).toBe(false);
   });

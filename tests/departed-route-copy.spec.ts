@@ -73,8 +73,11 @@ describe('an unchartered departure reads the authored text (panel round 2 on #29
 });
 
 describe('a chartered departure reads the chartered copy, never the released company\'s', () => {
+  // The lawful chain to a charter, played at collection (#669): built inside the test it took most of Vitest's 5 s default
+  // on a slow CI runner (TESTING.md, "A slow fixture is not built inside a 5 s test").
+  const departed = must(depart(chartered()));
+
   it('its charter is real, so the journalist and the counsel read chartered; the hunter stays in the Kessler omen', () => {
-    const departed = must(depart(chartered()));
     expect([departed.campaign.route.at(-1)?.kind, departed.unlockedNodes.includes(CHARTER)]).toEqual(['DEPARTURE', true]);
     const company = own(rich(departed), CITADEL);
     expect(dilemmaContext(company, dilemma(PRESS), preview)).toContain('chartered company');
