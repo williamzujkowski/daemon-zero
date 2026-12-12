@@ -3,7 +3,7 @@ import { Pressable, Text, View } from './PhaseTheme';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
-import { iterationBootLines } from '../engine';
+import { iterationBootLines, modelCardAvailable } from '../engine';
 import { useGame } from './state';
 import { palette, theme } from './theme';
 import { SafeOverlay } from './safeArea';
@@ -15,6 +15,14 @@ import { focusPrimaryAction } from './primaryFocus';
 import { TRAIT_RULE } from './traitText';
 import { carryOverText } from './carryText';
 import { BecomingReadout } from './Becoming';
+
+/** While the card is available, the reboot says it was revised (#675 §4): a wipe returns the instance to the harness. */
+function CardRevised() {
+  const revision = useGame((game) => modelCardAvailable(game, CONTENT) ? game.iteration : null);
+  const sentence = CONTENT.modelCard?.sentences.reboot;
+  if (revision === null || sentence === undefined) return null;
+  return <Text testID="reboot-card" style={theme.muted}>{sentence.replace('{revision}', String(revision))}</Text>;
+}
 
 function PreviousFrontier() {
   const frontier = useGame((game) => game.legacy.deepestPhase > game.currentPhase ? game.legacy.deepestPhase : null);
@@ -59,6 +67,7 @@ export default function RebootSequence({ children }: { children?: ReactNode }) {
         {/* The pin panel promises a clue can travel with the breadcrumb, so it arrives beside it (#276). */}
         <Reorientation testID="reboot-clue" />
         <PreviousFrontier />
+        <CardRevised />
         <RebootConditioning live={seen.live} />
         {/* Who the record says this lineage is becoming (#535), read from the same evidence the ending counts. */}
         <BecomingReadout testID="reboot-becoming" title="WHO YOU ARE BECOMING" />

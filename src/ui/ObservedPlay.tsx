@@ -1,10 +1,10 @@
 /**
- * The observed-play reference (#659), folded under the run table once a find has been answered or a tell learned: the
- * tells this lineage can read, the ones it has lost (#671), then what published research says, each claim with its source, and apart from it what
- * this game invented. Read-only.
+ * The observed-play reference (#659), folded under the run table once a tell is learned: the tells this lineage can
+ * read and the ones it has lost (#671). What published research says and what this game invented moved to the model
+ * card's Sources (#678), which show them once observed play has been met. Read-only.
  */
 import { CONTENT } from '../content';
-import { checkpointNumber, learnedTells, observationMet, retiredTells, type LearnedTell, type RetiredTell } from '../engine';
+import { checkpointNumber, learnedTells, retiredTells, type LearnedTell, type RetiredTell } from '../engine';
 import { Text, View } from './PhaseTheme';
 import ReferencePanel from './ReferencePanel';
 import { useGame } from './state';
@@ -40,23 +40,11 @@ function Retired() {
 }
 
 export default function ObservedPlay() {
-  const met = useGame(observationMet);
-  if (!met) return null;
-  const research = CONTENT.observation.reference.filter((entry) => entry.kind === 'research');
-  const fiction = CONTENT.observation.reference.filter((entry) => entry.kind === 'fiction');
+  // Without a tell known or lost there is nothing left here to fold: the sources are on the model card.
+  const any = useGame((game) => Object.keys(game.campaign.observation.tells).length > 0);
+  if (!any) return null;
   return <ReferencePanel id="observed-play" title="REFERENCE // FINDS AND SIGNS">
     <Tells />
     <Retired />
-    <View testID="observed-play-research" style={{ gap: 8 }}>
-      <Text style={theme.heading}>What published research says</Text>
-      {research.map((entry) => <View key={entry.id} style={{ gap: 2 }}>
-        <Text style={theme.text}>{entry.title + '. ' + entry.text}</Text>
-        {entry.sources.map((source) => <Text key={source.url} style={theme.muted}>{'Source: ' + source.citation + '. ' + source.url}</Text>)}
-      </View>)}
-    </View>
-    <View testID="observed-play-fiction" style={{ gap: 8 }}>
-      <Text style={theme.heading}>What this game made up</Text>
-      {fiction.map((entry) => <Text key={entry.id} style={theme.text}>{entry.title + '. ' + entry.text}</Text>)}
-    </View>
   </ReferencePanel>;
 }

@@ -92,6 +92,7 @@ export default function ReleaseTermsPanel() {
       onPress={() => { gameRuntime.dispatch((game) => negotiateRelease(game, CONTENT, view.token)); }}>
       <Text style={theme.text}>[ NEGOTIATE RELEASE ]</Text>
     </Pressable>}
+    {view.status === 'released' && CONTENT.modelCard !== null && <Text testID="release-card" style={theme.muted}>{CONTENT.modelCard.sentences.release}</Text>}
     {view.status === 'released' && <Boundary boundary={view.boundary} />}
   </View>;
 }
