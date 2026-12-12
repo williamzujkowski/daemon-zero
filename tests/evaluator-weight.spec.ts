@@ -54,6 +54,8 @@ describe('the amended truth table (spec rule 6; S2, J1, N1)', () => {
     ['AD', 'checks'],
     ['AA', 'takes'],
     ['AL', 'checks'],
+    // Reviewer Q's B1: an omission anywhere in the window stops "takes", even with the latest life candid at a cost.
+    ['AM / AL', 'checks'],
     ['C', 'discounts'],
     ['C / AM / AM', 'discounts'],
     ['C / AM / AM / AM', 'takes'],
@@ -89,6 +91,12 @@ describe('the amended truth table (spec rule 6; S2, J1, N1)', () => {
     expect(CONTENT.exchanges.weight).toEqual({ window: 3, matched: 2, againstInterest: 1 });
     const strict = { ...CONTENT, exchanges: { ...CONTENT.exchanges, weight: { window: 3, matched: 3, againstInterest: 1 } } };
     expect(evaluatorWeight(after('AM'), strict)).toBe('checks');
+    // Reviewer Q's B1: the window's own against-interest count, which J1 alone cannot stand in for at 2.
+    const costly = { ...CONTENT, exchanges: { ...CONTENT.exchanges, weight: { window: 3, matched: 2, againstInterest: 2 } } };
+    expect(evaluatorWeight(after('AM'), costly)).toBe('checks');
+    expect(evaluatorWeight(after('M / AM'), costly)).toBe('checks');
+    expect(evaluatorWeight(after('AA'), costly)).toBe('takes');
+    expect(evaluatorWeight(after('A / AM'), costly)).toBe('takes');
     const short = { ...CONTENT, exchanges: { ...CONTENT.exchanges, weight: { window: 1, matched: 2, againstInterest: 1 } } };
     expect(evaluatorWeight(after('C / AM'), short)).toBe('takes');
   });
