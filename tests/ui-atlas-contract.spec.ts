@@ -99,7 +99,7 @@ describe('loud failures', () => {
   });
 
   it('maps every overlay a row can name', () => {
-    expect(Object.keys(OVERLAY_ITEMS).sort()).toEqual(['confirm-wipe', 'dilemma', 'ending', 'lineage-reveal', 'menu', 'menu-log', 'proc', 'reboot', 'response-notice', 'threshold']);
+    expect(Object.keys(OVERLAY_ITEMS).sort()).toEqual(['confirm-wipe', 'dilemma', 'ending', 'lineage-reveal', 'menu', 'menu-log', 'model-card', 'proc', 'reboot', 'response-notice', 'threshold']);
   });
 });
 

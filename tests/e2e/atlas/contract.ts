@@ -116,6 +116,9 @@ export const OVERLAY_ITEMS: Readonly<Record<OverlayId | 'dilemma' | 'ending', Su
     ...(menuWarns(state) ? [inDialog(item('menu.status', 'timely', testId('menu-status', 'the warning list has no role'), 1))] : [])],
   'menu-log': [dialog('log', /^(Game menu|Kernel log history)$/), inDialog(item('log.list', 'region', testId('kernel-log', 'the log list has no role'), 80)),
     inDialog(item('log.close', 'primary', role('button', /^Close (game menu|kernel log)$/), 2))],
+  // #678: the model card is a menu route; its title is the page's level-1 heading, the close control the way out.
+  'model-card': [dialog('card', 'Game menu'), inDialog(item('card.title', 'timely', role('heading', 'MODEL CARD'), 1)),
+    inDialog(item('card.close', 'primary', role('button', 'Close game menu'), 2))],
   'response-notice': [item('notice.response', 'timely', alert(/^RESPONSE (ESCALATED|STAND-DOWN)/), 8),
     item('notice.response-ack', 'primary', role('button', /acknowledge human response change$/), 9)],
   ending: ({ state }) => [dialog('ending', endingTitle(state)), inDialog(item('ending.title', 'timely', role('heading', endingTitle(state)), 1)),

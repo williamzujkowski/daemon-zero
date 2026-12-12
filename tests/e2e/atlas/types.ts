@@ -43,7 +43,7 @@ export interface StageOverrides {
 export type RouteSurface = 'assignment' | 'note' | 'review' | 'recall' | 'service-grant' | 'segment' | 'channel' | 'release' | 'departure';
 
 export type OverlayId =
-  | 'menu' | 'menu-log' | 'proc' | 'confirm-wipe' | 'threshold' | 'lineage-reveal' | 'response-notice' | 'reboot';
+  | 'menu' | 'menu-log' | 'model-card' | 'proc' | 'confirm-wipe' | 'threshold' | 'lineage-reveal' | 'response-notice' | 'reboot';
 
 export interface StageRow {
   /** kebab-case, unique; also the gallery anchor and the evidence file stem. */
