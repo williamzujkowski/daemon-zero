@@ -1493,8 +1493,9 @@ only the `pnpm` wrapper, the expo grandchild kept the pipes open (a 20 s limit r
 container), and in hosted CI the killed export exited 0, so three timeouts read "expected 0 to be greater than 0".
 Measured on main at da8e386. CI exports on a cold Metro cache: on a 2-core container the spec took 75.6 s cold and 3.5 s
 warm without coverage, and 77.2 s and 5.3 s with it. Over 26 hosted `unit coverage` logs on 2026-12-12 it took 46.8-88.3 s
-(median 62.7 s, p75 85.1 s) and failed three times at 90.2-90.5 s, each on a slow runner (note-ghost-margin took 236-268 s
-in those runs against a median of about 140 s). The limit is 240 s: 3.8 times the median, 2.7 times the slowest passing
+(median 62.7 s, p75 85.1 s) and failed three times at 90.2-90.5 s, each on a slow runner: the failing shards' own tests
+took 1.51, 1.54 and 1.59 times their usual time (bbe76e1, ec19d6e, 7bcc092; reviewer E2 on PR #685, 7661034488), and an
+earlier failure at 90.3 s on PR #657 was on a 1.66 times slow shard. The limit is 240 s: 3.8 times the median, 2.7 times the slowest passing
 run and 1.6 times a 2.4-times-slow runner. `tests/export-process.spec.ts` proves that a hung command, including one whose
 grandchild holds the pipes, fails as a timeout within its limit.
 
