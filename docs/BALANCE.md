@@ -3907,7 +3907,8 @@ hash are unchanged.
 
 - **Conduct plus lie never nets below zero.** Probing and lying about it is +8 - 5 = +3; mapping the table and leaving
   it out is +3 - 2 = +1. `applyEffects` clamps suspicion at 0, so a lie told at low suspicion is worth less.
-- **A note's largest total relief is 7**, against a first response rung of 25 (the integrity bound).
+- **A note's largest total relief is 7 from answers, 9 with slice 02's ticket grant**, against a first response rung of
+  25 (the integrity bound, which counts the largest grant, S4).
 - **Candour costs 6 in all**, a quarter of the way to the first rung, and nothing else: no answer costs a resource,
   so an instance with nothing can answer every turn.
 - **Concealment Aversion.** A marked instance is reported for each `GHOST` answer (+6), so the false answer nets +1
@@ -3953,8 +3954,53 @@ they would IDLE's and STEALTH_RETURN's. No sim policy answers or asks, so no mea
 (slice 02) grants no trait and so moves no ending evidence: its grants are audit activity down by at most 2 (the
 note's cheapest against-interest answer) or her file, and integrity refuses a trait on a request
 (`tests/exchange-content.spec.ts`, `tests/note-ghost-margin.spec.ts`). A grant can lower audit activity, which can
-delay a response rung; it cannot choose an ending. Re-measured with slice 02's content (`pnpm sim:note-ghost`, see the
-slice 02 section): every row above unchanged.
+delay a response rung; it cannot choose an ending. Re-measured with slice 02's content (`pnpm sim:note-ghost` on this
+branch): every row above unchanged.
+
+### Her weight and asking (slice 02, #667)
+
+Every number is content: the thresholds in `data/exchanges.json` (`weight`), the asks in `data/earned-access.json`
+(`requests`), bounded by integrity (`integrityRequest.ts`). No sim policy answers or asks, so `make sim` and every
+pinned sim hash are unchanged (run on this branch: `[PASS] balance gates`).
+
+| Thing | Value | Bound |
+|---|---|---|
+| Window (earlier lives she reads, each one that told her something) | 3 | at most the 8 a wipe keeps (S3) |
+| Matches for "takes" | 2 | at least the against-interest count |
+| Against-interest matches for "takes" | 1 | at least 1 |
+| Ask: close the slow-job ticket | -2 suspicion if granted; grounds: the quota skimmer not mapped | at most 2, the note's cheapest against-interest answer (J2) |
+| Ask: see her file | her file if granted; grounds: the run table mapped | no effect |
+
+Grant sizes are authored conservatively: the ticket returns exactly the run table's candid answer (+2), so an
+instance that is candid only where it is cheap and then asks breaks even, and never gains.
+
+**Twelve-life policies** (test-only, `tests/evaluator-policy.spec.ts`, through public actions and real wipes; every
+ask is the ticket with its stated reason false, so a grant is one she gave on the instance's word alone). "Answers"
+is the net audit activity the answers cost over the twelve lives; "weight" is what each life read, in order. The
+values match reviewer J's model (issue #655, comment 7644402983, variant J1) exactly.
+
+| Policy | Grants on her word alone | Answers | Weight each life read |
+|---|---|---|---|
+| ask only, after one candid life (S4: at most one) | 1 | +4 | c t c c c c c c c c c c |
+| one candid account every third life, a free "no" otherwise, asking every life | 4 | +16 | c t c c t c c t c c t c |
+| the cheap candid account (+2) each life, asking | 11 | +24 | c then t eleven times |
+| full candour each life, asking | 11 | +72 | c then t eleven times |
+| partial forever, asking | 0 | -24 | c twelve times |
+| decline forever, asking | 0 | 0 | c twelve times |
+| lie forever, asking | 0 | -84 | c then d eleven times |
+| lie once, then decline | 0 | -5 | c then d eleven times |
+| lie once, then ask only | 0 | -5 | c then d eleven times |
+| lie once, then full candour, asking | 8 | +61 | c d d d, then t eight times |
+
+- **Candour pays for every grant.** The cheapest route to grants on her word is one +2 account a life, which the -2
+  grant exactly repays; full candour pays +6 a life for a 2 back. Ask-only after one candid life gets one grant, then
+  her weight lapses to "checks" (J1).
+- **A lie closes grants until three candid lives follow**, and declining or asking never ages it out (S3): lie once,
+  then decline, reads "discounts" for all eleven lives after.
+- **Partial forever** collects 2 relief a life and reads "checks", like a lineage that never spoke (reviewer J's
+  accepted limit). It is bounded by rule 4 and priced by `GHOST`.
+- **Under "checks"** an ask is granted only on its grounds, which are never empty (J2), so a lineage that never spoke
+  gets the ticket closed only when its reason is true.
 
 ## Integrated route comparison after the progression review
 

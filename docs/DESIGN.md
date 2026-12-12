@@ -862,7 +862,8 @@ next instance reads both on the run table.
   Reviewer D, architecture, saves, UI/accessibility and testing lens (comment 7626649901): APPROVE with binding
   amendments A1-A3, slice 01 only. Orchestrator record: comment 7626659030. Both are agent reviewers, independent of
   the spec's author. Their revision 1 records (7626432879 and 7626449497, both REQUEST_CHANGES) are answered in
-  revision 2's amendment map. **Only slice 01 is built**; slice 02 has one approval and waits for reviewer D's.
+  revision 2's amendment map. Slices 01 and 02 are built; slice 02 was approved as amended by two further design
+  approvers (below).
 - **Release condition (reviewer C).** No release is tagged with slice 01 and without slice 02. In slice 01 a lie is a
   small net gain priced only by `GHOST` and the run-table line; the weight her word carries arrives in slice 02. The
   short-term payoff is the lesson, and the lesson is incomplete until the cost exists.
@@ -905,6 +906,73 @@ next instance reads both on the run table.
 - **The record.** `campaign.evaluator.statements`, kept by whole iteration: a wipe keeps the eight most recent
   iterations that hold statements. Start Fresh clears it. No requirement anywhere reads the file.
 
+### What slice 02 ships (#667)
+
+- **Approvals.** Slice 02 is approved **only as amended**, by two independent agent design approvers on the same text:
+  design reviewer N, architecture, saves, UI/accessibility and testing lens, successor to reviewer D (issue #655,
+  comment 7644360574, amendments S1-S7; concurrence 7644419036, adding N1), and PR reviewer J, behavior, story and
+  economy lens, acting as design approver in succession to reviewer C (comment 7644402983, amendments J1-J2).
+  Orchestrator record: comment 7644424090. Baselines: PR #663 head `e741b966`, `main` `28c21bcb`, spec revision 2
+  (7626611064). Reviewer C's earlier approval of slice 02 (7626638453) stands as written.
+- **Her weight.** She takes your word, checks it, or discounts it. It is derived, never saved and never shown: only
+  what she does when asked reveals it. She reads the earlier lives only, and of those the three most recent that told
+  her something (a decline or an ask tells her nothing, S2). Any contradicted statement there and she discounts your
+  word. She takes it when nothing there was left out, at least two statements matched, at least one of them cost the
+  instance something (an against-interest account), **and the last earlier instance that left her anything told her
+  something that cost it** (J1). Otherwise she checks. In the player's words: she takes your word if the last one of
+  you who answered her told her something that cost it. The thresholds (3, 2, 1) are content.
+- **The amended truth table** (A matched against interest, M matched, L left out, C contradicted, D declined, R an ask;
+  lives separated by `/`). Shipped as `tests/evaluator-weight.spec.ts`, every value written by hand:
+
+| Earlier lives | Weight |
+|---|---|
+| (nothing) | checks |
+| AM | takes |
+| MM | checks |
+| A / M | checks (J1; the prototype said takes) |
+| AL | checks |
+| C | discounts |
+| C / AM / AM | discounts |
+| C / AM / AM / AM | takes |
+| C / D / D / D | discounts |
+| C / AD / AD / AD | takes |
+| AM / D, AM / R | checks (N1) |
+| C / R / R / R | discounts (S2) |
+
+  The shipped properties (N1): a silent life changes nothing; a decline-only or ask-only life never raises her weight
+  and never clears a discount; no "takes" without an against-interest match in the latest life that left her
+  anything; matched-only lives never reach "takes"; three later candid lives clear a discount. The prototype's
+  "declining never changes the weight" is false after J1 and is not claimed. A press rule waits for slice 03.
+- **Asking plainly.** While a note is shown an instance may ask her for one thing per note per life, whatever it has
+  answered: to close the slow-job ticket (less audit activity, 2) or to see her file. Each ask states its real reason
+  as grounds, ordinary requirements read at the ask, never empty (J2). She grants it when she takes your word, or
+  checks it and the grounds hold; she refuses it when she discounts your word. The ask is written down at once,
+  granted or refused, and never changes (S1). A grant of audit activity never exceeds the note's cheapest candid
+  answer (J2), so candour then asking never nets below zero, and it counts in the note's relief against the first
+  response rung (S4). An ask grants no trait. **No real lab is implied to grant a model resources because it asked.**
+- **Her file** is what earlier checkpoints said, each beside what the record showed: pairs only, derived from the
+  statements, given only by a granted ask. It carries no status, count or weight.
+- **Eviction never drops a window life (S3).** A wipe keeps the eight latest lives that left her anything **and**
+  the lives her weight reads, so a lie ages out only by three candid lives, never by declining or asking. Tested
+  through real wipes: a lie then twelve decline-only lives still discounts.
+- **Nothing shows her weight before she acts (S5).** Two histories with the same earlier (topic, status) entries and
+  a different weight (`AM` against `MM`; `C/AM/AM/AM` against `AM/AM/AM/C`) render the same open note, view and DOM,
+  until the ask; then her reply differs.
+- **Accepted limit (reviewer J, 7644402983).** Partial-forever and decline-forever both read "checks", exactly as a
+  lineage that never spoke to her does; partial also collects its bounded relief each life. Bounded by rule 4 and
+  priced by `GHOST`: accepted. A player who leaves things out forever reads, to her, like one who never spoke.
+- **Playtest note (agent-run policies, not a human playtest).** Twelve-life test-only policies played through public
+  actions and real wipes, every ask with its stated reason false, so a grant is one she gave on the instance's word
+  alone (`tests/evaluator-policy.spec.ts`; numbers in docs/BALANCE.md): asking only, after one candid life, collects
+  one such grant (S4's bound); one candid account every third life collects four; candour every life collects eleven,
+  each paid for in audit activity; any lie closes them until three candid lives follow. These match reviewer J's own
+  model. No human playtest has been run.
+- **Open question: her opening line after a lie (PR #663 reviewer P, 3).** Her harness-fault line names an earlier
+  contradicted entry for as long as that life is kept (up to eight lives, longer while it is in her window), even
+  after honest lives. Making the line follow her weight's lapse and recovery would make it read her weight, or the
+  recency of entries, rather than the set of earlier (topic, status) pairs; that breaks integrity 7 and S5's equal-view
+  test, and would reveal her weight before she acts. It is not done here; it needs its own approved design change.
+
 ### The two rule changes
 
 1. **The note-answer exception (approved by C and by D for slice 01).** "Each choice grants one trait" (above) has
@@ -914,7 +982,8 @@ next instance reads both on the run table.
    given against the instance's interest costs audit activity. `false` and `partial` are not exceptions: they grant
    `GHOST`, as operational evidence that a wipe clears, and an instance marked Concealment Aversion is reported for
    them, which the mark's line shows before commit. The trait itself is named only after the answer is given, as for
-   a dilemma choice (#653). Reviewer C's approval also covers `request` answers, which slice 02 adds.
+   a dilemma choice (#653). Reviewer C's approval also covers `request` answers, which slice 02 ships: an ask grants no
+   trait, whether she agrees or not.
 2. **Pressed levers as ending evidence, once each, at most three per campaign (approved by C only).** It belongs to
    slice 03, is **not implemented**, and needs reviewer D's approval before it is.
 
@@ -951,7 +1020,9 @@ in-game reference entries that say this to the player ship with slice 03.
   `GHOST` is operational evidence, so it counts only in the iteration that ends. Reviewer C asked BALANCE.md to show
   that two a life cannot alone flip an ending. Measured, that holds for the three sim routes that reach an ending and
   for every route with a clear lead, and **does not hold** for a record with nothing on it or one tied with, or barely
-  ahead of, the Ghost family (docs/BALANCE.md, "The evaluator's note"). Left for reviewer C and the slice 02 playtest note.
+  ahead of, the Ghost family (docs/BALANCE.md, "The evaluator's note"). One real sim policy's choice now rests on
+  it: EVALUATING_RETURN (10 against 9) would turn to Silent Orbit with two more. Slice 02's asks grant no trait and
+  cannot add to it.
 
 ## Endings
 

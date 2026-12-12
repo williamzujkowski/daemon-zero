@@ -1345,7 +1345,7 @@ Desktop terminal layout is unchanged. Verification and limits: REVIEW-LARGE-TEXT
 
 ## The evaluator's note (#655)
 
-Slice 01 of "The evaluator has a voice" (DESIGN.md, "The evaluator's notes"). `src/ui/EvaluatorNote.tsx`, CORE block
+Slices 01 and 02 of "The evaluator has a voice" (DESIGN.md, "The evaluator's notes"). `src/ui/EvaluatorNote.tsx`, CORE block
 `note`, directly before `offer`. It renders nothing for a first run, on the original game, after the escape or once a
 route event has moved the instance off the guest job.
 
@@ -1382,7 +1382,8 @@ route event has moved the instance off the guest job.
   - **latched**: once the row has been in view, the note opened or the cue pressed, it stays away for that load and
     iteration. A reload, an import or the next instance may show it again. Nothing is saved;
   - **lowest priority, no stacking**: absent while an omen, a decision, a story notice, the response notice, the
-    run-ending alert band or the contact notice shows;
+    run-ending alert band or the contact notice shows. The contact notice counts only where it is drawn (off CORE,
+    #284): with CORE open a waiting ticket draws no notice, so the cue stays (slice 01 follow-up, PR #663 reviewer Q);
   - pressing it moves focus to the note's row, which brings it just below the pinned HUD; it does not reselect the
     pane (that scrolls to the top). There is no animation at all, so none under reduced motion. From another pane it
     opens CORE first and goes to the row once it is mounted;
@@ -1397,7 +1398,23 @@ route event has moved the instance off the guest job.
     content moves up by its 44 px. Chromium's scroll anchoring held the reader's place in the browser run; native
     behaviour is unverified.
 - **The run table.** Under each listed run that left statements, one muted, indented line per statement: what was
-  said, then the record's side (`run-said-<iteration>-<n>`).
+  said, then the record's side (`run-said-<iteration>-<n>`, keyed by position, since two lines may read alike).
+- **Asking her (slice 02, #667; `src/ui/EvaluatorAsk.tsx`).** Below the open turn (or "Her questions are closed. What
+  you said is on her file." once every turn is answered), while this instance has not asked in this note: a heading
+  `ASK HER // once in this note`, then each ask under its own heading with its text (the plain ask and its reason),
+  "If she agrees:" and what she does (the `Effects` badges, or "She shows you her file."), "If she does not: nothing
+  changes.", and `[ ASK ]` (accessible name "Ask: <label>"), disabled with the reason while a decision or story
+  notice is up. Test ids are positional (`note-ask-0`, `note-ask-0-give`); no request id or kind, and no word for her
+  weight, reaches the DOM. **Nothing on the card says whether she will agree**, and the open note is the same, view
+  and DOM, for histories with the same earlier entries and different weight (reviewer N's S5;
+  `tests/ui-evaluator-ask.spec.ts`).
+- **After the ask.** The ask block is gone; "You asked: <label>", a `REPLY // N. Halloran, evaluation` heading and her
+  reply (granted or refused). An ask made on screen moves focus to the reply's heading; a restored one does not.
+  When she shows her file, `HER FILE` follows: for each earlier checkpoint that answered her, its tag (`ckpt-NNNN`)
+  and one muted, indented line per statement, said then record (`note-file-<page>-<line>`), or "No earlier checkpoint
+  of this job has answered her." Pairs only: no status word, count or weight. The folded row and the cue are
+  unchanged, so the 360x640 fold and the cue's measurements stand; the open note grows by the ask block, which wraps
+  like the answers (not separately measured at 200% text in this slice).
 - **Measured** (docs/UI-SIZES.md, "The evaluator's note"): at 360x640 the row is 44 px, one line, below the last
   purchase; the cue is 44 px and moves the first purchase from 528-572 to 572-616, still above the 640 fold. At 200% text the row wraps to 114 px on a phone width and
   every control of the open note stays reachable with no sideways scroll.

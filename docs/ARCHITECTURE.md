@@ -2306,6 +2306,60 @@ Tests: `tests/exchange-content.spec.ts`, `evaluator-note.spec.ts`, `evaluator-sa
 fixture), `sim-evaluator.spec.ts`, `note-ghost-margin.spec.ts`, `ui-evaluator-note.spec.ts`, `ui-note-cue.spec.ts`, `tests/e2e/evaluator-note.e2e.ts` and the atlas
 stages `it2-note-waiting` and `it2-note-open`.
 
+### Slice 02: her weight and asking plainly (#667)
+
+Approved as amended: design reviewer N (issue #655, comment 7644360574, S1-S7; concurrence 7644419036 with N1) and PR
+reviewer J acting as design approver (7644402983, J1-J2); orchestrator record 7644424090.
+
+**Her weight (`evaluatorWeight.ts`).** `evaluatorWeight(s, reg)` returns `takes`, `checks` or `discounts`. It is never
+saved and is not exported from `src/engine/index.ts`, so the UI cannot reach it; only what she does with an ask shows
+it. It reads only iterations before the current one. The window is the `weight.window` most recent of those holding a
+statement that is neither a decline nor an ask (S2). Any `contradicted` statement there discounts. Otherwise "takes"
+needs no `leftOut`, at least `weight.matched` matches and at least `weight.againstInterest` matches of an answer marked
+`againstInterest`, **and** the latest earlier iteration holding any statement (declines and asks included) must hold
+one such match (J1); anything else checks. A silent life leaves nothing, so it changes nothing; a decline-only or
+ask-only life can only lapse "takes" (N1). The thresholds are content: `exchanges.json` `weight`, a strict object, with
+`window: 3, matched: 2, againstInterest: 1`. There is no press rule yet (slice 03).
+
+**Asks (`evaluatorAsk.ts`, `evaluatorCurrent.ts`).** A note's `requests` are `{ id, label, text, grounds, grants | file,
+granted, refused }`. `noteView` gains `ask` (the cards, a token `<exchange>@<iteration>#ask`, and the pause state; the
+same for every history, S5) and `asked` (what was asked, her reply and, when a file request was granted, `herFile`:
+for each earlier checkpoint, what it said beside the topic's record line, pairs only). `askNote(s, id, reg, token)` is
+the one action: refused for a paused or ended run, no note, a second ask in that note this iteration, a stale token and
+a request the note does not make. She grants when her weight takes the instance's word, or checks it and `grounds`
+hold now; never when she discounts it. A grant's payload goes through `applyEffects`; the ask is saved frozen
+`granted` or `refused` (S1). `evaluatorCurrent.ts` holds the current-note rule both actions read.
+
+**State.** A statement is now one of two strict shapes in the same list, told apart by `kind`: an answer (no `kind`,
+as slice 01 saved it) or an ask `{ kind: 'request', exchange, request, iteration, atSimSec, settled: granted |
+refused }`. Schema 42; the v42 step writes nothing, because no earlier build wrote an ask and an answer carries no kind
+(`tests/fixtures/pre-request-v41.json`, a genuine v41 save, loads through it).
+
+**Eviction (S3).** `keptStatements` keeps the eight most recent iterations holding any statement **and** every
+iteration the window reads, so a lie stays while it is in the window however many decline-only or ask-only lives
+follow. Integrity holds the window no wider than the eight, so `STATEMENT_LIMIT` is `(2 x 8 + 1) x 8`. Keeping again
+what was kept keeps everything, and that is the load check that replaces slice 01's "more than eight earlier
+iterations".
+
+**Loads.** Besides slice 01's refusals: two asks in one note and iteration; an ask naming an answer, or an answer
+naming an ask (an id of the other kind counts as known content, so it is refused rather than dropped); this instance's
+ask granted while the earlier statements discount, or refused while they take (S6; whether a checked ask's grounds
+held cannot be read back, since grounds may be transient); an ask in a note whose opening nodes it does not own. A
+content drop removes an ask's whole note iteration like an answer's.
+
+**Integrity (`integrityRequest.ts`).** Non-empty grounds (J2); one grant, an effect or her file; an effect only of
+cycles up or audit activity down, never a trait; a suspicion grant at most the note's cheapest against-interest cost
+(J2) and counted in the note's relief against the first response rung (S4); ask ids share the answers' id space; each
+note with asks counts one more statement per iteration; notes need thresholds, the window no wider than a wipe keeps,
+and no more against-interest matches than matches.
+
+**Sim.** No policy answers or asks, so every pinned hash is unchanged and the V29-form test stays.
+`tests/evaluator-policy.spec.ts` plays test-only answering and asking policies over twelve lives through real wipes
+and matches reviewer J's model outputs (docs/BALANCE.md).
+
+Tests: `tests/evaluator-weight.spec.ts` (the truth table, values by hand, and N1's properties), `evaluator-ask.spec.ts`,
+`evaluator-request-save.spec.ts`, `evaluator-policy.spec.ts`, `exchange-content.spec.ts`, `ui-evaluator-ask.spec.ts`.
+
 ## Lawful capital and the negotiated release (#230)
 
 The proposal text below records the pre-#233 preview decision state. It is historical
