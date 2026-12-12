@@ -1,5 +1,5 @@
 /**
- * Save rules for #672 (slice 01 of #666). The v43 step moves the typed breadcrumb into a read-only archive and starts an
+ * Save rules for #672 (slice 01 of #666). The v44 step (written as v43, renumbered past #671) moves the typed breadcrumb into a read-only archive and starts an
  * empty decode record. On load, a decode record play could not have written is refused; a record naming a note content no
  * longer has is dropped; a content change to a note's place changes nothing saved (reviewer U, U8).
  */
@@ -20,7 +20,7 @@ const fits = (value: unknown): value is string => typeof value === 'string' && v
 const absent = (save: RawSave, key: string): boolean => !Object.hasOwn(save, key);
 
 /**
- * The v43 step. `legacy.breadcrumbs` holds the distinct non-blank old values, the inherited (older) one first, and
+ * The v44 step. `legacy.breadcrumbs` holds the distinct non-blank old values, the inherited (older) one first, and
  * `campaign.predecessorNotes` starts empty. A raw value the old schema could not have held (not a string, though the
  * inherited one may be null; over the bound) is never archived: the archive is written as a refusal marker in place of
  * an array, so the strict schema refuses the save and its message names `legacy.breadcrumbs` (reviewers X N3, Y 3). An absent field archives nothing: the tests' older-version saves are current saves with newer

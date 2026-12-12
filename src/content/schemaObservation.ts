@@ -31,6 +31,13 @@ export const TellSchema = z.strictObject({
   /** Logged once, when the lineage learns the tell, and listed with it afterwards. */
   learned: z.string().min(20).optional(),
   outcomes: z.array(z.strictObject({ event: z.string().min(1), outcome: snakeId })).min(1).optional(),
+  /**
+   * How many dodges retire the tell (#671): declines of a find showing it present, once armed. Integrity requires 1 to
+   * 5. Read only when a dodge is recorded, so a change moves later dodges and never a saved burn.
+   */
+  burnAfter: z.number().int().optional(),
+  /** Logged once when the tell is retired, and listed with it: what was avoided, and that it stopped being left. */
+  retired: z.string().min(20).optional(),
 });
 
 const referenceText = { id: snakeId, title: z.string().min(5), text: z.string().min(40) };

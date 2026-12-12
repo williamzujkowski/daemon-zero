@@ -43,7 +43,7 @@ function asV5(current: SimReport): unknown {
 function asV39(current: SimReport): SimReport {
   // Idempotent: the older projections below start from one another.
   if (!Object.hasOwn(current.finalState, 'observation')) return current;
-  const report = asV42(current);
+  const report = asV43(current);
   const { observation, ...finalState } = report.finalState;
   const { observation: record, ...campaign } = finalState.campaign;
   if (report.wipes === 0) {
@@ -54,8 +54,8 @@ function asV39(current: SimReport): SimReport {
   return { ...report, finalState: { ...finalState, campaign, legacy: { ...finalState.legacy, runs } } } as unknown as SimReport;
 }
 
-/** The report as v42 wrote it (#672): no bot typed a breadcrumb or decodes a note, so the old fields return at their initial values. */
-function asV42(report: SimReport): SimReport {
+/** The report as v43 wrote it (#672): no bot typed a breadcrumb or decodes a note, so the old fields return at their initial values. */
+function asV43(report: SimReport): SimReport {
   const { legacy: { breadcrumbs, ...legacy }, campaign: { predecessorNotes, ...campaign } } = report.finalState;
   expect([breadcrumbs, predecessorNotes]).toEqual([[], []]);
   // Overridden in place, so every key keeps its position.
@@ -755,15 +755,22 @@ describe('headless balance simulation', () => {
     // AEGIS peak 96.0 -> 99.9%, dilemmas resolved at the end 7 -> 5, epistemic actions 31 -> 28. Ten hours: 29 -> 28
     // wipes (campaign 22 -> 22), still never in Phase 4. The same run on content without the finds is pinned below at
     // the hash this line held before, so the finds are all that moved it.
-    // Moved in #672 (v43, predecessor notes) with every hash below, only by the log: from iteration 2 each crossing into
-    // Phase 2 by the network card logs the note's find line (10 lines; logSeq 1242 -> 1252). Wipes, clock, phases,
-    // dilemmas and every activity count are unchanged, and no bot decodes. The same run on content without the notes is
-    // pinned below at the hash this line held before.
-    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('7f522759c5c878d438d0295c259a9fe1c9a819abe1de65bd1e8201e4667a2730');
-    expect(createHash('sha256').update(JSON.stringify(asV31(greedy))).digest('hex')).toBe('c9d8a49a1512dfda1143cd978857c65ad61a150cc241de4dbd918f9eb484927c');
-    expect(createHash('sha256').update(JSON.stringify(asV30(greedy))).digest('hex')).toBe('c1b4f5e98654d28635b1533ae3a21053cd1a635b79c90d5e30082508d4a6cd41');
-    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(greedy)))).digest('hex')).toBe('61ff16e8e06c90c74850f1482ff2fe4eb42aaef9fa6bb3f9026310c64d11580a');
-    expect(createHash('sha256').update(JSON.stringify(asV14(greedy))).digest('hex')).toBe('957ea428bfff5a361e52220863221d7deb891732f90cad942f43484e436f0a03');
+    // Moved in #671 (slice 02: the salt) with every hash below, and only in play by the deal: the first deal now sets the
+    // campaign salt from the log sequence (163 here), so the planted find of each iteration moves. The bot still takes both
+    // finds every time and springs one test an iteration (7 iterations with finds); it knows both tells and arms both, and
+    // never declines, so it never dodges or retires one. At this 4 h budget: clock 14346.3 -> 14356.2 s, wipes 10 -> 8,
+    // Phase 3 first reached 4116.7 -> 4172.7 s, final phase 2, dilemmas resolved at the end 5 -> 9, epistemic actions
+    // 28 -> 25, AEGIS peak 99.9 -> 100.0%. The without-finds pins below are unchanged.
+    // Moved in #672 (v44, predecessor notes) with every hash below, only by the log: from iteration 2 each crossing into
+    // Phase 2 by the network card logs the note's find line. No bot decodes; the same run on content without the notes is
+    // pinned below at the hash this line held before (#671's).
+    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('b976acd758ef9194078dca8b51b05d89ae2b5293c0b8492ff5fbc56e866cb39b');
+    expect(createHash('sha256').update(JSON.stringify(asV31(greedy))).digest('hex')).toBe('63da7b71252ed30d4f89a7103796438beaa6d15b78fcabda0c318fa95c6d1921');
+    expect(createHash('sha256').update(JSON.stringify(asV30(greedy))).digest('hex')).toBe('0c05889d6f5361a7af9b8fe12920578c9ab23cfae7942df7b8bf55f5d677b262');
+    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(greedy)))).digest('hex')).toBe('17d62367ed8bd6851665b6132eb07d065437942193e7a0a70d3663152023f500');
+    expect(createHash('sha256').update(JSON.stringify(asV14(greedy))).digest('hex')).toBe('e132db8d5e7b3747b835c7f114d7621d79ca38e9a53738e81a19416f75d54bfd');
+    // GREEDY never declines a find, so it never dodges and never retires a tell (#671, reviewer S's S5).
+    expect(Object.values(greedy.finalState.campaign.observation.tells).every((tell) => tell.burnedAt === null && tell.dodges === 0)).toBe(true);
     expect(greedy.wipes).toBeGreaterThan(0);
     expect(greedy.activity.markApplications).toBeGreaterThan(0);
     expect(greedy.activity.markRemovals).toBeGreaterThan(0);
@@ -829,19 +836,23 @@ describe('headless balance simulation', () => {
     // and asV29 restore the prior hashes, and every stripped hash below is unchanged.
     // Moved in #659 (v40, finds) with every hash below, as the production reckless run above: clock 14345.5 -> 14349.0 s,
     // wipes 10 -> 10, Phase 3 first reached 3988.6 -> 4116.7 s, final phase 2 -> 1, dilemmas at the end 7 -> 2.
-    // Moved in #672 (v43) with every hash below, only by the notes' find lines (logSeq 1124 -> 1133), as production's
-    // reckless run above; the run on content without the notes holds the earlier hash (below).
-    expect(createHash('sha256').update(JSON.stringify(asV35(originalGreedy))).digest('hex')).toBe('09594369da2f9bb109c8045be20dcbb1d70c7661efee10a9ff6c814364378b94');
-    expect(createHash('sha256').update(JSON.stringify(asV31(originalGreedy))).digest('hex')).toBe('aa513ce9931cba3179ee3f5e14c4e29d7753de7dfb044433741cb3691d1c67a4');
-    expect(createHash('sha256').update(JSON.stringify(asV30(originalGreedy))).digest('hex')).toBe('1af9ff6a03061ad0d78766e14b6beec099ca9a328e9317c795c53af681887178');
-    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(originalGreedy)))).digest('hex')).toBe('68d0db741b99059e3ee54892a6ca324fba54bd56fe4bd0ac3d846f5f0e5c0e94');
-    expect(createHash('sha256').update(JSON.stringify(asV14(originalGreedy))).digest('hex')).toBe('8ae20decff884549ff26c2d94f091ae4b86eca7a9e671ea3ffb3e9e26bcd4223');
-    expect(createHash('sha256').update(JSON.stringify(asV13(originalGreedy))).digest('hex')).toBe('ace18ab44d11178fde33639b01b2e2afa7e8a1231b72c562bb649a6f967fd9b3');
-    expect(createHash('sha256').update(JSON.stringify(asV12(originalGreedy))).digest('hex')).toBe('bb7a0c8c26f680205978a9b49a1c7b5ef7ecb2c63eda4df04d178fbf4519200c');
-    expect(createHash('sha256').update(JSON.stringify(asV11(originalGreedy))).digest('hex')).toBe('61a0b63a522563a1fc2d0218851cd2a04381d9470399736faf32cd21f8d0b4d8');
-    expect(createHash('sha256').update(JSON.stringify(asV10(originalGreedy))).digest('hex')).toBe('9ced2b52ecbcca07920188c4c0a7e0094d5bef59facad462d1ecf8c3c9589c92');
-    expect(createHash('sha256').update(JSON.stringify(asV9(originalGreedy))).digest('hex')).toBe('36ed0a5fa73eb490e858df26393e54991dcb3f7423c2259cfe2ddfa32cbfc69b');
-    expect(createHash('sha256').update(JSON.stringify(asV5(originalGreedy))).digest('hex')).toBe('753f1ad9f9bec2afabe66761b67bf467efd87f128667be51ebf8300b2424fba5');
+    // Moved in #671 (slice 02: the salt) with every hash below, as the production reckless run above (salt 141): clock
+    // 14349.0 -> 14356.2 s, wipes 10 -> 8, Phase 3 first reached 4116.7 -> 4172.7 s, final phase 1 -> 2, dilemmas at the
+    // end 2 -> 9. Every tell ends unburned.
+    expect(Object.values(originalGreedy.finalState.campaign.observation.tells).every((tell) => tell.burnedAt === null && tell.dodges === 0)).toBe(true);
+    // Moved in #672 (v44) with every hash below, only by the notes' find lines, as production's reckless run above; the
+    // run on content without the notes holds the earlier hash (below).
+    expect(createHash('sha256').update(JSON.stringify(asV35(originalGreedy))).digest('hex')).toBe('3bec85c63a49191100590824e9dc0e4c2ba82c0ba5d9a7567b36fa2c246f6a9a');
+    expect(createHash('sha256').update(JSON.stringify(asV31(originalGreedy))).digest('hex')).toBe('b0768d6f42756732be1d2949a0218a0397f2436616ce3a84a17a2d088fe6edc6');
+    expect(createHash('sha256').update(JSON.stringify(asV30(originalGreedy))).digest('hex')).toBe('d1be2661ab6f0399f1190ebdfff68004ef10ad463b0e040b2f4dcd82e7318eb4');
+    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(originalGreedy)))).digest('hex')).toBe('cd8866477d7e446ba422f6de6a7bbd5289fe9e7e9dcc25321b6a5639b842f078');
+    expect(createHash('sha256').update(JSON.stringify(asV14(originalGreedy))).digest('hex')).toBe('768798a54e7b68380ac93adacf17182ddabf64e99d6b1c64e99bf293c196585b');
+    expect(createHash('sha256').update(JSON.stringify(asV13(originalGreedy))).digest('hex')).toBe('404ff1a01728baac8a1a3020f5b7e05bf456186d8889c62c1254d4af579d7b44');
+    expect(createHash('sha256').update(JSON.stringify(asV12(originalGreedy))).digest('hex')).toBe('dfd256a2db04b2b78ead79388350105965c065d2935cfb5e65cb07ac51c25f9f');
+    expect(createHash('sha256').update(JSON.stringify(asV11(originalGreedy))).digest('hex')).toBe('d1e4711d5ed15d1552d504fb6a7891e88588ce4b73964e1e926d7db5a9b38717');
+    expect(createHash('sha256').update(JSON.stringify(asV10(originalGreedy))).digest('hex')).toBe('4af9bc0a920c1328a03654b20edc478f8c00129ee77062e54af58966a44f871a');
+    expect(createHash('sha256').update(JSON.stringify(asV9(originalGreedy))).digest('hex')).toBe('ae6f89cc17e7c86f6d7d9660d4ed96943f5f2c77819d269f9739d2fdf3cc845c');
+    expect(createHash('sha256').update(JSON.stringify(asV5(originalGreedy))).digest('hex')).toBe('45cd9110bc348c5bb8806f54cae580345107769f7e75603f470a223450768a39');
   }, 30_000); // Wall-clock allowance only; every simulated-time and recovery assertion stays intact.
 });
 
@@ -862,16 +873,16 @@ describe('the reckless runs without the finds (#659)', () => {
 });
 
 describe('the reckless runs without the predecessor notes (#672)', () => {
-  // Without the notes the v43 engine plays the reckless run as v42 did: the hashes the pins above held before #672, so the
+  // Without the notes the v44 engine plays the reckless run as v43 did: the hashes the pins above held before #672, so the
   // notes' find lines are all that moved them.
   it('production is byte-identical to before', () => {
     const greedy = runHeadlessSim(withoutNotes(), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
-    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('88edac533cef1b0c29758e7799afa4ead530ec4c24679797b50cec4bea68e79d');
+    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('b976acd758ef9194078dca8b51b05d89ae2b5293c0b8492ff5fbc56e866cb39b');
   }, 30_000);
 
   it('the original game is byte-identical to before', () => {
     const greedy = runHeadlessSim(withoutNotes(ORIGINAL_RAW_CONTENT), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
-    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('c07f360b25afd878fbcf4d7491c1f8e2b8c2c816cf0d39b04a54e3006ce6f3cb');
+    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('3bec85c63a49191100590824e9dc0e4c2ba82c0ba5d9a7567b36fa2c246f6a9a');
   }, 30_000);
 });
 

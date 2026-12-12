@@ -6,6 +6,7 @@
  */
 import type { ContentRegistry } from './registry';
 import type { Dilemma, DilemmaChoice, EffectPayload } from './schema';
+import { checkObservationTellsIntegrity } from './integrityObservationTells';
 import { CHOICE_ROLES } from './schemaObservation';
 
 const isFree = (cost: DilemmaChoice['cost']): boolean => Object.values(cost).every((amount) => amount === 0);
@@ -110,5 +111,5 @@ export function checkObservationIntegrity(reg: ContentRegistry): string[] {
     const owner = `find "${find.id}"`;
     problems.push(...checkChoices(owner, find), ...checkRoleRules(owner, find, reg), ...checkPlacement(owner, find, reg));
   }
-  return [...problems, ...checkDecks(reg), ...checkTells(reg, finds)];
+  return [...problems, ...checkDecks(reg), ...checkTells(reg, finds), ...checkObservationTellsIntegrity(reg)];
 }

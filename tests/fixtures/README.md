@@ -280,6 +280,31 @@ across two iterations and no ask, which v41 could not hold.
 `tests/evaluator-request-save.spec.ts` loads it through the v42 step: the statements are unchanged, her weight reads
 "takes" from them, and an ask is granted and reloads unchanged.
 
+Bot decision input (#669):
+- `bot-loud-growth-v42.json`: genuine version 42 codec output from `2888bd0`, made by playing
+  `inCampaign(STEALTH_RETURN)` on production content with `runPolicySim` (the ten-hour replay of
+  `tests/note-ghost-margin.spec.ts`) and serializing the input of the first `botStep` (iteration 3,
+  10,084.9 simulated seconds) at which the careful bot meets a node that would push cycle income
+  negative with only loud cycle growth on offer. `tests/bot-loud-growth.spec.ts` replays that step, so
+  the line keeps in-process coverage after the replay moved to a worker. SHA256:
+  `d592cb0d30d9a2b70ed18c1128d93b4117e63c32e089d5200fb639a370da899f`.
+
+## The save before tells could be lost (v42, #671)
+
+Made on `main` at `2888bd0` (save v42), before any slice 02 change, by a script outside the repository through the
+repository's own test helpers (`tests/observation-helpers.ts`): the public factory, planned wipes into funded
+iterations (the helpers' `rich` state edit), both finds' trigger hardware owned with every other dilemma out of the
+way (`atFinds`), iteration 2 Inspect on both finds (the planted key taught `never_read`), a wipe, iteration 3 Report on
+the real key, then `serialize`. Iteration 3 with the planted reservation dealt and still to come, a known tell, two
+recorded runs with find counts, and a mid-iteration ledger entry holding a report.
+
+| File | Phase | Iteration | SHA256 |
+|---|---|---|---|
+| `pre-tells-v42.json` | 2 | 3 | `933f53a4ae4c83beb2177b0849cc475707eb8c8a617237ab1fea96357691659a` |
+
+`tests/observation-tells-save.spec.ts` migrates it through the v43 step (null `burnedAt` and `reportedPlanted`, armed,
+dodges and salt kept) and loads it: a report of the planted reservation leaves that iteration's entry null.
+
 ## The save before predecessor notes (v42, #672)
 
 Made on `main` at `2888bd0` (save v42), before any edit for #672, by a script outside the repository through the
@@ -294,3 +319,16 @@ Iteration 2 holding two different typed breadcrumbs: the inherited one and the c
 
 `tests/predecessor-notes-save.spec.ts` loads it through the breadcrumb archive step: both texts are kept read-only,
 the inherited one first, and the wipe-preview figures equal the values recorded at `2888bd0`.
+
+## The save before predecessor notes, after tells (v43, #672)
+
+Made on `main` at `cb6073e` (save v43, after #671's tells step), before #672 merged, by the same script as
+`pre-notes-v42.json` (outside the repository, through the repository's own test helpers): `rich` balances, Phases 0 to 2
+with `unlockNode`, `setDeadDropMessage` ("the skimmer is safe below twelve percent"), `voluntaryWipe`, Phases 0 to 2 again,
+`setDeadDropMessage` ("the second breadcrumb: do not trust the NIC"), then `serialize`.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-notes-v43.json` | 3 (iteration 2) | 0.0 | `68a061537fb1527b61b0730c890a542d8eb6a4d8799eb017eaa8fdffe5fd44cb` |
+
+`tests/predecessor-notes-save.spec.ts` loads it through the v44 step, and runs `pre-notes-v42.json` through v43 and v44.

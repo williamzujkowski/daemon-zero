@@ -8,6 +8,7 @@ import { costText } from '../format';
 import { exitNote, routesPossible } from '../runContext';
 import { findCountsText } from '../findText';
 import ObservedPlay from '../ObservedPlay';
+import ObservedReading from '../ObservedReading';
 import PurchaseButton from '../PurchaseButton';
 import RequirementHint from '../RequirementHint';
 import { useComputeUnit, useGame } from '../state';
@@ -66,6 +67,7 @@ export function RunTable({ prefix = '' }: { prefix?: string }) {
     <Text testID={prefix + 'run-row-current'} style={theme.heading}>{tag(iteration)}  {CONTENT.narrative.runVerdicts.RUNNING}  (this is you)</Text>
     {prefix === '' && <Reorientation />}
     {prefix === '' && <FollowUpReceipts />}
+    {prefix === '' && <ObservedReading testID="observed-reading" />}
     {prefix === '' && <ObservedPlay />}
   </View>;
 }

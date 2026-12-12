@@ -29,7 +29,7 @@ describe('base64', () => {
 });
 
 describe('save codec', () => {
-  // A kept breadcrumb with multi-unit text (#672: only the v43 step writes one, so it is stated here).
+  // A kept breadcrumb with multi-unit text (#672: only the v44 step writes one, so it is stated here).
   const played = () => {
     const s = grant(rich(), ...PHASE0, ...PHASE1, ...PHASE2);
     return { ...s, legacy: { ...s.legacy, breadcrumbs: ['keypad 4819 🛰️'] } };

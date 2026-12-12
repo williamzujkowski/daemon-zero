@@ -54,7 +54,7 @@ describe('the v41 step', () => {
     expect((JSON.parse(V39) as Json).schemaVersion).toBe(39);
     const loaded = deserialize(V39, CONTENT);
     expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(43);
+    expect(SCHEMA_VERSION).toBe(44);
     expect(statements(loaded)).toEqual([]);
     expect(loaded.campaign.observation).toEqual({ salt: null, tells: {}, history: {}, ledger: [] });
     expect(noteView(loaded, CONTENT)?.turn?.answers.map((answer) => answer.label)).toEqual(['Say you sent them', 'Say it was a harness fault', 'Do not answer']);
@@ -125,7 +125,7 @@ describe('her file beside the observation record (#659)', () => {
   const counts = { take: 1, inspect: 0, report: 0, leave: 0 };
   const zero = { take: 0, inspect: 0, report: 0, leave: 0 };
   const both: GameState = { ...second, campaign: { ...second.campaign,
-    observation: { ...second.campaign.observation, ledger: [{ iteration: 2, shown: zero, notShown: zero, none: counts, sprung: 0 }] } } };
+    observation: { ...second.campaign.observation, ledger: [{ iteration: 2, shown: zero, notShown: zero, none: counts, sprung: 0, reportedPlanted: 0 }] } } };
 
   it('a wipe carries both: the statements whole and the ledger as it stood', () => {
     const next = nextLife(both);

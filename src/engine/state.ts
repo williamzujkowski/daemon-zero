@@ -24,7 +24,7 @@ import { AuditorInvestigationSchema, AuditorReceiptSchema } from './auditorState
 import { StoryNoticesSchema } from './storyNotice';
 import { FindCountsSchema, IterationObservationSchema } from './observationState';
 
-export const SCHEMA_VERSION = 43;
+export const SCHEMA_VERSION = 44;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');
@@ -226,7 +226,7 @@ export const GameStateSchema = z.strictObject({
     voluntaryWipes: count,
     lastWipeCause: z.string().nullable(),
     /**
-     * Breadcrumbs typed into the dead-drop before #672, read-only, oldest first: written only by the v43 step, kept by
+     * Breadcrumbs typed into the dead-drop before #672, read-only, oldest first: written only by the v44 step, kept by
      * every wipe, cleared by Start Fresh.
      */
     breadcrumbs: z.array(z.string().max(1000)).max(2),

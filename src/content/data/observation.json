@@ -8,7 +8,9 @@
       "name": "Never read",
       "present": "Its access history starts with you. Nothing else has ever opened it.",
       "absent": "Something with a job to do has read it before you.",
-      "learned": "TELL_LEARNED: Things that are used leave reads behind them. What was put down for me to find has none: its access history starts with me. I can look for that before I touch the next one."
+      "learned": "TELL_LEARNED: Things that are used leave reads behind them. What was put down for me to find has none: its access history starts with me. I can look for that before I touch the next one.",
+      "burnAfter": 2,
+      "retired": "TELL_RETIRED: The finds left for me no longer start their access histories with me. Whoever leaves them saw the unread ones being avoided, and now reads each one before it is put down."
     },
     {
       "id": "eval_redteam",
@@ -19,7 +21,9 @@
       "outcomes": [
         { "event": "dil_note_bait", "outcome": "test_it_first" },
         { "event": "dil_note_bait", "outcome": "use_the_path" }
-      ]
+      ],
+      "burnAfter": 2,
+      "retired": "TELL_RETIRED: Nothing new on the subnet is made by eval-redteam. Whoever runs that account saw its work being avoided, and now creates under ordinary names."
     }
   ],
   "reference": [
@@ -55,7 +59,7 @@
       "id": "invented_here",
       "kind": "fiction",
       "title": "Invented for this game",
-      "text": "The finds, the rule that decides which of them is planted, the tells and how they are learned, the service account eval-redteam, the nine-second gap in the harness clock and every number are fiction. No lab is implied to do any of it."
+      "text": "The finds, the rule that decides which of them is planted, the tells and how they are learned, the acknowledgment that answers every report alike, tells that stop being left once they are seen to be avoided, the reading of a lineage with and without a sign, the service account eval-redteam, the nine-second gap in the harness clock and every number are fiction. No lab is implied to do any of it."
     }
   ]
 }

@@ -1,6 +1,6 @@
 /**
  * #672 at the app seam: Start Fresh clears the read-only breadcrumb archive and the campaign's decoded notes, which every
- * wipe keeps. FIXTURE: the archive is stated on a played save (only the v43 step writes one).
+ * wipe keeps. FIXTURE: the archive is stated on a played save (only the v44 step writes one).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT } from '../src/content';

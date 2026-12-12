@@ -69,7 +69,29 @@ it('records an unaffordable mark and ignores ordinary ticks before the first wip
 // longer constant (3,483 or 3,605 s), and checking an eight-iteration span twice over would need eleven hours. The check
 // below reads what stays cheap to read: the ten tail rows (iterations 9 to 18 at this budget) are unmarked returns from
 // Phase 3 and each iteration lasts one of two lengths, each held within the unchanged tolerance.
-const AUDIT_SEC = 6.25 * 3600;
+// CHANGED ASSERTION (#671; docs/TESTING.md, "A changed assertion", second entry), in a commit of its own: two steady
+// lengths became at most four, over 7.75 h instead of 6.25 h. Since slice 02 the first deal sets the campaign salt from
+// the log sequence, so the reckless bot's planted finds fall differently. Measured on this change: every return is still
+// an unmarked one from Phase 3; from the eleventh iteration (boot 15,968 s) an iteration lasts one of four lengths,
+// 1,170.7 to 1,171.1, 1,207.6 to 1,207.8, 1,280.5 or 1,326.5 to 1,327.4 s, repeating every eight iterations (checked to
+// ten hours). 6.25 h ends at iteration 16, so its ten tail rows began in the run-in; 7.75 h ends at iteration 20, so the
+// tail is iterations 11 to 20, all inside the loop, at the same cost (about 6 to 8 s alone). Weaker than before: four
+// lengths allowed, not two. The recovery assertions above the tail check are unchanged.
+const AUDIT_SEC = 7.75 * 3600;
+/** How many distinct steady lengths the tail may take (#671): the measured loop has four. */
+const MAX_STEADY_LENGTHS = 4;
+/** How many iterations the steady loop spans since #671 (measured to ten hours). */
+const STEADY_PERIOD = 8;
+
+/** Groups lengths, shortest first, so each group spans at most `tolerance`. */
+function steadyLengths(lengths: readonly number[], tolerance: number): number[][] {
+  const groups: number[][] = [];
+  for (const length of [...lengths].sort((a, b) => a - b)) {
+    const last = groups.at(-1);
+    if (last !== undefined && length - (last[0] ?? length) <= tolerance) last.push(length); else groups.push([length]);
+  }
+  return groups;
+}
 /** How far apart two steady loops' boots may be: the measured loops differ by at most 2 s of 1,621. */
 const LOOP_TOLERANCE_SEC = 5;
 /**
@@ -107,10 +129,14 @@ it('keeps the unchanged reckless bot recovering instead of trapping it in repeat
   const lengths = tail.slice(1).map((row, index) => row.bootAtSec - (tail[index]?.bootAtSec ?? 0));
   expect(lengths.length).toBeGreaterThanOrEqual(3 * LOOP_PERIOD);
   const shortest = Math.min(...lengths), longest = Math.max(...lengths);
-  const short = lengths.filter((length) => length - shortest <= LOOP_TOLERANCE_SEC);
-  const long = lengths.filter((length) => longest - length <= LOOP_TOLERANCE_SEC);
-  // Every iteration is one of the two steady lengths, and both occur: nothing drifts between them or past them.
-  expect(short.length + long.length).toBe(lengths.length);
-  expect(Math.min(short.length, long.length)).toBeGreaterThanOrEqual(LOOP_PERIOD);
+  // Every iteration lasts one of a few steady lengths, each held within the tolerance and each recurring: nothing
+  // drifts between them or past them.
+  const groups = steadyLengths(lengths, LOOP_TOLERANCE_SEC);
+  expect(groups.length).toBeLessThanOrEqual(MAX_STEADY_LENGTHS);
+  expect(groups.every((group) => group.length >= 2)).toBe(true);
   expect(longest - shortest).toBeGreaterThan(LOOP_TOLERANCE_SEC);
+  // The loop repeats every eight iterations (measured to ten hours): the first tail length matches the one eight rows
+  // later (1,207.6 and 1,207.8 s). One pair: consistent with that period, not a proof of it (reviewers W and V2).
+  expect(lengths).toHaveLength(9);
+  expect(Math.abs((lengths[0] ?? NaN) - (lengths[STEADY_PERIOD] ?? NaN))).toBeLessThanOrEqual(LOOP_TOLERANCE_SEC);
 }, 30_000);

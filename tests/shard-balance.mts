@@ -19,18 +19,22 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim.spec.ts': 67,
   'tests/sim-assignment.spec.ts': 48,
   'tests/observation-sim.spec.ts': 30,
+  // Four campaigns in worker threads (#671): 37 s in CI. Weighted light it moved production-export and ui-cooperative
+  // beside note-ghost-margin, and STEALTH_RETURN timed out (reviewer W's B1 on #673).
+  'tests/observation-policy-sim.spec.ts': 37,
   'tests/sim-report.spec.ts': 48,
   // Measured alone without coverage on a 2-core container at 26 s (#661); sim-assignment's ratio suggests about 45 under CI coverage.
   'tests/sim-evaluator.spec.ts': 45,
-  // Six campaigns since #667 pinned EVALUATING_RETURN: 249 s under CI coverage in the merged report at 65fdd72, where
-  // STEALTH_RETURN alone took 96 s against its 120 s allowance (140 s and a timeout at 294db4b, sharing a shard).
-  'tests/note-ghost-margin.spec.ts': 250,
+  // Six campaigns since #667 pinned EVALUATING_RETURN: 203-311 s under CI coverage, STEALTH_RETURN alone 74-140 s
+  // against its 120 s allowance. Since #669 both ten-hour returns play in a worker; about 180 s expected.
+  'tests/note-ghost-margin.spec.ts': 180,
   'tests/release-qualification.spec.ts': 33,
   'tests/channel-contact-load.spec.ts': 28,
   'tests/sim-lawful.spec.ts': 27,
   'tests/ui-action-hosts.spec.ts': 25,
   'tests/assignment-window.spec.ts': 20,
-  'tests/retraining-audit.spec.ts': 18,
+  // 27 s in CI under coverage once #671 raised its budget to 7.75 h (about 14 s at 6.25 h).
+  'tests/retraining-audit.spec.ts': 27,
   'tests/ending-saves.spec.ts': 18,
   'tests/routine-activity.spec.ts': 18,
   'tests/context-threats.spec.ts': 16,
@@ -38,6 +42,17 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/unattended-auditor.spec.ts': 10,
   'tests/two-invoices.spec.ts': 30,
   'tests/reserved-transformer.spec.ts': 10,
+  // Not listed before #669, so each counted as LIGHT_SPEC_SEC and a list of new light specs could stack them beside
+  // note-ghost-margin (production-export and ui-cooperative did so on PR #673: 857-871 summed seconds in its shard against
+  // 530 on main). Seconds from the merged CI coverage report of PR #676's first head, 0ef5e96.
+  'tests/production-export.spec.ts': 52,
+  'tests/cooperative-route.spec.ts': 45,
+  'tests/ending-concealment.spec.ts': 38,
+  'tests/ui-cooperative.spec.ts': 35,
+  'tests/continuity.spec.ts': 32,
+  'tests/free-fallback-guard.spec.ts': 26,
+  'tests/sim-ecophagy.spec.ts': 25,
+  'tests/early-return-sim.spec.ts': 14,
 };
 /** The mean of every other spec in the same measurement. */
 export const LIGHT_SPEC_SEC = 1.4;

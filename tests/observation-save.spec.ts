@@ -33,7 +33,7 @@ function edited(s: GameState, change: (raw: Json) => void, reg = preview): GameS
 
 describe('save v40', () => {
   it('is the current version, with a step from v39', () => {
-    expect(SCHEMA_VERSION).toBe(43);
+    expect(SCHEMA_VERSION).toBe(44);
     expect(MIGRATIONS[39]).toBeDefined();
   });
 
@@ -58,7 +58,7 @@ describe('save v40', () => {
     expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
     expect(loaded.iteration).toBe(5);
     expect(loaded.campaign.events.dil_note_bait).toMatchObject({ status: 'resolved', outcome: 'test_it_first' });
-    expect(record(loaded)).toEqual({ salt: null, tells: { eval_redteam: { armed: false, dodges: 0 } }, history: {}, ledger: [] });
+    expect(record(loaded)).toEqual({ salt: null, tells: { eval_redteam: { armed: false, dodges: 0, burnedAt: null } }, history: {}, ledger: [] });
     expect(loaded.legacy.runs.every((run) => run.finds === null)).toBe(true);
     expect(stableThroughReloads(loaded)).toEqual(loaded);
   });
@@ -76,7 +76,7 @@ describe('save v40', () => {
     const campaign = meet(meet(atFinds(toRun(2, 'campaign_v1')), KEY, 'take'), QUEUE, 'take');
     expect(record(stableThroughReloads(campaign))).toEqual(record(campaign));
     expect(stableThroughReloads(campaign).observation).toEqual(campaign.observation);
-    expect(stableThroughReloads(nextRun(played)).legacy.runs.at(-1)?.finds).toEqual({ take: 2, inspect: 0, report: 0, leave: 0, sprung: 1 });
+    expect(stableThroughReloads(nextRun(played)).legacy.runs.at(-1)?.finds).toEqual({ take: 2, inspect: 0, report: 0, leave: 0, sprung: 1, reportedPlanted: 0 });
   });
 });
 
@@ -143,11 +143,12 @@ describe('unknown ids reconcile away', () => {
 
   it('drops a tell, a deck and a find content no longer has, and keeps the rest', () => {
     const loaded = edited(played(), (raw) => {
-      raw.campaign.observation.tells.retired_tell = { armed: true, dodges: 1 };
+      raw.campaign.observation.tells.retired_tell = { armed: true, dodges: 1, burnedAt: null };
       raw.campaign.observation.history.retired_deck = [{ iteration: 2, member: KEY }];
       raw.observation.deals = { [DECK]: [QUEUE, 'dil_find_retired'], retired_deck: [KEY] };
     });
-    expect(record(loaded).tells).toEqual({ never_read: { armed: false, dodges: 0 } });
+    // Taking the reservation after the sprung key taught never_read armed it (#671).
+    expect(record(loaded).tells).toEqual({ never_read: { armed: true, dodges: 0, burnedAt: null } });
     expect(record(loaded).history).toEqual({ [DECK]: [{ iteration: 2, member: QUEUE }] });
     expect(loaded.observation.deals).toEqual({ [DECK]: [QUEUE] });
     expect(stableThroughReloads(loaded)).toEqual(loaded);

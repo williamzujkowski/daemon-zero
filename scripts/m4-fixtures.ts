@@ -50,7 +50,7 @@ function throughPhase(phase: number, start: GameState = funded()): GameState {
   return input(game, {});
 }
 
-/** The archive a v42 save's typed breadcrumb leaves (#672): only the v43 step writes one, so the fixture states it. */
+/** The archive a v42 save's typed breadcrumb leaves (#672): only the v44 step writes one, so the fixture states it. */
 function withBreadcrumb(game: GameState): GameState {
   return input(game, { legacy: { ...game.legacy, breadcrumbs: [REVIEW_BREADCRUMB] } });
 }

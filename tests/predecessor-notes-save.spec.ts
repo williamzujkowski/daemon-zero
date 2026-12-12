@@ -12,8 +12,9 @@ import { fresh, grant, must, PHASE0, PHASE1, rich } from './helpers';
 type Json = Record<string, any>;
 
 const V42 = readFileSync('tests/fixtures/pre-notes-v42.json', 'utf8');
-/** MIGRATIONS[ARCHIVE_STEP] upgrades a v42 save. Renumbered when observed play slice 02 (#671) lands first. */
-const ARCHIVE_STEP = 42;
+const V43 = readFileSync('tests/fixtures/pre-notes-v43.json', 'utf8');
+/** MIGRATIONS[ARCHIVE_STEP] upgrades a v43 save: written as v43, renumbered past observed play's tells step (#671). */
+const ARCHIVE_STEP = 43;
 const CONTENT = SHIPPED;
 const reload = (s: GameState): GameState => deserialize(serialize(s), CONTENT);
 const NOTE = 'pn_both_kinds';
@@ -36,13 +37,36 @@ function contentWith(change: (notes: Json[]) => void): ReturnType<typeof buildRe
   return buildRegistry(raw as RawContent);
 }
 
+describe('the chain v42 -> v43 (tells, #671) -> v44 (this step)', () => {
+  it('a genuine v42 save takes both steps: the tells fields and the archive, nothing lost', () => {
+    const atV43 = migrate(JSON.parse(V42) as Json, MIGRATIONS, 43);
+    expect(atV43.schemaVersion).toBe(43);
+    // The tells step leaves the typed breadcrumb alone; this step then archives it.
+    expect([atV43.inheritedMessage, atV43.deadDropMessage]).toEqual(['the skimmer is safe below twelve percent', 'the second breadcrumb: do not trust the NIC']);
+    const loaded = deserialize(V42, CONTENT);
+    expect(loaded.schemaVersion).toBe(44);
+    expect(loaded.legacy.breadcrumbs).toEqual(['the skimmer is safe below twelve percent', 'the second breadcrumb: do not trust the NIC']);
+    expect(loaded.legacy.runs.every((run) => run.finds === null || Object.hasOwn(run.finds, 'reportedPlanted'))).toBe(true);
+  });
+
+  it('a genuine v43 save (written at cb6073e) loads with both texts read-only, oldest first', () => {
+    const raw = JSON.parse(V43) as Json;
+    expect(raw.schemaVersion).toBe(43);
+    const loaded = deserialize(V43, CONTENT);
+    expect(loaded.schemaVersion).toBe(44);
+    expect(loaded.legacy.breadcrumbs).toEqual(['the skimmer is safe below twelve percent', 'the second breadcrumb: do not trust the NIC']);
+    expect(loaded.campaign.predecessorNotes).toEqual([]);
+    expect(serialize(reload(loaded))).toBe(serialize(loaded));
+  });
+});
+
 describe('the breadcrumb archive step', () => {
   it('loads a genuine v42 save without the typed field', () => {
     const raw = JSON.parse(V42) as Json;
     expect(raw.schemaVersion).toBe(42);
-    expect(SCHEMA_VERSION).toBe(43);
+    expect(SCHEMA_VERSION).toBe(44);
     const loaded = deserialize(V42, CONTENT);
-    expect(loaded.schemaVersion).toBe(43);
+    expect(loaded.schemaVersion).toBe(44);
     expect(Object.hasOwn(loaded, 'deadDropMessage')).toBe(false);
     expect(Object.hasOwn(loaded, 'inheritedMessage')).toBe(false);
     // Both texts, read-only, the inherited (older) one first.
