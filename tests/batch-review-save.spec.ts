@@ -69,7 +69,7 @@ describe('every #274 transition reloads unchanged (V12)', () => {
     // v28 (#541) added a merge key and a count to log lines, written only by pushLog.
     // v29 (#536) added the standing stance, v30 (#556) the covert record and v31 (#542) the finale beats told; none is written by this transition.
     // v32 adds durable story acknowledgement without changing this transition.
-    expect(SCHEMA_VERSION).toBe(44);
+    expect(SCHEMA_VERSION).toBe(45);
   });
 });
 

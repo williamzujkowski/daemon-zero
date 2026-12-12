@@ -125,7 +125,7 @@ describe('decoding', () => {
     const s = { ...crossed(2), understanding: 1000 };
     const decoded = must(decodeNote(s, NOTE, CONTENT));
     expect(decoded.understanding).toBe(750);
-    expect(decoded.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, answer: null }]);
+    expect(decoded.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
     expect(noteCards(decoded, CONTENT)[0]).toMatchObject({ decoded: true, text: TEXT });
     const loaded = reload(decoded);
     expect(loaded.understanding).toBe(750);
@@ -144,11 +144,11 @@ describe('decoding', () => {
     const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
     const third = grant(rich(must(voluntaryWipe(decoded, CONTENT))), ...PHASE0, ...PHASE1);
     expect(third.iteration).toBe(3);
-    expect(third.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, answer: null }]);
+    expect(third.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
     expect(noteCards(third, CONTENT)[0]).toMatchObject({ decoded: true, text: TEXT });
     expect(reasonOf(decodeNote(third, NOTE, CONTENT))).toMatch(/already decoded/);
     // A wipe without the dead-drop carries it too.
-    expect(wipe(third, CONTENT, 'test').campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, answer: null }]);
+    expect(wipe(third, CONTENT, 'test').campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
   });
 
   it('a later life\'s crossing logs the decoded note without a price (reviewer X, B1)', () => {

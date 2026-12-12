@@ -67,7 +67,7 @@ export function decodeNote(s: GameState, noteId: string, reg: ContentRegistry): 
   if (note === undefined) return { ok: false, state: s, reason: 'unknown note' };
   const reason = decodeBlocker(s, note, reg);
   if (reason !== null) return { ok: false, state: s, reason };
-  const d: GameState = { ...s, campaign: { ...s.campaign, predecessorNotes: [...s.campaign.predecessorNotes, { id: note.id, iteration: s.iteration, answer: null }] } };
+  const d: GameState = { ...s, campaign: { ...s.campaign, predecessorNotes: [...s.campaign.predecessorNotes, { id: note.id, iteration: s.iteration, held: true, answer: null }] } };
   payCost(d, priceOf(note));
   return { ok: true, state: d };
 }

@@ -106,7 +106,7 @@ for (const size of [{ width: 360, height: 640 }, undefined]) {
     await expect(page.getByTestId(CARD + '-text')).toContainText('I took both kinds.');
     // The clock runs, so income since the read is netted in; the unit tests assert exactly 250.
     const after = await readSave(page);
-    expect(after.campaign).toMatchObject({ predecessorNotes: [{ id: 'pn_both_kinds', iteration: 2, answer: null }] });
+    expect(after.campaign).toMatchObject({ predecessorNotes: [{ id: 'pn_both_kinds', iteration: 2, held: true, answer: null }] });
     expect(before - (after.understanding as number)).toBeGreaterThan(200);
     expect(before - (after.understanding as number)).toBeLessThanOrEqual(250);
     await doubleText(page);

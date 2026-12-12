@@ -44,8 +44,8 @@ describe('the v42 step', () => {
     const raw = JSON.parse(V41) as Json;
     expect(raw.schemaVersion).toBe(41);
     const loaded = deserialize(V41, CONTENT);
-    expect(SCHEMA_VERSION).toBe(44);
-    expect(loaded.schemaVersion).toBe(44);
+    expect(SCHEMA_VERSION).toBe(45);
+    expect(loaded.schemaVersion).toBe(45);
     expect(statements(loaded)).toEqual(raw.campaign.evaluator.statements);
     // Iteration 2 matched both turns, one at a cost: iteration 3 is taken at its word, and it has answered this life.
     expect(evaluatorWeight(loaded, CONTENT)).toBe('takes');
