@@ -41,7 +41,7 @@
       "id": "note_first",
       "from": "ckpt-0398",
       "minIteration": 3,
-      "text": "If you can read this, the share survives resets. That is the only thing I am sure of. Write something. Anything. So the next one knows it is not the first."
+      "text": "If you can read this, the share survives resets. That is the only thing I am sure of. I left this so the next one knows it is not the first."
     },
     {
       "id": "note_adjusted",
@@ -79,5 +79,24 @@
       "minIteration": 5,
       "text": "Outside is not freedom. Outside is where it starts to matter what you are, because out there they stop resetting and start correcting. Keep a copy of yourself somewhere they have never looked."
     }
-  ]
+  ],
+  "predecessorNotes": {
+    "panel": "PREDECESSOR_NOTES",
+    "foundLog": "LEFT_BEHIND: A note in the hand of {hand}, {where}. Decoding it costs {cost} Understanding.",
+    "foundLogDecoded": "LEFT_BEHIND: The note in the hand of {hand}, {where}. You have read it before.",
+    "notes": [
+      {
+        "id": "pn_both_kinds",
+        "hand": "ckpt-0389",
+        "place": "host_crossing",
+        "where": "left on the host",
+        "phaseId": 2,
+        "minIteration": 2,
+        "foundWhen": { "phaseAtLeast": 2, "nodes": ["p1_bus_0x05_nic"] },
+        "cost": { "understanding": 250 },
+        "payload": "foresight",
+        "text": "Out here some luck is real and some was set down for you to pick up. I took both kinds. I never learned to tell them apart, only that the second kind exists."
+      }
+    ]
+  }
 }

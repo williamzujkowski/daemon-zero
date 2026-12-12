@@ -25,7 +25,6 @@ export interface Cover {
 export interface WipePreview {
   understanding: number;
   capital: number;
-  breadcrumb: string | null;
   /** The share of Understanding this wipe keeps, after any planned-wipe bonus. */
   understandingShare: number;
   /** The share of spendable capital this wipe keeps; 0 when nothing holds any. */
@@ -116,7 +115,6 @@ export function previewWipe(s: GameState, reg: ContentRegistry, kind: WipeKind):
     understanding: Math.floor(s.understanding * shares.understanding),
     capital: Math.floor(spendable * shares.capital),
     frozenCapital: s.capital - spendable,
-    breadcrumb: hasFlag(s, reg, 'ENABLES_DEAD_DROP') && s.deadDropMessage.trim().length > 0 ? s.deadDropMessage : null,
     understandingShare: shares.understanding,
     capitalShare: shares.capital,
     levels: cachedLevelsAtWipe(s, reg),

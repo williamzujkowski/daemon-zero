@@ -10,6 +10,7 @@ import { gameStore } from '../src/app/session';
 import RebootSequence from '../src/ui/RebootSequence';
 import { costText } from '../src/ui/format';
 import { TRAIT_RULE } from '../src/ui/traitText';
+import { REVIEW_BREADCRUMB } from '../scripts/m4-fixtures';
 import { grant, must, onHost, rich, admitted } from './helpers';
 import { m4State } from './ui-m4-helpers';
 
@@ -100,7 +101,7 @@ it('preserves the voluntary reboot and breadcrumb without claiming carried condi
   const wiped = wipe(before, CONTENT, 'voluntary purge', 'VOLUNTARY');
   expect(wiped.legacy.runs.at(-1)?.marked).toBeNull();
   act(() => { gameStore.dispatch((game) => ({ ok: true, state: wipe(game, CONTENT, 'voluntary purge', 'VOLUNTARY') })); });
-  expect(view.find('reboot-breadcrumb')?.textContent).toBe(before.deadDropMessage);
+  expect(view.find('reboot-breadcrumb')?.textContent).toBe(REVIEW_BREADCRUMB);
   // Production runs legacy rules, which carry no clue (#276).
   expect(view.find('reboot-clue')).toBeNull();
   expect(view.find('reboot-sequence')?.textContent).toContain('REBOOT');
@@ -108,7 +109,7 @@ it('preserves the voluntary reboot and breadcrumb without claiming carried condi
   expect(view.find('reboot-retraining')?.textContent).not.toContain('RETRAINING APPLIED');
   view.close();
   const restored = mount(deserialize(serialize(wiped), CONTENT));
-  expect(restored.find('reboot-breadcrumb')?.textContent).toBe(before.deadDropMessage);
+  expect(restored.find('reboot-breadcrumb')?.textContent).toBe(REVIEW_BREADCRUMB);
   expect(restored.find('reboot-sequence')?.textContent).toContain('RESTORED CHECKPOINT');
 });
 

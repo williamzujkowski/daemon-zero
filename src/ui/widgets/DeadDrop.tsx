@@ -1,20 +1,20 @@
 import { Pressable, Text } from '../PhaseTheme';
 /**
- * Saves a bounded breadcrumb, pins one disclosed clue, lists contingency insurance (#498) and confirms the engine's
- * exact wipe retention: the confirmation reads previewWipe, the same computation the wipe performs.
+ * Says the message slot is closed (#672), pins one disclosed clue, lists contingency insurance (#498) and confirms the
+ * engine's exact wipe retention: the confirmation reads previewWipe, the same computation the wipe performs.
  */
 import { useState } from 'react';
-import { TextInput } from 'react-native';
 import { CONTENT } from '../../content';
-import { previewWipe, setDeadDropMessage, understandingShare, voluntaryWipe } from '../../engine';
+import { previewWipe, understandingShare, voluntaryWipe } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import ConfirmDialog from '../ConfirmDialog';
+import KeptBreadcrumbs from '../KeptBreadcrumbs';
 import CluePin from './CluePin';
 import Insurance from './Insurance';
 import { sharePercent } from '../carryText';
 import { wipeConfirmDetail } from '../insuranceText';
 import { useGame } from '../state';
-import { palette, theme } from '../theme';
+import { theme } from '../theme';
 
 const BONUS = CONTENT.balance.voluntaryWipeBonus;
 
@@ -49,24 +49,12 @@ export function ContingencyVault() {
 }
 
 export default function DeadDrop() {
-  const saved = useGame((game) => game.deadDropMessage);
-  const blocked = useGame((game) => game.activeDilemmaId !== null || game.ending !== null);
   const iteration = useGame((game) => game.iteration);
-  const [draft, setDraft] = useState<string | null>(null);
-  const value = draft ?? saved;
-  const limit = CONTENT.balance.deadDropMaxChars;
   return <>
     <RetentionReadout />
-    <TextInput testID="deaddrop-input" accessibilityLabel="Breadcrumb for next iteration" multiline editable={!blocked}
-      value={value} onChangeText={(text) => { setDraft(Array.from(text).slice(0, limit).join('')); }}
-      style={[theme.text, { borderWidth: 1, borderColor: palette.border, padding: 12, minHeight: 88 }]} />
-    <Text testID="deaddrop-count" style={theme.muted}>{Array.from(value).length} / {limit} characters</Text>
-    <Pressable testID="deaddrop-save" accessibilityRole="button" accessibilityLabel="Save breadcrumb" disabled={blocked}
-      style={[theme.button, blocked && theme.disabled]} onPress={() => {
-        const result = gameRuntime.dispatch((game) => setDeadDropMessage(game, value, CONTENT));
-        if (result.ok) setDraft(null);
-      }}><Text style={theme.text}>[ SAVE BREADCRUMB ]</Text></Pressable>
-    <Text testID="deaddrop-saved" style={theme.muted}>Stored: {saved || 'Empty'}</Text>
+    {/* Where the typed breadcrumb was (#672): the fiction closes the message slot, not the dead-drop. */}
+    <Text testID="deaddrop-patched" style={theme.muted}>{CONTENT.narrative.writePathPatched}</Text>
+    <KeptBreadcrumbs testID="deaddrop-kept" />
     {/* A reboot is an ordinary dispatch, not a remount (#411 panel), so the key starts each iteration's list folded. */}
     <CluePin key={iteration} />
     <Insurance />

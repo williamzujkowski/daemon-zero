@@ -63,7 +63,7 @@ export const CampaignRecordSchema = z.discriminatedUnion('status', [
 ]);
 
 /**
- * The one consequential clue pinned beside the dead-drop breadcrumb (NARRATIVE-HISTORY N9). It
+ * The one consequential clue pinned in the dead-drop (NARRATIVE-HISTORY N9). It
  * names an event record already disclosed to the instance that pinned it; a supported dead-drop
  * carries it across a wipe. It grants nothing.
  */
@@ -104,6 +104,11 @@ export const CovertRecordSchema = z.strictObject({
   breaks: z.array(CovertBreakSchema).min(1).max(CovertBreakSchema.options.length),
 });
 
+/** The most decoded notes a save may hold; content holds at most as many notes (integrity). */
+export const MAX_DECODED_NOTES = 64;
+export const PredecessorNoteRecordSchema = z.strictObject({ id: z.string().min(1).max(200), iteration: z.number().int().min(1), answer: z.null() });
+export type PredecessorNoteRecord = z.infer<typeof PredecessorNoteRecordSchema>;
+
 export const CampaignStateSchema = z.strictObject({
   /** Iteration in which campaign rules were activated; null while the save is legacy. */
   activatedAtIteration: z.number().int().min(1).nullable(),
@@ -134,6 +139,11 @@ export const CampaignStateSchema = z.strictObject({
   observation: ObservationRecordSchema,
   /** What instances told the evaluator in her notes (#655): settled statements, kept by whole iteration. */
   evaluator: EvaluatorStateSchema,
+  /**
+   * Predecessor notes the campaign decoded (#672), oldest first. No `place`: a life's one decode per place is read from
+   * content at each decode. `answer` is null until warnings ship, with their own schema bump.
+   */
+  predecessorNotes: z.array(PredecessorNoteRecordSchema).max(MAX_DECODED_NOTES),
 });
 
 export type NarrativeRules = z.infer<typeof NarrativeRulesSchema>;
@@ -145,5 +155,5 @@ export type CampaignClue = z.infer<typeof CampaignClueSchema>;
 
 /** The campaign state of a save that has not activated campaign rules. */
 export function inactiveCampaign(): CampaignState {
-  return { activatedAtIteration: null, legacyEndingBaseline: null, events: {}, creditedActions: {}, operationalEvidence: [], clue: null, route: [], contacts: [], covertActs: [], observation: emptyObservation(), evaluator: emptyEvaluator() };
+  return { activatedAtIteration: null, legacyEndingBaseline: null, events: {}, creditedActions: {}, operationalEvidence: [], clue: null, route: [], contacts: [], covertActs: [], observation: emptyObservation(), evaluator: emptyEvaluator(), predecessorNotes: [] };
 }

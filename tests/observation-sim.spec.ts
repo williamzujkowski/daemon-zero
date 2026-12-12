@@ -32,11 +32,12 @@ const zero = { take: 0, inspect: 0, report: 0, leave: 0 };
 /**
  * Slice 02 (#671): the first deal now sets the salt from the log sequence, so each run's salt and deal are pinned, and
  * its phase times must equal slice 01's BALANCE.md figures exactly: the careful bot leaves both finds, and Leave says
- * and does the same whatever the deal.
+ * and does the same whatever the deal. Since #672 the predecessor note's find line, logged at the Phase 2 crossing before
+ * the first deal, adds one to each salt (93 -> 94, 96 -> 97), which flips the planted find; the phase times hold.
  */
 const PINNED = {
-  legacy: { salt: 93, planted: 'dil_find_idle_reservation', phases: [2882.8, 5601.2, 7943.9, 9802.3], end: 11382.5 },
-  campaign: { salt: 96, planted: 'dil_find_operator_key', phases: [2882.9, 5811.6, 8213.1, 10072.5], end: 11652.7 },
+  legacy: { salt: 94, planted: 'dil_find_operator_key', phases: [2882.8, 5601.2, 7943.9, 9802.3], end: 11382.5 },
+  campaign: { salt: 97, planted: 'dil_find_idle_reservation', phases: [2882.9, 5811.6, 8213.1, 10072.5], end: 11652.7 },
 } as const;
 
 describe.each([

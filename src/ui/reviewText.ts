@@ -23,7 +23,6 @@ const OUTCOME_TEXT: Readonly<Record<RecallOutcome, string>> = {
 function keptText(kept: NonNullable<RecallPreview['kept']>, carried: NonNullable<RecallPreview['carried']>): string {
   const parts = [compactAmount(kept.understanding) + ' Understanding'];
   if (kept.capital > 0) parts.push(quantityReadout('money', kept.capital) + ' offshore capital');
-  if (kept.breadcrumb !== null) parts.push('the breadcrumb');
   if (carried.clue) parts.push('the pinned clue');
   return parts.join(', ') + '; ' + String(carried.rememberedHardware) + ' mapped hardware remembered, cheaper to map again; the campaign\'s history and '
     + String(carried.legacyTraits) + ' legacy traits';
@@ -43,7 +42,7 @@ export function recallText(preview: RecallPreview, unit: ComputeUnit = 'FLOP'): 
     return head + 'no wipe. Standing resets to nominal, the loan continues at ' + quantityReadout(computeDimension(unit, true), preview.containedCeiling ?? 0)
       + ', and everything this instance holds is kept.';
   }
-  const kept = preview.kept ?? { understanding: 0, capital: 0, breadcrumb: null };
+  const kept = preview.kept ?? { understanding: 0, capital: 0 };
   const carried = preview.carried ?? { rememberedHardware: 0, legacyTraits: 0, clue: false };
   return head + 'ends this iteration. Reset: compute, purchases and upgrades, and this instance\'s standing and loan. Kept: '
     + keptText(kept, carried) + '.' + retrainingText(preview);

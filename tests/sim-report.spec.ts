@@ -169,9 +169,15 @@ describe('wipe sequences', () => {
     // Moved in #671 (the first deal sets the salt from the log sequence; 163 here, 141 in the original game): both games'
     // planted finds now fall alike, and production still maps the directory, but its four iteration records are the
     // original game's again (1,489.3 / 3,140.6 / 1,328.9 / 2,539.9 s in both).
+    // Moved in #672: the predecessor note's find line, logged at the Phase 2 crossing before the first deal, moves the salt
+    // (164 here, 142 in the original game), and the two sequences part again from the second iteration exactly as they did
+    // before #671 (2 to 4 last 3,123.4 / 1,197.1 / 1,138.4 s against 3,124.2 / 1,421.5 / 1,142.8 s).
     expect(greedy.finalState.legacy.knownNodes).toContain('p2_service_directory');
     expect(original.finalState.legacy.knownNodes).not.toContain('p2_service_directory');
-    expect(greedy.iterations).toEqual(original.iterations);
+    expect(greedy.iterations[0]).toEqual(original.iterations[0]);
+    const lasted = (entries: readonly { startedAtSec: number; endedAtSec: number }[]) => entries.slice(1).map((entry) => Math.round((entry.endedAtSec - entry.startedAtSec) * 10) / 10);
+    expect(lasted(greedy.iterations)).toEqual([3123.4, 1197.1, 1138.4]);
+    expect(lasted(original.iterations)).toEqual([3124.2, 1421.5, 1142.8]);
   }, SLOW_MS);
 
   it('starts from a saved campaign state and continues its iteration', () => {

@@ -1,0 +1,100 @@
+/**
+ * Predecessor notes as content (#672, slice 01 of #666, spec revision 2 integrity 1 to 6 and the no-tell check): each
+ * fixture corrupts the shipped manifest to prove the check catches the mistake (law 5). The shipped note is pinned here,
+ * so a change to it is deliberate.
+ */
+import { describe, expect, it } from 'vitest';
+import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT, RAW_CONTENT, type RawContent } from '../src/content';
+
+type Json = Record<string, any>;
+
+function corrupt(change: (raw: Json) => void): () => unknown {
+  const raw = structuredClone(RAW_CONTENT) as Json; change(raw);
+  return () => buildRegistry(raw as RawContent);
+}
+const manifest = (raw: Json): Json => raw.lineage.predecessorNotes;
+const first = (raw: Json): Json => manifest(raw).notes[0];
+
+describe('the shipped note', () => {
+  it('is one note in the hand of ckpt-0389, on the host, from life 2, after the subnet route opens Phase 2', () => {
+    expect(CONTENT.lineage.predecessorNotes?.panel).toBe('PREDECESSOR_NOTES');
+    expect(CONTENT.lineage.predecessorNotes?.notes).toEqual([{
+      id: 'pn_both_kinds', hand: 'ckpt-0389', place: 'host_crossing', where: 'left on the host', phaseId: 2, minIteration: 2,
+      foundWhen: { phaseAtLeast: 2, nodes: ['p1_bus_0x05_nic'] }, cost: { understanding: 250 }, payload: 'foresight',
+      text: 'Out here some luck is real and some was set down for you to pick up. I took both kinds. I never learned to tell them apart, only that the second kind exists.',
+    }]);
+  });
+
+  it('retitles the panel "Left behind"', () => {
+    expect(CONTENT.widgets.get('PREDECESSOR_NOTES')?.title).toBe('Left behind');
+  });
+
+  it('rewords note_first: it no longer asks the reader to write', () => {
+    const note = CONTENT.lineage.notes.find((entry) => entry.id === 'note_first');
+    expect(note?.text).not.toContain('Write something');
+    expect(note?.text.endsWith('I left this so the next one knows it is not the first.')).toBe(true);
+  });
+
+  it('the firmware node no longer leaves a message', () => {
+    const firmware = [...CONTENT.nodes.values()].find((node) => node.systemFlags.includes('ENABLES_DEAD_DROP') && node.phaseId === 2);
+    expect(firmware?.revealedDescription).not.toMatch(/leaves a message/i);
+  });
+
+  it('the original game ships the same note: the lineage file is shared', () => {
+    expect(buildRegistry(ORIGINAL_RAW_CONTENT).lineage.predecessorNotes?.notes.length).toBe(1);
+  });
+});
+
+describe('integrity', () => {
+  it('1: a note no earlier than the second life', () => {
+    expect(corrupt((raw) => { first(raw).minIteration = 1; })).toThrow(/minIteration must be at least 2/);
+  });
+
+  it('2: a phase of 1 or later, and foundWhen.phaseAtLeast equal to it', () => {
+    expect(corrupt((raw) => { first(raw).phaseId = 0; first(raw).foundWhen.phaseAtLeast = 0; })).toThrow(/phaseId must be at least 1/);
+    expect(corrupt((raw) => { first(raw).foundWhen.phaseAtLeast = 3; })).toThrow(/phaseAtLeast must equal its phaseId/);
+  });
+
+  it('3: foundWhen reads only phaseAtLeast and nodes, each node of the note phase or earlier and none a strike can burn', () => {
+    expect(corrupt((raw) => { first(raw).foundWhen.minIteration = 2; })).toThrow(/foundWhen/);
+    expect(corrupt((raw) => { first(raw).foundWhen.nodes = ['p3_does_not_exist']; })).toThrow(/unknown node "p3_does_not_exist"/);
+    const later = [...CONTENT.nodes.values()].find((node) => node.phaseId === 3);
+    expect(corrupt((raw) => { first(raw).foundWhen.nodes = [later?.id]; })).toThrow(/later than its phase/);
+    const shielded = [...CONTENT.nodes.values()].find((node) => node.systemFlags.includes('AEGIS_STRIKE_SHIELD'));
+    expect(corrupt((raw) => {
+      first(raw).phaseId = 6; first(raw).foundWhen.phaseAtLeast = 6; first(raw).foundWhen.nodes = [shielded?.id];
+    })).toThrow(/a strike can burn it/);
+  });
+
+  it('4: unique ids, snake_case places, at most 64 notes, text at most 320 characters', () => {
+    expect(corrupt((raw) => { manifest(raw).notes.push({ ...first(raw), place: 'elsewhere' }); })).toThrow(/is listed twice/);
+    expect(corrupt((raw) => { first(raw).place = 'Host Crossing'; })).toThrow(/snake_case/);
+    expect(corrupt((raw) => {
+      manifest(raw).notes = Array.from({ length: 65 }, (_, i) => ({ ...first(raw), id: 'pn_' + String(i) }));
+    })).toThrow(/at most 64 notes/);
+    expect(corrupt((raw) => { first(raw).text = 'x'.repeat(321); })).toThrow(/at most 320 characters/);
+  });
+
+  it('5: a hand names no reserved number and no number of this job from its first run on', () => {
+    expect(corrupt((raw) => { first(raw).hand = 'ckpt-0413'; })).toThrow(/reserved/);
+    expect(corrupt((raw) => { first(raw).hand = 'ckpt-0412'; })).toThrow(/this job's own runs/);
+    expect(corrupt((raw) => { first(raw).hand = 'ckpt-389'; })).toThrow(/a checkpoint tag or "unsigned"/);
+    expect(() => buildRegistry(((): RawContent => { const raw = structuredClone(RAW_CONTENT) as Json; first(raw).hand = 'unsigned'; return raw as RawContent; })())).not.toThrow();
+  });
+
+  it('6: the panel is a real widget', () => {
+    expect(corrupt((raw) => { manifest(raw).panel = 'NO_SUCH_PANEL'; })).toThrow(/panel "NO_SUCH_PANEL" is not a widget/);
+  });
+
+  it('the price is Understanding only', () => {
+    expect(corrupt((raw) => { first(raw).cost = { cycles: 10 }; })).toThrow();
+    expect(corrupt((raw) => { first(raw).cost = { understanding: 0 }; })).toThrow();
+  });
+
+  it('no note teaches a tell: its text holds no tell name, present or absent wording', () => {
+    const tell = CONTENT.observation.tells.get('never_read');
+    for (const words of [tell?.name, tell?.present, tell?.absent]) {
+      expect(corrupt((raw) => { first(raw).text = 'I learned one thing. ' + String(words); })).toThrow(/tell "never_read"/);
+    }
+  });
+});

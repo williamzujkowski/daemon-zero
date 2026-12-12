@@ -33,7 +33,7 @@ function edited(s: GameState, change: (raw: Json) => void, reg = preview): GameS
 
 describe('save v40', () => {
   it('is the current version, with a step from v39', () => {
-    expect(SCHEMA_VERSION).toBe(43);
+    expect(SCHEMA_VERSION).toBe(44);
     expect(MIGRATIONS[39]).toBeDefined();
   });
 

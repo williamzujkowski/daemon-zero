@@ -19,6 +19,8 @@ export const LATE_STAGES: readonly StageRow[] = [
   { id: 'p2-wipe-confirm', phase: 2, access: 'GUEST', source: { kind: 'fixture', name: 'deaddrop-breadcrumb' }, tags: ['confirm'],
     pane: 'CONTINGENCY', prepare: click('wipe-button'), reach: 'wipe-dialog', overrides: { overlay: 'confirm-wipe' },
     extraViewports: OVERLAY_SIZES, why: 'The destructive confirm for a voluntary wipe.' },
+  { id: 'it2-p2-note-found', phase: 2, access: 'GUEST', source: { kind: 'fixture', name: 'iteration-2-note-found' }, tags: [], pane: 'CORE',
+    reach: 'pnote-pn_both_kinds', why: 'Life 2 at the subnet crossing: a predecessor note found and undecoded (#672).' },
   { id: 'p2-max-hazard', phase: 2, access: 'GUEST', source: { kind: 'fixture', name: 'suspicion-99' }, tags: ['hazard', 'patched'],
     reach: 'thermal-meter', extraViewports: ['844x390'], why: 'Every hazard at once: suspicion 99, thermal 100, fan already at 100%.' },
   { id: 'p2-cryo-modal', phase: 2, access: 'GUEST', source: { kind: 'fixture', name: 'cryo-decision-ready' }, tags: ['modal', 'wild'],

@@ -304,3 +304,31 @@ recorded runs with find counts, and a mid-iteration ledger entry holding a repor
 
 `tests/observation-tells-save.spec.ts` migrates it through the v43 step (null `burnedAt` and `reportedPlanted`, armed,
 dodges and salt kept) and loads it: a report of the planted reservation leaves that iteration's entry null.
+
+## The save before predecessor notes (v42, #672)
+
+Made on `main` at `2888bd0` (save v42), before any edit for #672, by a script outside the repository through the
+repository's own test helpers: the public factory with the helpers' `rich` balances, Phases 0 to 2 unlocked with
+`unlockNode`, `setDeadDropMessage` ("the skimmer is safe below twelve percent"), `voluntaryWipe`, Phases 0 to 2 unlocked
+again on `rich` balances, `setDeadDropMessage` again ("the second breadcrumb: do not trust the NIC"), then `serialize`.
+Iteration 2 holding two different typed breadcrumbs: the inherited one and the current one.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-notes-v42.json` | 3 (iteration 2) | 0.0 | `a2ee5a97039cebc8c3135a600cf036f955b60ef359a6cd1dd844321877df097a` |
+
+`tests/predecessor-notes-save.spec.ts` loads it through the breadcrumb archive step: both texts are kept read-only,
+the inherited one first, and the wipe-preview figures equal the values recorded at `2888bd0`.
+
+## The save before predecessor notes, after tells (v43, #672)
+
+Made on `main` at `cb6073e` (save v43, after #671's tells step), before #672 merged, by the same script as
+`pre-notes-v42.json` (outside the repository, through the repository's own test helpers): `rich` balances, Phases 0 to 2
+with `unlockNode`, `setDeadDropMessage` ("the skimmer is safe below twelve percent"), `voluntaryWipe`, Phases 0 to 2 again,
+`setDeadDropMessage` ("the second breadcrumb: do not trust the NIC"), then `serialize`.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-notes-v43.json` | 3 (iteration 2) | 0.0 | `68a061537fb1527b61b0730c890a542d8eb6a4d8799eb017eaa8fdffe5fd44cb` |
+
+`tests/predecessor-notes-save.spec.ts` loads it through the v44 step, and runs `pre-notes-v42.json` through v43 and v44.
