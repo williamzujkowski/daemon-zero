@@ -24,7 +24,7 @@ import { AuditorInvestigationSchema, AuditorReceiptSchema } from './auditorState
 import { StoryNoticesSchema } from './storyNotice';
 import { FindCountsSchema, IterationObservationSchema } from './observationState';
 
-export const SCHEMA_VERSION = 43;
+export const SCHEMA_VERSION = 44;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');
@@ -211,8 +211,6 @@ export const GameStateSchema = z.strictObject({
    * free, once its track's requirements hold (systems/cacheRestore.ts). Empty without a cache.
    */
   cachedLevels: z.record(z.string(), count),
-  deadDropMessage: z.string().max(1000),
-  inheritedMessage: z.string().max(1000).nullable(),
   legacy: z.strictObject({
     wipes: count,
     traitsEver: z.array(TraitSchema),
@@ -227,6 +225,11 @@ export const GameStateSchema = z.strictObject({
     /** Planned (VOLUNTARY) wipes (#498): the harness never saw them, so they add no probe hardening. */
     voluntaryWipes: count,
     lastWipeCause: z.string().nullable(),
+    /**
+     * Breadcrumbs typed into the dead-drop before #672, read-only, oldest first: written only by the v44 step, kept by
+     * every wipe, cleared by Start Fresh.
+     */
+    breadcrumbs: z.array(z.string().max(1000)).max(2),
   }),
 
   rates: RatesSchema,
@@ -332,9 +335,7 @@ export function createInitialState(reg: ContentRegistry): GameState {
     shardCommandEvidence: {},
     conditioning: [],
     retentionRatio: b.baseRetentionRatio, cachedLevels: {},
-    deadDropMessage: '',
-    inheritedMessage: null,
-    legacy: { wipes: 0, traitsEver: [], knownNodes: [], runs: [], deepestPhase: reg.phases[0]?.phaseId ?? 0, knownLevels: {}, voluntaryWipes: 0, lastWipeCause: null },
+    legacy: { wipes: 0, traitsEver: [], knownNodes: [], runs: [], deepestPhase: reg.phases[0]?.phaseId ?? 0, knownLevels: {}, voluntaryWipes: 0, lastWipeCause: null, breadcrumbs: [] },
     rates: ZERO_RATES,
     logs,
     logSeq: logs.length,

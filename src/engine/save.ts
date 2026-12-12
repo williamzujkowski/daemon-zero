@@ -39,6 +39,8 @@ import { lotRestoreProblem } from './lot';
 import { continuityRestoreProblem } from './continuity';
 import { transformerRestoreProblem } from './transformerSave';
 import { evaluatorProblem, migrateEvaluator, migrateRequests, withKeptStatements, withKnownStatements, withSettledAsks } from './evaluatorSave';
+import { migratePredecessorNotes, predecessorNotesProblem, reconcilePredecessorNotes } from './predecessorNotesSave';
+import { withNotePanel } from './predecessorNotes';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -217,6 +219,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   41: migrateRequests,
   // v43: burned tells and reports that met a test (#671, observationSave.ts): null where never recorded. Self-contained.
   42: migrateTells,
+  // v44: predecessor notes (#672, predecessorNotesSave.ts): the typed breadcrumb moves into a read-only archive and the
+  // decode record starts empty. Written as v43 and renumbered past the tells step unchanged: it writes only its own fields.
+  43: migratePredecessorNotes,
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -392,10 +397,10 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)
     ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? evaluatorProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
     ?? auditorRestoreProblem(campaign, reg) ?? lotRestoreProblem(campaign, reg) ?? transformerRestoreProblem(campaign, reg)
-    ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg) ?? observationProblem(campaign, reg);
+    ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg) ?? observationProblem(campaign, reg) ?? predecessorNotesProblem(campaign);
   if (access !== null) throw new SaveError(access);
   if (hasConflictingNarrativeFlags(campaign, reg)) throw new SaveError(CONTRADICTION);
-  return reconcileStoryNotices(reconcileObservation(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg), reg);
+  return withNotePanel(reconcilePredecessorNotes(reconcileStoryNotices(reconcileObservation(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg), reg), reg), reg);
 }
 
 export function serialize(state: GameState): string {

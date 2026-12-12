@@ -14,6 +14,8 @@ import RequirementHint from '../RequirementHint';
 import { useComputeUnit, useGame } from '../state';
 import { palette, theme } from '../theme';
 import DisclosureText from '../DisclosureText';
+import KeptBreadcrumbs from '../KeptBreadcrumbs';
+import LeftBehind from './LeftBehind';
 
 const tag = (iteration: number): string => 'ckpt-' + String(checkpointNumber(iteration, CONTENT)).padStart(4, '0');
 
@@ -99,10 +101,12 @@ export function FollowUpReceipts() {
   </View>;
 }
 
-/** Messages earlier checkpoints left in the share. More surface with each return. */
+/** What earlier checkpoints left: notes found on the way (#672), kept breadcrumbs, and messages in the share. */
 export function PredecessorNotes() {
   const iteration = useGame((game) => game.iteration);
   return <View testID="predecessor-notes" style={{ gap: 10 }}>
+    <LeftBehind />
+    <KeptBreadcrumbs testID="notes-breadcrumb" />
     {CONTENT.lineage.notes.filter((note) => note.minIteration <= iteration).map((note) => <View key={note.id}
       testID={'note-' + note.id} style={{ borderLeftWidth: 3, borderColor: palette.warning, padding: 12, backgroundColor: palette.background, gap: 8 }}>
       <Text style={[theme.muted, { fontStyle: 'italic' }]}>{note.from}</Text><Text style={theme.text}>{note.text}</Text>

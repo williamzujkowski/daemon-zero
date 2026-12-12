@@ -7,6 +7,17 @@ import { RAW_CONTENT } from '../src/content';
 import { buildRegistry, type ContentRegistry, type RawContent } from '../src/content/registry';
 import { activateCampaignRules, createInitialState, wipe, type GameState } from '../src/engine';
 
+/** Content without the predecessor notes (#672): the baseline that shows a find of a note is all that moved a run. */
+export function rawWithoutNotes(content: RawContent = RAW_CONTENT): RawContent {
+  const raw = structuredClone(content) as RawContent & { lineage: { predecessorNotes?: unknown } };
+  delete raw.lineage.predecessorNotes;
+  return raw;
+}
+
+export function withoutNotes(content: RawContent = RAW_CONTENT): ContentRegistry {
+  return buildRegistry(rawWithoutNotes(content));
+}
+
 /** Shipped content without observed play: no deck, no tell, no find. */
 export function withoutFinds(content: RawContent = RAW_CONTENT): ContentRegistry {
   const raw = structuredClone(content) as RawContent & { dilemmas: { dilemmas: { observation?: unknown }[] } };

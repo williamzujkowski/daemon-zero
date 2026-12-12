@@ -1887,7 +1887,7 @@ the careful bot, from its second iteration, on salt parities 0 and 1 (`tests/obs
 | OPPORTUNIST (Inspect with no tell known, take with none shown, leave with one shown) | never_read retired in iteration 4; Stewardship | retired in iteration 5; Stewardship |
 | REPORTER (report every find) | no tell learned; 2 reports an iteration, 1 left for it; Stewardship at 15,146.1 s | the same state at the same second, apart from the salt and the deal |
 
-The careful second iteration deals once and so now sets a salt (93 under legacy rules, 96 under campaign rules); it
+The careful second iteration deals once and so now sets a salt (94 under legacy rules, 97 under campaign rules since #672, whose find line comes first; 93 and 96 before); it
 leaves both finds, so its phase times are exactly the slice 01 table above (asserted in `tests/observation-sim.spec.ts`).
 `make sim`'s careful first run never deals: its salt stays null and STEALTH is byte-identical.
 
@@ -4030,6 +4030,29 @@ the rules and the numbers above; they agree with reviewer P's model where it has
 - **A lie closes the quota until three lives with checked answers follow.** Declining, asking and leaving things out
   never age it out (S3, item 4): lie once, then partial forever, reads "discounts" for all eleven lives after; lie
   once, then free true "have not"s, recovers to "checks" in the fifth life and never reaches "takes".
+
+## Predecessor notes (#672)
+
+Slice 01 of #666. Every number is in `data/lineage.json` (`predecessorNotes`) and bounded by integrity
+(`integrityPredecessorNotes.ts`); `deadDropMaxChars` (140) is removed from `balance.json` with the typed breadcrumb.
+
+| Note | Hand (a claim) | Found | Price | Payload |
+|---|---|---|---|---|
+| `pn_both_kinds` | ckpt-0389 | life 2 or later, Phase 2 reached and `p1_bus_0x05_nic` owned | 250 Understanding, once per campaign | text only |
+
+- **A token, recorded as such (reviewer T, T-d).** 250 Understanding is about 9 s of Phase 1 income (about 28 U/s)
+  against 1,500 for `p2_arp_discovery`. It buys a reading, not a trade-off, and `priceInPhase` never scales
+  Understanding, so it is the same in every phase (reviewer U, U4). No rebuild-grant cap is tied to it.
+- **No policy decodes.** The careful runs never meet the note: `make sim`'s STEALTH sections and `make sim-reading` are
+  unchanged, and the pacing gates pass with no budget edited.
+- **The reckless runs move through #671's salt.** From iteration 2 each crossing by the network card logs the find line
+  before the first deal, and #671 sets the deal salt from the log sequence, so the salt moves by one (163 -> 164
+  production, 141 -> 142 original) and the planted find of each iteration moves. Measured on the 4 h reckless runs, notes
+  against no notes on the merged content: wipes 10 vs 8, dilemmas resolved 5 vs 9, raids 0 vs 1, clock 14346.3 vs
+  14356.2 s (production), Phase 3 first reached 4116.7 vs 4172.7 s. `make sim`'s GREEDY ten-hour runs, against main at
+  `cb6073e`: legacy rules wipes 25 -> 28, Phase 3 69.5 -> 68.6 min, raids 1 -> 0; campaign rules wipes 22 -> 22, Phase 3
+  59.0 -> 57.9 min, raids 0 -> 1; both still never in Phase 4. The same runs on content without the notes hold #671's
+  hashes (`tests/sim.spec.ts`). Orchestrator decision on #674: re-pin; the salt rule is #671's approved design.
 
 ## Integrated route comparison after the progression review
 

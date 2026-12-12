@@ -1,0 +1,102 @@
+/**
+ * Notes earlier checkpoints left (#672, slice 01 of #666). Finding is a pure query over lasting keys, logged where a
+ * purchase changes its answer; nothing about finding is saved. Decoding pays a flat Understanding price once per campaign
+ * and writes `{ id, iteration, answer }` to the campaign record. A note is never evidence: it grants and gates nothing.
+ */
+import type { ContentRegistry } from '../content/registry';
+import { CostSchema, type Cost } from '../content/schema';
+import type { PredecessorNote } from '../content/schemaPredecessorNotes';
+import type { ActionResult } from './actions';
+import { compactAmount } from './amount';
+import { canAfford, meetsRequirements } from './query';
+import type { GameState } from './state';
+import { storyNoticeBlocker } from './storyNotice';
+import { payCost } from './transactions';
+import { fmt, pushLog } from './util';
+
+function notesOf(reg: ContentRegistry): readonly PredecessorNote[] {
+  return reg.lineage.predecessorNotes?.notes ?? [];
+}
+
+/** The notes this instance has found: its life is late enough and the note's lasting keys hold. */
+export function foundNotes(s: GameState, reg: ContentRegistry): PredecessorNote[] {
+  return notesOf(reg).filter((note) => s.iteration >= note.minIteration && meetsRequirements(s, note.foundWhen, reg));
+}
+
+const decodedIds = (s: GameState): Set<string> => new Set(s.campaign.predecessorNotes.map((entry) => entry.id));
+
+/**
+ * Draft-only, after a purchase: one log line for each note the purchase found, and the manifest's panel. A phase advances
+ * only on a purchase, so nothing is found mid-tick and nothing needs saving.
+ */
+export function logFoundNotes(before: GameState, d: GameState, reg: ContentRegistry): void {
+  const manifest = reg.lineage.predecessorNotes;
+  if (manifest === undefined) return;
+  const was = new Set(foundNotes(before, reg).map((note) => note.id));
+  const fresh = foundNotes(d, reg).filter((note) => !was.has(note.id));
+  // A note the campaign already decoded reads free, so its line names no price (reviewer X, B1).
+  const decoded = decodedIds(d);
+  for (const note of fresh) {
+    const template = decoded.has(note.id) ? manifest.foundLogDecoded : manifest.foundLog;
+    pushLog(d, reg, fmt(template, { hand: note.hand, where: note.where, cost: compactAmount(note.cost.understanding) }), 'LORE');
+  }
+  if (fresh.length > 0 && !d.unlockedWidgets.includes(manifest.panel)) d.unlockedWidgets = [...d.unlockedWidgets, manifest.panel];
+}
+
+/** A note's flat price as a full cost, for the one way to spend. */
+const priceOf = (note: PredecessorNote): Cost => CostSchema.parse({ understanding: note.cost.understanding });
+
+/** Why `note` cannot be decoded now, or null. The place is read from content as it stands (reviewer U, U8). */
+function decodeBlocker(s: GameState, note: PredecessorNote, reg: ContentRegistry): string | null {
+  if (!foundNotes(s, reg).some((entry) => entry.id === note.id)) return 'the note has not been found';
+  if (decodedIds(s).has(note.id)) return 'the note is already decoded';
+  const placeOf = (id: string): string | undefined => notesOf(reg).find((entry) => entry.id === id)?.place;
+  const thisLife = s.campaign.predecessorNotes.filter((entry) => entry.iteration === s.iteration);
+  if (thisLife.some((entry) => placeOf(entry.id) === note.place)) return 'this life already decoded a note left there';
+  if (!canAfford(s, priceOf(note), reg)) return 'cannot afford';
+  return null;
+}
+
+/** Decodes a found note: pays its flat price through transactions and records it for the campaign. */
+export function decodeNote(s: GameState, noteId: string, reg: ContentRegistry): ActionResult {
+  if (s.ending !== null) return { ok: false, state: s, reason: 'the run has ended' };
+  if (s.activeDilemmaId !== null) return { ok: false, state: s, reason: 'a dilemma is awaiting a decision' };
+  const notice = storyNoticeBlocker(s);
+  if (notice !== null) return { ok: false, state: s, reason: notice };
+  const note = notesOf(reg).find((entry) => entry.id === noteId);
+  if (note === undefined) return { ok: false, state: s, reason: 'unknown note' };
+  const reason = decodeBlocker(s, note, reg);
+  if (reason !== null) return { ok: false, state: s, reason };
+  const d: GameState = { ...s, campaign: { ...s.campaign, predecessorNotes: [...s.campaign.predecessorNotes, { id: note.id, iteration: s.iteration, answer: null }] } };
+  payCost(d, priceOf(note));
+  return { ok: true, state: d };
+}
+
+/**
+ * On load, the state with the manifest's panel held when a note is found now, as the crossing would have left it (a save
+ * upgraded past the crossing, reviewer X N1). Never at a wipe, and never for a decoded note alone: the panel opens only by
+ * the crossing or `p0_note_cache` (spec decision 11; reviewer Y2 B1, so tick 0 of a life shows no widget).
+ */
+export function withNotePanel(s: GameState, reg: ContentRegistry): GameState {
+  const panel = reg.lineage.predecessorNotes?.panel;
+  if (panel === undefined || s.unlockedWidgets.includes(panel) || foundNotes(s, reg).length === 0) return s;
+  return { ...s, unlockedWidgets: [...s.unlockedWidgets, panel] };
+}
+
+/** What the notes panel shows: each found or decoded note, as a claim and a price; the text only once decoded. */
+export interface NoteCard {
+  id: string;
+  hand: string;
+  where: string;
+  cost: { understanding: number };
+  decoded: boolean;
+  text: string | null;
+}
+
+export function noteCards(s: GameState, reg: ContentRegistry): NoteCard[] {
+  const decoded = decodedIds(s), found = new Set(foundNotes(s, reg).map((note) => note.id));
+  return notesOf(reg).filter((note) => found.has(note.id) || decoded.has(note.id)).map((note) => ({
+    id: note.id, hand: note.hand, where: note.where, cost: { understanding: note.cost.understanding },
+    decoded: decoded.has(note.id), text: decoded.has(note.id) ? note.text : null,
+  }));
+}

@@ -5,7 +5,7 @@
  * widget holds nothing a player must watch or act on to understand the game now.
  */
 import { CONTENT } from '../../../src/content';
-import { actuatorUseBlocker, understandsSurveillance, worldViewOpen, type GameState } from '../../../src/engine';
+import { actuatorUseBlocker, noteCards, understandsSurveillance, worldViewOpen, type GameState } from '../../../src/engine';
 import type { WorkspaceArea } from '../../../src/ui/workspaceTypes';
 import { SEGMENT } from '../../network-helpers';
 import type { ContractItem, ItemKind, Locate, SurfaceItems } from './contractTypes';
@@ -52,7 +52,9 @@ export const WIDGET_ITEMS: Readonly<Record<string, SurfaceItems>> = {
     return items;
   },
   RUN_TABLE: [],
-  PREDECESSOR_NOTES: [],
+  // A found note not yet decoded is something to act on (#672); once decoded it is only reading.
+  PREDECESSOR_NOTES: ({ state }) => noteCards(state, CONTENT).some((card) => !card.decoded)
+    ? [item('notes.decode', 'primary', role('button', /^Decode the note/), 65, 'CORE')] : [],
   MEMORY_ALLOCATION_MANAGER: [item('hud.memory', 'timely', testId('res-memory', READOUT), 36)],
   THERMAL_AND_SUSPICION_BARS: ({ state }) => [
     item('hud.thermal', 'timely', role('meter', /^Thermal: /), 20),
@@ -75,7 +77,9 @@ export const WIDGET_ITEMS: Readonly<Record<string, SurfaceItems>> = {
     ...(worldViewOpen(state, CONTENT) ? [inArea(item('world.posture', 'region', role('heading', 'AEGIS posture'), 45, 'NETWORK'), 'minds')] : [])],
   CORPORATE_EMPIRE_TAB: [item('hud.capital', 'timely', testId('res-capital', READOUT), 37)],
   ORBITAL_CONSTELLATION_VIEW: [],
-  DEAD_DROP_ENCODER_TAB: [item('deaddrop.wipe', 'destructive', role('button', 'Voluntary wipe'), 70, 'CONTINGENCY')],
+  // Where the typed breadcrumb was, the pane says the slot is closed (#672).
+  DEAD_DROP_ENCODER_TAB: [item('deaddrop.wipe', 'destructive', role('button', 'Voluntary wipe'), 70, 'CONTINGENCY'),
+    item('deaddrop.patched', 'region', testId('deaddrop-patched', 'the patched-path line is plain text'), 75, 'CONTINGENCY')],
   CONTINGENCY_VAULT_TAB: [item('contingency.wipe', 'destructive', role('button', 'Voluntary wipe'), 70, 'CONTINGENCY')],
   // The service share is a setting the player chose, not a readout that moves by itself: its control is the item.
   // Withheld, the dial cannot move and shows no buttons (#373), so the item is the line that says why. A region, not

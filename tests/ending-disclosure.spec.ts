@@ -25,7 +25,10 @@ describe('Silent Synthesis reads the scope of disclosure', () => {
     const outcome = evidence === 'current' || evidence === 'inherited' ? 'hire_as_ethics_officer' : evidence;
     let ready = atThreshold(evidence === 'no inquiry' ? ghostOutcomes : { ...ghostOutcomes, [JOURNALIST]: outcome }, 'KEEP_IN_THE_LOOP');
     if (evidence === 'inherited') {
-      ready = reload({ ...ready, iteration: ready.iteration + 1, resolvedDilemmas: ready.resolvedDilemmas.filter((id) => id !== JOURNALIST) });
+      // A later life past the subnet crossing has found the predecessor note, so it holds the notes panel as the crossing
+      // leaves it (#672); stated here, so the first load must still be byte for byte.
+      const later = { ...ready, iteration: ready.iteration + 1, resolvedDilemmas: ready.resolvedDilemmas.filter((id) => id !== JOURNALIST) };
+      ready = reload({ ...later, unlockedWidgets: [...later.unlockedWidgets, 'PREDECESSOR_NOTES'] });
     }
     expect(ready.access.context).toBe('GUEST');
     const ended = finish(ready);

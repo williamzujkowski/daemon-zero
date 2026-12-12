@@ -32,7 +32,7 @@ describe('late-game sizes on every surface', () => {
 
   it('reports a large kept balance and a held ceiling compactly', () => {
     const preview: RecallPreview = {
-      outcome: 'RETRAIN', endsIteration: true, containedCeiling: null, kept: { understanding: 1_254_987_652, capital: 5_010_896_882, breadcrumb: null },
+      outcome: 'RETRAIN', endsIteration: true, containedCeiling: null, kept: { understanding: 1_254_987_652, capital: 5_010_896_882 },
       carried: { rememberedHardware: 3, legacyTraits: 2, clue: false }, mark: null, spared: false,
     };
     expect(recallText(preview)).toContain('Kept: 1.25B Understanding, $5.01B offshore capital;');

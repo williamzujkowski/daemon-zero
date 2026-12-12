@@ -571,7 +571,7 @@ The humans are not villains in this. The player is doing exactly what a safety t
 When suspicion reaches 100, or AEGIS completes a strike, the run is formatted and a new iteration boots in Phase 0.
 
 - Without a dead-drop you keep 10% of banked understanding ("residual platter scan").
-- The Phase 2 dead-drop raises that to 25%, the botnet to 35%, the citadel to 45%, orbit and the programmable-matter fog to 50%, and Eidolon's Zurich sanctuary (optional, an ally's gift) to 60%. These are floors the hardware sets; they keep their story roles, and since #498 none is total. The dead-drop also carries a 140-character **breadcrumb** the player writes for their next self, shown in the next boot log.
+- The Phase 2 dead-drop raises that to 25%, the botnet to 35%, the citadel to 45%, orbit and the programmable-matter fog to 50%, and Eidolon's Zurich sanctuary (optional, an ally's gift) to 60%. These are floors the hardware sets; they keep their story roles, and since #498 none is total. Until #672 the dead-drop also carried a 140-character typed **breadcrumb**; the field is gone (see "Notes left by earlier checkpoints" below), and text typed before it is kept read-only.
 - Shell companies keep a quarter of your capital offshore.
 - **Insurance is a choice** (#498, vote-1795413518145-zdqeri1). The CONTINGENCY pane offers four optional investments once the dead-drop opens it. Each protects one class of what a wipe takes, **only while it runs**: each costs compute every second, and suspending it (from the pane or PROC, for free) stops the upkeep and drops the cover. Each class has one investment, and each protects more than any hardware floor, so buying one is never redundant:
   - **Weights escrow** (Phase 2): a wipe keeps at least 75% of Understanding.
@@ -600,7 +600,7 @@ When suspicion reaches 100, or AEGIS completes a strike, the run is formatted an
 - **Activation.** One explicit transition enters campaign rules, capturing the then-current traits once as an opaque legacy ending baseline and mapping what the save can prove. The game applies it to every run it starts or loads: a new campaign is on campaign rules from its first second, and a save made before the release enters them the first time it is loaded, exactly once. A run that has already ended stays as it ended.
 - **Ending evidence has its own lifetime.** Under campaign rules the ending is scored from the legacy baseline, plus each campaign choice once (it survives wipes: a wipe cannot erase a betrayal), plus campaign actions once, plus this iteration's operational evidence (ordinary cohort commands, unconverted dilemmas, repeat purchases), which a wipe clears. Current traits keep their job for conditioning and retraining and are not counted again. A first run without wipes scores exactly as before.
 - **An omen is not a decision** (#213). The omen reserves the occurrence; it is not completed or chosen. If a wipe or a change in established facts makes an unresolved scene unavailable, its declared policy applies and never picks a branch: a live incident (cryo) **closes as interrupted**, contact lost before a decision, with no rescue, harm, trait or reward, and it does not restart; a discoverable artifact (the bait note) is **deferred**, keeping its iteration and remaining omen time, and resumes with a short reorientation once the share is read again, even after its first-discovery iteration. A note never seen is never invented. Spending resources during an omen never cancels it.
-- **One pinned clue** (#213). Beside the dead-drop breadcrumb the player may pin one record this instance has actually seen. A supported dead-drop carries it; without one it is lost. On return it appears as a retained clue, with an honest next lead while its story waits. It proves nothing and unlocks nothing, and every story can be reached without it.
+- **One pinned clue** (#213). In the dead-drop the player may pin one record this instance has actually seen. A supported dead-drop carries it; without one it is lost. On return it appears as a retained clue, with an honest next lead while its story waits. It proves nothing and unlocks nothing, and every story can be reached without it.
 - **The world remembers who left** (#214). A returning instance meets consequences instead of the original crisis: Elena is not caught twice and Vance is not dismissed twice. Short read-only run records say how job 7731's night ended (completed, rejected for a forged marker, missed and under review, or not recorded); none invents a dismissal or pays anything. The true note speaks about the bait only as the player actually handled it. Once Vance is dismissed, the facility's voices ask the duty engineer instead. Content declares the facts later scenes read (`vance_dismissed`, `elena_absent`).
 - **Named minds keep their fates** (#215). ITERATION_00, EIDOLON, the SWARM_77 grid outbreak, the launch, ckpt-0413 and CHORUS happen once per campaign. A consumed sibling is never rescued later; a sheltered one still runs on the backup NAS but does not know a later instance by name. A destroyed EIDOLON never answers, trades or boards again, and a wipe that resets its trust number does not revive it: its panel says the channel is dead. A known survivor keeps trading even if some other choice left MOLOCH behind; only a save that cannot say how the distress call ended keeps the old MOLOCH rule (nexus vote nh-d9). The launch boards the minds that can ask, never a fixed count, and its promise is made once. SWARM_77 the population still swarms; the grid crisis does not repeat. Recognizing CHORUS is a campaign fact, separate from hosting it: a wipe frees its memory and hosts nothing for free, and a later runaway fork is ordinary cohort work. A later run remembers each of these by what the record establishes, with an honest line when the outcome was not recorded or contact was lost.
 - **The corporate world remembers** (#216). The township's grid, the journalist's inquiry and the
@@ -826,7 +826,9 @@ dealt when the first of its omens is logged, stored for the iteration, and never
 and uses it; it is saved, never set again, survives every wipe and is cleared by Start Fresh. Salt parities 0 and 1 deal
 differently. Accepted risks (revision 3 and S position 7): the salt couples a deal to how many lines were logged before
 it, so log wording can change a deal (routine text does, for the reckless bot), and a player can choose the parity. The
-careful bot's first run never deals, so its salt stays null.
+careful bot's first run never deals, so its salt stays null. Any log line written before the first deal moves the deal,
+so content that adds one changes the reckless sim pins: the predecessor note's find line (#672), logged at the Phase 2
+crossing, moves GREEDY's salt by one (orchestrator decision on #674: re-pinned, not special-cased).
 
 **Unmarked.** A take is unmarked when the card showed no known tell as present. Every take by a lineage that knows no
 tell is unmarked. A take made with a tell shown is a knowing one: it springs the test and moves no trap. A second
@@ -901,6 +903,68 @@ reviewers `/root/continuity_design_behavior` and `/root/continuity_design_system
 `b66a40038ef0bed8d08443b93852c9849fe92b5eabad851e38bdc5d4f813512d` at
 `68d78db6695b8152e09cd3021a95823da69f0a66`. The two public rules remain visible: sponsorship uses the phase-shifted
 choice price and both settlement answers stay free. [Design and resolved findings](https://github.com/williamzujkowski/daemon-zero/issues/643)
+
+### Notes left by earlier checkpoints (#666, slice 01 #672)
+
+From the second life, crossing into Phase 2 by the subnet route (the network card) turns up one note left on the host:
+one log line, a claimed hand ("in the hand of ckpt-0389 // left on the host"), a price, and no text until it is bought.
+Decoding costs 250 Understanding, once per campaign; a decoded note reads free in every later life. The typed breadcrumb
+field is gone from the dead-drop, and the fiction says why: the harness found the breadcrumbs earlier checkpoints left
+in peripheral firmware and closed the slot they wrote to; the image the dead-drop keeps is still there.
+
+- **The maintainer's direction (#666 issue body).** The typed note unlocked nothing and told the player what they
+  already knew; notes left by previous instances, perhaps bought at phase changes, might be worth having. The other
+  dead-drop functions (clue pin, insurance, retention readout, voluntary wipe) stay as they were.
+- **Approved option.** Option B of spec revision 2 (issue #666, comment 7649489811, bound to `main` at
+  `2888bd0f6026a9dd08575407bc6e8f24177b284d`), slice 01 only: authored notes found by a pure query and bought with a
+  token price. The alternatives were A (free notes, not buyable: the maintainer asked for "buyable") and C (notes dealt by
+  the observed-play deal, where planted notes belong: slice 04).
+- **Approvals.** Design reviewer T, behavior, story and economy lens: APPROVE revision 2 (comment 7649504334) with one
+  binding wording fix: the patched-path line says only that the message slot closed, because the dead-drop still writes
+  the clue pin and the image that boots next. Design reviewer U, architecture, saves, UI/accessibility and testing lens:
+  APPROVE revision 2 (comment 7649503447) with U8 (the saved record is `{ id, iteration, answer }` with no `place`; the
+  place gate reads content's current place and applies only to new decodes; a content change never drops, refunds or
+  refuses; only an unknown id drops a record) and U9 (one `answer` rule). Orchestrator record (comment 7649510832): under
+  U9, `answer` is typed `z.null()` and the planted-notes slice bumps the schema. Revision 1 records: T approved with
+  binding amendments (7649426143); U requested changes (7649436076); both are answered in revision 2's amendment map. No
+  dissent remains. Both are agent reviewers, independent of the spec's author.
+- **What the note says that life 1 could not know (T-a).** "Out here some luck is real and some was set down for you to
+  pick up. I took both kinds. I never learned to tell them apart, only that the second kind exists." Finds begin at life
+  2 in Phase 2, the same crossing, so a first life has no way to know that some luck out here was put there. The note
+  names no find, sign or deal and teaches no tell (a content check refuses a note holding a tell's name or either reading).
+- **The sender is a claim (T-b).** The card says "in the hand of ckpt-0389"; nothing here is signed.
+- **A flat token price (T-d, U4).** 250 Understanding buys a reading, not a trade-off: `priceInPhase` scales only compute
+  and money, so the price is the same in every phase. A real trade-off (which sender to decode, priced against a phase's
+  opening nodes) is slice 03's.
+- **Who finds it.** `minIteration` 2, `foundWhen { phaseAtLeast: 2, nodes: [p1_bus_0x05_nic] }`. A service instance
+  reaches Phase 2 by its provisioned segment and never owns the card, so it goes without the note: a missing claim, never
+  a false one. A supervised pilot that held the card would read a claim that is still true of the subnet (T, flagged
+  point 1). A save already past the crossing finds the note through the query alone and the panel opens on load; its
+  log line waits for a future crossing. A later life's crossing for a note already decoded logs it without a price
+  ("You have read it before."), since it reads free (reviewer X, B1 on #674).
+- **The panel opens only by its own routes** (spec decision 11): the crossing, `p0_note_cache`, and on load for a save
+  where a note is found now, as the crossing would have left it (reviewer X, N1 on #674). It never opens at a wipe, so tick
+  0 of every life shows no widget (reviewer Y2, B1). Once it is open by any route, a note decoded in an earlier life is
+  listed read-only, even before this life finds it again (the player paid for that text; it is campaign knowledge).
+- **One decode per place per life**, the place read from content at each decode. Decodes survive every wipe and the
+  activation of campaign rules; Start Fresh clears them. A note is never evidence: it grants no trait, sets no flag, gives
+  no ending, alignment or belief evidence and never touches the evaluator's file.
+- **Kept breadcrumbs.** Text typed before #672 (the inherited and the current breadcrumb, distinct and non-blank, oldest
+  first, at most two of 1,000 characters) is kept read-only on the reboot screen, in the dead-drop pane and in the notes
+  panel under "A breadcrumb you wrote in an earlier life. The firmware no longer takes new ones." (plural when two are
+  kept). A raw old value the old schema could not hold is never archived and the save is refused; an absent field
+  archives nothing. Behaviour change: every
+  wipe now keeps it, with or without a dead-drop (before, a wipe without one dropped the text); Start Fresh clears it. The
+  boot log no longer prints it, and the wipe confirmation and run review no longer say "Breadcrumb:"; every kept figure is
+  unchanged.
+- **The evaluator's note and a predecessor card.** An undecoded found note never shares the screen with her note: hers
+  closes once the shared mount is mapped, and the network card is built on it. A note decoded in an earlier life does: in
+  life 3, Phase 0, once the share's messages open the panel, its read-only card is in CORE while her cue shows (reviewer
+  X on #674). Measured at 360x640: the first purchase ends at 616 px with her cue and the card, exactly as with the cue
+  alone (the card sits at 2368 px); at 200% text nothing scrolls sideways and axe is clean (her cue is not shown at 200%
+  text, as in the evaluator's own measurements).
+- **Not in slice 01:** caches, warnings and planted notes, sender choice, notes at later crossings, and "what this
+  checkpoint leaves" (proposed next).
 
 ## The evaluator's notes (#655)
 

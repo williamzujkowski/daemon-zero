@@ -49,7 +49,7 @@ export function wipeKeepsText(preview: WipePreview): string {
   const levels = levelsText(preview.levels);
   if (levels !== null) parts.push(levels);
   if (preview.trust !== null) parts.push('standing with other minds, through the trust ledger');
-  return parts.join('; ') + '. Breadcrumb: ' + (preview.breadcrumb ?? 'None') + '.';
+  return parts.join('; ') + '.';
 }
 
 /** What planning the wipe adds over a forced one, from balance: the share bonus and no probe hardening. */

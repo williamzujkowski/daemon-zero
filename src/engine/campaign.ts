@@ -113,6 +113,8 @@ function legacyHistory(s: GameState, reg: ContentRegistry): CampaignState {
     observation: s.campaign.observation,
     // No note is left under legacy rules, so her file starts empty (#655).
     evaluator: emptyEvaluator(),
+    // Decoded notes are the lineage's, written under either rule set, so activation carries them as they stand (#672, U3).
+    predecessorNotes: s.campaign.predecessorNotes,
   };
 }
 

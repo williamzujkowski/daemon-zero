@@ -59,7 +59,7 @@ describe('M4 endings', () => {
     const fresh = must(activateCampaignRules(createInitialState(CONTENT), CONTENT));
     const after = gameStore.store.getState().game;
     expect(after.legacy).toEqual(fresh.legacy);
-    expect([after.traits, after.conditioning, after.inheritedMessage]).toEqual([fresh.traits, fresh.conditioning, fresh.inheritedMessage]);
+    expect([after.traits, after.conditioning]).toEqual([fresh.traits, fresh.conditioning]);
     expect(after.campaign).toEqual(fresh.campaign);
     expect(view.find('ending-screen')).toBeNull();
     expect(startOver().ok).toBe(false);
