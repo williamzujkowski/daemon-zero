@@ -15,8 +15,11 @@ import { assertFinished, runCommand } from './export-process';
 
 // The expo CLI itself, not the pnpm wrapper, so the limit reaches the process that bundles (#660).
 const EXPO_CLI = createRequire(__filename).resolve('expo/bin/cli');
-/** Guards a hung export (#660); see docs/TESTING.md, "The production export's limit". */
-const EXPORT_LIMIT_MS = 90_000;
+/**
+ * Guards a hung export; it is not a speed budget (#660, docs/TESTING.md "The production export's limit"). CI exports
+ * all three platforms on a cold Metro cache: 46.8-88.3 s (median 62.7 s) over 26 hosted runs, three cut at 90 s.
+ */
+const EXPORT_LIMIT_MS = 240_000;
 
 const outputs: string[] = [];
 const chunks: string[] = [];
