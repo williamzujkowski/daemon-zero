@@ -5,7 +5,7 @@ import RoutedText from '../RoutedText';
 /** Corporate finance and power stay explicit while purchases remain registry-driven. */
 
 import { CONTENT } from '../../content';
-import { cycleContributions, financeEnabled, isActuatorAvailable, quantityExact, quantityReadout, radiatorReadings, scaleScrutiny, setActuator } from '../../engine';
+import { cycleContributions, financeEnabled, isActuatorAvailable, quantityExact, quantityReadout, radiatorReadings, scaleScrutiny, setActuator, type GameState } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import ActionsPanel from '../ActionsPanel';
 import { profitAllocationValues } from '../actuatorSteps';
@@ -108,6 +108,11 @@ function ComputeSplit() {
  * In the chrome they are on screen in every slot and at every scroll position, at
  * no vertical cost: the alert block already occupied chrome height where it was.
  */
+/** Whether the run-ending alert band has anything in it: the conditions CorporateAlerts prints. */
+export function corporateAlertShown(game: GameState): boolean {
+  return game.insolvent || game.brownout || game.rates.wattsGenerated < game.rates.wattsConsumed;
+}
+
 export function CorporateAlerts() {
   const known = useSurveillanceKnown();
   const insolvent = useGame((game) => game.insolvent);

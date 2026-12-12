@@ -12,6 +12,7 @@ import { NOTE_FIXTURE, noteLeft } from './noteState';
 interface Geometry {
   viewport: string; usableFold: number; scrollWidth: number;
   firstUnlock: [number, number] | null; lastPurchaseBottom: number | null; noteRow: [number, number] | null; noteRowHeight: number | null;
+  cue: [number, number] | null; cueHeight: number | null; pinnedBottom: number;
 }
 
 async function open(page: Page, size?: { width: number; height: number }): Promise<void> {
@@ -40,6 +41,9 @@ async function measure(page: Page): Promise<Geometry> {
       firstUnlock: edges(unlocks[0] ?? null),
       lastPurchaseBottom: unlocks.length === 0 ? null : Math.round(Math.max(...unlocks.map((unlock) => unlock.getBoundingClientRect().bottom))),
       noteRow: edges(row), noteRowHeight: row === null ? null : Math.round(row.getBoundingClientRect().height),
+      cue: edges(browser.document.querySelector<HTMLElement>('[data-testid="note-cue"]')),
+      cueHeight: (() => { const cue = box(browser.document.querySelector<HTMLElement>('[data-testid="note-cue"]')); return cue === null ? null : Math.round(cue.height); })(),
+      pinnedBottom: Math.round(box(browser.document.querySelector<HTMLElement>('[data-testid="sticky-chrome"]'))?.bottom ?? 0),
     };
   });
 }
@@ -64,27 +68,77 @@ const record = (name: string, geometry: Geometry): void => {
   console.log('note-geometry ' + test.info().project.name + ' ' + name + ' ' + JSON.stringify(geometry));
 };
 
-test('360x640: the folded row is one 44 px row below every purchase, and hiding it moves the first purchase by nothing', async ({ page }) => {
+test('360x640: the cue is one 44 px row, the first purchase still ends above the fold, and the note row is below every purchase', async ({ page }) => {
   // One viewport of its own: running it under both projects would measure the same cell twice.
   test.skip(test.info().project.name !== 'phone', 'sets its own 360x640 viewport');
   await open(page, { width: 360, height: 640 });
+  await expect(page.getByTestId('note-cue')).toBeVisible();
   const shown = await measure(page);
-  record('folded', shown);
+  record('cue shown', shown);
   expect(shown.viewport).toBe('360x640');
+  // Design approvers K1 and N B1: at most 44 px at 100% text, and the first purchase still ends above 640.
+  expect(shown.cueHeight).toBe(44);
+  expect(shown.firstUnlock?.[1] ?? Infinity).toBeLessThanOrEqual(640);
   expect(shown.noteRowHeight).toBe(44);
-  expect(shown.firstUnlock).not.toBeNull();
   expect(shown.noteRow?.[0] ?? -Infinity).toBeGreaterThanOrEqual(shown.lastPurchaseBottom ?? Infinity);
   expect(shown.scrollWidth).toBeLessThanOrEqual(361);
+  await expect(page.getByTestId('note-cue')).toHaveText('A note waits on the manifest[ GO TO NOTE ]');
+  expect(await page.locator('[data-testid="note-cue"][aria-live], [aria-live] [data-testid="note-cue"]').count()).toBe(0);
+  // Without the note's panel and its cue the first purchase is where main has it: the cue is the only cost.
   await page.evaluate(() => {
     const browser = globalThis as unknown as Window;
-    const panel = browser.document.querySelector<HTMLElement>('[data-testid="evaluator-note"]');
-    if (panel) panel.style.display = 'none';
+    for (const id of ['evaluator-note', 'note-cue']) {
+      const node = browser.document.querySelector<HTMLElement>('[data-testid="' + id + '"]');
+      if (node) node.style.display = 'none';
+    }
   });
   const hidden = await measure(page);
-  record('row hidden', hidden);
-  expect(hidden.noteRow).toEqual([0, 0]);
-  expect(hidden.firstUnlock).toEqual(shown.firstUnlock);
-  expect(hidden.lastPurchaseBottom).toBe(shown.lastPurchaseBottom);
+  record('cue and row hidden', hidden);
+  expect((shown.firstUnlock?.[0] ?? 0) - (hidden.firstUnlock?.[0] ?? 0)).toBe(shown.cueHeight);
+});
+
+test('the cue takes the reader to the note row, below the pinned HUD, and stays gone; a reload may show it again', async ({ page }) => {
+  test.skip(test.info().project.name !== 'phone', 'the cue is the phone tier\'s');
+  await open(page, { width: 360, height: 640 });
+  const cue = page.getByTestId('note-cue');
+  await expect(cue).toBeVisible();
+  await expect(page.getByTestId('announcer')).toHaveText('');
+  await cue.click();
+  await expect(page.getByTestId('note-row')).toBeFocused();
+  await expect(page.getByTestId('note-row')).toBeInViewport({ ratio: 1 });
+  const after = await measure(page);
+  record('after the cue', after);
+  // Fully below whatever is pinned, and inside the viewport.
+  expect(after.noteRow?.[0] ?? -Infinity).toBeGreaterThanOrEqual(after.pinnedBottom);
+  expect(after.noteRow?.[1] ?? Infinity).toBeLessThanOrEqual(640);
+  await expect(cue).toHaveCount(0);
+  await page.getByTestId('terminal-primary-scroll').evaluate((node) => { (node as unknown as { scrollTop: number }).scrollTop = 0; });
+  await expect(page.getByTestId('note-row')).not.toBeInViewport();
+  await expect(cue).toHaveCount(0);
+  // The game clock has not run since the page loaded, so nothing that outranks the cue has arrived.
+  await page.reload();
+  await expect(page.getByTestId('terminal-screen')).toHaveAttribute('aria-busy', 'false');
+  await dismissBoot(page);
+  await expect(cue).toBeVisible();
+});
+
+test('scrolling the note row into view latches the cue away, and it does not come back on scrolling up', async ({ page }) => {
+  test.skip(test.info().project.name !== 'phone', 'the cue is the phone tier\'s');
+  await open(page, { width: 360, height: 640 });
+  const cue = page.getByTestId('note-cue');
+  await expect(cue).toBeVisible();
+  await page.getByTestId('note-row').scrollIntoViewIfNeeded();
+  await expect(cue).toHaveCount(0);
+  await page.getByTestId('terminal-primary-scroll').evaluate((node) => { (node as unknown as { scrollTop: number }).scrollTop = 0; });
+  await expect(cue).toHaveCount(0);
+  await expect(page.getByTestId('note-row')).not.toBeInViewport();
+});
+
+test('desktop shows the note row in its column and never the cue', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'the wider tiers');
+  await open(page);
+  await expect(page.getByTestId('note-row')).toBeAttached();
+  await expect(page.getByTestId('note-cue')).toHaveCount(0);
 });
 
 for (const size of [{ width: 360, height: 640 }, undefined]) {

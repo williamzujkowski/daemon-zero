@@ -20,6 +20,7 @@ import Pane from './TerminalPane';
 import { forecastPinned as forecastJoins, hudPinned, type HudHeights } from './hudPin';
 import { NativeControlRegistry, type NativeControlHost, type NativeRemedyControl } from './nativeRemedyControls';
 import { NativeRemedyScroll } from './NativeRemedyActions';
+import { setNoteRevealer } from './noteCue';
 import { palette } from './theme';
 import NativeWarningCue from './NativeWarningCue';
 import { useNativeWarningPin } from './useNativeWarningPin';
@@ -44,6 +45,7 @@ export default function MobileTerminal({ active, activePane, navigation, header,
   const pinnedHeight = pin.mode === 'cue' ? pin.cueHeight ?? 0 : full ? (pin.bandHeight ?? chrome.band) + hudHeight : 0;
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [active]);
   useScrollPadding(scroll, pinnedHeight);
+  useNoteReveal(scroll, pinnedHeight, native);
   const resources = <View testID="hud-region" onLayout={chrome.measure('hud')}>{hud}</View>;
   const outlook = <View testID="forecast-region" onLayout={chrome.measure('forecast')}>{forecast}</View>;
   const chromeEpoch = epoch + '/' + pin.mode;
@@ -74,6 +76,26 @@ export default function MobileTerminal({ active, activePane, navigation, header,
     </ScrollView>
     {navigation}
   </View></NativeControlRegistry.Provider></NativeRemedyScroll.Provider>;
+}
+
+/**
+ * Off the web, focus does not scroll, so the note's phone cue (#655 option B) asks this scroll to bring the note's row
+ * just below the pinned chrome, without animation, as revealControl does for a remedy. On the web the row's own
+ * focus() scrolls it under the scroll padding set above, so nothing is registered there.
+ */
+function useNoteReveal(scroll: { current: ComponentRef<typeof ScrollView> | null }, pinnedHeight: number, native: boolean) {
+  useEffect(() => {
+    if (!native) return undefined;
+    setNoteRevealer((row) => {
+      const host = scroll.current;
+      const content = host?.getInnerViewRef();
+      if (!host || !content) return;
+      row.measureLayout(content, (_x, y) => {
+        host.scrollTo({ y: Math.max(0, y - pinnedHeight - 4), animated: false });
+      }, () => undefined);
+    });
+    return () => { setNoteRevealer(null); };
+  }, [scroll, pinnedHeight, native]);
 }
 
 function useScrollPadding(scroll: { current: ComponentRef<typeof ScrollView> | null }, height: number) {

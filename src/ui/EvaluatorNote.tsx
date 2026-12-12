@@ -7,7 +7,10 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { CONTENT } from '../content';
 import { answerNote, noteView, type GameState, type NoteAnswerView, type NoteView } from '../engine';
+import { useGameValue } from '../app/selectors';
 import { gameRuntime } from '../app/session';
+import { loadKey } from './arrival';
+import { latchNoteCue, registerNoteRow, reportNoteRowInView, viewportObserver } from './noteCue';
 import Effects from './Effects';
 import { reportedText } from './ConditioningImpact';
 import { Pressable, Text, View } from './PhaseTheme';
@@ -93,6 +96,31 @@ function Open({ view, focus }: { view: NoteView; focus: boolean }) {
   </View>;
 }
 
+/**
+ * Tells the phone cue (noteCue.ts) where the row is, when it has been opened, and, on the web, whether it is in the
+ * viewport. Off the web nothing measures the viewport: the cue then stays until the note is opened or gone to.
+ */
+function useNoteRow(shown: boolean, open: boolean) {
+  const row = useRef<HeadingRef>(null);
+  const revision = useGameValue((state) => state.restoreRevision);
+  const iteration = useGame((game) => game.iteration);
+  const key = loadKey(revision, iteration);
+  useEffect(() => {
+    const node = row.current;
+    registerNoteRow(shown ? node : null, key);
+    const Observer = viewportObserver();
+    if (!shown || node === null || Observer === null) return () => { registerNoteRow(null, key); };
+    const observer = new Observer((entries) => {
+      const last = entries.at(-1);
+      if (last) reportNoteRowInView(last.isIntersecting, key);
+    }, { threshold: 0.5 });
+    observer.observe(node);
+    return () => { observer.disconnect(); registerNoteRow(null, key); };
+  }, [shown, key]);
+  useEffect(() => { if (shown && open) latchNoteCue(key); }, [shown, open, key]);
+  return row;
+}
+
 export default function EvaluatorNote() {
   // A primitive selector: the view is rebuilt per call, so compare it as text.
   const encoded = useGame((game) => JSON.stringify(noteView(game, CONTENT)));
@@ -102,9 +130,10 @@ export default function EvaluatorNote() {
   const answered = view?.transcript.length ?? 0;
   const [seen, setSeen] = useState({ answered, here: false });
   if (seen.answered !== answered) setSeen({ answered, here: answered > seen.answered });
+  const row = useNoteRow(view !== null, open);
   if (!view) return null;
   return <View testID="evaluator-note" style={[theme.panel, { gap: 8, paddingVertical: 0 }]}>
-    <Pressable testID="note-row" accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
+    <Pressable ref={row} testID="note-row" accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
       accessibilityLabel={'NOTE // ' + view.from + ', ' + (open ? 'fold' : 'open')}
       style={{ minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 }}
       onPress={() => { setOpen(!open); }}>

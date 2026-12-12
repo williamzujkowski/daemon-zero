@@ -22,7 +22,6 @@ import { gameRuntime, gameStore } from '../src/app/session';
 import Announcer from '../src/ui/Announcer';
 import { CORE_ORDER } from '../src/ui/CorePane';
 import EvaluatorNote, { NOTE_ARRIVAL } from '../src/ui/EvaluatorNote';
-import TerminalScreen from '../src/ui/TerminalScreen';
 import { TRAIT_GLOSS } from '../src/ui/traitText';
 import { RunTable } from '../src/ui/widgets/Lineage';
 import { settle } from './app-helpers';
@@ -307,41 +306,4 @@ describe('arrival', () => {
     expect(view.find('announcer')?.textContent).toBe('');
   });
 
-  it('phone: off CORE, a notice and the CORE tab mark name the note; the notice opens CORE; an answered note marks nothing (FIXTURE pane)', async () => {
-    // FIXTURE: a guest holds CORE widgets only, so no play state of this slice has a second pane to be on. One NETWORK
-    // window is added by hand to give the phone that pane; notes under terms (slice 04) reach this in play.
-    const network = [...CONTENT.widgets.values()].find((widget) => widget.slot === 'NETWORK');
-    const base = probed(waiting, true);
-    const guest = { ...base, unlockedWidgets: [...base.unlockedWidgets, network?.id ?? ''] };
-    const view = await mount(guest, createElement(TerminalScreen));
-    view.click('tab-NETWORK');
-    expect(view.find('tab-NETWORK')?.getAttribute('aria-selected')).toBe('true');
-    expect(view.find('evaluator-note')).toBeNull();
-    expect(view.find('note-notice')?.textContent).toContain('NOTE: N. Halloran, evaluation left a note on the manifest. It waits on CORE, and answering is optional.');
-    expect(view.find('note-notice')?.getAttribute('aria-live')).toBe('polite');
-    expect(view.find('tab-CORE')?.textContent).toBe('CORE •');
-    expect(view.find('tab-CORE')?.getAttribute('aria-label')).toBe('CORE pane, a note is waiting');
-    expect(labelMismatches(host.document.body)).toEqual([]);
-    view.click('note-notice-open');
-    expect(view.find('tab-CORE')?.getAttribute('aria-selected')).toBe('true');
-    expect(view.find('note-notice')).toBeNull();
-    expect(view.find('evaluator-note')).not.toBeNull();
-    view.click('tab-NETWORK');
-    dispatch({ ...said(base, 'no_answer_calls', 'no_answer_table'), unlockedWidgets: guest.unlockedWidgets });
-    expect(view.find('note-notice')).toBeNull();
-    expect(view.find('tab-CORE')?.textContent).toBe('CORE');
-  });
-
-  it('phone: a guest in play holds only the CORE pane, so the row is on the pane it is looking at', async () => {
-    const view = await mount(probed(waiting, true), createElement(TerminalScreen));
-    expect(view.container.querySelectorAll('[role="tab"]').length).toBeLessThanOrEqual(1);
-    expect(view.find('note-row')).not.toBeNull();
-    expect(view.find('note-notice')).toBeNull();
-  });
-
-  it('desktop shows CORE beside the other panes, so it renders the row and no notice', async () => {
-    const view = await mount(probed(waiting, true), createElement(TerminalScreen), [1440, 900]);
-    expect(view.find('note-row')).not.toBeNull();
-    expect(view.find('note-notice')).toBeNull();
-  });
 });

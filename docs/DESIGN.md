@@ -820,10 +820,13 @@ in-game reference entries that say this to the player ship with slice 03.
 
 ### Open after slice 01
 
-- **A phone player can miss the note.** A guest holds only the CORE pane, so the off-screen notice never shows in this
-  slice, and the folded row sits below the purchases: at 360x640 it measured 554 px below the viewport's bottom edge
-  on the audited save (docs/UI-SIZES.md). A screen-reader user hears the announcer's one line; a sighted player has to
-  scroll. This is the spec's own attack point 7 and is left to design review, not tuned in the implementation.
+- **The phone cue (decided).** A guest holds only the CORE pane and the note's row sits below the purchases, so #284's
+  off-pane notice could never show and a sighted phone player had no cue (PR #663, reviewer K). Option B was approved
+  by two independent design approvers, PR reviewer K acting as design approver (comment 7644302750, K1-K4) and design
+  reviewer N (comment 7644360574, B1-B6): one latched, lowest-priority, silent 44 px row in the phone chrome while a
+  turn waits and the row is out of view (UI-SPEC, "The evaluator's note"). Options A (accept the miss), C (the row
+  above the purchases) and D were not approved. Measured at 360x640 the first purchase still clears the fold
+  (docs/UI-SIZES.md). Its viewport detection is verified on the web only.
 - **A content change mid-note can reopen it (accepted).** A statement naming a turn or an answer content no longer has
   removes that note's statements for that iteration, as the spec's content-drop rule requires. If that iteration is
   the one being lived, the note is asked again from its first turn, so an instance that had already taken relief can

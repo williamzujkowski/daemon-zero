@@ -2235,8 +2235,14 @@ without campaign rules (`reconcileCampaign`), and a malformed entry by the schem
 from the older report shapes), and `tests/sim-evaluator.spec.ts` plays STEALTH to victory and GREEDY across wipes
 against a registry asserted to hold no exchange, comparing whole final states.
 
+**The phone cue (`NoteCue.tsx`, `noteCue.ts`).** UI only; no game state. A module-level store holds where the note's
+row is, whether the web's `IntersectionObserver` has seen it in the viewport, the load-and-iteration key in which it
+was seen, opened or gone to (the latch), and whether the response notice is up. The cue reads it through
+`useSyncExternalStore`, and the game state for everything else that outranks it. UI-SPEC has the rules and what is
+verified on the web against native.
+
 Tests: `tests/exchange-content.spec.ts`, `evaluator-note.spec.ts`, `evaluator-save.spec.ts` (with the genuine v39
-fixture), `sim-evaluator.spec.ts`, `ui-evaluator-note.spec.ts`, `tests/e2e/evaluator-note.e2e.ts` and the atlas
+fixture), `sim-evaluator.spec.ts`, `note-ghost-margin.spec.ts`, `ui-evaluator-note.spec.ts`, `ui-note-cue.spec.ts`, `tests/e2e/evaluator-note.e2e.ts` and the atlas
 stages `it2-note-waiting` and `it2-note-open`.
 
 ## Lawful capital and the negotiated release (#230)

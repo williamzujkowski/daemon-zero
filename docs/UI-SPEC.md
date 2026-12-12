@@ -1351,15 +1351,38 @@ route event has moved the instance off the guest job.
 - **Focus.** An answer given on screen moves focus to her reply's heading (`focusHeading`); a note restored
   part-answered takes no focus.
 - **Arrival.** The engine logs nothing when a note opens. The announcer says "A note is waiting on the manifest." once,
-  when a turn starts waiting; a load, an import or a reboot is a baseline and says nothing. On the phone, while another
-  pane is open, the #284 notice names the note (`note-notice`, `[ OPEN CORE ]`) and the CORE tab is marked "a note is
-  waiting". **A guest holds only the CORE pane, so in this slice neither can show in play** (they are exercised by a
-  labelled fixture, and by notes under terms from slice 04): a sighted phone player finds the row by scrolling past
-  the purchases. Recorded as open in DESIGN.md.
+  when a turn starts waiting; a load, an import or a reboot is a baseline and says nothing. The CORE tab is marked "a
+  note is waiting" while another pane is open.
+- **The phone cue (#284 amended for this one cue).** #284's notice shows only while another pane is open. A guest holds
+  one pane and the note's row sits below the purchases, so that rule left a sighted phone player with no cue (PR #663,
+  reviewer K's blocking finding 1). **Option B** was approved on #655 by two independent design approvers: PR reviewer K
+  acting as design approver (comment 7644302750, binding K1-K4) and design reviewer N (comment 7644360574, part 1,
+  binding B1-B6). `src/ui/NoteCue.tsx` implements the union of both lists:
+  - one pressable row, 44 px at 100% text: `A note waits on the manifest` and `[ GO TO NOTE ]`, accessible name "A note
+    waits on the manifest, go to note". The copy is true on any pane and never varies with history;
+  - shown on the phone tier only, while a turn waits and the note's row is outside the viewport, **CORE active or not**;
+  - **not a live region**: the announcer is the note's only speech;
+  - **latched**: once the row has been in view, the note opened or the cue pressed, it stays away for that load and
+    iteration. A reload, an import or the next instance may show it again. Nothing is saved;
+  - **lowest priority, no stacking**: absent while an omen, a decision, a story notice, the response notice, the
+    run-ending alert band or the contact notice shows;
+  - pressing it moves focus to the note's row, which brings it just below the pinned HUD; it does not reselect the
+    pane (that scrolls to the top). There is no animation at all, so none under reduced motion. From another pane it
+    opens CORE first and goes to the row once it is mounted;
+  - absent on a first run, with no turn waiting, and on the wider tiers.
+  - **Web and native.** Whether the row is in the viewport is read from the web's `IntersectionObserver`, and that
+    path is the one verified (unit tests with a stubbed observer; headless Chromium on the production export). React
+    Native has no such observer and none is assumed: **off the web the cue cannot tell that the row has scrolled into
+    view**, so it stays until the note is opened or the cue is pressed. Off the web the press asks the phone scroll to
+    bring the row below the pinned chrome (`measureLayout` and an unanimated `scrollTo`, the mechanism the remedy
+    controls use) and sends accessibility focus. **That native path has not been run on a device or emulator.**
+  - When the latch trips because the reader scrolled the row into view, the cue leaves the chrome above them and the
+    content moves up by its 44 px. Chromium's scroll anchoring held the reader's place in the browser run; native
+    behaviour is unverified.
 - **The run table.** Under each listed run that left statements, one muted, indented line per statement: what was
   said, then the record's side (`run-said-<iteration>-<n>`).
 - **Measured** (docs/UI-SIZES.md, "The evaluator's note"): at 360x640 the row is 44 px, one line, below the last
-  purchase, and hiding it moves the first purchase by 0 px. At 200% text the row wraps to 114 px on a phone width and
+  purchase; the cue is 44 px and moves the first purchase from 528-572 to 572-616, still above the 640 fold. At 200% text the row wraps to 114 px on a phone width and
   every control of the open note stays reachable with no sideways scroll.
 
 ## Who you are becoming (#535)

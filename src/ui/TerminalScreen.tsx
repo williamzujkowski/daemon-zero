@@ -32,7 +32,7 @@ import RunStatus from './RunStatus';
 import ResponseNotice from './ResponseNotice';
 import NativeRemedyActions from './NativeRemedyActions';
 import ContactNotice, { waitingContact } from './ContactNotice';
-import { waitingNote } from './EvaluatorNote';
+import NoteCue from './NoteCue';
 import { useTabAttention } from './useTabAttention';
 import OmenNotice from './OmenNotice';
 import PhaseThreshold from './PhaseThreshold';
@@ -123,8 +123,7 @@ function Terminal() {
   const preferred = CONTENT.phases.find((entry) => entry.phaseId === phase)?.uiSlot ?? 'CORE';
   const { active, activePane, selectTab } = usePaneNavigation(phase, preferred, slots, layout.mode === 'mobile');
   // Only the phone tier hides CORE behind a tab, so only there does a waiting ticket need pointing to (#284).
-  // A waiting ticket (#284) or a waiting note (#655) on CORE, while the phone shows another pane.
-  const contactAway = useGame((game) => waitingContact(game) !== null || waitingNote(game) !== null) && active !== 'CORE';
+  const contactAway = useGame((game) => waitingContact(game) !== null) && active !== 'CORE';
   const attention = useTabAttention(active);
   const openCore = () => { selectTab('CORE'); };
   const ready = useGameValue(selectReady);
@@ -146,7 +145,7 @@ function Terminal() {
       ? <MobileTerminal active={active} activePane={activePane} navigation={<Tabs slots={slots} active={active}
         select={selectTab} horizontal attention={attention} />}
         header={<ChromeHeader landmark phone />} band={(regionRef) => <AlertBand landmark regionRef={regionRef} />} hud={<Hud landmark />} forecast={<PinnedForecast />}
-        body={<ChromeBody landmark hud={false} forecast={false} {...(contactAway ? { openCore } : {})} />} />
+        body={<ChromeBody landmark hud={false} forecast={false} noteCue={openCore} {...(contactAway ? { openCore } : {})} />} />
       : <><TerminalChrome /><View testID="terminal-columns" role="main" aria-label="Terminal panes" style={styles.columns}>
         <View testID="panel-core" style={{ flex: preferred === 'CORE' ? 2 : 1, minWidth: CORE_COLUMN_MIN_WIDTH }}><Pane slots={['CORE']} /></View>
         {layout.threeColumns && slots.some((slot) => slot === 'SENSORS' || slot === 'CONTINGENCY') &&
@@ -232,8 +231,8 @@ function PinnedForecast() {
   return <View {...landmarkAttrs('Interrupt forecast', true)}><TopForecast /></View>;
 }
 
-function ChromeBody({ landmark, openCore, omenSlot = false, hud = true, forecast = true }: {
-  landmark?: boolean; openCore?: () => void; omenSlot?: boolean; hud?: boolean; forecast?: boolean;
+function ChromeBody({ landmark, openCore, noteCue, omenSlot = false, hud = true, forecast = true }: {
+  landmark?: boolean; openCore?: () => void; noteCue?: () => void; omenSlot?: boolean; hud?: boolean; forecast?: boolean;
 }) {
   const notice = useGameValue(selectNotice);
   return <View {...landmarkAttrs('Terminal status detail', landmark)}>
@@ -245,6 +244,8 @@ function ChromeBody({ landmark, openCore, omenSlot = false, hud = true, forecast
     <NativeRemedyActions source="insolvency" />
     {omenSlot && <OmenSlot />}
     {openCore !== undefined && <ContactNotice open={openCore} />}
+    {/* Phone only, and last: the note's cue yields to everything above it (#655 option B). */}
+    {noteCue !== undefined && <NoteCue openCore={noteCue} />}
   </View>;
 }
 
