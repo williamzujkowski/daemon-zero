@@ -40,8 +40,9 @@ function Retired() {
 }
 
 export default function ObservedPlay() {
-  // Without a tell known or lost there is nothing left here to fold: the sources are on the model card.
-  const any = useGame((game) => Object.keys(game.campaign.observation.tells).length > 0);
+  // Without a tell known or lost there is nothing left here to fold: the sources are on the model card. The condition reads
+  // the same queries the fold renders, so the two cannot disagree.
+  const any = useGame((game) => learnedTells(game, CONTENT).length + retiredTells(game, CONTENT).length > 0);
   if (!any) return null;
   return <ReferencePanel id="observed-play" title="REFERENCE // FINDS AND SIGNS">
     <Tells />
