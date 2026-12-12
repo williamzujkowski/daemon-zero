@@ -44,7 +44,14 @@ describe('a breakout return with the early incidents exhausted (H30)', () => {
   it('pays the early story bounties only once: the first return earns less from stories than a legacy one', () => {
     const legacy = runWipeSequence(preview, GREEDY_POLICY, { wipeTransitions: MIN_WIPE_TRANSITIONS, maxSimSec: SEQUENCE_SEC });
     expect(run.iterations[0]).toEqual(legacy.iterations[0]);
-    const rewards = (report: WipeSequenceReport) => report.iterations.slice(1).reduce((sum, entry) => sum + entry.storyRewards.cycles, 0);
-    expect(rewards(run)).toBeLessThan(rewards(legacy));
+    // The first return, as the title says. Until #659 this summed every return; since the finds (#659) the campaign
+    // run's fourth iteration lasts long enough in Phase 3 to answer a raid scene there (4.0e19 FLOP in that step), which
+    // is no early bounty and swamps the sum. The first return still earns less (5.66e17 against 5.70e17 FLOP), and the
+    // early incidents themselves are counted below: legacy returns meet them again, campaign returns never do.
+    const firstReturn = (report: WipeSequenceReport) => report.iterations[1]?.storyRewards.cycles ?? NaN;
+    expect(firstReturn(run)).toBeLessThan(firstReturn(legacy));
+    const early = (report: WipeSequenceReport) => report.iterations.slice(1).flatMap((entry) => entry.dilemmasMet.filter((id) => run.iterations[0]?.dilemmasMet.includes(id)));
+    expect(early(run)).toEqual([]);
+    expect(early(legacy).length).toBeGreaterThanOrEqual(3 * (run.iterations[0]?.dilemmasMet.length ?? 0) - 3);
   }, SLOW_MS);
 });

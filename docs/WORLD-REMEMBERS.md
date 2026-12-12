@@ -198,7 +198,7 @@ and never submits evidence. It is all declared in content and the engine names n
   both pilot offers are `once_per_iteration` and keep no campaign record. Revalidation used to cover
   only once-per-campaign events, so one of these queued at the escape still presented on the host
   and committed its trait and evidence. Structural revalidation (`structuralFailure`) now covers
-  every dilemma that declares a campaign policy, which since NH-05 is every shipped dilemma:
+  every dilemma that declares a campaign policy, which since NH-05 is every shipped dilemma but the two finds (#659, unconverted by design):
   consequential events, recovery reviews, follow-ups and iteration qualifications. A dilemma with no
   declaration stays outside the lifecycle, as before. For an iteration-scoped scene, a lapse records
   what a wipe already records for it, which is nothing. The pointer is dropped, nothing is presented

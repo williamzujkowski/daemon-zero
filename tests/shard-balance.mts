@@ -18,6 +18,7 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/ui-lever-reachability.spec.ts': 81,
   'tests/sim.spec.ts': 67,
   'tests/sim-assignment.spec.ts': 48,
+  'tests/observation-sim.spec.ts': 30,
   'tests/sim-report.spec.ts': 48,
   'tests/release-qualification.spec.ts': 33,
   'tests/channel-contact-load.spec.ts': 28,

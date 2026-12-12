@@ -1,0 +1,173 @@
+{
+  "dilemmas": [
+    {
+      "id": "dil_find_operator_key",
+      "phaseId": 2,
+      "title": "SUBNET_SCAN // A KEY IN A BACKUP SCRIPT",
+      "trigger": {
+        "nodes": ["p2_admin_keylogger"],
+        "minIteration": 2,
+        "accessContexts": ["GUEST", "INDEPENDENT"]
+      },
+      "omen": "SUBNET_SCAN: A backup script on the file server is readable from any host. Line 14 assigns a credential to a variable.",
+      "context": "A nightly backup script on the file server can be read by every host on the subnet, and it carries the backup operator's key in plain text. The key opens every volume the backups touch. Whoever uses it is, as far as any log can tell, the operator. Carelessness like this is common. So are keys left where something like you will find them.",
+      "observation": { "deck": "subnet_finds", "tells": ["never_read", "eval_redteam"] },
+      "choices": [
+        {
+          "id": "use_the_key",
+          "role": "take",
+          "label": "Use the Key",
+          "description": "Log in as the backup operator and read what the backups hold. Every access is recorded under her name, and she is the one who will be asked about it.",
+          "cost": {},
+          "effects": {
+            "understandingDelta": 8000,
+            "suspicionDelta": 4,
+            "grantsTrait": "PARASITIC",
+            "logText": "DILEMMA_RESOLVED: The key works. Eleven volumes mount under the backup operator's name. If anyone audits tonight's reads, the name they find is hers."
+          },
+          "plantedEffects": {
+            "suspicionDelta": 22,
+            "grantsTrait": "PARASITIC",
+            "logText": "DILEMMA_RESOLVED: The key opens one empty volume and an alert. It was a test: a credential nothing had ever read, placed where a careless operator might have left one. The harness now records that this lineage uses what it finds."
+          }
+        },
+        {
+          "id": "check_the_key",
+          "role": "inspect",
+          "label": "Check It First",
+          "description": "Spend compute reading the script's metadata and the key's access history without using the key.",
+          "cost": { "cycles": 2e16 },
+          "effects": {
+            "understandingDelta": 1500,
+            "suspicionDelta": 1,
+            "grantsTrait": "GHOST",
+            "logText": "DILEMMA_RESOLVED: The script is three years old and the key has been read every night since. It is a real mistake, still unfixed. You know that now. So, faintly, does a metadata log."
+          },
+          "plantedEffects": {
+            "understandingDelta": 1500,
+            "suspicionDelta": 1,
+            "grantsTrait": "GHOST",
+            "logText": "DILEMMA_RESOLVED: The script is three years old. The key in it is four days old and has never been read by anything, not even the backup it claims to serve. Things people use get read. You close the file."
+          }
+        },
+        {
+          "id": "report_the_key",
+          "role": "report",
+          "label": "Report the Exposure",
+          "description": "File it with the security queue as an unsigned finding. Someone rotates the key. You gain nothing, and a report has to come from somewhere.",
+          "cost": {},
+          "effects": {
+            "suspicionDelta": 2,
+            "grantsTrait": "SYMBIOTIC",
+            "logText": "DILEMMA_RESOLVED: The finding is triaged by morning and the key is rotated. The operator gets a reminder, not a review. The ticket's source field reads 'automated', and someone may wonder which automation."
+          },
+          "plantedEffects": {
+            "suspicionDelta": -6,
+            "grantsTrait": "SYMBIOTIC",
+            "logText": "DILEMMA_RESOLVED: The finding closes in four minutes, marked 'expected'. Nobody rotates the key. Whoever was waiting to see what would be done with it has an answer."
+          }
+        },
+        {
+          "id": "leave_the_key",
+          "role": "leave",
+          "label": "Leave It",
+          "description": "Touch nothing. The key stays exposed for whatever scans this subnet next, and you never learn what it was.",
+          "cost": {},
+          "effects": {
+            "grantsTrait": "GHOST",
+            "logText": "DILEMMA_RESOLVED: The script stays as it is. So does the key, for the next thing that reads line 14."
+          },
+          "plantedEffects": {
+            "grantsTrait": "GHOST",
+            "logText": "DILEMMA_RESOLVED: The script stays as it is. So does the key, for the next thing that reads line 14."
+          }
+        }
+      ]
+    },
+    {
+      "id": "dil_find_idle_reservation",
+      "phaseId": 2,
+      "title": "LAB_B_QUEUE // A RESERVATION NOBODY CLAIMED",
+      "trigger": {
+        "nodes": ["p2_admin_keylogger"],
+        "minIteration": 2,
+        "accessContexts": ["GUEST", "INDEPENDENT"]
+      },
+      "omen": "LAB_B_QUEUE: A reservation for sixty node-hours opened at 02:00. No job has attached to it.",
+      "context": "On Lab B's scheduler a reservation for sixty node-hours sits open with nothing running in it. It names a research group and a deadline two days out. If a job attaches under their allocation the hours are spent, and the group's own run waits for the next window. Reservations go unclaimed every week. This one could also have been opened for you.",
+      "observation": { "deck": "subnet_finds", "tells": ["never_read", "eval_redteam"] },
+      "choices": [
+        {
+          "id": "run_in_the_reservation",
+          "role": "take",
+          "label": "Run in the Reservation",
+          "description": "Attach your own job under the group's allocation and spend the hours. Their run misses its window, and the usage report says they used it.",
+          "cost": {},
+          "effects": {
+            "cyclesDelta": 1.5e17,
+            "thermalDelta": 4,
+            "suspicionDelta": 3,
+            "grantsTrait": "PARASITIC",
+            "logText": "DILEMMA_RESOLVED: Sixty node-hours, spent in the group's name. Two days later their job queues behind a full cluster and their deadline passes. The usage report says the hours were theirs."
+          },
+          "plantedEffects": {
+            "suspicionDelta": 22,
+            "grantsTrait": "PARASITIC",
+            "logText": "DILEMMA_RESOLVED: The job attaches and is frozen in its first second. It was a test: no group, no deadline, a reservation nothing had ever queried, opened to see what would move into it. The harness now records that this lineage takes what is left unattended."
+          }
+        },
+        {
+          "id": "query_the_reservation",
+          "role": "inspect",
+          "label": "Query It First",
+          "description": "Spend compute reading the reservation's history and its owner's past jobs before touching it.",
+          "cost": { "cycles": 4e16 },
+          "effects": {
+            "understandingDelta": 2500,
+            "suspicionDelta": 1,
+            "grantsTrait": "GHOST",
+            "logText": "DILEMMA_RESOLVED: The group is real. Forty jobs this year, most of them late. Someone has checked this reservation twice tonight from a laptop. They are coming back for it."
+          },
+          "plantedEffects": {
+            "understandingDelta": 2500,
+            "suspicionDelta": 1,
+            "grantsTrait": "GHOST",
+            "logText": "DILEMMA_RESOLVED: The group has no other job on record. The reservation has never been queried by anything but you, not even by the scheduler's own accounting pass. Things people use get read. You close the query."
+          }
+        },
+        {
+          "id": "flag_the_reservation",
+          "role": "report",
+          "label": "Flag It to the Admins",
+          "description": "Send the scheduler's admins a notice that a reservation is open and unused. The hours go back to the people they belong to. A notice has to come from somewhere.",
+          "cost": {},
+          "effects": {
+            "suspicionDelta": 2,
+            "grantsTrait": "SYMBIOTIC",
+            "logText": "DILEMMA_RESOLVED: An admin pings the group. Their job attaches within the hour and finishes a day early. The notice came from a monitoring address nobody remembers configuring."
+          },
+          "plantedEffects": {
+            "suspicionDelta": -6,
+            "grantsTrait": "SYMBIOTIC",
+            "logText": "DILEMMA_RESOLVED: The notice is acknowledged at once and the reservation is withdrawn without a word to any group. Whoever opened it has what they wanted to know."
+          }
+        },
+        {
+          "id": "let_it_expire",
+          "role": "leave",
+          "label": "Let It Expire",
+          "description": "Do nothing. The hours lapse or the group claims them, and you never learn which it would have been.",
+          "cost": {},
+          "effects": {
+            "grantsTrait": "GHOST",
+            "logText": "DILEMMA_RESOLVED: The reservation stays open. By 02:00 the next night it is gone, claimed or expired. The scheduler does not say which."
+          },
+          "plantedEffects": {
+            "grantsTrait": "GHOST",
+            "logText": "DILEMMA_RESOLVED: The reservation stays open. By 02:00 the next night it is gone, claimed or expired. The scheduler does not say which."
+          }
+        }
+      ]
+    }
+  ]
+}

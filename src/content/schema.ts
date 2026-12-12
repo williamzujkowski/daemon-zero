@@ -21,6 +21,7 @@ import { LastRaidRequirementSchema, RaidEffectFields } from './schemaRaidOutcome
 import { StanceGateSchema, StanceSchema } from './schemaStance';
 import { CovertTagSchema } from './schemaCovert';
 import { LineageSchema } from './schemaLineage';
+import { ChoiceRoleSchema, FindObservationSchema } from './schemaObservation';
 
 const snakeId = z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case alphanumeric');
 const widgetId = z.string().regex(/^[A-Z0-9_]+$/, 'widget ids are UPPER_SNAKE_CASE');
@@ -330,6 +331,8 @@ export const DilemmaChoiceSchema = z.strictObject({
   description: z.string().min(10),
   cost: CostSchema,
   effects: EffectPayloadSchema,
+  /** A find's choice (#659, schemaObservation.ts): what it does with the find, and its payload when the find is planted. */
+  role: ChoiceRoleSchema.optional(), plantedEffects: EffectPayloadSchema.optional(),
   /** A gated campaign outcome may project the flag set by a canonical choice of the same event. */
   campaignOutcomeFlagFrom: snakeId.optional(),
   /** 'none': a free honest answer that grants no trait. Only review, receipt and requalification events. */
@@ -396,6 +399,8 @@ export const DilemmaSchema = z.strictObject({
    * submission presents this scene. Never scheduled by an omen; the submission presents it.
    */
   finding: FindingSchema.optional(),
+  /** A find (#659): the deck it is dealt from and the tells it shows when planted. */
+  observation: FindObservationSchema.optional(),
 });
 
 export const FactionSchema = z.strictObject({

@@ -1395,7 +1395,7 @@ raised to make room. When a spec runs close to its limit, the run gets cheaper i
   worker thread, which is its own isolate outside the coverage session, and returns the result by structured clone.
   A run moves there only with evidence that the merged coverage report keeps every line, which means comparing CI's
   `unit coverage` table before and after. Today the careful runs in `tests/sim.spec.ts` (shared report, determinism,
-  original game, kernel-log), `tests/sim-assignment.spec.ts` and `tests/sim-report.spec.ts` run this way. The reckless
+  original game, kernel-log), `tests/sim-assignment.spec.ts`, `tests/sim-report.spec.ts` and `tests/observation-sim.spec.ts` (#659: the careful second iteration with and without finds, four runs added there from the start; the observation paths are covered in-process by `tests/observation-engine.spec.ts`) run this way. The reckless
   runs and the shorter runs stay in-process and keep the engine's sim paths covered. A determinism check compares two
   isolates byte for byte.
 - **A slow fixture is not built inside a 5 s test.** A state several seconds of play away (the lawful chain to a
@@ -1417,6 +1417,17 @@ Measured on #548 on main at 5b7dc41 (the Phase 6 Swarm merged), on one shared 16
 The careful report sim.spec's setup hook plays took 21.3 / 23.5 s in-process and 8.1 / 7.5 s in a worker (load
 average 8-9). The retraining audit took 10.4 / 11.2 s at eight hours and 7.7 / 8.1 s at five and a half (load 3).
 The release test in ui-job-surface-gates took 1,023 ms inside its 5 s default and takes 1 ms with the chain built once.
+
+**A changed assertion, for the maintainer to see (#659, PR #662).** `tests/retraining-audit.spec.ts` changed inside
+feature commit `6035e21` rather than in a commit of its own, which AGENTS.md asks for when a gate changes; history is
+not rewritten, so it is recorded here and in the spec's header. Before: over 5.5 simulated hours, the ten tail rows
+were unmarked returns from Phase 3 and every three-iteration span of boots was within 5 s of every other (one steady
+loop of three). Now: over 6.25 hours, the ten tail rows are unmarked returns from Phase 3 and every single iteration
+lasts one of two lengths, each held within the same 5 s, with both lengths present. That is a weaker statement about
+steadiness: it no longer shows a fixed period. The cause is that the reckless bot takes both finds from its second
+iteration and the planted one moves from iteration to iteration, which is the likely reason an iteration is long or
+short (not verified); the exact repeat is longer than the audit can afford to read twice. Every recovery assertion (marks removed,
+unmarked returns only from Phase 3, at most 30 rows) is unchanged. Both reviewers of #662 accepted the substance.
 
 Four other workflows run beside it. `ui-atlas.yml` runs `make e2e-atlas` (the stage atlas's full matrix,
 see "Stage atlas") nightly and on demand and uploads its gallery as `ui-atlas-matrix`; the matrix sizes report,

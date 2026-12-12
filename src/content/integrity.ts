@@ -59,6 +59,7 @@ import { checkFinaleIntegrity } from './integrityFinale';
 import { checkPressureIntegrity } from './integrityPressure';
 import { checkQuantumIntegrity } from './integrityQuantum';
 import { checkInsuranceIntegrity, CONTINGENCY_GROUP } from './integrityInsurance';
+import { checkObservationIntegrity } from './integrityObservation';
 import { checkConflictIntegrity } from './integrityConflict';
 import { checkRetaliationIntegrity } from './integrityRetaliation';
 import { checkFleetIntegrity } from './integrityFleets';
@@ -418,5 +419,6 @@ export function checkIntegrity(reg: ContentRegistry): string[] {
     // Every world-manifest block (view, supply chain, pressure, quantum, conflict) runs once, inside checkWorldManifests (#524).
     ...checkWorldManifests(reg),
     ...checkInsuranceIntegrity(reg),
+    ...checkObservationIntegrity(reg),
   ];
 }
