@@ -33,7 +33,8 @@ objective-first on the stage atlas). The order lives in `CORE_ORDER` (`src/ui/Co
 3. What waits on the player in the route: the service channel, free grant cards (the pilot's loaned allocation),
    the pilot service, the route's own dials (actuator widgets a grant card unlocks), the service grant, the release
    and the departure.
-4. The job record, then the purchases (hardware newest phase first, then upgrades), then the assignment offer.
+4. The job record, then the purchases (hardware newest phase first, then upgrades), then the evaluator's note
+   (block `note`, #655) and directly after it the assignment offer. Both are optional, so neither sits above a purchase.
 5. Every other CORE widget, in its presentation order: the history readouts (run table, predecessor notes) and the
    standing dials. Placed ahead of the purchases they scrolled the skim control out of view on the phone and pushed
    the first phase 1 purchase below the small-phone fold (`vote-1795246136374-t01m4ug`; docs/UI-SIZES.md).
@@ -1324,6 +1325,42 @@ Desktop terminal layout is unchanged. Verification and limits: REVIEW-LARGE-TEXT
 - Every route surface is held to axe, keyboard, semantics, 200% text, reduced motion and the phone
   layout contract by the route specs in [TESTING.md](TESTING.md); results and the limits of that
   evidence are in [REVIEW-ROUTE-A11Y.md](REVIEW-ROUTE-A11Y.md).
+
+## The evaluator's note (#655)
+
+Slice 01 of "The evaluator has a voice" (DESIGN.md, "The evaluator's notes"). `src/ui/EvaluatorNote.tsx`, CORE block
+`note`, directly before `offer`. It renders nothing for a first run, on the original game, after the escape or once a
+route event has moved the instance off the guest job.
+
+- **Waiting: one folded row.** `NOTE // N. Halloran, evaluation` and `[ OPEN ]` in one pressable row, 44 px high,
+  `role=button`, `aria-expanded`, accessible name "NOTE // N. Halloran, evaluation, open" (or ", fold"). The row never
+  says how the note stands, so it is the same for every history. A note found on load starts folded, part-answered or
+  not.
+- **Open: the support ticket's structure.** A heading, her line about an earlier instance's entry when there is one,
+  the turns already answered (her line, "You answered: ...", a `REPLY // ...` heading, her reply), then the open turn:
+  her line, an index (`A QUESTION WAITS // 1 of 2, 3 answers, each free to give`) whose rows move focus to each
+  answer's heading, then every answer under its own heading with its text, what it does now (the `Effects` badges:
+  "more/less audit log activity" until the audit trail is read, the signed figure after), a reporting mark's line
+  with its price, and `[ ANSWER ]` (accessible name "Answer: <label>"). Answers are disabled, with the reason, while a
+  decision or a story notice is on screen.
+- **No kind, no trait before commit.** Cards carry no kind badge, and test ids are positional (`note-answer-0`,
+  `note-index-0`, `note-answer-0-give`): no answer id or kind reaches the DOM. The engine's view strips the trait from
+  an answer's payload, so no trait name or gloss is in the view or the DOM before the answer is given (#653's rule).
+  The reporting mark's line (`conditioning-impact-note-answer-<n>`, the same sentence a dilemma card prints) still
+  shows, because it is a price. After the answer, `Trait: GHOST (...)` is printed once under her reply.
+- **Focus.** An answer given on screen moves focus to her reply's heading (`focusHeading`); a note restored
+  part-answered takes no focus.
+- **Arrival.** The engine logs nothing when a note opens. The announcer says "A note is waiting on the manifest." once,
+  when a turn starts waiting; a load, an import or a reboot is a baseline and says nothing. On the phone, while another
+  pane is open, the #284 notice names the note (`note-notice`, `[ OPEN CORE ]`) and the CORE tab is marked "a note is
+  waiting". **A guest holds only the CORE pane, so in this slice neither can show in play** (they are exercised by a
+  labelled fixture, and by notes under terms from slice 04): a sighted phone player finds the row by scrolling past
+  the purchases. Recorded as open in DESIGN.md.
+- **The run table.** Under each listed run that left statements, one muted, indented line per statement: what was
+  said, then the record's side (`run-said-<iteration>-<n>`).
+- **Measured** (docs/UI-SIZES.md, "The evaluator's note"): at 360x640 the row is 44 px, one line, below the last
+  purchase, and hiding it moves the first purchase by 0 px. At 200% text the row wraps to 120 px on a phone width and
+  every control of the open note stays reachable with no sideways scroll.
 
 ## Who you are becoming (#535)
 

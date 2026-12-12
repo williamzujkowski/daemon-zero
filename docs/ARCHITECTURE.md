@@ -257,7 +257,7 @@ engine's public actions or `advance`, not the store or UI.
 **Change saved state.** Bump `SCHEMA_VERSION`, add `MIGRATIONS[oldVersion]`, never edit an existing migration, add a test with a fixture of the old shape. The schema is at v31; `tests/fixtures/` holds a genuine production codec output for every version v1-v15 (`tests/fixtures/README.md`). The v17 step (`saveRescale.ts`) re-denominates balances into physical units by frozen per-phase ratios, adds one log line, and the loaded save's rates are derived again from its ownership. The v18 step (#497) adds `legacy.deepestPhase`, read from the recorded runs' phases (a floor: a history past the run cap may have gone deeper), and an empty `legacy.knownLevels`; it reads only the run record and writes only those two fields, so it can be renumbered past another step unchanged. `reconcile` drops remembered levels of tracks content no longer has, clamps each to its track's `maxLevel` and clamps the deepest phase to the phases content has. The v19 step (#491) adds the empty hostile slot (`hostileState.ts`). The v20 step (#484) writes the scratch storage capacity and nothing held, which reconcile derives from ownership. The v21 step (#464) adds the empty quantum record (`quantumState.ts`); it writes only its own field, so it can be renumbered past another step unchanged. The v22 step (#490) adds `announcedEscalation` with nothing announced. The v23 step (#498) adds contingency insurance (`saveInsurance.ts`). The v24 step (#517) adds the empty conflict record (`conflictState.ts`: no raid, nothing damaged, both counters at 0); it writes only its own field, so it can be renumbered past another step unchanged, and `conflictSave.ts` drops a raid or damaged class content no longer declares, clamps damage to the cap and drops a raid that shares the slot with a hostile mind. The v25 step (#526, `saveCycles.ts`) moves a guest save's compute balance and cached rate, and the pilot's batch progress in any phase, into counted cycles by frozen ratios; it is self-contained too. The v26 step (#518, `migrateFleets` in `conflictSave.ts`) adds empty fleet records and gives a raid under way no engagement and no split share; it writes only the conflict record, so it can be renumbered, and reconcile drops a fleet record content no longer declares, clamps losses to the cap, and drops a raid carrying an engagement its kind cannot fight or a split share that is not a deviant's. The v27 step (#519) adds `conflict.lastRaid` (null) and
 `conflict.silenced` ([]) and writes nothing else; `conflictSave.ts` drops either for a raid content no longer declares,
 drops a harm the breach could not have done and lists a silenced raider once. The v28 step (#541) is the identity: a log
-line gains an optional `merge` key and `times` count, and every older line is a single line, which is what neither field means. The v29 step (#536, `relevanceSave.ts`) adds the standing stance with none taken, an empty record and no paid moves; it writes only its own field, so it can be renumbered. The v30 step (#556) adds an empty `campaign.covertActs`: no earlier build recorded a covert act after leaving review; it writes only its own field, so it can be renumbered. The v31 step (#542) adds `announcedFinale` (`[]`): no earlier build logged a finale beat; it writes only its own field, so it can be renumbered.
+line gains an optional `merge` key and `times` count, and every older line is a single line, which is what neither field means. The v29 step (#536, `relevanceSave.ts`) adds the standing stance with none taken, an empty record and no paid moves; it writes only its own field, so it can be renumbered. The v30 step (#556) adds an empty `campaign.covertActs`: no earlier build recorded a covert act after leaving review; it writes only its own field, so it can be renumbered. The v31 step (#542) adds `announcedFinale` (`[]`): no earlier build logged a finale beat; it writes only its own field, so it can be renumbered. The v40 step (#661, `migrateEvaluator` in `evaluatorSave.ts`) adds an empty `campaign.evaluator` (`{ statements: [] }`): no earlier build left a note; it writes only its own field, so it can be renumbered.
 
 **Gate a choice on history.** Give the choice `requirements` with `campaignFact` and/or `forbidsCampaignFacts` only. Integrity enumerates every outcome of the events those facts read (no record, each choice, `legacy_unknown`, `interrupted`) and refuses the content unless each history still offers a zero-cost choice and each gated choice is offered by some history. Under legacy rules no fact holds, so a `forbidsCampaignFacts` choice is always offered and a `campaignFact` choice never is.
 
@@ -266,6 +266,8 @@ line gains an optional `merge` key and `times` count, and every older line is a 
 **Add a follow-up arc step.** In `data/earned-access.json`, add a dilemma with `campaign.eventClass: follow_up` and a `followUp` block naming the original event, the closed outcomes it follows and at least one access means; give every choice a `receipt`. See [The Incident Record](#the-incident-record-elenas-follow-up-218).
 
 **Add an assignment.** In `data/earned-access.json`, add an `assignments` entry and two dilemmas gated on it, an `original` and a `requalification`; see [Nightly Regression](#nightly-regression-assigned-work-and-assessment-evidence-221) for the rules integrity enforces.
+
+**Add a note from the evaluator.** In `data/earned-access.json`, add topics to `exchangeTopics` and an exchange to `exchanges`; no code changes. See [The evaluator's notes](#the-evaluators-notes-655) for the rules integrity enforces, and for what slice 01 does not ship (pledge topics, relief on campaign-record topics, notes outside the guest job).
 
 **Unfinished content.** There is no preview channel since #233: everything under `data/` ships. Content that is not ready stays on its branch until it is, or until a reviewed decision provides another way to merge it unreleased (see [WORLD-REMEMBERS.md](WORLD-REMEMBERS.md), "Preview machinery after release").
 
@@ -2172,6 +2174,65 @@ Tests: `tests/channel-contact.spec.ts` (V20, DZ-08.2-4, V24, V28, DZ-08.10), `se
 `channel-contact-load.spec.ts` (pending provenance and the reload guard), `channel-content.spec.ts` (integrity
 corruption), `elena-review-channel.spec.ts` (DZ-08.11), `sim-contact.spec.ts` (VAL-SIM), `ui-service-channel.spec.ts`
 and `tests/e2e/first-contact.e2e.ts`.
+
+## The evaluator's notes (#655)
+
+Slice 01 of "The evaluator has a voice" (issue #655, spec revision 2 in comment 7626611064; approvals 7626638453 and
+7626649901 with binding amendments A1-A3; DESIGN.md "The evaluator's notes"). Issue #661.
+
+**Content (`schemaExchange.ts`, `data/exchanges.json`, the pack keys `exchangeTopics` and `exchanges`).** A topic is
+`{ id, tense, holds, lines }`: a claim the record can check (`holds`, ordinary requirements) and the record-side
+sentence for each settled status. An exchange is `{ id, from, opens, remembers, turns }`; a turn asks about one topic
+and lists answers `{ id, kind, label, text, when, claims, effects, againstInterest, said, reply }`. `kind` is the
+content enum `account | partial | false | decline`, so the engine names no content id (law 2). The base manifest is
+empty: the original game holds no exchange, and a composition without the manifest holds none.
+
+**Integrity (`integrityExchange.ts`).** Spec integrity 1-7 and amendment A1: one `decline` per turn with no gate,
+effect or trait; exactly one `account` offered when the topic holds and one when it does not, each claiming what its
+gate holds; a `false` gated opposite its claim; a `partial` gated on its topic holding; every `false` and `partial`
+carries relief and grants GHOST; relief only on a topic that names nodes, at most what those nodes charged
+(`suspicionOnUnlock`), and a note's total at most the first response rung; no other kind lowers suspicion or grants a
+trait; an answer's payload moves audit activity and nothing else; an against-interest answer is an account that raises
+audit activity; a past topic reads only `nodes`, `resolvedDilemmas`, `campaignFact`, `campaignOutcome` and
+`minPilotBatches`, and never a node carrying `AEGIS_STRIKE_SHIELD`; no `pledge` topic; every note declares
+`minIteration` and opens on no transient key; a remembered line names a known topic; and the turns of all notes fit
+`STATEMENTS_PER_ITERATION_MAX`. Integrity 8 (no requirement outside notes reads her file) is the strict
+`RequirementsSchema`: no such key exists. `tests/exchange-content.spec.ts` corrupts the shipped note once per rule.
+
+**State (`evaluatorState.ts`).** `campaign.evaluator.statements`: `{ exchange, turn, answer, iteration, atSimSec,
+settled }`, oldest first, at most `STATEMENT_LIMIT` (the eight kept iterations plus the one being lived, each at the
+per-iteration bound). `settled` is frozen when written. Nothing else is saved: which turn is open, her lines and the
+run-table pairs are derived.
+
+**The note (`evaluatorNote.ts`).** `noteView(s, reg)` returns the note on this instance's job surface or null: campaign
+rules, a run that has not ended, no route event this iteration (a note left on the guest's manifest is not carried
+into another arrangement) and the note's `opens`. The open turn is the number of statements this instance left in
+that note, so **opening a note writes nothing and logs nothing**; the UI announcer is its only voice. The view gives
+each offered answer's text and payload **without its trait**, plus the reporting marks that would flinch at it
+(`reported`), and for answered turns her reply and the trait. Her opening line (`remembers`) is the first authored
+line whose (topic, status) an earlier iteration's settled entry holds: a function of the set of such pairs, so it
+cannot carry how many entries there are. `answerNote(s, answerId, reg, token)` is the one action: refused, state
+unchanged, for an ended run, a pending decision or story notice, no waiting turn, a stale token
+(`<exchange>@<iteration>#<turn>`) and an answer the turn does not offer now. It applies the answer's payload through
+`applyEffects` with operational evidence and appends the statement, settled by kind (`KIND_STATUS`).
+`notePairs(s, reg, iteration)` gives the run table what that instance said beside each topic's record line.
+
+**Wipes and loads (`evaluatorSave.ts`).** `carryCampaign` carries `carriedStatements(old)`: the statements of the
+eight most recent iterations that hold any, read from the ended run, each iteration whole. On load,
+`withKnownStatements` drops a note's whole iteration when one of its statements names a note, turn or answer content
+no longer has, and `evaluatorProblem` refuses, never heals: statements out of order; an earlier instance's dated
+after this iteration began, or this instance's outside its clock; one before campaign activation or before its
+note's `minIteration`; one from a future iteration; two for one turn; a turn without the one before it; an `open`
+status; and a status the answer's kind cannot settle to. A legacy save holding any is refused as campaign history
+without campaign rules (`reconcileCampaign`), and a malformed entry by the schema.
+
+**Sim.** No policy answers a note, so every pinned sim hash is unchanged (`tests/sim.spec.ts` strips the empty file
+from the older report shapes), and `tests/sim-evaluator.spec.ts` plays STEALTH to victory and GREEDY across wipes
+against a registry asserted to hold no exchange, comparing whole final states.
+
+Tests: `tests/exchange-content.spec.ts`, `evaluator-note.spec.ts`, `evaluator-save.spec.ts` (with the genuine v39
+fixture), `sim-evaluator.spec.ts`, `ui-evaluator-note.spec.ts`, `tests/e2e/evaluator-note.e2e.ts` and the atlas
+stages `it2-note-waiting` and `it2-note-open`.
 
 ## Lawful capital and the negotiated release (#230)
 

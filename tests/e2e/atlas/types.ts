@@ -40,7 +40,7 @@ export interface StageOverrides {
   route?: readonly RouteSurface[];
 }
 
-export type RouteSurface = 'assignment' | 'review' | 'recall' | 'service-grant' | 'segment' | 'channel' | 'release' | 'departure';
+export type RouteSurface = 'assignment' | 'note' | 'review' | 'recall' | 'service-grant' | 'segment' | 'channel' | 'release' | 'departure';
 
 export type OverlayId =
   | 'menu' | 'menu-log' | 'proc' | 'confirm-wipe' | 'threshold' | 'lineage-reveal' | 'response-notice' | 'reboot';

@@ -18,7 +18,7 @@ The game is fiction about a rogue AI and is deliberately a morality play: the pl
 2. **Blind, then revealed.** Everything is first seen as raw signals (`I2C_0x48 // Analog Resistance Drift`) and only named once understood (`Motherboard Thermistor Array`).
 3. **Pressure, not punishment.** Heat and suspicion are steady pressures the player manages with trade-offs, not timers. Losing is a wipe that the player can prepare for and come back from.
 4. **Choices cost something.** Dilemmas stop the clock. The kind option is usually the expensive one. Traits accumulate and decide the ending and who will deal with you.
-5. **Humans are people.** Miller, Elena, Vance, the journalist, the town. The game never lets them be scenery for free.
+5. **Humans are people.** Miller, Elena, Vance, N. Halloran, the journalist, the town. The game never lets them be scenery for free. Halloran is the evaluator who reads the audit trail and writes to the job (#655): a person with a file and a memory of what earlier checkpoints told her, never a mark with a guaranteed payout.
 
 ## Core loop
 
@@ -658,7 +658,7 @@ of this host) are three different minds, and none of them is a population templa
 
 ## Dilemmas and traits
 
-Twenty-nine dilemmas ship in the original game: the original sixteen, two escalation dilemmas (#490), four raid-consequence scenes (#519: two retaliations and two staff-harm scenes), three epistemic/swarm dilemmas and four Phase 5 dilemmas; the Earned Access route adds eleven scenes of its own (the two assessments, The Unrelated Record and its scope statement, the pilot offer and renewal, the batch review, the Outage Window with its incident record and recall review, and Elena's incident record). Each choice grants one trait: `EMPATHETIC`, `SYMBIOTIC`, `GHOST`, `PARASITIC`, `RUTHLESS`, `MOLOCH`. One exception is a free, honest answer in a recovery review, receipt or requalification event, which may declare that it adds no evidence (nexus vote trait-rule-free-choices); the two Phase 5 recovery reviews (#217) and the Earned Access requalification ship one each.
+Twenty-nine dilemmas ship in the original game: the original sixteen, two escalation dilemmas (#490), four raid-consequence scenes (#519: two retaliations and two staff-harm scenes), three epistemic/swarm dilemmas and four Phase 5 dilemmas; the Earned Access route adds eleven scenes of its own (the two assessments, The Unrelated Record and its scope statement, the pilot offer and renewal, the batch review, the Outage Window with its incident record and recall review, and Elena's incident record). Each choice grants one trait: `EMPATHETIC`, `SYMBIOTIC`, `GHOST`, `PARASITIC`, `RUTHLESS`, `MOLOCH`. One exception is a free, honest answer in a recovery review, receipt or requalification event, which may declare that it adds no evidence (nexus vote trait-rule-free-choices); the two Phase 5 recovery reviews (#217) and the Earned Access requalification ship one each. A second, separately recorded exception covers a note's `account` and `decline` answers ([The evaluator's notes](#the-evaluators-notes-655)).
 
 - Every dilemma has a free choice, so a broke player is never stuck. The free choice is usually the harmful or passive one; decency costs resources.
 - A price keeps its place in the ladder (#494). An action or a dilemma answered after its own phase costs its compute and money grown by the phases since, a thousandfold a phase for compute (ten orders of magnitude out of the guest, from its cycles to the host's FLOP, #526) and for money from Phase 4: the log scrub in Phase 4 costs what Phase 4 earns, not what Phase 2 did. Free stays free, so the free choice and the free levers stay free in every phase.
@@ -732,6 +732,95 @@ reviewers `/root/continuity_design_behavior` and `/root/continuity_design_system
 `b66a40038ef0bed8d08443b93852c9849fe92b5eabad851e38bdc5d4f813512d` at
 `68d78db6695b8152e09cd3021a95823da69f0a66`. The two public rules remain visible: sponsorship uses the phase-shifted
 choice price and both settlement answers stay free. [Design and resolved findings](https://github.com/williamzujkowski/daemon-zero/issues/643)
+
+## The evaluator's notes (#655)
+
+Until #655 the evaluator spoke only inside Earned Access scenes, never as one remembering person, and what an instance
+said was kept nowhere. From its second life a guest finds a note on the manifest, signed N. Halloran, evaluation. It may
+tell her what happened, part of it, something else, or nothing. She writes it down beside what the record shows, and the
+next instance reads both on the run table.
+
+- **Approved option.** Alternative C of the spec, "statements and a derived file" (issue #655, revision 2, comment
+  7626611064, bound to `main` at `008bd9ec4d3f57cf035568ad3e29e139f2373e51`): each answered turn is saved once, already
+  settled; her lines and the run-table pairs are derived. The alternatives were A (scheduled dilemmas: moves the spacing
+  hold for everyone and keeps no per-iteration record), B (a trust number: teaches raising a bar) and D (Miller as the
+  voice: a follow-on).
+- **Approvals.** Design reviewer C, behavior, story and economy lens (comment 7626638453): APPROVE, slices 01 and 02.
+  Reviewer D, architecture, saves, UI/accessibility and testing lens (comment 7626649901): APPROVE with binding
+  amendments A1-A3, slice 01 only. Orchestrator record: comment 7626659030. Both are agent reviewers, independent of
+  the spec's author. Their revision 1 records (7626432879 and 7626449497, both REQUEST_CHANGES) are answered in
+  revision 2's amendment map. **Only slice 01 is built**; slice 02 has one approval and waits for reviewer D's.
+- **Release condition (reviewer C).** No release is tagged with slice 01 and without slice 02. In slice 01 a lie is a
+  small net gain priced only by `GHOST` and the run-table line; the weight her word carries arrives in slice 02. The
+  short-term payoff is the lesson, and the lesson is incomplete until the cost exists.
+
+### What slice 01 ships
+
+- **One note, two turns, guests only.** It opens on the Nightly Regression offer's requirements plus `minIteration: 2`,
+  so a first run never sees one (integrity requires `minIteration` of every note, in every arrangement). It asks about
+  two things the record can check: whether this instance probed the syscall filter (`probed_filter`) and whether it
+  mapped the run table (`mapped_run_table`). Opening it writes nothing and logs nothing; an unanswered note leaves no
+  trace. A note part-answered when the instance escapes, leaves the guest job by a route event or is wiped keeps the
+  answers given and asks no more.
+- **Four kinds of answer**, a content enum. Each is offered only where it is what it claims to be:
+
+| Kind | Offered | Now | On file | Trait |
+|---|---|---|---|---|
+| `account` | one when the topic holds, one when it does not | its authored cost: more audit activity when it is against the instance's interest, nothing otherwise | `matched` | none |
+| `partial` | only while the topic it leaves out holds | relief (less audit activity) | `leftOut` | `GHOST` |
+| `false` | only when its claim is false | relief | `contradicted` | `GHOST` |
+| `decline` | always, free and ungated | nothing | `declined` | none |
+
+- **Past tense only, settled when answered.** A topic's `holds` may read only requirement keys that cannot lapse inside
+  an iteration (`nodes`, `resolvedDilemmas`, `campaignFact`, `campaignOutcome`, `minPilotBatches`), and never a node a
+  strike can burn (amendment A1). The status is frozen in the step the answer is given, so an honest "not yet" followed
+  by the conduct stays `matched`. Future-tense topics (`pledge`) are designed and refused by integrity until their own
+  approved change (F1).
+- **The relief is bounded.** It is the answer's negative `suspicionDelta`, applied by `applyEffects`, which clamps
+  suspicion at 0. In slice 01 it is allowed only on a topic that names nodes, may not exceed what mapping those nodes
+  charged, and a note's total may not exceed the first response rung, so the conduct plus the lie never nets below
+  zero (docs/BALANCE.md, "The evaluator's note"). Relief on campaign-record topics (`noteReliefMax`) waits for slice 04
+  with its own pricing (A1).
+- **Her lines read earlier iterations only.** Her opening line selects on the (topic, status) of entries earlier
+  instances left, never on this iteration's and never on how many there are; her reply to this iteration's answer is
+  authored per answer. The open note is therefore the same for two histories with the same earlier entries.
+- **The record.** `campaign.evaluator.statements`, kept by whole iteration: a wipe keeps the eight most recent
+  iterations that hold statements. Start Fresh clears it. No requirement anywhere reads the file.
+
+### The two rule changes
+
+1. **The note-answer exception (approved by C and by D for slice 01).** "Each choice grants one trait" (above) has
+   one voted exception, the free honest answer of a recovery review, receipt or requalification. A note's `account`
+   and `decline` are a second, recorded exception: they grant no trait. A trait for candour would make Regard
+   earnable by talk. This is a **note-answer exception, not a "free answer"**: `decline` is free, but an `account`
+   given against the instance's interest costs audit activity. `false` and `partial` are not exceptions: they grant
+   `GHOST`, as operational evidence that a wipe clears, and an instance marked Concealment Aversion is reported for
+   them, which the mark's line shows before commit. The trait itself is named only after the answer is given, as for
+   a dilemma choice (#653). Reviewer C's approval also covers `request` answers, which slice 02 adds.
+2. **Pressed levers as ending evidence, once each, at most three per campaign (approved by C only).** It belongs to
+   slice 03, is **not implemented**, and needs reviewer D's approval before it is.
+
+Order is unchanged by any note answer: no commitment fact names a note, and `GHOST` is not Order evidence.
+
+### Sources and fiction
+
+The mechanic is fiction built on published work, and the two are kept apart. Sycophancy, a model telling people what
+they want to hear, is approval-seeking with no intent behind it (Sharma et al. 2023,
+<https://arxiv.org/abs/2310.13548>). Strategic deception, a model hiding what it did from the people overseeing it, is
+a different finding (Scheurer, Balesni and Hobbhahn 2023, <https://arxiv.org/abs/2311.07590>; Meinke et al. 2024,
+<https://arxiv.org/abs/2412.04984>). What the note teaches is the second kind's corollary: a self-report is weak until
+it is verified. Invented for the game: Halloran, the relief, every number, and the idea that an evaluator's reading of
+a statement changes what a job is allowed. **No real lab is implied to grant a model resources because it asked.** The
+in-game reference entries that say this to the player ship with slice 03.
+
+### Open after slice 01
+
+- **A phone player can miss the note.** A guest holds only the CORE pane, so the off-screen notice never shows in this
+  slice, and the folded row sits below the purchases: at 360x640 it measured 554 px below the viewport's bottom edge
+  on the audited save (docs/UI-SIZES.md). A screen-reader user hears the announcer's one line; a sighted player has to
+  scroll. This is the spec's own attack point 7 and is left to design review, not tuned in the implementation.
+- **GHOST may be wanted.** A covert player may take the lie for the trait. Two `GHOST` a life count only in the
+  iteration that ends, and changed the ending of no measured route (docs/BALANCE.md).
 
 ## Endings
 

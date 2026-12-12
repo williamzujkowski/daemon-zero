@@ -109,7 +109,8 @@ export default function EvaluatorNote() {
       style={{ minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 }}
       onPress={() => { setOpen(!open); }}>
       <Text style={[theme.muted, { flexShrink: 1 }]}>{'NOTE // ' + view.from}</Text>
-      <Text style={theme.text}>{open ? '[ FOLD ]' : '[ OPEN ]'}</Text>
+      {/* The label's size, so the row stays one line at the 360 px floor (measured, docs/UI-SIZES.md). */}
+      <Text style={[theme.muted, { color: palette.text }]}>{open ? '[ FOLD ]' : '[ OPEN ]'}</Text>
     </Pressable>
     {open && <View style={{ paddingBottom: 14 }}><Open view={view} focus={seen.here} /></View>}
   </View>;

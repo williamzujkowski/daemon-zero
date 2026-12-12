@@ -5,8 +5,9 @@
 import { CONTENT } from '../../../src/content';
 import { computeRates, deserialize, importSave, type GameState } from '../../../src/engine';
 import { fixtureCode } from '../helpers';
+import { NOTE_RECIPE, noteLeft } from '../noteState';
 import { nodeWhere } from './sources';
-import { buy, runUntil } from './steps';
+import { buy, click, runUntil } from './steps';
 import { chooseFree } from './transitionSteps';
 import type { StageRow } from './types';
 
@@ -38,6 +39,7 @@ function overheated(): GameState {
   return input(importSave(fixtureCode('phase-1-widgets'), CONTENT), { thermal: CONTENT.balance.thermalThresholdForSuspicion + 15 });
 }
 
+
 export const EARLY_STAGES: readonly StageRow[] = [
   { id: 'p0-cold-start', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'tick-0' }, tags: ['opening'], reach: 'manual-cycle',
     why: 'The minimal opening screen: is the one action findable?' },
@@ -65,6 +67,13 @@ export const EARLY_STAGES: readonly StageRow[] = [
     source: { kind: 'build', build: belowFirstRung, recipe: 'G2: guest-skimmer, surveillance known, just under rung 1, skim 1, clock run to the rung' },
     prepare: runUntil('response-acknowledge', 1200), reach: 'response-acknowledge', overrides: { overlay: 'response-notice' },
     why: 'The interrupting response notice, which never appears from a save.' },
+  // The evaluator's note (#655): one folded row while it waits, the ticket's structure once opened.
+  { id: 'it2-note-waiting', phase: 0, access: 'GUEST', source: { kind: 'build', build: noteLeft, recipe: NOTE_RECIPE }, tags: ['route', 'patched'],
+    overrides: { route: ['note'] }, reach: 'note-row', extraViewports: ['320x568', '844x390'],
+    why: 'A note waits on the manifest as one folded row below the purchases: can it be found, and does it leave the fold alone?' },
+  { id: 'it2-note-open', phase: 0, access: 'GUEST', source: { kind: 'build', build: noteLeft, recipe: NOTE_RECIPE }, tags: ['route', 'patched', 'live'],
+    prepare: click('note-row'), overrides: { route: ['note'] }, reach: 'note-index-heading', extraViewports: ['320x568', '844x390'],
+    why: 'The open note: her line, the answer index and each answer with what it does now, and no trait named.' },
   // Lineage and reboots.
   { id: 'it2-restored-breadcrumb', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'iteration-2-breadcrumb' },
     tags: ['reboot-restored'], reboot: 'keep', reach: 'reboot-breadcrumb', overrides: { overlay: 'reboot' },
