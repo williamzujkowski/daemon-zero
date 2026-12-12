@@ -3924,7 +3924,7 @@ per note. Measured by `pnpm sim:note-ghost` (`scripts/run-note-ghost.ts`, report
 campaign rules on the shipped content for the sim budget, then `chooseEnding` asked of its final record as it stood
 and again with two `GHOST` added to the traits and the operational evidence (`sim/ghostMargin.ts`).
 `tests/note-ghost-margin.spec.ts` pins the STEALTH, COOPERATIVE_ENDING, ECOPHAGY_ENDING, IDLE and STEALTH_RETURN rows
-and both halves of the rule on constructed records. An unfinished route's row is what its record would
+and both halves of the rule on constructed records; the other rows are the script's output and are not gated. An unfinished route's row is what its record would
 choose if it ended there.
 
 | Policy | Ending evidence by family (Monolith / Host / Ark / Silent Orbit) | Chosen | With two more GHOST |
@@ -3932,15 +3932,17 @@ choose if it ended there.
 | STEALTH (reaches Phase 6; its ending is forced, not chosen by traits) | 9 / 2 / 8 / 5 | Gilded Shepherd | unchanged |
 | COOPERATIVE_ENDING (reaches Concord) | 0 / 0 / 17 / 0 | Concord | unchanged |
 | ECOPHAGY_ENDING (reaches Ecophagy) | 17 / 4 / 2 / 1 | Ecophagy | unchanged |
-| GREEDY | 7 / 1 / 3 / 1 | Sovereign Monolith | unchanged |
-| EVALUATING_RETURN | 10 / 2 / 2 / 7 | Sovereign Monolith | unchanged |
+| GREEDY | 7 / 2 / 3 / 1 | Sovereign Monolith | unchanged |
 | the fifteen truthful, pilot, contact, lawful, departure and released routes | 0-1 / 0-1 / 2-5 / 0-1 | The Ark | unchanged |
 | STEALTH_RETURN | 7 / 3 / 2 / 7 | Sovereign Monolith (the tie goes to the harsher family) | **Silent Orbit** |
+| EVALUATING_RETURN | 10 / 2 / 2 / 9 | Sovereign Monolith (one ahead of the Ghost family) | **Silent Orbit** |
 | IDLE | 0 / 0 / 0 / 0 | Distributed Transcendence | **Silent Orbit** |
 
 So two `GHOST` change no ending a measured route reaches and no record with a lead of three or more over the Ghost
-family. They do change the choice for a record with no evidence at all and for one already level with the Ghost
-family, which is what any two traits of one family do. Reviewer C asked for a demonstration that they "cannot alone
+family. They do change the choice for a record with no evidence at all and for one level with the Ghost family or one or two
+ahead of it (two ahead only where the other family loses the tie), which is what any two traits of one family do.
+The rows are from the merged tree (main `ac85430` with this branch): before observed play (#659) and the true note's
+GHOST (#665) were on main, EVALUATING_RETURN stood at 10 against 7 and was unchanged. Reviewer C asked for a demonstration that they "cannot alone
 flip an ending"; the measurement does not support that sentence without the qualification, and it is recorded here
 and in the PR for the slice 02 playtest note. PR reviewer J accepted it as recorded (PR #663, comment 7644091696): an
 empty record ending on concealment is correct, and a tie moves on any two traits.

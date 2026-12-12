@@ -950,8 +950,8 @@ in-game reference entries that say this to the player ship with slice 03.
 - **GHOST may be wanted, and two can tip a close record.** A covert player may take the lie for the trait. A note's
   `GHOST` is operational evidence, so it counts only in the iteration that ends. Reviewer C asked BALANCE.md to show
   that two a life cannot alone flip an ending. Measured, that holds for the three sim routes that reach an ending and
-  for every route with a clear lead, and **does not hold** for a record with nothing on it or one already tied with the
-  Ghost family (docs/BALANCE.md, "The evaluator's note"). Left for reviewer C and the slice 02 playtest note.
+  for every route with a clear lead, and **does not hold** for a record with nothing on it or one tied with, or barely
+  ahead of, the Ghost family (docs/BALANCE.md, "The evaluator's note"). Left for reviewer C and the slice 02 playtest note.
 
 ## Endings
 
