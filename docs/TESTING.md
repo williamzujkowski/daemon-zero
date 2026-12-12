@@ -1438,6 +1438,13 @@ loop; the run costs the same, about 6 to 8 s alone), every tail iteration lasts 
 within 5 s and each occurring at least twice. That is weaker again (four lengths, not two). Every recovery assertion is
 unchanged, and so is the bot. It is listed in the PR for the reviewers to accept or refuse.
 
+**A changed setup, in a commit of its own (#671).** `tests/routine-activity.spec.ts`, "routine text is mechanically
+neutral (H24)", now starts both runs from a new game whose campaign salt is already 0. The first deal of a find takes
+the salt from the log sequence, and routine lines are log lines, so with a null salt the routine text decided which find
+the reckless bot met planted, and the two GREEDY runs parted. That is the coupling of deals to log wording the slice 02
+proposal accepts (DESIGN.md, "Observed play"); holding the salt equal compares the routine text alone. Every assertion
+is unchanged. Listed in the PR for the reviewers.
+
 Four other workflows run beside it. `ui-atlas.yml` runs `make e2e-atlas` (the stage atlas's full matrix,
 see "Stage atlas") nightly and on demand and uploads its gallery as `ui-atlas-matrix`; the matrix sizes report,
 only a gated cell or an unreachable stage turns it red. `codeql.yml` analyses the source and the workflows on
