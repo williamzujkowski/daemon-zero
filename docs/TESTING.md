@@ -392,7 +392,7 @@ is asserted to still fail, and a fix flips the cell and forces the entry out. Th
 `tests/e2e/model-card.e2e.ts` holds CORE's scroll height, the top of its last control and the first purchase on four
 saves (`lineage-notes`, the same with one trait so main draws the BECOMING fold, `lineage-run-table`, and the
 evaluator's 616 px save with signs known) at 360x640, 390x844 and 1440x900 against the `BASE` table: the same spec run
-against the production export of `main` at `cb6073e` (a `git archive` copy with this checkout's `node_modules`
+against the production export of `main` at `447fee8` (a `git archive` copy with this checkout's `node_modules`
 linked, so no checkout changed). The first purchase must equal main's, and CORE may grow by no more than the controls
 the slice added minus the blocks it removed (spec revision 3 §8, the net form). When a later change moves CORE on
 these saves, re-measure main the same way and update `BASE` and docs/UI-SIZES.md together. It runs in `make e2e`

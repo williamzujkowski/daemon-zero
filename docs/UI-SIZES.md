@@ -706,7 +706,8 @@ container; not a device.
 
 Measured by `tests/e2e/model-card.e2e.ts` (the `card-geometry` annotation) on the production web export, headless
 Chromium, paused clock, initial scroll position. "Main" is the same spec run against the export of `main` at
-`cb6073e` (`git archive` copy); "slice 01" is this branch. Agent-run on a container; not a device. CORE scroll is the
+`447fee8` (#674 merged; `git archive` copy); "slice 01" is this branch with that main merged. Before #674 merged, main
+at `cb6073e` measured the same on every row except the first signs-known one (2546 there, 19 px less). Agent-run on a container; not a device. CORE scroll is the
 height of whatever scrolls CORE (the page on the phone tier, the pane on the desktop); "last control" is the top of
 CORE's last button in that scroll. The removed block is the BECOMING fold (74 px plus the pane's 14 px gap) where main
 draws one; the research and fiction half of FINDS AND SIGNS sat inside a folded panel, so it added no height at the
@@ -724,7 +725,7 @@ to two lines) and 83 px at 390 and 1440.
 | `it2-run-table` (`lineage-run-table`) | 360x640 | 814 | 3102 | 3204 | +102 | 2956 / 3073 |
 | `it2-run-table` | 390x844 | 814 | 3004 | 3087 | +83 | 2877 / 2975 |
 | `it2-run-table` | 1440x900 | 753 | 2138 | 2221 | +83 | 2063 / 2161 |
-| signs known, cue up (the 616 px save) | 360x640 | 616 | 2546 | 2648 | +102 | 2400 / 2517 |
+| signs known, cue up (the 616 px save) | 360x640 | 616 | 2565 | 2667 | +102 | 2400 / 2517 |
 | signs known | 390x844 | 692 | 2543 | 2626 | +83 | 2416 / 2514 |
 | signs known | 1440x900 | 580 | 1636 | 1719 | +83 | 1561 / 1659 |
 

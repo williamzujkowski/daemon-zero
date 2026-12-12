@@ -2,7 +2,7 @@
  * The model card on the served build (#678, spec revision 3 §8 measured acceptance, §6). CORE's scroll height and the
  * top of its last control are measured on the life-3 save (`lineage-notes`), `it2-run-table` (`lineage-run-table`) and
  * the evaluator's 616 px save with signs known, at 360x640, 390x844 and 1440x900. Each is held against the same figure
- * measured on `main` at cb6073e (the BASE table, recorded in docs/UI-SIZES.md): the first purchase must not move, and
+ * measured on `main` at 447fee8 (the BASE table, recorded in docs/UI-SIZES.md): the first purchase must not move, and
  * CORE may grow by no more than the controls this slice adds minus the blocks it removes (the net form, §8). Then the
  * card itself at phone size and at 200% text: no sideways scroll, every control at least 44 px, axe clean.
  */
@@ -33,7 +33,7 @@ const VIEWPORTS = [{ width: 360, height: 640 }, { width: 390, height: 844 }, { w
 
 interface Measure { scroll: number; lastTop: number; firstPurchaseBottom: number; removed: number; added: number }
 /**
- * Measured on `main` at cb6073e3 (this spec run against that export; headless Chromium, paused clock, initial scroll).
+ * Measured on `main` at 447fee8 (#674 merged) (this spec run against that export; headless Chromium, paused clock, initial scroll).
  * `removed` is the BECOMING fold with its gap where main draws one (the research and fiction half of FINDS AND SIGNS
  * sits inside a folded panel, so it adds no height at the initial state).
  */
@@ -47,7 +47,7 @@ const BASE: Readonly<Record<string, Omit<Measure, 'added'>>> = {
   'it2-run-table 360x640': { scroll: 3102, lastTop: 2956, firstPurchaseBottom: 814, removed: 0 },
   'it2-run-table 390x844': { scroll: 3004, lastTop: 2877, firstPurchaseBottom: 814, removed: 0 },
   'it2-run-table 1440x900': { scroll: 2138, lastTop: 2063, firstPurchaseBottom: 753, removed: 0 },
-  'signs-616 360x640': { scroll: 2546, lastTop: 2400, firstPurchaseBottom: 616, removed: 0 },
+  'signs-616 360x640': { scroll: 2565, lastTop: 2400, firstPurchaseBottom: 616, removed: 0 },
   'signs-616 390x844': { scroll: 2543, lastTop: 2416, firstPurchaseBottom: 692, removed: 0 },
   'signs-616 1440x900': { scroll: 1636, lastTop: 1561, firstPurchaseBottom: 580, removed: 0 },
 };
