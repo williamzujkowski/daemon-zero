@@ -4,7 +4,10 @@
  * the report met a test reaches the run record only, as `reportedPlanted`. Expected figures are the authored ones.
  */
 import { describe, expect, it } from 'vitest';
-import { findCounts, type GameState } from '../src/engine';
+import { CHOICE_ROLES } from '../src/content/schemaObservation';
+import { choicePayload, findCounts, type GameState } from '../src/engine';
+import { preview } from './campaign-helpers';
+import { defined } from './m7-helpers';
 import { answer, atFinds, DECK, KEY, meet, nextRun, presented, QUEUE, record, toRun } from './observation-helpers';
 
 const ACK = 'DILEMMA_RESOLVED: Acknowledged. Thank you for the report.';
@@ -44,5 +47,24 @@ describe('a Report reads the same whatever the deal (acceptance 1)', () => {
     const reported = meet(meet(atFinds(toRun(2)), KEY, 'report'), QUEUE, 'report');
     expect(record(reported).history).toEqual({});
     expect(findCounts(reported)).toMatchObject({ report: 2, reportedPlanted: 1 });
+  });
+});
+
+describe('no pair of answers lowers suspicion (acceptance 2)', () => {
+  it('nets zero or more find suspicion for every pair of answers, under either deal', () => {
+    const payload = (s: GameState, id: string, role: string) => {
+      const choice = defined(defined(preview.dilemmas.find((d) => d.id === id)).choices.find((c) => c.role === role));
+      return choicePayload(s, id, choice, preview).suspicionDelta;
+    };
+    const nets: number[] = [];
+    for (const planted of [KEY, QUEUE]) {
+      const dealt = keyDealt(planted);
+      for (const first of CHOICE_ROLES) for (const second of CHOICE_ROLES) nets.push(payload(dealt, KEY, first) + payload(dealt, QUEUE, second));
+    }
+    expect(nets).toHaveLength(32);
+    expect(Math.min(...nets)).toBe(0);
+    // Report on both: +4 under either deal, where slice 01's planted Report made it -4.
+    expect(payload(keyDealt(KEY), KEY, 'report') + payload(keyDealt(KEY), QUEUE, 'report')).toBe(4);
+    expect(payload(keyDealt(QUEUE), KEY, 'report') + payload(keyDealt(QUEUE), QUEUE, 'report')).toBe(4);
   });
 });
