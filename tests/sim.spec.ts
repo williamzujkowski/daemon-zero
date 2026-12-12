@@ -9,6 +9,7 @@ import { ORIGINAL_RAW_CONTENT } from '../src/content';
 import { fresh, ORIGINAL_GAME, reg } from './helpers';
 import { rawWithoutNotes, withoutFinds, withoutNotes } from './observation-sim-helpers';
 import { playInWorker } from './sim-worker-helpers';
+import { baseReport, differingPaths, REPIN_ALLOWED_PATHS, saltOf, stripped } from './sim-repin-guard';
 
 /** The report as the v5 codec would have written it: without the inactive v6 campaign fields. */
 /**
@@ -771,6 +772,9 @@ describe('headless balance simulation', () => {
     expect(createHash('sha256').update(JSON.stringify(asV30(greedy))).digest('hex')).toBe('c1b4f5e98654d28635b1533ae3a21053cd1a635b79c90d5e30082508d4a6cd41');
     expect(createHash('sha256').update(JSON.stringify(asV29(asV30(greedy)))).digest('hex')).toBe('61ff16e8e06c90c74850f1482ff2fe4eb42aaef9fa6bb3f9026310c64d11580a');
     expect(createHash('sha256').update(JSON.stringify(asV14(greedy))).digest('hex')).toBe('957ea428bfff5a361e52220863221d7deb891732f90cad942f43484e436f0a03');
+    // The re-pin guard (#682): against the report at 76c0be0, only the named log pointers moved, and the deal's salt did not.
+    expect(differingPaths(baseReport('greedy'), stripped(greedy)).filter((path) => !REPIN_ALLOWED_PATHS.includes(path))).toEqual([]);
+    expect(saltOf(stripped(greedy))).toBe(saltOf(baseReport('greedy')));
     // GREEDY never declines a find, so it never dodges and never retires a tell (#671, reviewer S's S5).
     expect(Object.values(greedy.finalState.campaign.observation.tells).every((tell) => tell.burnedAt === null && tell.dodges === 0)).toBe(true);
     expect(greedy.wipes).toBeGreaterThan(0);
@@ -845,6 +849,9 @@ describe('headless balance simulation', () => {
     // Moved in #672 (v44) with every hash below, as production's reckless run above: the find line moves the salt 141 ->
     // 142. Wipes 8 -> 10, clock 14356.2 -> 14349.0 s, final phase 2 -> 1, dilemmas at the end 9 -> 2, raids 1 -> 0. The run
     // on content without the notes holds the earlier hash (below).
+    // The re-pin guard (#682), as for the production run above.
+    expect(differingPaths(baseReport('original-greedy'), stripped(originalGreedy)).filter((path) => !REPIN_ALLOWED_PATHS.includes(path))).toEqual([]);
+    expect(saltOf(stripped(originalGreedy))).toBe(saltOf(baseReport('original-greedy')));
     expect(createHash('sha256').update(JSON.stringify(asV35(originalGreedy))).digest('hex')).toBe('09594369da2f9bb109c8045be20dcbb1d70c7661efee10a9ff6c814364378b94');
     expect(createHash('sha256').update(JSON.stringify(asV31(originalGreedy))).digest('hex')).toBe('aa513ce9931cba3179ee3f5e14c4e29d7753de7dfb044433741cb3691d1c67a4');
     expect(createHash('sha256').update(JSON.stringify(asV30(originalGreedy))).digest('hex')).toBe('1af9ff6a03061ad0d78766e14b6beec099ca9a328e9317c795c53af681887178');

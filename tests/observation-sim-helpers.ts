@@ -7,10 +7,15 @@ import { RAW_CONTENT } from '../src/content';
 import { buildRegistry, type ContentRegistry, type RawContent } from '../src/content/registry';
 import { activateCampaignRules, createInitialState, wipe, type GameState } from '../src/engine';
 
-/** Content without the predecessor notes (#672): the baseline that shows a find of a note is all that moved a run. */
+/**
+ * Content without the predecessor notes (#672): the baseline that shows a find of a note is all that moved a run. Since #682 the
+ * notes' leads go too: each requires its note, and without the notes it is the content before slice 02a.
+ */
 export function rawWithoutNotes(content: RawContent = RAW_CONTENT): RawContent {
-  const raw = structuredClone(content) as RawContent & { lineage: { predecessorNotes?: unknown } };
+  type RawNode = { requirements?: { heldNote?: string } };
+  const raw = structuredClone(content) as RawContent & { lineage: { predecessorNotes?: unknown }; phases: { nodes: RawNode[] }[] };
   delete raw.lineage.predecessorNotes;
+  for (const phase of raw.phases) phase.nodes = phase.nodes.filter((node) => node.requirements?.heldNote === undefined);
   return raw;
 }
 
