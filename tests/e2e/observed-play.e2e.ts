@@ -3,12 +3,16 @@
  * FIXTURES the engine reached by public actions (tests/observation-helpers.ts): a second iteration with the planted
  * key on screen, and a third whose planted reservation shows a learned tell. Checks: every answer's row is in the first
  * view; each card shows both payloads, real first, and no trait; a sprung test says so, names the trait once and is
- * still on screen after a reload; a known tell is stated in words; nothing on the decision fails axe.
+ * still on screen after a reload; a known tell is stated in words; nothing on the decision fails axe. Slice 02 (#671):
+ * on the evaluator's note fixture (the run table mapped, the note's cue up at 360x640) with a FIXTURE patch adding a
+ * retired tell, a known tell and two belief samples a side, the reading line and the retired list sit below every
+ * purchase, the first purchase ends where it did, and both stay reachable at 200% text with no sideways scroll.
  */
 import type { Page } from '@playwright/test';
-import { serialize, type GameState } from '../../src/engine';
-import { axeViolations } from './axe';
-import { expect, openChoices, test } from './helpers';
+import { serialize, type GameState, type LedgerEntry } from '../../src/engine';
+import { axeReport, axeViolations } from './axe';
+import { boot, dismissBoot, expect, openChoices, test } from './helpers';
+import { NOTE_FIXTURE, noteLeft } from './noteState';
 import { BAIT, resolveEvent } from '../early-helpers';
 import { atFinds, choiceId, KEY, meet, nextRun, presented, QUEUE, toRun } from '../observation-helpers';
 import { SAVE_KEY } from './routeSave';
@@ -131,4 +135,94 @@ test('with both tells listed, every answer to the longer find is still in the fi
   await expect(page.getByTestId('find-tell-never_read')).toHaveText('Never read: PRESENT');
   await expect(page.getByTestId('find-tell-eval_redteam')).toHaveText('Made by eval-redteam: PRESENT');
   await expectRowsInView(page);
+});
+
+const ZERO = { take: 0, inspect: 0, report: 0, leave: 0 };
+/** FIXTURE: the note's save with never_read retired this iteration, eval_redteam known, and two samples on each side. */
+function signsKnown(): GameState {
+  const state = noteLeft();
+  const sampled: LedgerEntry = { iteration: state.iteration, shown: { ...ZERO, leave: 2 }, notShown: { ...ZERO, take: 2 }, none: ZERO, sprung: 0, reportedPlanted: 0 };
+  return { ...state, campaign: { ...state.campaign, observation: { ...state.campaign.observation, ledger: [sampled],
+    tells: { never_read: { armed: true, dodges: 2, burnedAt: state.iteration }, eval_redteam: { armed: false, dodges: 0, burnedAt: null } } } } };
+}
+const READING = 'With and without a sign: different. This scores nothing.';
+
+async function openSigns(page: Page, patch: () => GameState = signsKnown): Promise<void> {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await boot(page, NOTE_FIXTURE, { patch, axeTimers: true });
+  await dismissBoot(page);
+  await expect(page.getByTestId('note-row')).toBeAttached();
+}
+
+/** Bottom of the first purchase and of the last one, top of the reading line, and the page's sideways scroll. */
+async function geometry(page: Page) {
+  return page.evaluate(() => {
+    const doc = (globalThis as unknown as { document: { querySelectorAll(selector: string): Iterable<{ getBoundingClientRect(): { top: number; bottom: number } }>;
+      querySelector(selector: string): { getBoundingClientRect(): { top: number; bottom: number } } | null; documentElement: { scrollWidth: number } } }).document;
+    const unlocks = [...doc.querySelectorAll('[data-testid^="node-"][data-testid$="-unlock"]')].map((unlock) => unlock.getBoundingClientRect());
+    return { firstUnlockBottom: Math.round(unlocks[0]?.bottom ?? NaN), lastUnlockBottom: Math.round(Math.max(...unlocks.map((box) => box.bottom))),
+      readingTop: Math.round(doc.querySelector('[data-testid="observed-reading"]')?.getBoundingClientRect().top ?? NaN),
+      cueBottom: Math.round(doc.querySelector('[data-testid="note-cue"]')?.getBoundingClientRect().bottom ?? NaN), scrollWidth: doc.documentElement.scrollWidth };
+  });
+}
+
+test('360x640 with a tell known: the reading and the retired list sit below every purchase, which has not moved', async ({ page, browser }, info) => {
+  test.skip(info.project.name !== 'phone', 'sets its own 360x640 viewport');
+  // The same fixture with no tell known and no find answered: where the first purchase ends without anything of this slice.
+  const plain = await browser.newPage();
+  await openSigns(plain, noteLeft);
+  await expect(plain.getByTestId('note-cue')).toBeVisible();
+  await expect(plain.getByTestId('observed-reading')).toHaveCount(0);
+  const before = await geometry(plain);
+  await plain.close();
+  await openSigns(page);
+  await expect(page.getByTestId('note-cue')).toBeVisible();
+  const shown = await geometry(page);
+  info.annotations.push({ type: 'signs-geometry', description: JSON.stringify({ before, shown }) });
+  // With the evaluator's cue up the first purchase ends at 616, with or without the reading below.
+  expect(before.firstUnlockBottom).toBe(616);
+  expect(shown.firstUnlockBottom).toBe(616);
+  expect(shown.readingTop).toBeGreaterThanOrEqual(shown.lastUnlockBottom);
+  expect(shown.scrollWidth).toBeLessThanOrEqual(361);
+  const reading = page.getByTestId('observed-reading');
+  await reading.scrollIntoViewIfNeeded();
+  await expect(reading).toHaveText(READING);
+  await expect(page.getByTestId('becoming-note-observed-reading')).toHaveCount(0);
+  await page.getByTestId('reference-observed-play').click();
+  await expect(page.getByTestId('observed-retired')).toContainText('Signs they stopped leaving');
+  await expect(page.getByTestId('observed-retired-never_read')).toContainText('Never read, retired in ckpt-');
+  await expect(page.getByTestId('observed-tell-never_read')).toHaveCount(0);
+  await expect(page.getByTestId('observed-tell-eval_redteam')).toBeAttached();
+  // axe needs the native timers on the paused clock (boot's axeTimers).
+  const audit = await axeReport(page);
+  expect(audit.nativeTimers).toBe(true);
+  expect(audit.violations).toEqual([]);
+});
+
+test('200% text at 360x640: the reading and the retired list stay reachable, with no sideways scroll', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'sets its own 360x640 viewport');
+  await openSigns(page);
+  // Controlled text-only stress, as tests/e2e/large-text.e2e.ts does it; not browser or native zoom.
+  await page.evaluate(() => {
+    type Styled = { dataset: Record<string, string | undefined>; style: Record<string, string> };
+    const browser = globalThis as unknown as { document: { querySelectorAll(selector: string): Iterable<Styled> }; getComputedStyle(element: Styled): { fontSize: string; lineHeight: string } };
+    for (const element of browser.document.querySelectorAll('[dir="auto"]')) {
+      if (element.dataset.originalFont !== undefined) continue;
+      const style = browser.getComputedStyle(element);
+      element.dataset.originalFont = style.fontSize;
+      element.style.fontSize = String(Number.parseFloat(style.fontSize) * 2) + 'px';
+      element.style.lineHeight = String(Number.parseFloat(style.lineHeight) * 2) + 'px';
+    }
+  });
+  await page.clock.runFor(250);
+  const reading = page.getByTestId('observed-reading');
+  await reading.scrollIntoViewIfNeeded();
+  await expect(reading).toBeInViewport();
+  await expect(reading).toHaveText(READING);
+  await page.getByTestId('reference-observed-play').scrollIntoViewIfNeeded();
+  await page.getByTestId('reference-observed-play').click();
+  const retired = page.getByTestId('observed-retired-never_read');
+  await retired.scrollIntoViewIfNeeded();
+  await expect(retired).toBeInViewport();
+  expect((await geometry(page)).scrollWidth).toBeLessThanOrEqual(361);
 });
