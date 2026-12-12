@@ -426,7 +426,6 @@ export function checkIntegrity(reg: ContentRegistry): string[] {
     ...checkInsuranceIntegrity(reg),
     ...checkObservationIntegrity(reg),
     ...checkModelCardIntegrity(reg),
-    ...checkPredecessorNoteIntegrity(reg),
-    ...checkNoteLeadIntegrity(reg),
+    ...checkPredecessorNoteIntegrity(reg), ...checkNoteLeadIntegrity(reg),
   ];
 }
