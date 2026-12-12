@@ -94,6 +94,9 @@ describe('the v45 step', () => {
     expect(String(record.held)).toMatch(/^refused: /);
     expect(() => deserialize(JSON.stringify(save), CONTENT)).toThrow(SaveError);
     expect(() => deserialize(JSON.stringify(save), CONTENT)).toThrow(/campaign\.predecessorNotes\.0\.held/);
+    // The message names the type the save held, never the marker's own (carried item from #666, 7655101030).
+    expect(() => deserialize(JSON.stringify(save), CONTENT))
+      .toThrow(`save failed validation: campaign.predecessorNotes.0.held refused: a v44 record cannot carry held (received ${value === null ? 'null' : typeof value})`);
   });
 
   it('leaves a non-object record for the schema to refuse', () => {
@@ -118,9 +121,13 @@ describe('the held record on load', () => {
     expect(forged.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
   });
 
-  it('activation carries held as it stands, and Start Fresh clears the record', () => {
+  it('activation carries held as it stands, a held record and one a wipe released alike (Start Fresh: app-predecessor-notes-reset)', () => {
     const s = decoded();
     expect(must(activateCampaignRules(s, CONTENT)).campaign.predecessorNotes).toEqual(s.campaign.predecessorNotes);
-    expect(fresh().campaign.predecessorNotes).toEqual([]);
+    // A planned wipe without a tier loses the note: life 3 holds a record with held: false, and activation keeps it as it is.
+    const lost = must(voluntaryWipe(s, CONTENT));
+    expect(lost.narrativeRules).toBe('legacy');
+    expect(lost.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: false, answer: null }]);
+    expect(must(activateCampaignRules(lost, CONTENT)).campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: false, answer: null }]);
   });
 });

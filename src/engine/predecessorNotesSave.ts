@@ -8,6 +8,9 @@ import type { ContentRegistry } from '../content/registry';
 import type { RawSave } from './save';
 import type { GameState } from './state';
 
+/** The refusal marker the v45 step writes in place of a `held` key no v44 build wrote; the record schema reports it as written. */
+const REFUSED_HELD = 'refused: a v44 record cannot carry held';
+
 /** The longest text the archive holds; the old fields had the same bound. */
 export const BREADCRUMB_MAX_CHARS = 1000;
 
@@ -52,7 +55,10 @@ export function migrateNoteRetention(save: RawSave): RawSave {
   if (!isRecord(save.campaign) || !Array.isArray(save.campaign.predecessorNotes)) return save;
   const records: unknown[] = save.campaign.predecessorNotes.map((record: unknown) => {
     if (!isRecord(record)) return record;
-    return Object.hasOwn(record, 'held') ? { ...record, held: 'refused: a v44 record cannot carry held' } : { ...record, held: true };
+    if (!Object.hasOwn(record, 'held')) return { ...record, held: true };
+    // The marker names the type the save held, so the refusal never reports the marker's own string (#666, 7655101030).
+    const received: unknown = record.held;
+    return { ...record, held: `${REFUSED_HELD} (received ${received === null ? 'null' : typeof received})` };
   });
   return { ...save, campaign: { ...save.campaign, predecessorNotes: records } };
 }

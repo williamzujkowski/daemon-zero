@@ -36,8 +36,6 @@ export const DECODED_FIXTURE = 'iteration-2-note-found';
 /** The life-2 purchases that keep the note through the planned wipe: the dead-drop raises the floor (#677). */
 export const LIFE_2_DEAD_DROP = ['p2_arp_discovery', 'p2_log_spoofer', 'p2_deaddrop_firmware'];
 export const DECODED_RECIPE = DECODED_FIXTURE + ': the predecessor note decoded, funds set, the ARP discovery, log spoofer and dead-drop bought (#677), a voluntary wipe, campaign rules, funds set, then the manifest, run table, share messages, skimmer and filter probe bought (#672)';
-export const LOST_RECIPE = DECODED_FIXTURE + ': the predecessor note decoded, a voluntary wipe without a tier, campaign rules (#677)';
-export const FOUND_AGAIN_RECIPE = LOST_RECIPE + ', funds set, then Phases 0 and 1 bought again up to the network card, which finds the note';
 
 function bought(start: GameState, ids: readonly string[], label: string): GameState {
   return ids.reduce((state, id) => {

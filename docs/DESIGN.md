@@ -924,7 +924,13 @@ in peripheral firmware and closed the slot they wrote to; the image the dead-dro
   reading. The content names the mechanisms (`keptAtWipeBy`: the hardware floor, and running Understanding cover), never a
   node. A suspended dead-drop still counts: the floor it set at purchase holds until the next instance.
   - *What the player sees.* Beforehand, the readable card says "A wipe now keeps this note." or "A wipe now loses this
-    note: no retention tier, no running escrow.", and the voluntary confirmation counts the held notes kept or lost.
+    note: no retention tier, no running escrow.", and the voluntary confirmation counts the held notes kept or lost. Two
+    shipped panes host the voluntary wipe button. On the dead-drop's pane the confirmation can never report a loss, because
+    the dead-drop keeps every held note, so on the subnet route the card's line is the only warning before a wipe that loses
+    a note. The other pane is the contingency vault (`p2_offbooks_peering`, an independent instance's off-books pane, #557).
+    A released instance holding a note kept from an earlier life, with no dead-drop, tier or escrow, does see "Decoded
+    notes: 1 lost" there (`tests/predecessor-notes-release-route.spec.ts`). The carried item from #666 (comment 7655101030)
+    asked for "never" in shipped content; the vault case is why this says "on the dead-drop's pane".
     Afterwards, the boot log writes one line per held note, `NOTE_KEPT` (neutral) or `NOTE_LOST` ("Found again, it can be
     decoded again."). The reboot dialog's carry-over sentence does not mention notes.
   - *Re-decoding is optional.* The note grants and gates nothing, so paying again buys only the text; it uses up this

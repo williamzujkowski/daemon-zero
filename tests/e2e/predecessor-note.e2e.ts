@@ -168,6 +168,8 @@ test('360x640, life 3: a decoded card beside the evaluator\'s cue leaves the fir
   const shown = await measure(page);
   record('decoded card with cue', shown);
   expect(shown.firstUnlock?.[1] ?? Infinity).toBeLessThanOrEqual(640);
+  // The recorded figure (UI-SPEC, #677: 616 px), held to +-8 px so a layout change shows here (carried item, #666).
+  expect(Math.abs((shown.firstUnlock?.[1] ?? Infinity) - 616)).toBeLessThanOrEqual(8);
   expect(shown.scrollWidth).toBeLessThanOrEqual(361);
   // The card is reading only: no decode control, and its text was decoded in life 2.
   await expect(page.getByTestId(CARD + '-decode')).toHaveCount(0);
@@ -225,6 +227,8 @@ test('360x640, life 3, note found again: the recognised card leaves the first pu
   const shown = await measure(page);
   record('recognised card', shown);
   expect(shown.firstUnlock?.[1] ?? Infinity).toBeLessThanOrEqual(640);
+  // The recorded figure (UI-SPEC, #677: 510 px), held to +-8 px (carried item, #666).
+  expect(Math.abs((shown.firstUnlock?.[1] ?? Infinity) - 510)).toBeLessThanOrEqual(8);
   expect(shown.scrollWidth).toBeLessThanOrEqual(361);
   await expect(page.getByTestId(CARD + '-recognised')).toHaveText('An earlier life read this. That copy did not survive the wipe.');
   await expect(page.getByTestId(CARD + '-text')).toHaveCount(0);

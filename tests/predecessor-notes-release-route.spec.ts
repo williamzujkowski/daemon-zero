@@ -9,7 +9,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
-import { decodeNote, previewWipe, voluntaryWipe, wipe, type GameState } from '../src/engine';
+import { decodeNote, previewWipe, unlockNode, voluntaryWipe, wipe, type GameState } from '../src/engine';
+import { notesConfirmText } from '../src/ui/noteText';
 import { notesKeptAtWipe } from '../src/engine/insurance';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { contactPending, laterContact } from './contact-helpers';
@@ -18,13 +19,18 @@ import { chartered, leased, orbitalReady, released, signed } from './lawful-help
 
 const NOTE = 'pn_both_kinds';
 
-function releasedWithNote(): GameState {
+/** Life 3 released, holding the note life 2 decoded and kept; it has not bought the dead-drop this life. */
+function releasedHolding(): GameState {
   const first = contactPending();
   // FIXTURE: funds for life 2's purchases (rich).
   const second = grant(rich(must(voluntaryWipe(acknowledgeStory(first), CONTENT))), ...PHASE0, ...PHASE1);
   const kept = grant(must(decodeNote(second, NOTE, CONTENT)), 'p2_arp_discovery', 'p2_log_spoofer', 'p2_deaddrop_firmware');
+  return released(chartered(leased(signed(laterContact(kept)))));
+}
+
+function releasedWithNote(): GameState {
   // FIXTURE: orbitalReady states the resources for the corporate chain (rich) and buys it with unlockNode.
-  return orbitalReady(released(chartered(leased(signed(laterContact(kept))))));
+  return orbitalReady(releasedHolding());
 }
 
 describe('the release route keeps a held note at the citadel\'s floor, without the dead-drop', () => {
@@ -49,5 +55,22 @@ describe('the release route keeps a held note at the citadel\'s floor, without t
     expect(texts.some((text) => text.startsWith('RESIDUAL_PLATTER_SCAN:'))).toBe(true);
     expect(texts.some((text) => text.startsWith('DEAD_DROP_DETECTED:'))).toBe(false);
     expect(after.understanding).toBe(Math.floor(s.understanding * 0.45));
+  }, 60_000);
+});
+
+describe('the voluntary confirmation can report a loss on one shipped pane: the independent instance\'s contingency vault', () => {
+  // The carried item from #666 (7655101030) asked DESIGN to say the confirmation never reports a loss in shipped content.
+  // On the dead-drop's pane that holds (the dead-drop keeps every held note), but the vault (p2_offbooks_peering, #557) hosts
+  // the same wipe button for an independent instance without the dead-drop, so DESIGN states this case instead.
+  it('a released life 3 holding a note buys the off-books peering: the vault opens and the confirmation counts the note lost', () => {
+    // FIXTURE: funds for the peering (rich); the purchase is the public action.
+    const vault = must(unlockNode(acknowledgeStory(rich(releasedHolding())), 'p2_offbooks_peering', CONTENT));
+    expect([vault.iteration, vault.access.context]).toEqual([3, 'INDEPENDENT']);
+    expect(vault.unlockedNodes).not.toContain('p2_deaddrop_firmware');
+    expect(vault.unlockedWidgets).toContain('CONTINGENCY_VAULT_TAB');
+    expect(vault.unlockedWidgets).not.toContain('DEAD_DROP_ENCODER_TAB');
+    const preview = previewWipe(vault, CONTENT, 'VOLUNTARY');
+    expect(preview.notes).toEqual({ kept: [], lost: [NOTE] });
+    expect(notesConfirmText(preview.notes)).toBe('Decoded notes: 1 lost; a later life can decode it again where it was left.');
   }, 60_000);
 });

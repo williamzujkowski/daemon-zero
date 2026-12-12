@@ -125,10 +125,14 @@ describe('integrity of what keeps a note at a wipe (#677)', () => {
   it('2: each named source exists in content', () => {
     // No node keeps more than 60%, so a residual scan of 60% leaves no hardware floor above it.
     expect(problemsOf((raw) => { raw.balance.baseRetentionRatio = 0.6; }))
-      .toContain('predecessor notes: keptAtWipeBy names HARDWARE_FLOOR, but no node raises knowledgeRetentionRatio above baseRetentionRatio');
+      .toEqual(['predecessor notes: keptAtWipeBy names HARDWARE_FLOOR, but no node raises knowledgeRetentionRatio above baseRetentionRatio']);
+    // Moving the escrow's cover to capital also trips the insurance rule (one node per class); both messages are exact.
     expect(problemsOf((raw) => {
       for (const phase of raw.phases as Json[]) for (const node of phase.nodes as Json[]) if (node.insures?.class === 'UNDERSTANDING') node.insures.class = 'CAPITAL';
-    })).toContain('predecessor notes: keptAtWipeBy names UNDERSTANDING_COVER, but no node insures Understanding');
+    })).toEqual([
+      'insuring node "p2_cold_wallet": class CAPITAL is already insured by "p2_weights_escrow"',
+      'predecessor notes: keptAtWipeBy names UNDERSTANDING_COVER, but no node insures Understanding',
+    ]);
   });
 
   it('3: each note has a keeping node in its phase or earlier', () => {

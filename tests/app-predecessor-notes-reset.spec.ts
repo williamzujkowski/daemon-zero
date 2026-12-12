@@ -36,4 +36,13 @@ describe('Start Fresh', () => {
     expect(game.legacy.breadcrumbs).toEqual([]);
     expect(game.campaign.predecessorNotes).toEqual([]);
   });
+
+  it('clears a record a wipe left unheld (#677), as it clears a held one', () => {
+    const decoded = must(decodeNote(grant(rich(must(voluntaryWipe(fresh(), CONTENT))), ...PHASE0, ...PHASE1), 'pn_both_kinds', CONTENT));
+    const lost = must(voluntaryWipe(decoded, CONTENT));
+    gameStore.initialize(lost, 0, null);
+    expect(gameStore.store.getState().game.campaign.predecessorNotes).toEqual([{ id: 'pn_both_kinds', iteration: 2, held: false, answer: null }]);
+    expect(startFresh().ok).toBe(true);
+    expect(gameStore.store.getState().game.campaign.predecessorNotes).toEqual([]);
+  });
 });
