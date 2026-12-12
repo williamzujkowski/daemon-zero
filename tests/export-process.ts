@@ -38,15 +38,34 @@ export function runCommand(command: string, args: readonly string[], options: Co
       const group = groupTarget(child.pid);
       try { if (group === null) child.kill('SIGKILL'); else process.kill(group, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
     };
+    const orphans = watchCaller(killGroup);
     child.stdout.setEncoding('utf8').on('data', (text: string) => { log += text; });
     child.stderr.setEncoding('utf8').on('data', (text: string) => { log += text; });
     const timer = setTimeout(() => { timedOut = true; killGroup(); }, options.timeoutMs);
-    child.on('error', (error) => { clearTimeout(timer); reject(error); });
+    child.on('error', (error) => { clearTimeout(timer); orphans(); reject(error); });
     child.on('close', (status, signal) => {
       clearTimeout(timer);
+      orphans();
       resolve({ status, signal, timedOut, ms: Math.round(performance.now() - started), log });
     });
   });
+}
+
+/**
+ * Kills the detached group if the calling process exits or is told to stop while it runs, so an interrupted test run
+ * (Ctrl-C, a killed worker) leaves no orphaned export behind; a detached group gets no signal from the terminal. A
+ * signal is passed on after the kill, so the caller still ends as it would have. Returns the function that stops watching.
+ */
+function watchCaller(killGroup: () => void): () => void {
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+  const onSignal = (signal: NodeJS.Signals): void => { stop(); killGroup(); process.kill(process.pid, signal); };
+  const stop = (): void => {
+    process.off('exit', killGroup);
+    for (const signal of signals) process.off(signal, onSignal);
+  };
+  process.once('exit', killGroup);
+  for (const signal of signals) process.once(signal, onSignal);
+  return stop;
 }
 
 function tail(log: string): string {
