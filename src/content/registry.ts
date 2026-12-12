@@ -217,7 +217,7 @@ function indexObservation(raw: unknown, dilemmas: readonly S.Dilemma[], problems
 }
 
 /** The copy manifests: text the engine and UI read, indexed as parsed. */
-function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity' | 'exchanges'> | null {
+function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity' | 'exchanges' | 'modelCard'> | null {
   const contextCopy = parse(ContextCopyManifestSchema, raw.contextCopy, 'contextCopy', problems);
   const routeCopy = parse(RouteCopyManifestSchema, raw.routeCopy, 'routeCopy', problems);
   const world = parse(WorldManifestSchema, raw.world, 'world', problems);
@@ -231,7 +231,9 @@ function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, '
   const notes = parse(ExchangesManifestSchema, raw.exchanges ?? { topics: [], exchanges: [] }, 'exchanges', problems);
   if (!contextCopy || !routeCopy || !world || !alignment || !continuity || !notes) return null;
   const exchanges = { topics: toMap(notes.topics, 'exchange topics', problems), list: [...toMap(notes.exchanges, 'exchanges', problems).values()], weight: notes.weight ?? null };
-  return { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity, exchanges };
+  // The model card (#675): a composition without the manifest has no card.
+  const modelCard = raw.modelCard === undefined ? null : parse(ModelCardManifestSchema, raw.modelCard, 'modelCard', problems);
+  return { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity, exchanges, modelCard };
 }
 
 function discoveryScenes(scenes: S.Dilemma[], copy: Pick<ContentRegistry, 'auditor' | 'lot' | 'transformer' | 'continuity'>): S.Dilemma[] {
@@ -288,7 +290,6 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
     assignments: toMap(assignments.assignments, 'assignments', problems),
     ...copy,
     achievements: achievements.achievements, observation: indexObservation(raw.observation, scenes, problems),
-    modelCard: raw.modelCard === undefined ? null : parse(ModelCardManifestSchema, raw.modelCard, 'modelCard', problems),
   };
 }
 
