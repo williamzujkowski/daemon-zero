@@ -136,6 +136,23 @@ describe('the run table', () => {
 });
 
 describe('the observed-play reference', () => {
+  it('stays off CORE for a lineage that has answered finds but learned no tell (#678): its sources are on the card', async () => {
+    const base = createInitialState(CONTENT);
+    const widget = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
+    const roles = { take: 0, inspect: 0, report: 0, leave: 0 };
+    const ledger = [{ iteration: 2, shown: roles, notShown: { ...roles, leave: 1 }, none: roles, sprung: 0, reportedPlanted: 0 }];
+    const state = { ...base, iteration: 3, unlockedNodes: [widget.id], unlockedWidgets: [defined(widget.unlocksUiComponent)],
+      campaign: { ...base.campaign, observation: { ...base.campaign.observation, ledger } } };
+    const view = await mountState(state);
+    if (view.find('reboot-continue')) view.click('reboot-continue');
+    expect(view.find('run-table')).not.toBeNull();
+    expect(view.find('reference-observed-play')).toBeNull();
+    act(() => { defined(view.find('card-open-core')).click(); });
+    act(() => { defined(view.find('reference-card-sources')).click(); });
+    expect(defined(view.find('card-research')).textContent).toContain('Needham et al. 2025');
+    view.close();
+  });
+
   it('is absent until a tell is learned, then lists the tells; the sourced research and the fiction are on the model card (#678)', async () => {
     const base = createInitialState(CONTENT);
     const widget = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
