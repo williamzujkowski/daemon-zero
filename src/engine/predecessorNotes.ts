@@ -72,6 +72,16 @@ export function decodeNote(s: GameState, noteId: string, reg: ContentRegistry): 
   return { ok: true, state: d };
 }
 
+/**
+ * The state with the manifest's panel held whenever it has something to show: a found note or a decoded one (reviewer X,
+ * N1). Applied on load and at each wipe; the crossing adds it itself. Unchanged when it is already held or nothing shows.
+ */
+export function withNotePanel(s: GameState, reg: ContentRegistry): GameState {
+  const panel = reg.lineage.predecessorNotes?.panel;
+  if (panel === undefined || s.unlockedWidgets.includes(panel) || noteCards(s, reg).length === 0) return s;
+  return { ...s, unlockedWidgets: [...s.unlockedWidgets, panel] };
+}
+
 /** What the notes panel shows: each found or decoded note, as a claim and a price; the text only once decoded. */
 export interface NoteCard {
   id: string;

@@ -40,6 +40,7 @@ import { continuityRestoreProblem } from './continuity';
 import { transformerRestoreProblem } from './transformerSave';
 import { evaluatorProblem, migrateEvaluator, migrateRequests, withKeptStatements, withKnownStatements, withSettledAsks } from './evaluatorSave';
 import { migratePredecessorNotes, predecessorNotesProblem, reconcilePredecessorNotes } from './predecessorNotesSave';
+import { withNotePanel } from './predecessorNotes';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -398,7 +399,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg) ?? observationProblem(campaign, reg) ?? predecessorNotesProblem(campaign);
   if (access !== null) throw new SaveError(access);
   if (hasConflictingNarrativeFlags(campaign, reg)) throw new SaveError(CONTRADICTION);
-  return reconcilePredecessorNotes(reconcileStoryNotices(reconcileObservation(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg), reg), reg);
+  return withNotePanel(reconcilePredecessorNotes(reconcileStoryNotices(reconcileObservation(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg), reg), reg), reg);
 }
 
 export function serialize(state: GameState): string {

@@ -64,6 +64,18 @@ describe('finding', () => {
     expect(found(loaded)).toEqual([]);
   });
 
+  it('the panel opens on load for a save already past the crossing, and at boot for a life with a decoded note (reviewer X, N1)', () => {
+    const s = crossed(2);
+    const upgraded = reload({ ...s, unlockedWidgets: s.unlockedWidgets.filter((id) => id !== 'PREDECESSOR_NOTES') });
+    expect(upgraded.unlockedWidgets).toContain('PREDECESSOR_NOTES');
+    expect(found(upgraded)).toEqual(found(s));
+    const third = must(voluntaryWipe(must(decodeNote(s, NOTE, CONTENT)), CONTENT));
+    expect(third.unlockedWidgets).toContain('PREDECESSOR_NOTES');
+    // Nothing found and nothing decoded: no panel.
+    expect(must(voluntaryWipe(s, CONTENT)).unlockedWidgets).not.toContain('PREDECESSOR_NOTES');
+    expect(reload(beforeNic(2)).unlockedWidgets).not.toContain('PREDECESSOR_NOTES');
+  });
+
   it('life 2 by the service route opens Phase 2 and finds nothing (FIXTURE: the service instance is moved to life 2 by a codec edit)', () => {
     const service = must(recordRouteEvent(serving(), 'SERVICE_GRANT', CONTENT));
     // Its route events move with it, so access and route record still agree.
