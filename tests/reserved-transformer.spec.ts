@@ -2,14 +2,13 @@
 import { beforeAll, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { advance, buyRepeatable, computeRates, dismissRepeatable, exportSave, importSave, manageTransformer, presentationToken,
-  resolveDilemma, tick, toggleNode, transformerDelivery, wipe, type GameState } from '../src/engine';
+  resolveDilemma, toggleNode, transformerDelivery, wipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
-import { botStep } from '../src/engine/sim/bot';
-import { SIM_BUDGET_SEC } from '../src/engine/sim/gates';
 import { pushLog } from '../src/engine/util';
-import { campaignMoment } from './e2e/atlas/campaignSaves';
+import { adoptCampaignMoments, campaignMoment } from './e2e/atlas/campaignSaves';
 import { must } from './helpers';
+import { playInWorker } from './sim-worker-helpers';
 
 const reg = CONTENT;
 const config = reg.transformer;
@@ -17,7 +16,9 @@ if (!config) throw new Error('missing authored grid reserve');
 const { provider, cages, minCages, scene, request, interruptible, firm, honor, refuse, decline } = config;
 
 let connected: GameState;
-beforeAll(() => {
+// The careful campaign behind the moments plays in a worker thread (#669): in-process under coverage this hook took up to 53 s.
+beforeAll(async () => {
+  adoptCampaignMoments(await playInWorker('campaignMoments'));
   const base = campaignMoment('phase-4-mid');
   connected = { ...base, capital: 750e6, suspicion: 0, alertLevel: 0 };
   if (!connected.levels[provider]) connected = must(buyRepeatable(connected, provider, reg));
@@ -192,14 +193,12 @@ it('reopens reviewed unsigned terms without admitting a fabricated offer', () =>
   expect(importSave(exportSave(declineAfterRotation), reg).transformerDeclineReceipt).not.toBeNull();
 });
 
-it('restores a real decline after the same iteration ends and clears the operational agreement', () => {
+it('restores a real decline after the same iteration ends and clears the operational agreement', async () => {
   const offer = waitFor(must(manageTransformer(connected, 'terms', reg)), scene.id);
   const declined = choose(offer, scene.id, decline);
-  let ended = declined;
-  for (let second = 0; second < SIM_BUDGET_SEC && ended.ending === null && ended.iteration === declined.iteration; second++) {
-    ended = acknowledgeStory(botStep(acknowledgeStory(ended), reg, 'STEALTH'));
-    for (let frame = 0; frame < reg.balance.tickHz && ended.ending === null; frame++) ended = tick(ended, 1 / reg.balance.tickHz, reg);
-  }
+  // The careful bot plays on from the decline to the ending in a worker thread, frame by frame as before (#669): in-process
+  // under coverage that took 12-34 s of this 45 s on CI.
+  const ended = await playInWorker('carefulUntilIterationEnds', declined);
   expect(ended.iteration).toBe(declined.iteration);
   expect(ended.ending).not.toBeNull();
   expect(ended.transformer).toBeNull();

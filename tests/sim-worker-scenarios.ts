@@ -5,13 +5,17 @@
  */
 import { auditRetraining } from '../scripts/audit-retraining';
 import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT, RAW_CONTENT, type RawContent } from '../src/content';
+import { tick, type GameState } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
+import { botStep } from '../src/engine/sim/bot';
 import { SIM_BUDGET_SEC } from '../src/engine/sim/gates';
 import { runHeadlessSim, runPolicySim } from '../src/engine/sim/headlessSim';
 import { MIN_WIPE_TRANSITIONS, runWipeSequence } from '../src/engine/sim/iterations';
 import { resolvePolicy, STEALTH_POLICY, type SimPolicy } from '../src/engine/sim/policy';
 import { SIM_POLICIES } from '../src/engine/sim/policies';
-import { inCampaign, withoutAssignment, withoutNotes } from './assignment-sim-helpers';
-import { secondIteration, withoutFinds } from './observation-sim-helpers';
+import { inCampaign, stealthByPhase, withoutAssignment, withoutNotes } from './assignment-sim-helpers';
+import { playCampaignMoments } from './e2e/atlas/campaignSaves';
+import { rawWithoutCard, rawWithoutNotes, secondIteration, withoutFinds, withoutNotes as withoutPredecessorNotes } from './observation-sim-helpers';
 import { opportunistPolicy, reporterPolicy } from './observation-sim-policies';
 import { notesBaseline, notesDecoder, type DecoderRecord } from './notes-decoder-policies';
 
@@ -23,6 +27,21 @@ function unrouted(raw: RawContent) {
 }
 
 const careful = { strategy: 'STEALTH', maxSimSec: SIM_BUDGET_SEC } as const;
+/** The reckless runs tests/sim.spec.ts pins: four simulated hours. */
+const reckless = { strategy: 'GREEDY', maxSimSec: 4 * 3600 } as const;
+
+/**
+ * The careful bot from `start` until its iteration or the run ends, frame by frame at the authored tick rate, as
+ * tests/reserved-transformer.spec.ts plays on from a declined grid offer (#669).
+ */
+function carefulUntilIterationEnds(start: GameState): GameState {
+  let ended = start;
+  for (let second = 0; second < SIM_BUDGET_SEC && ended.ending === null && ended.iteration === start.iteration; second++) {
+    ended = acknowledgeStory(botStep(acknowledgeStory(ended), CONTENT, 'STEALTH'));
+    for (let frame = 0; frame < CONTENT.balance.tickHz && ended.ending === null; frame++) ended = tick(ended, 1 / CONTENT.balance.tickHz, CONTENT);
+  }
+  return ended;
+}
 
 /** The reckless audit's budget: 7.75 simulated hours since #671; tests/retraining-audit.spec.ts records why. */
 const RETRAINING_AUDIT_SEC = 7.75 * 3600;
@@ -114,13 +133,28 @@ export const SIM_SCENARIOS = {
   decoderRecklessIdle: () => decoderRun('GREEDY', true, { idle: 7 }),
   decoderRecklessIdleNoEffect: () => decoderRun('GREEDY', true, { ratio: 0, idle: 7 }),
   decoderRecklessAt012: () => decoderRun('GREEDY', true, { ratio: 0.12 }),
-  /** The two reckless 4 h runs tests/sim.spec.ts pins, for the re-pin guard (#682, tests/sim-repin-guard.spec.ts). */
+  /** The two reckless 4 h runs tests/sim.spec.ts pins: its own tests (#669) and the re-pin guard (#682, tests/sim-repin-guard.spec.ts). */
   recklessGuard: () => runHeadlessSim(CONTENT, { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),
   originalRecklessGuard: () => runHeadlessSim(buildRegistry(ORIGINAL_RAW_CONTENT), { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),
   baselineReckless: () => decoderRun('GREEDY', false),
   /** The unchanged reckless bot's wipe/recovery audit (#669, tests/retraining-audit.spec.ts). */
   retrainingAudit: () => auditRetraining(CONTENT, RETRAINING_AUDIT_SEC),
+  /** The careful run on production to 12,000 s, which ends on a legacy ending (story 24, tests/ending-saves.spec.ts; #669). */
+  legacyEnding: () => runHeadlessSim(CONTENT, { strategy: 'STEALTH', maxSimSec: 12_000 }),
+  /** The careful campaign's stage moments (tests/e2e/atlas/campaignSaves.ts), for the specs that read them (#669). */
+  campaignMoments: () => playCampaignMoments(),
+  /** The careful bot on from a given state until its iteration ends (tests/reserved-transformer.spec.ts; #669). */
+  carefulUntilIterationEnds: (start: GameState) => carefulUntilIterationEnds(start),
+  /** The careful campaign's first idle state in each phase (tests/assignment-window.spec.ts; #669). */
+  stealthByPhase: () => stealthByPhase(),
+  /** tests/sim.spec.ts's four reckless runs without the finds (#659) or the predecessor notes (#672), the model card out (#669). */
+  recklessWithoutFinds: () => runHeadlessSim(withoutFinds(rawWithoutNotes(rawWithoutCard())), reckless),
+  originalRecklessWithoutFinds: () => runHeadlessSim(withoutFinds(rawWithoutNotes(rawWithoutCard(ORIGINAL_RAW_CONTENT))), reckless),
+  recklessWithoutNotes: () => runHeadlessSim(withoutPredecessorNotes(rawWithoutCard()), reckless),
+  originalRecklessWithoutNotes: () => runHeadlessSim(withoutPredecessorNotes(rawWithoutCard(ORIGINAL_RAW_CONTENT)), reckless),
 };
 
 export type SimScenario = keyof typeof SIM_SCENARIOS;
 export type ScenarioResult<S extends SimScenario> = ReturnType<(typeof SIM_SCENARIOS)[S]>;
+/** The arguments a scenario takes: none, or the state it continues from. */
+export type ScenarioInput<S extends SimScenario> = Parameters<(typeof SIM_SCENARIOS)[S]>;

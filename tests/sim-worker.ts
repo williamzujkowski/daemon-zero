@@ -5,4 +5,6 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { SIM_SCENARIOS, type SimScenario } from './sim-worker-scenarios';
 
-parentPort?.postMessage(SIM_SCENARIOS[workerData as SimScenario]());
+const { scenario, input } = workerData as { scenario: SimScenario; input: unknown[] };
+// Each scenario's arguments are checked where playInWorker is called (ScenarioInput); here they are only passed on.
+parentPort?.postMessage((SIM_SCENARIOS[scenario] as (...args: unknown[]) => unknown)(...input));

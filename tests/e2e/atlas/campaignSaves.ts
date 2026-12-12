@@ -66,6 +66,19 @@ function play(): Map<CampaignMoment, GameState> {
 
 let played: Map<CampaignMoment, GameState> | undefined;
 
+/** Every moment, played afresh: the unit specs play it in a worker thread (tests/sim-worker-scenarios.ts, #669). */
+export function playCampaignMoments(): Map<CampaignMoment, GameState> {
+  return play();
+}
+
+/**
+ * Takes moments played elsewhere as this process's memo. The play is deterministic, so they are the states
+ * `campaignMoment` would have played here; a unit spec seeds them from a worker before any test reads one (#669).
+ */
+export function adoptCampaignMoments(moments: Map<CampaignMoment, GameState>): void {
+  played = moments;
+}
+
 /** One campaign moment; fails loudly if the run never produced it. */
 export function campaignMoment(name: CampaignMoment): GameState {
   played ??= play();

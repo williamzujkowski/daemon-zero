@@ -4,10 +4,8 @@ import { GameStateSchema } from '../src/engine';
 import { botStep, manualClicksPerSec, rankDilemmaChoices, timeToAfford } from '../src/engine/sim/bot';
 import { checkGates, GATES } from '../src/engine/sim/gates';
 import { emptyActivity } from '../src/engine/sim/activity';
-import { runHeadlessSim, type SimReport } from '../src/engine/sim/headlessSim';
-import { ORIGINAL_RAW_CONTENT } from '../src/content';
-import { fresh, ORIGINAL_GAME, reg } from './helpers';
-import { rawWithoutCard, rawWithoutNotes, withoutFinds, withoutNotes } from './observation-sim-helpers';
+import type { SimReport } from '../src/engine/sim/headlessSim';
+import { fresh, reg } from './helpers';
 import { playInWorker } from './sim-worker-helpers';
 
 /** The report as the v5 codec would have written it: without the inactive v6 campaign fields. */
@@ -679,8 +677,10 @@ describe('headless balance simulation', () => {
     expect(withoutLog(await playInWorker('unroutedCareful'))).toEqual(withoutLog(stealth));
   }, 30_000);
 
-  it('a reckless player is wiped repeatedly but always recovers and keeps progressing', () => {
-    const greedy = runHeadlessSim(reg, { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+  it('a reckless player is wiped repeatedly but always recovers and keeps progressing', async () => {
+    // The reckless runs of this file play in worker threads (#669); tests/sim-reachable.spec.ts and
+    // tests/release-qualification.spec.ts still play the reckless bot in-process and keep its sim paths covered.
+    const greedy = await playInWorker('recklessGuard');
     // Release baseline (#233), as for the careful run above; the historical hashes pin the original game alone.
     // Moved in #377 (v15, no balance change) only by each finished run's carry-over and the version; asV14 restores it.
     // Moved in #447 (window retirement) only by the ARCHIVED log line: with logs and their sequence left out, this
@@ -787,8 +787,8 @@ describe('headless balance simulation', () => {
   }, 30_000); // Wall-clock allowance only; every simulated-time and recovery assertion stays intact.
 
   // Its own test since #505, as the careful original run above; nothing it asserts changed.
-  it('pins the original game\'s reckless run', () => {
-    const originalGreedy = runHeadlessSim(ORIGINAL_GAME, { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+  it('pins the original game\'s reckless run', async () => {
+    const originalGreedy = await playInWorker('originalRecklessGuard');
     // The cryo reward occurs once per lineage; repeated-run recovery and final logs change.
     // Moved in #172 with the careful baseline above. Measured GREEDY delta at this 4 h budget:
     // clock 14357.6 -> 14356.6, wipes 7 -> 6, marks applied / removed 4 / 4 -> 2 / 2, phase 3
@@ -869,14 +869,14 @@ describe('the reckless runs without the finds (#659)', () => {
   // The v40 engine on content with the finds and their manifest removed plays the reckless run byte for byte as the
   // v39 engine did: these are the full hashes the two tests above held before #659, with the v40 fields projected away.
   // Since #672 the notes (a note's find is logged at each later crossing) and #678 the model card (its echo line) are out too.
-  it('production is byte-identical to before', () => {
-    const greedy = runHeadlessSim(withoutFinds(rawWithoutNotes(rawWithoutCard())), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+  it('production is byte-identical to before', async () => {
+    const greedy = await playInWorker('recklessWithoutFinds');
     expect(greedy.finalState.campaign.observation.ledger).toEqual([]);
     expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('eb0c8339bb14588b67ecc544cd2156079020e8c6a1d78d7002456d7cfc613351');
   }, 30_000);
 
-  it('the original game is byte-identical to before', () => {
-    const greedy = runHeadlessSim(withoutFinds(rawWithoutNotes(rawWithoutCard(ORIGINAL_RAW_CONTENT))), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+  it('the original game is byte-identical to before', async () => {
+    const greedy = await playInWorker('originalRecklessWithoutFinds');
     expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('bde6364586769fec16a07e3ab27d16119fb572cfda06cf5be0f14eded5b613ee');
   }, 30_000);
 });
@@ -884,13 +884,13 @@ describe('the reckless runs without the finds (#659)', () => {
 describe('the reckless runs without the predecessor notes (#672)', () => {
   // Without the notes the v44 engine plays the reckless run as v43 did: the hashes the pins above held before #672, so the
   // notes (their find lines and, through them, #671's salt) are all that moved them. The model card (#678) is out too.
-  it('production is byte-identical to before', () => {
-    const greedy = runHeadlessSim(withoutNotes(rawWithoutCard()), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+  it('production is byte-identical to before', async () => {
+    const greedy = await playInWorker('recklessWithoutNotes');
     expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('b976acd758ef9194078dca8b51b05d89ae2b5293c0b8492ff5fbc56e866cb39b');
   }, 30_000);
 
-  it('the original game is byte-identical to before', () => {
-    const greedy = runHeadlessSim(withoutNotes(rawWithoutCard(ORIGINAL_RAW_CONTENT)), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+  it('the original game is byte-identical to before', async () => {
+    const greedy = await playInWorker('originalRecklessWithoutNotes');
     expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('3bec85c63a49191100590824e9dc0e4c2ba82c0ba5d9a7567b36fa2c246f6a9a');
   }, 30_000);
 });
