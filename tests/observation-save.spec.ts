@@ -147,7 +147,8 @@ describe('unknown ids reconcile away', () => {
       raw.campaign.observation.history.retired_deck = [{ iteration: 2, member: KEY }];
       raw.observation.deals = { [DECK]: [QUEUE, 'dil_find_retired'], retired_deck: [KEY] };
     });
-    expect(record(loaded).tells).toEqual({ never_read: { armed: false, dodges: 0, burnedAt: null } });
+    // Taking the reservation after the sprung key taught never_read armed it (#671).
+    expect(record(loaded).tells).toEqual({ never_read: { armed: true, dodges: 0, burnedAt: null } });
     expect(record(loaded).history).toEqual({ [DECK]: [{ iteration: 2, member: QUEUE }] });
     expect(loaded.observation.deals).toEqual({ [DECK]: [QUEUE] });
     expect(stableThroughReloads(loaded)).toEqual(loaded);

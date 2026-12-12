@@ -33,10 +33,22 @@ export function toRun(iteration: number, rules: Rules = 'legacy', reg: ContentRe
   return state;
 }
 
-/** Owns both finds' trigger hardware with every other dilemma out of the way; `finds` names the ones left to meet. */
+/**
+ * Owns both finds' trigger hardware with every other dilemma out of the way; `finds` names the ones left to meet. A null
+ * salt is pinned to 0, which is how null reads, so a spec's worked deals do not move with the log sequence the first
+ * deal would otherwise take as the salt (#671); `unsalted` leaves it null for the specs about setting it.
+ */
 export function atFinds(s: GameState, reg: ContentRegistry = preview, finds: string[] = [KEY, QUEUE]): GameState {
   const owned = near(near(s, KEY, reg), QUEUE, reg);
-  return { ...owned, suspicion: 0, cycles: 1e18, resolvedDilemmas: outOfTheWay(reg, ...finds) };
+  const record = owned.campaign.observation;
+  return { ...owned, suspicion: 0, cycles: 1e18, resolvedDilemmas: outOfTheWay(reg, ...finds),
+    campaign: { ...owned.campaign, observation: { ...record, salt: record.salt ?? 0 } } };
+}
+
+/** `atFinds` with the salt left as the state holds it. */
+export function unsalted(s: GameState, reg: ContentRegistry = preview, finds: string[] = [KEY, QUEUE]): GameState {
+  const owned = atFinds(s, reg, finds);
+  return { ...owned, campaign: { ...owned.campaign, observation: { ...owned.campaign.observation, salt: s.campaign.observation.salt } } };
 }
 
 /** Ticks until `id` is on screen, failing if anything else is presented first. */

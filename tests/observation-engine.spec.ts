@@ -146,7 +146,8 @@ describe('pins from the review of #662 (reviewer H, N1 to N3)', () => {
     const active = must(activateCampaignRules(legacy, preview));
     expect(active.narrativeRules).toBe('campaign_v1');
     expect(record(active)).toEqual(record(legacy));
-    expect(record(active).tells).toEqual({ never_read: KNOWN });
+    // The reservation's take came after the sprung key taught never_read, an unmarked take: it armed the tell (#671).
+    expect(record(active).tells).toEqual({ never_read: { ...KNOWN, armed: true } });
     expect(active.observation).toEqual(legacy.observation);
   });
 
@@ -260,7 +261,8 @@ describe('what teaches a tell', () => {
     let state = meet(second(), KEY, 'take');
     state = meet(atFinds(nextRun(meet(state, QUEUE, 'take'))), KEY, 'leave');
     state = meet(state, QUEUE, 'inspect');
-    expect(record(state).tells).toEqual({ never_read: KNOWN });
+    // Armed by iteration 2's unmarked take, and Inspect on the planted reservation dodged it once (#671).
+    expect(record(state).tells).toEqual({ never_read: { armed: true, dodges: 1, burnedAt: null } });
     expect(state.logs.filter((entry) => entry.text.startsWith('TELL_LEARNED:'))).toEqual([]);
   });
   it.each(RULES)('survives a wipe with no dead-drop, and Start Fresh clears it (%s rules)', (rules) => {

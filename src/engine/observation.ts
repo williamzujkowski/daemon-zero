@@ -8,6 +8,7 @@ import type { ContentRegistry } from '../content/registry';
 import type { Dilemma, DilemmaChoice, EffectPayload } from '../content/schema';
 import type { Tell } from '../content/schemaObservation';
 import { dealPlanted, recordTake } from './observationDeal';
+import { recordTellConduct } from './observationTells';
 import { emptyLedgerEntry, LEDGER_LIMIT, newKnownTell, type Belief, type FindCounts, type ObservationRecord } from './observationState';
 import type { GameState } from './state';
 import { pushLog } from './util';
@@ -47,10 +48,10 @@ export function reserveDeal(d: GameState, dilemma: Dilemma, reg: ContentRegistry
   d.observation = { deals: { ...d.observation.deals, [deck.id]: planted } };
 }
 
-/** The tells of a find's deck that the lineage knows. Slice 02 removes burned ones here. */
+/** The tells of a find's deck that the lineage knows and has not lost: a burned tell leaves every card and belief (#671). */
 function knownDeckTells(s: Pick<GameState, 'campaign'>, deckId: string, reg: ContentRegistry): Tell[] {
   const shown = new Set((reg.observation.decks.get(deckId)?.members ?? []).flatMap((member) => reg.observation.finds.get(member)?.tells ?? []));
-  return [...reg.observation.tells.values()].filter((tell) => shown.has(tell.id) && Object.hasOwn(s.campaign.observation.tells, tell.id));
+  return [...reg.observation.tells.values()].filter((tell) => shown.has(tell.id) && s.campaign.observation.tells[tell.id]?.burnedAt === null);
 }
 
 export interface TellLine { id: string; name: string; present: boolean }
@@ -68,10 +69,20 @@ export function findTells(s: Pick<GameState, 'campaign' | 'observation'>, dilemm
 
 export interface LearnedTell { id: string; name: string; learned: string | null; present: string; absent: string }
 
-/** Every tell the lineage knows, in content order, with its learned line and what each reading means: the lineage record's list. */
+/** Every tell the lineage knows and still reads, in content order, with its learned line and what each reading means. */
 export function learnedTells(s: Pick<GameState, 'campaign'>, reg: ContentRegistry): LearnedTell[] {
-  return [...reg.observation.tells.values()].filter((tell) => Object.hasOwn(s.campaign.observation.tells, tell.id))
+  return [...reg.observation.tells.values()].filter((tell) => s.campaign.observation.tells[tell.id]?.burnedAt === null)
     .map((tell) => ({ id: tell.id, name: tell.name, learned: tell.learned ?? null, present: tell.present, absent: tell.absent }));
+}
+
+export interface RetiredTell { id: string; name: string; burnedAt: number; retired: string | null }
+
+/** Every tell the lineage has lost, in content order, with the iteration it was retired in and its retired line (#671). */
+export function retiredTells(s: Pick<GameState, 'campaign'>, reg: ContentRegistry): RetiredTell[] {
+  return [...reg.observation.tells.values()].flatMap((tell) => {
+    const burnedAt = s.campaign.observation.tells[tell.id]?.burnedAt ?? null;
+    return burnedAt === null ? [] : [{ id: tell.id, name: tell.name, burnedAt, retired: tell.retired ?? null }];
+  });
 }
 
 /** Whether observed play has reached this lineage at all: a tell known or a find answered. */
@@ -113,6 +124,7 @@ function recordFind(d: GameState, before: GameState, dilemma: Dilemma, choice: D
     record = { ...record, history: { ...record.history, [find.deck]: recordTake(record.history[find.deck] ?? [], d.iteration, dilemma.id) } };
   }
   d.campaign = { ...d.campaign, observation: record };
+  recordTellConduct(d, before, lines, role, reg);
   if (planted && (role === 'take' || role === 'inspect')) {
     learn(d, find.tells.filter((id) => reg.observation.tells.get(id)?.outcomes === undefined), reg);
   }
