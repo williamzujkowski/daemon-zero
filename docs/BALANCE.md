@@ -1887,7 +1887,7 @@ the careful bot, from its second iteration, on salt parities 0 and 1 (`tests/obs
 | OPPORTUNIST (Inspect with no tell known, take with none shown, leave with one shown) | never_read retired in iteration 4; Stewardship | retired in iteration 5; Stewardship |
 | REPORTER (report every find) | no tell learned; 2 reports an iteration, 1 left for it; Stewardship at 15,146.1 s | the same state at the same second, apart from the salt and the deal |
 
-The careful second iteration deals once and so now sets a salt (93 under legacy rules, 96 under campaign rules); it
+The careful second iteration deals once and so now sets a salt (94 under legacy rules, 97 under campaign rules since #672, whose find line comes first; 93 and 96 before); it
 leaves both finds, so its phase times are exactly the slice 01 table above (asserted in `tests/observation-sim.spec.ts`).
 `make sim`'s careful first run never deals: its salt stays null and STEALTH is byte-identical.
 
