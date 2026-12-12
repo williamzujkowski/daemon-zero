@@ -1435,8 +1435,10 @@ steady state became a loop of eight iterations lasting one of four lengths (abou
 each held within 5 s; measured to ten hours), from the eleventh iteration. Before: over 6.25 hours, every tail
 iteration lasts one of two lengths. Now: over 7.75 hours (the ten tail rows are iterations 11 to 20, all inside the
 loop; the run costs the same, about 6 to 8 s alone), every tail iteration lasts one of at most four lengths, each
-within 5 s and each occurring at least twice. That is weaker again (four lengths, not two). Every recovery assertion is
-unchanged, and so is the bot. It is listed in the PR for the reviewers to accept or refuse.
+within 5 s and each occurring at least twice. On reviewer W's finding it also checks the period: the nine tail lengths
+span one full loop, and the first is within 5 s of the one eight rows later (1,207.6 and 1,207.8 s), so a repeating
+period is proved again, as the check did before #659. It is still weaker than the original in allowing four lengths,
+not two. Every recovery assertion is unchanged, and so is the bot. Reviewers V and W accepted it on #673.
 
 **A changed setup, in a commit of its own (#671).** `tests/routine-activity.spec.ts`, "routine text is mechanically
 neutral (H24)", now starts both runs from a new game whose campaign salt is already 0. The first deal of a find takes

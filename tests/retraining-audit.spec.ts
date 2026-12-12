@@ -80,6 +80,8 @@ it('records an unaffordable mark and ignores ordinary ticks before the first wip
 const AUDIT_SEC = 7.75 * 3600;
 /** How many distinct steady lengths the tail may take (#671): the measured loop has four. */
 const MAX_STEADY_LENGTHS = 4;
+/** How many iterations the steady loop spans since #671 (measured to ten hours). */
+const STEADY_PERIOD = 8;
 
 /** Groups lengths, shortest first, so each group spans at most `tolerance`. */
 function steadyLengths(lengths: readonly number[], tolerance: number): number[][] {
@@ -133,4 +135,8 @@ it('keeps the unchanged reckless bot recovering instead of trapping it in repeat
   expect(groups.length).toBeLessThanOrEqual(MAX_STEADY_LENGTHS);
   expect(groups.every((group) => group.length >= 2)).toBe(true);
   expect(longest - shortest).toBeGreaterThan(LOOP_TOLERANCE_SEC);
+  // The loop repeats every eight iterations, and nine tail lengths span one full period: the first matches the one
+  // eight rows later (1,207.6 and 1,207.8 s), so a period is proved again, not just bounded lengths (reviewer W).
+  expect(lengths).toHaveLength(9);
+  expect(Math.abs((lengths[0] ?? NaN) - (lengths[STEADY_PERIOD] ?? NaN))).toBeLessThanOrEqual(LOOP_TOLERANCE_SEC);
 }, 30_000);
