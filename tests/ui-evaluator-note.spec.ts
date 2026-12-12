@@ -290,7 +290,7 @@ describe('the run table keys its lines by position (slice 01 follow-up, PR #663 
     try {
       if (second && first) second.said = first.said;
       const view = await mount(nextLife(nextLife(said(waiting, 'no_calls', 'no_table'))), createElement(RunTable));
-      expect(view.find('run-said-2-0')?.textContent).toBe(view.find('run-said-2-1')?.textContent?.replace("The table's access log agreed.", 'The audit log agreed.'));
+      expect(view.find('run-said-2-0')?.textContent).toBe(view.find('run-said-2-1')?.textContent.replace("The table's access log agreed.", 'The audit log agreed.'));
       expect(errors.mock.calls.filter((call) => String(call[0]).includes('same key'))).toEqual([]);
     } finally {
       if (second) second.said = original;
