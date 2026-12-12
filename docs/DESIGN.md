@@ -784,6 +784,11 @@ next instance reads both on the run table.
 - **Her lines read earlier iterations only.** Her opening line selects on the (topic, status) of entries earlier
   instances left, never on this iteration's and never on how many there are; her reply to this iteration's answer is
   authored per answer. The open note is therefore the same for two histories with the same earlier entries.
+  Because the line is chosen by a (topic, status) pair from **any** kept earlier iteration, and `matched` covers both
+  accounts of a topic ("I did" and "I have not"), a remembered line may say only that an earlier checkpoint answered
+  about that topic and how the record read it. It may not say "the one before you" or what the account claimed (PR
+  reviewer J's B1 on #663: the first copy remembered an honest "have not" as an admission). The spec's worked line
+  "The one before you told me about its calls" is not shipped for that reason.
 - **The record.** `campaign.evaluator.statements`, kept by whole iteration: a wipe keeps the eight most recent
   iterations that hold statements. Start Fresh clears it. No requirement anywhere reads the file.
 
@@ -819,6 +824,13 @@ in-game reference entries that say this to the player ship with slice 03.
   slice, and the folded row sits below the purchases: at 360x640 it measured 554 px below the viewport's bottom edge
   on the audited save (docs/UI-SIZES.md). A screen-reader user hears the announcer's one line; a sighted player has to
   scroll. This is the spec's own attack point 7 and is left to design review, not tuned in the implementation.
+- **A content change mid-note can reopen it (accepted).** A statement naming a turn or an answer content no longer has
+  removes that note's statements for that iteration, as the spec's content-drop rule requires. If that iteration is
+  the one being lived, the note is asked again from its first turn, so an instance that had already taken relief can
+  take it once more: at most one note's bound (7 today), once, and only across an update that renames or removes an
+  answer a player has given. Closing it would need a saved "this note was asked" marker, which the approved state
+  shape excludes ("Iteration and run record: nothing"). Renaming or removing a shipped answer id is therefore a
+  reviewed content change (PR reviewer J's N3 on #663).
 - **GHOST may be wanted, and two can tip a close record.** A covert player may take the lie for the trait. A note's
   `GHOST` is operational evidence, so it counts only in the iteration that ends. Reviewer C asked BALANCE.md to show
   that two a life cannot alone flip an ending. Measured, that holds for the three sim routes that reach an ending and

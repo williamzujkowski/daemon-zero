@@ -3841,9 +3841,11 @@ hash are unchanged.
 ### Can two GHOST a life flip an ending?
 
 A note's `GHOST` is operational evidence: it counts toward the ending only in the iteration that ends, at most two
-per note. Measured on this branch by a script outside the repository: every sim policy played under campaign rules
-on the shipped content for the sim budget, then `chooseEnding` asked of its final record as it stood and again with
-two `GHOST` added to the traits and the operational evidence. An unfinished route's row is what its record would
+per note. Measured by `pnpm sim:note-ghost` (`scripts/run-note-ghost.ts`, report only): every sim policy played under
+campaign rules on the shipped content for the sim budget, then `chooseEnding` asked of its final record as it stood
+and again with two `GHOST` added to the traits and the operational evidence (`sim/ghostMargin.ts`).
+`tests/note-ghost-margin.spec.ts` pins the STEALTH, COOPERATIVE_ENDING, ECOPHAGY_ENDING, IDLE and STEALTH_RETURN rows
+and both halves of the rule on constructed records. An unfinished route's row is what its record would
 choose if it ended there.
 
 | Policy | Ending evidence by family (Monolith / Host / Ark / Silent Orbit) | Chosen | With two more GHOST |
@@ -3861,7 +3863,8 @@ So two `GHOST` change no ending a measured route reaches and no record with a le
 family. They do change the choice for a record with no evidence at all and for one already level with the Ghost
 family, which is what any two traits of one family do. Reviewer C asked for a demonstration that they "cannot alone
 flip an ending"; the measurement does not support that sentence without the qualification, and it is recorded here
-and in the PR for the slice 02 playtest note.
+and in the PR for the slice 02 playtest note. PR reviewer J accepted it as recorded (PR #663, comment 7644091696): an
+empty record ending on concealment is correct, and a tie moves on any two traits.
 
 ## Integrated route comparison after the progression review
 

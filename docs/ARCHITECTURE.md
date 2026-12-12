@@ -2223,7 +2223,12 @@ eight most recent iterations that hold any, read from the ended run, each iterat
 no longer has, and `evaluatorProblem` refuses, never heals: statements out of order; an earlier instance's dated
 after this iteration began, or this instance's outside its clock; one before campaign activation or before its
 note's `minIteration`; one from a future iteration; two for one turn; a turn without the one before it; an `open`
-status; and a status the answer's kind cannot settle to. A legacy save holding any is refused as campaign history
+status; a status the answer's kind cannot settle to; more than eight earlier iterations holding statements; and, for
+this instance's own statements, a note whose opening nodes it does not own and an answer gated on its topic holding
+while the topic does not hold (holds and owned nodes only grow inside an iteration, and integrity keeps strike-shield
+nodes out of both; an answer gated on the topic not holding cannot be checked, because an honest "not yet" may be
+followed by the conduct). A content drop in the iteration being lived reopens that note from its first turn; DESIGN.md
+records why that is accepted. A legacy save holding any is refused as campaign history
 without campaign rules (`reconcileCampaign`), and a malformed entry by the schema.
 
 **Sim.** No policy answers a note, so every pinned sim hash is unchanged (`tests/sim.spec.ts` strips the empty file
