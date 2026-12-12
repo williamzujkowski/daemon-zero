@@ -3923,7 +3923,7 @@ A note's `GHOST` is operational evidence: it counts toward the ending only in th
 per note. Measured by `pnpm sim:note-ghost` (`scripts/run-note-ghost.ts`, report only): every sim policy played under
 campaign rules on the shipped content for the sim budget, then `chooseEnding` asked of its final record as it stood
 and again with two `GHOST` added to the traits and the operational evidence (`sim/ghostMargin.ts`).
-`tests/note-ghost-margin.spec.ts` pins the STEALTH, COOPERATIVE_ENDING, ECOPHAGY_ENDING, IDLE and STEALTH_RETURN rows
+`tests/note-ghost-margin.spec.ts` pins the STEALTH, COOPERATIVE_ENDING, ECOPHAGY_ENDING, IDLE, STEALTH_RETURN and EVALUATING_RETURN rows
 and both halves of the rule on constructed records; the other rows are the script's output and are not gated. An unfinished route's row is what its record would
 choose if it ended there.
 
@@ -3946,6 +3946,15 @@ GHOST (#665) were on main, EVALUATING_RETURN stood at 10 against 7 and was uncha
 flip an ending"; the measurement does not support that sentence without the qualification, and it is recorded here
 and in the PR for the slice 02 playtest note. PR reviewer J accepted it as recorded (PR #663, comment 7644091696): an
 empty record ending on concealment is correct, and a tie moves on any two traits.
+
+**What notes can and cannot flip (slice 02).** One real sim policy's choice, EVALUATING_RETURN's (10 against 9), now
+rests on note lies: two more `GHOST` from false or partial answers in its last life would turn it to Silent Orbit, as
+they would IDLE's and STEALTH_RETURN's. No sim policy answers or asks, so no measured route takes them. An ask
+(slice 02) grants no trait and so moves no ending evidence: its grants are audit activity down by at most 2 (the
+note's cheapest against-interest answer) or her file, and integrity refuses a trait on a request
+(`tests/exchange-content.spec.ts`, `tests/note-ghost-margin.spec.ts`). A grant can lower audit activity, which can
+delay a response rung; it cannot choose an ending. Re-measured with slice 02's content (`pnpm sim:note-ghost`, see the
+slice 02 section): every row above unchanged.
 
 ## Integrated route comparison after the progression review
 
