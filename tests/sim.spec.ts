@@ -731,9 +731,10 @@ describe('headless balance simulation', () => {
     // Moved in #556 (v30) by the empty covert record and in #542 (v31) only in the full report, by announcedFinale (no
     // protocol opens, so no beat is told); asV30 takes back v31, asV29 takes back v30, and asV14 strips both.
     // Moved in #659 (v40, finds) with every hash below, the first change to this run's play since #494: from its second
-    // iteration the reckless bot takes both finds every time (18 takes in iterations 2 to 10, 9 of them planted: the
-    // key in iteration 2, the reservation from iteration 3, as two takes in one iteration leave the later one in the
-    // history). At this 4 h budget: clock 14345.5 -> 14346.3 s, wipes 10 -> 10, Phase 3 first reached 3988.6 -> 4116.7 s,
+    // iteration the reckless bot takes both finds every time (18 takes in iterations 2 to 10, 9 of them planted, one
+    // an iteration). The planted find moves: once never_read is known the planted take is made with the tell shown and
+    // is not recorded, so the history holds the real take of each iteration and the deal chases those (key,
+    // reservation, key, key, reservation, ... in tests/observation-engine.spec.ts). At this 4 h budget: clock 14345.5 -> 14346.3 s, wipes 10 -> 10, Phase 3 first reached 3988.6 -> 4116.7 s,
     // AEGIS peak 96.0 -> 99.9%, dilemmas resolved at the end 7 -> 5, epistemic actions 31 -> 28. Ten hours: 29 -> 28
     // wipes (campaign 22 -> 22), still never in Phase 4. The same run on content without the finds is pinned below at
     // the hash this line held before, so the finds are all that moved it.

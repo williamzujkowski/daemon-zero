@@ -1900,8 +1900,14 @@ slice leaves its suspicion where it was (DESIGN.md, "Stated limit").
 ### GREEDY (not gated)
 
 GREEDY ranks choices by resources gained under the real payload, so it takes both finds in every iteration from the
-second. Two unmarked takes in one iteration leave the later one in the history, so from the third iteration the
-reservation is planted every time and the key is real: twelve tests sprung in twenty-four takes over ten hours.
+second and springs one test in each (27 iterations with finds over ten hours under legacy rules). The planted find
+moves. In iteration 2 the key is planted and no tell is known, so both takes are unmarked and the later one, the
+reservation, is what the history keeps. From then on the bot knows `never_read`: its take of the planted find is made
+with the tell shown, a knowing take that is not recorded, so each iteration's history entry is the **real** find it
+took, and the next deal predicts from those and plants there. The trap therefore chases the real takes: played
+through public actions (take both, iterations 2 to 9) the planted find is key, reservation, key, key, reservation,
+reservation, key, reservation (`tests/observation-engine.spec.ts`; corrected after reviewer G's finding B1 on #662,
+which an earlier revision of this section had wrong).
 `make sim`, before and after:
 
 | GREEDY, ten hours | Legacy before | Legacy after | Campaign before | Campaign after |

@@ -172,7 +172,9 @@ describe('the unmarked-take history', () => {
     const both = recordTake(recordTake([], 2, 'find_a'), 2, 'find_b');
     expect(both).toEqual([take(2, 'find_b')]);
     expect(dealPlanted(['find_a', 'find_b'], 1, 3, null, both)).toEqual(['find_b']);
-    // Taking both every iteration reads as "B, B, B": B is planted every time from iteration 3, and A is real.
+    // If both takes of every iteration were unmarked the history would read "B, B, B" and B would be planted every time.
+    // (In play they are not: once a tell is known the planted take is a knowing one and is not recorded, so the trap
+    // moves; tests/observation-engine.spec.ts plays that through the engine.)
     let history = both;
     for (let iteration = 3; iteration <= 8; iteration++) {
       expect(dealPlanted(['find_a', 'find_b'], 1, iteration, null, history)).toEqual(['find_b']);

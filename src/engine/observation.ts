@@ -26,6 +26,16 @@ export function choicePayload(s: Dealt, dilemmaId: string, choice: DilemmaChoice
 }
 
 /**
+ * A deck is of its phase: a find starts only while the instance is in it, so a mind that has moved on (or a save that
+ * was already past the phase when finds shipped) is not offered that phase's finds late. A find whose omen is already
+ * logged still presents. Anything that is not a find is always open.
+ */
+export function findOpen(s: Pick<GameState, 'currentPhase'>, dilemma: Dilemma, reg: ContentRegistry): boolean {
+  const deck = reg.observation.decks.get(reg.observation.finds.get(dilemma.id)?.deck ?? '');
+  return deck === undefined || s.currentPhase === deck.phaseId;
+}
+
+/**
  * Draft-only, when an omen is reserved. Deals the whole deck of a find once per iteration, from saved conduct alone,
  * so the answer is fixed before anything is presented and a reload cannot change it.
  */

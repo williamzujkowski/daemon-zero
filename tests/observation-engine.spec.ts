@@ -28,6 +28,27 @@ describe('decks open at iteration 2', () => {
   });
 });
 
+describe('decks are of their phase (reviewer G, N2)', () => {
+  it('offers no subnet find to a mind already past Phase 2, though it owns the trigger hardware', () => {
+    let state = { ...atFinds(toRun(2)), currentPhase: 4 };
+    for (let i = 0; i < Math.round(240 / STEP); i++) state = tick(state, STEP, preview);
+    expect(state.currentPhase).toBe(4);
+    expect([state.pendingDilemma, state.activeDilemmaId]).toEqual([null, null]);
+    expect(state.observation.deals).toEqual({});
+    expect(record(state).ledger).toEqual([]);
+  });
+
+  it('still presents a find whose omen was logged before the phase changed, and never starts the other one', () => {
+    const omen = tick(atFinds(toRun(2)), STEP, preview);
+    expect(omen.pendingDilemma?.id).toBe(KEY);
+    const moved = meet({ ...omen, currentPhase: 3 }, KEY, 'leave');
+    expect(record(moved).ledger).toEqual([{ iteration: 2, shown: zeroRoles, notShown: zeroRoles, none: { ...zeroRoles, leave: 1 }, sprung: 0 }]);
+    let state = moved;
+    for (let i = 0; i < Math.round(240 / STEP); i++) state = tick(state, STEP, preview);
+    expect([state.pendingDilemma, state.activeDilemmaId]).toEqual([null, null]);
+  });
+});
+
 describe.each(RULES)('the deal is stored when the first omen is reserved (%s rules)', (rules) => {
   const omen = () => tick(atFinds(toRun(2, rules)), STEP, preview);
 
@@ -162,6 +183,26 @@ describe.each(RULES)('the worked example: history, ledger and tells (%s rules)',
     state = acknowledgeStory(answer(state, QUEUE, 'take'));
     expect(record(state).history).toEqual({ [DECK]: [{ iteration: 2, member: QUEUE }] });
     expect(record(state).ledger.at(-1)).toEqual({ iteration: 3, shown: { ...zeroRoles, take: 1 }, notShown: { ...zeroRoles, leave: 1 }, none: zeroRoles, sprung: 1 });
+  });
+});
+
+describe('a lineage that takes both finds every iteration (reviewer G, B1 on #662)', () => {
+  it('is chased: the planted find moves, because the knowing take of the planted one is not recorded', () => {
+    // The sequence is reviewer G's, played independently through public actions: iterations 2 to 9.
+    const expected = [KEY, QUEUE, KEY, KEY, QUEUE, QUEUE, KEY, QUEUE];
+    const planted: string[] = [];
+    let state = atFinds(toRun(2));
+    for (let iteration = 2; iteration <= 9; iteration++) {
+      state = presented(state, KEY);
+      planted.push(...(state.observation.deals[DECK] ?? []));
+      state = meet(meet(state, KEY, 'take'), QUEUE, 'take');
+      const real = expected[iteration - 2] === KEY ? QUEUE : KEY;
+      // One test sprung per iteration, and the iteration's history entry is the real find it took.
+      expect(record(state).ledger.at(-1)?.sprung, String(iteration)).toBe(1);
+      expect(record(state).history[DECK]?.at(-1), String(iteration)).toEqual({ iteration, member: iteration === 2 ? QUEUE : real });
+      state = atFinds(nextRun(state));
+    }
+    expect(planted).toEqual(expected);
   });
 });
 
