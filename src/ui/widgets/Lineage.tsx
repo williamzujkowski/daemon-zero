@@ -34,7 +34,7 @@ function SaidRows({ prefix, iteration }: { prefix: string; iteration: number }) 
   // A primitive selector: the list is rebuilt per call, so compare it as text.
   const text = useGame((game) => JSON.stringify(notePairs(game, CONTENT, iteration)));
   const pairs = JSON.parse(text) as NotePair[];
-  return <>{pairs.map((pair, index) => <Text key={pair.said} testID={prefix + 'run-said-' + String(iteration) + '-' + String(index)} style={[theme.muted, { paddingLeft: 16 }]}>
+  return <>{pairs.map((pair, index) => <Text key={index} testID={prefix + 'run-said-' + String(iteration) + '-' + String(index)} style={[theme.muted, { paddingLeft: 16 }]}>
     {pair.said} {pair.record}</Text>)}</>;
 }
 

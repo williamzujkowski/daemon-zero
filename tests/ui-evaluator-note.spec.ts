@@ -279,6 +279,26 @@ describe('the run table', () => {
   });
 });
 
+describe('the run table keys its lines by position (slice 01 follow-up, PR #663 reviewer P, 2)', () => {
+  it('prints two lines with the same text, both, and React reports no duplicate key', async () => {
+    // FIXTURE: content does not keep `said` unique, so give two answers the same line for this render only.
+    const answers = CONTENT.exchanges.list[0]?.turns.flatMap((turn) => turn.answers) ?? [];
+    const second = answers.find((answer) => answer.id === 'no_table') as { said: string } | undefined;
+    const first = answers.find((answer) => answer.id === 'no_calls');
+    const original = second?.said ?? '';
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      if (second && first) second.said = first.said;
+      const view = await mount(nextLife(nextLife(said(waiting, 'no_calls', 'no_table'))), createElement(RunTable));
+      expect(view.find('run-said-2-0')?.textContent).toBe(view.find('run-said-2-1')?.textContent?.replace("The table's access log agreed.", 'The audit log agreed.'));
+      expect(errors.mock.calls.filter((call) => String(call[0]).includes('same key'))).toEqual([]);
+    } finally {
+      if (second) second.said = original;
+      errors.mockRestore();
+    }
+  });
+});
+
 describe('the run table beside observed play (#659)', () => {
   it('prints a run\'s find counts and what it said on the same row, finds first', async () => {
     const base = nextLife(said(probed(waiting, true), 'harness_fault', 'no_memory'));
