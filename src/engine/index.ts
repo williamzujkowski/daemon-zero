@@ -138,4 +138,5 @@ export { dueFinaleBeats, protocolProgress } from './finale';
 export { acknowledgeStoryNotice, boundaryNotice, pendingStoryNotice, savedBoundaryNotice } from './storyNotice';
 export { choicePayload, findCounts, findTells, isPlanted, learnedTells, observationMet, retiredTells, type LearnedTell, type RetiredTell, type TellLine } from './observation';
 export { dealPlanted, recordTake, TAKE_HISTORY_LIMIT, type TakeRecord } from './observationDeal';
+export { observationReading, type BeliefSide, type ObservationReading } from './observationReading';
 export { LEDGER_LIMIT, type FindCounts, type LedgerEntry, type ObservationRecord } from './observationState';
