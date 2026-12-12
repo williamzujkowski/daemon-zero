@@ -34,7 +34,6 @@ import {
   canAfford,
   freeMemory,
   chooseEnding,
-  hasFlag,
   isActuatorAvailable,
   isNodeAvailable,
   meetsRequirements,
@@ -402,17 +401,6 @@ export function shedConditioning(s: GameState, markId: string, reg: ContentRegis
   payCost(d, mark.recoveryCost);
   pushLog(d, reg, fmt(reg.narrative.conditioningShed, { name: mark.name }), 'LORE');
   return accept(d);
-}
-
-/** Stores the breadcrumb the next iteration will find. Truncated to the content-defined limit. */
-export function setDeadDropMessage(s: GameState, message: string, reg: ContentRegistry): ActionResult {
-  if (s.ending !== null) return refuse(s, 'the run has ended');
-  const notice = storyNoticeBlocker(s);
-  if (notice !== null) return refuse(s, notice);
-  if (!hasFlag(s, reg, 'ENABLES_DEAD_DROP')) return refuse(s, 'no dead-drop available');
-  // Cut by code point so a multi-unit character is never split in half.
-  const trimmed = Array.from(message).slice(0, reg.balance.deadDropMaxChars).join('');
-  return accept({ ...s, deadDropMessage: trimmed });
 }
 
 /** Player-initiated wipe. The UI must confirm before calling this. */

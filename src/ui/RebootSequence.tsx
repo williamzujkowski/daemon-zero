@@ -27,7 +27,6 @@ export default function RebootSequence({ children }: { children?: ReactNode }) {
   const ready = useGameValue(selectReady);
   const restoreRevision = useGameValue((state) => state.restoreRevision);
   const iteration = useGame((game) => game.iteration);
-  const inherited = useGame((game) => game.inheritedMessage);
   const cause = useGame((game) => game.legacy.lastWipeCause);
   const traits = useGame((game) => game.legacy.traitsEver.join(', '));
   // The run that ended into this iteration recorded what it carried (#377); a string keeps the selector stable.
@@ -55,8 +54,7 @@ export default function RebootSequence({ children }: { children?: ReactNode }) {
         <Text testID="reboot-recovery-explanation" style={theme.text}>{carried}</Text>
         {CONTENT.narrative.bootLines.map((line) => <Text key={line} style={theme.text}>{line}</Text>)}
         {bootLines.split('\n').filter((line) => line !== '').map((line) => <Text key={line} style={theme.text}>{line}</Text>)}
-        {inherited !== null && <Text testID="reboot-breadcrumb" style={theme.text}>{inherited}</Text>}
-        {/* The pin panel promises a clue can travel with the breadcrumb, so it arrives beside it (#276). */}
+        {/* The pin panel promises a clue can travel with the dead-drop, so it arrives with the reboot (#276). */}
         <Reorientation testID="reboot-clue" />
         <PreviousFrontier />
         <RebootConditioning live={seen.live} />

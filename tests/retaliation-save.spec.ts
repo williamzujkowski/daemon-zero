@@ -22,7 +22,7 @@ const forge = (s: GameState, edit: (save: Record<string, any>) => void): GameSta
 describe('save v27 (#519)', () => {
   it('is followed only by merged log lines (#541, v28) and the standing stance (#536, v29) and the covert record (#556, v30) and the finale beats told (#542, v31)', () => {
     // v32 adds durable story acknowledgement without changing this transition.
-    expect(SCHEMA_VERSION).toBe(42);
+    expect(SCHEMA_VERSION).toBe(43);
   });
 
   it('migrates a v26 save to no aftermath and nothing silenced, and keeps everything else', () => {

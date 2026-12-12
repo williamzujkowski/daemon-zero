@@ -39,6 +39,7 @@ import { lotRestoreProblem } from './lot';
 import { continuityRestoreProblem } from './continuity';
 import { transformerRestoreProblem } from './transformerSave';
 import { evaluatorProblem, migrateEvaluator, migrateRequests, withKeptStatements, withKnownStatements, withSettledAsks } from './evaluatorSave';
+import { migrateBreadcrumbs } from './breadcrumbSave';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -215,6 +216,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v42: asks in her file (#667, evaluatorSave.ts). Every v41 statement is an answer and reads unchanged; the bump keeps
   // a v41 build from loading a save that holds an ask. Self-contained, so it can be renumbered past another step.
   41: migrateRequests,
+  // v43: the typed breadcrumb leaves the save (#672, breadcrumbSave.ts). It writes only its own fields; observed play's
+  // slice 02 (#671) takes the next number if it lands first, and this step is renumbered unchanged.
+  42: migrateBreadcrumbs,
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */

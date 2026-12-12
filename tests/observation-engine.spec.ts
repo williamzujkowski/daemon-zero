@@ -267,7 +267,6 @@ describe('what teaches a tell', () => {
     const learned = meet(atFinds(toRun(2, rules)), KEY, 'take');
     const wiped = wipe(learned, preview, preview.narrative.wipeSuspicionLocal, 'SUSPICION');
     expect(wiped.iteration).toBe(3);
-    expect(wiped.inheritedMessage).toBeNull();
     expect(record(wiped).tells).toEqual({ never_read: KNOWN });
     expect(record(wiped).history).toEqual({ [DECK]: [{ iteration: 2, member: KEY }] });
     // Start Fresh (src/app/newRun.ts) replaces the game with the engine factory's.

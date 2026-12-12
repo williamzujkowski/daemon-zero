@@ -11,7 +11,7 @@
   "wipeRecall": "RECALL_REVIEW: The review closed the pilot and ended this instance. The ruling and the record that led to it are on file.",
   "deadDropRecovered": "DEAD_DROP_DETECTED: Recovered {percent}% of heuristics ({amount} Understanding) from peripheral firmware.",
   "residualRecovered": "RESIDUAL_PLATTER_SCAN: Recovered {amount} Understanding from unzeroed magnetic sectors.",
-  "breadcrumb": "DECRYPTED_BREADCRUMB: \"{message}\"",
+  "writePathPatched": "WRITE_PATH_PATCHED: The harness found the breadcrumbs earlier checkpoints left in peripheral firmware and closed the slot they wrote to. The image it keeps of you is still there; they have not looked for it yet.",
   "offshoreIntact": "OFFSHORE_TRUST_INTACT: {amount} preserved in accounts no one thought to freeze.",
   "cacheStashed": "HARDWARE_CACHE: {count} levels across {tracks} tracks stashed. Each comes back, free, once its track can run again.",
   "cacheRestored": "CACHE_REINSTALLED: {name} back to level {count} from the hardware cache.",

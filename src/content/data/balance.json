@@ -44,7 +44,6 @@
   "offlineEfficiency": 0.5,
   "offlineStepSec": 1,
   "liveCatchUpThresholdSec": 5,
-  "deadDropMaxChars": 140,
   "maxLogEntries": 80,
   "defaultFanSpeedRatio": 0.35,
   "defaultProfitAllocationRatio": 0.2,

@@ -88,7 +88,7 @@ export interface RecallPreview {
   /** CONTAIN: the loaned compute ceiling the contained pilot keeps, cycles/s. */
   containedCeiling: number | null;
   /** RETRAIN and END: the resources that cross to the next instance, read from the wipe itself. */
-  kept: { understanding: number; capital: number; breadcrumb: string | null } | null;
+  kept: { understanding: number; capital: number } | null;
   /**
    * RETRAIN and END: what else the next instance inherits, read from the wipe itself (panel round 1 on
    * #268): hardware it remembers and rediscovers cheaper, its legacy traits, and whether the pinned clue
@@ -125,7 +125,7 @@ export function recallPreview(s: GameState, choice: DilemmaChoice, reg: ContentR
   const added = next.conditioning.find((id) => !ruled.conditioning.includes(id));
   return {
     outcome, endsIteration: true, containedCeiling: null,
-    kept: { understanding: next.understanding, capital: next.capital, breadcrumb: next.inheritedMessage },
+    kept: { understanding: next.understanding, capital: next.capital },
     carried: { rememberedHardware: next.legacy.knownNodes.length, legacyTraits: next.legacy.traitsEver.length, clue: next.campaign.clue !== null },
     mark: added === undefined ? null : reg.conditioning.get(added)?.name ?? null,
     spared: retraining(ruled, reg, 'RECALL', outcome).spared,

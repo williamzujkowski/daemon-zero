@@ -67,7 +67,6 @@ describe('player replacement race guard', () => {
     expect(result.ok).toBe(false);
     expect(result.state.iteration).toBe(game.iteration + 1);
     expect(result.state.legacy.wipes).toBe(game.legacy.wipes + 1);
-    expect(result.state.inheritedMessage).toBe(game.deadDropMessage);
     expect(gameStore.store.getState().restoreRevision).toBe(revision);
     await settle();
     const saved = JSON.parse(storage.values.get(SAVE_KEY) ?? '{}') as { game: string };

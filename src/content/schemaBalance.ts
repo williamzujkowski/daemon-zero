@@ -68,7 +68,6 @@ export const BalanceSchema = z.strictObject({
   offlineEfficiency: z.number().min(0).max(1),
   offlineStepSec: z.number().positive(),
   liveCatchUpThresholdSec: z.number().positive(),
-  deadDropMaxChars: z.number().int().positive(),
   maxLogEntries: z.number().int().positive(),
   defaultFanSpeedRatio: z.number().min(0).max(1),
   defaultProfitAllocationRatio: z.number().min(0).max(1),

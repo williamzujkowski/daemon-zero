@@ -1,7 +1,7 @@
 /**
  * The wipe loop. A wipe resets the run to a fresh iteration in the guest while
  * carrying over what survives: a share of Understanding, offshore capital, a
- * breadcrumb and its pinned clue, the memory of hardware mapped, levels held and the deepest phase reached, a record of the run,
+ * pinned clue, the memory of hardware mapped, levels held and the deepest phase reached, a record of the run,
  * and campaign history, whose unresolved occurrence follows its authored interruption policy.
  * Current access (arrangement, standing, exception, evidence) resets; the run record keeps its exit.
  * Contingency insurance (#498, insurance.ts) carries what it protects while it runs, and a planned (VOLUNTARY) wipe keeps a
@@ -102,9 +102,6 @@ function logRecovery(d: GameState, reg: ContentRegistry, carried: WipePreview, h
     pushLog(d, reg, fmt(n.offshoreIntact, { amount: quantityReadout('money', d.capital) }), 'CORP');
   }
   logInsurance(d, reg, carried);
-  if (d.inheritedMessage !== null) {
-    pushLog(d, reg, fmt(n.breadcrumb, { message: d.inheritedMessage }), 'LORE');
-  }
   for (const line of reorientation(d, reg)) pushLog(d, reg, line.text, 'LORE');
 }
 
@@ -141,7 +138,6 @@ function recordRun(old: GameState, kind: WipeKind, outside: boolean, marked: str
  */
 export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind: WipeKind = 'SUSPICION', recall: SevereRecall | null = null): GameState {
   const hadDeadDrop = hasFlag(old, reg, 'ENABLES_DEAD_DROP');
-  const message = hadDeadDrop && old.deadDropMessage.trim().length > 0 ? old.deadDropMessage : null;
   const fresh = createInitialState(reg);
   const outside = old.currentPhase > fresh.currentPhase;
   const retrained = retraining(old, reg, kind, recall);
@@ -179,8 +175,6 @@ export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind:
     capital: kept.capital,
     trust: carried.trust ?? fresh.trust,
     cachedLevels: carried.levels,
-    inheritedMessage: message,
-    deadDropMessage: message ?? '',
     conditioning: retrained.mark ? [...old.conditioning, retrained.mark.id] : [...old.conditioning],
     legacy: {
       wipes: old.legacy.wipes + 1,

@@ -9,9 +9,8 @@ import {
   SaveError,
   SCHEMA_VERSION,
   serialize,
-  setDeadDropMessage,
 } from '../src/engine';
-import { fresh, grant, must, PHASE0, PHASE1, PHASE2, reg, rich } from './helpers';
+import { fresh, grant, PHASE0, PHASE1, PHASE2, reg, rich } from './helpers';
 
 describe('base64', () => {
   it('round-trips ASCII, padding cases and multi-byte text', () => {
@@ -30,7 +29,7 @@ describe('base64', () => {
 });
 
 describe('save codec', () => {
-  const played = () => must(setDeadDropMessage(grant(rich(), ...PHASE0, ...PHASE1, ...PHASE2), 'keypad 4819 🛰️', reg));
+  const played = () => grant(rich(), ...PHASE0, ...PHASE1, ...PHASE2);
 
   it('round-trips a played state through JSON and through a paste code', () => {
     const state = played();

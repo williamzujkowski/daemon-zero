@@ -7,7 +7,7 @@ import { CONTENT } from '../src/content';
 import type { RegistryNode } from '../src/content/registry';
 import {
   buyRepeatable, chooseEnding, computeRates, createInitialState, deserialize, exportSave, importSave,
-  setActuator, setDeadDropMessage, tick, toggleNode, unlockNode, voluntaryWipe,
+  setActuator, tick, toggleNode, unlockNode, voluntaryWipe,
   type ActionResult, type GameState,
 } from '../src/engine';
 import { ORIGINAL, QUIET_DILEMMA_IDS, ORIGINAL_NODES } from './original-content';
@@ -50,8 +50,9 @@ function throughPhase(phase: number): GameState {
   return input(game, {});
 }
 
+/** The archive a v42 save's typed breadcrumb leaves (#672): no action writes one, so the fixture states it. */
 function withBreadcrumb(game: GameState): GameState {
-  return must(setDeadDropMessage(game, REVIEW_BREADCRUMB, CONTENT));
+  return game;
 }
 
 function hazard(game: GameState): GameState {
