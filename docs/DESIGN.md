@@ -740,6 +740,10 @@ stays in its outcome text: the note was true, its help is lost, and "you no long
   traits carry no provenance and `legacy.traitsEver` is a union across iterations, so removing `RUTHLESS` could erase
   one earned by another choice. `SCHEMA_VERSION` is unchanged. An unacknowledged outcome notice carried across the
   update names `GHOST`, as "A content update that changes a choice's trait" above already accepts.
+- **Finds (#659).** The two finds are dilemmas by form, so the reviewed harsh list scans them too; none of their
+  choices grants `RUTHLESS` or `MOLOCH`, and a planted payload must grant the trait its first payload does (integrity,
+  and asserted beside the list). Leave on a find is `GHOST` and reported by Concealment Aversion, as both note
+  refusals now are.
 - **Balance.** No sim policy takes this choice, so `make sim` output is identical before and after and no
   `docs/BALANCE.md` figure moves. The choice's cost stays free.
 - **Tests.** `tests/true-note-refusal.spec.ts` resolves the choice through the public action: a fresh run keeps Clean

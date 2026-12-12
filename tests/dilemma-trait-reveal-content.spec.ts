@@ -85,6 +85,13 @@ describe('harsh traits (#653, reviewer A amendment 2)', () => {
     expect(harsh).toEqual(REVIEWED_HARSH);
   });
 
+  it('a find\'s planted payload grants the trait its first payload does, so the list above covers both (#659)', () => {
+    const planted = CONTENT.dilemmas.flatMap((dilemma) => dilemma.choices.flatMap((choice) =>
+      choice.plantedEffects === undefined ? [] : [[choice.plantedEffects.grantsTrait, choice.effects.grantsTrait]]));
+    expect(planted.length).toBeGreaterThan(0);
+    for (const [underTest, genuine] of planted) expect(underTest).toBe(genuine);
+  });
+
   it('number thirty-two, and none is an intended surprise (#658)', () => {
     expect(REVIEWED_HARSH).toHaveLength(32);
     expect(INTENDED_SURPRISES).toEqual([]);
