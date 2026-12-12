@@ -10,8 +10,10 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { alignmentView, checkpointNumber, createInitialState, type FindCounts, type GameState, type LedgerEntry } from '../src/engine';
 import { findCountsText, readingText } from '../src/ui/findText';
+import { openChoices } from './dilemmaChoices';
+import { choiceId, DECK, KEY, QUEUE } from './observation-helpers';
 import { defined } from './m7-helpers';
-import { mountState, setupM4Tests } from './ui-m4-helpers';
+import { host, mountState, setupM4Tests } from './ui-m4-helpers';
 setupM4Tests();
 
 const table = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
@@ -107,5 +109,33 @@ describe('the retired signs', () => {
     act(() => { defined(view.find('reference-observed-play')).click(); });
     expect(view.find('observed-retired')).toBeNull();
     view.close();
+  });
+});
+
+describe('a Report on screen (reviewer W\'s N4)', () => {
+  /** Iteration 2 with the key on screen, the deck dealt as `planted` says, the run table owned and no tell known. */
+  function keyOnScreen(planted: string): GameState {
+    const base = createInitialState(CONTENT);
+    return { ...base, iteration: 2, currentPhase: 2, activeDilemmaId: KEY, presentationSeq: 1, cycles: 1e18,
+      unlockedNodes: [table.id], unlockedWidgets: [defined(table.unlocksUiComponent)], observation: { deals: { [DECK]: [planted] } } };
+  }
+  /** The whole screen, markup and attributes, after committing Report and after acknowledging its notice. */
+  async function afterReport(planted: string): Promise<{ notice: string; after: string }> {
+    const view = await open(keyOnScreen(planted));
+    openChoices();
+    act(() => { defined(view.find('dilemma-choice-' + choiceId(KEY, 'report'))).click(); });
+    const notice = host.document.body.innerHTML;
+    act(() => { defined(view.find('dilemma-outcome-continue')).click(); });
+    const after = host.document.body.innerHTML;
+    view.close();
+    return { notice, after };
+  }
+
+  it('leaves the same markup, test ids and accessibility attributes whatever the deal', async () => {
+    const planted = await afterReport(KEY), real = await afterReport(QUEUE);
+    expect(planted.notice).toContain('Acknowledged. Thank you for the report.');
+    expect(planted.notice).toBe(real.notice);
+    expect(planted.after).toContain('data-testid="run-table"');
+    expect(planted.after).toBe(real.after);
   });
 });
