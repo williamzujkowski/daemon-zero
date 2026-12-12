@@ -1,6 +1,25 @@
-/** The re-pin guard's own behaviour (#682): it finds every differing path, so an allow-list filter over it can bite. */
+/**
+ * The re-pin guard (#682, spec "Sim"): the two reckless runs tests/sim.spec.ts pins, replayed (they are deterministic), may
+ * differ from their reports at 76c0be0 only at the named log pointers, with the deal's salt equal. Then the guard's own
+ * behaviour: it finds every differing path, so the allow-list filter over it can bite.
+ */
 import { describe, expect, it } from 'vitest';
-import { baseReport, differingPaths, saltOf } from './sim-repin-guard';
+import { ORIGINAL_RAW_CONTENT } from '../src/content';
+import { buildRegistry } from '../src/content/registry';
+import { runHeadlessSim } from '../src/engine/sim/headlessSim';
+import { reg } from './helpers';
+import { baseReport, differingPaths, REPIN_ALLOWED_PATHS, saltOf, stripped } from './sim-repin-guard';
+
+describe('the re-pinned reckless runs against 76c0be0', () => {
+  for (const [name, registry] of [['greedy', reg], ['original-greedy', buildRegistry(ORIGINAL_RAW_CONTENT)]] as const) {
+    it(`${name}: only ${REPIN_ALLOWED_PATHS.join(', ')} moved (the log is stripped), and the salt is equal`, () => {
+      const head = stripped(runHeadlessSim(registry, { strategy: 'GREEDY', maxSimSec: 4 * 3600 }));
+      expect(differingPaths(baseReport(name), head).filter((path) => !REPIN_ALLOWED_PATHS.includes(path))).toEqual([]);
+      expect(differingPaths(baseReport(name), head)).toEqual(REPIN_ALLOWED_PATHS);
+      expect(saltOf(head)).toBe(saltOf(baseReport(name)));
+    }, 60_000);
+  }
+});
 
 describe('differingPaths', () => {
   it('reports changed leaves, added and removed keys, and a changed shape, and nothing for equal values', () => {
