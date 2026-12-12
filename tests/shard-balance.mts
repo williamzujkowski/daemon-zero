@@ -22,9 +22,9 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim-report.spec.ts': 48,
   // Measured alone without coverage on a 2-core container at 26 s (#661); sim-assignment's ratio suggests about 45 under CI coverage.
   'tests/sim-evaluator.spec.ts': 45,
-  // Six campaigns since #667 pinned EVALUATING_RETURN: 249 s under CI coverage in the merged report at 65fdd72, where
-  // STEALTH_RETURN alone took 96 s against its 120 s allowance (140 s and a timeout at 294db4b, sharing a shard).
-  'tests/note-ghost-margin.spec.ts': 250,
+  // Six campaigns since #667 pinned EVALUATING_RETURN: 203-311 s under CI coverage, STEALTH_RETURN alone 74-140 s
+  // against its 120 s allowance. Since #669 both ten-hour returns play in a worker; about 180 s expected.
+  'tests/note-ghost-margin.spec.ts': 180,
   'tests/release-qualification.spec.ts': 33,
   'tests/channel-contact-load.spec.ts': 28,
   'tests/sim-lawful.spec.ts': 27,
