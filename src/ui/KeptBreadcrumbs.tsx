@@ -13,7 +13,7 @@ export default function KeptBreadcrumbs({ testID }: { testID: string }) {
   const crumbs = JSON.parse(text) as string[];
   if (crumbs.length === 0) return null;
   return <>
-    <Text testID={testID + '-label'} style={theme.muted}>{CONTENT.narrative.breadcrumbKept}</Text>
+    <Text testID={testID + '-label'} style={theme.muted}>{crumbs.length === 1 ? CONTENT.narrative.breadcrumbKept : CONTENT.narrative.breadcrumbsKept}</Text>
     <View testID={testID} style={{ gap: 4 }}>
       {crumbs.map((crumb, index) => <Text key={index} testID={testID + '-' + String(index)} style={theme.text}>{crumb}</Text>)}
     </View>

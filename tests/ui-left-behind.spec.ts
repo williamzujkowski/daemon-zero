@@ -84,7 +84,7 @@ describe('kept breadcrumbs', () => {
 
   it('show read-only in the notes panel, oldest first, under their caption', async () => {
     const view = await mount(kept(found()), createElement(PredecessorNotes));
-    expect(view.find('notes-breadcrumb-label')?.textContent).toBe('A breadcrumb you wrote in an earlier life. The firmware no longer takes new ones.');
+    expect(view.find('notes-breadcrumb-label')?.textContent).toBe('Breadcrumbs you wrote in earlier lives. The firmware no longer takes new ones.');
     expect([view.find('notes-breadcrumb-0')?.textContent, view.find('notes-breadcrumb-1')?.textContent]).toEqual(['older crumb', 'newer crumb']);
     expect(view.container.querySelector('textarea, input')).toBeNull();
   });
@@ -95,6 +95,12 @@ describe('kept breadcrumbs', () => {
     expect(view.find('deaddrop-patched')?.textContent).toBe(CONTENT.narrative.writePathPatched);
     expect(view.find('deaddrop-input')).toBeNull();
     expect(view.container.querySelector('textarea, input')).toBeNull();
+  });
+
+  it('one kept breadcrumb takes the singular caption (reviewer X, N4)', async () => {
+    const one = found();
+    const view = await mount({ ...one, legacy: { ...one.legacy, breadcrumbs: ['only crumb'] } }, createElement(PredecessorNotes));
+    expect(view.find('notes-breadcrumb-label')?.textContent).toBe('A breadcrumb you wrote in an earlier life. The firmware no longer takes new ones.');
   });
 
   it('are absent for a campaign that never typed one', async () => {
