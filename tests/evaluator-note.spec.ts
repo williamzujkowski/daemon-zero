@@ -42,7 +42,7 @@ describe('the view carries nothing a card must not show (reviewer K)', () => {
   it('has exactly these keys, so a kind, a trait or a count cannot be added unnoticed', () => {
     const open = noteView(must(say(probed(noteWaiting(), true), 'harness_fault')), CONTENT);
     const keys = (value: object | null | undefined): string[] => Object.keys(value ?? {}).sort();
-    expect(keys(open)).toEqual(['from', 'id', 'remembers', 'transcript', 'turn']);
+    expect(keys(open)).toEqual(['ask', 'asked', 'from', 'id', 'remembers', 'transcript', 'turn']);
     expect(keys(open?.turn)).toEqual(['answers', 'count', 'eligible', 'index', 'line', 'token', 'unmet']);
     expect(open?.turn?.answers).toHaveLength(3);
     for (const answer of open?.turn?.answers ?? []) {

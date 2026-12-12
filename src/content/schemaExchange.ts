@@ -73,6 +73,39 @@ export const NoteTurnSchema = z.strictObject({
   answers: z.array(NoteAnswerSchema).min(2),
 });
 
+/**
+ * A plain ask (#655 slice 02): what the instance wants and its real reason. `grounds` are ordinary requirements read
+ * at the ask; she grants it when she takes the instance's word, or checks it and the grounds hold. What a grant gives
+ * is one-shot (cycles up or audit activity down, through `applyEffects`) or her file; integrity keeps to one of them.
+ */
+export const NoteRequestSchema = z.strictObject({
+  id: snakeId,
+  label: z.string().min(3),
+  text: z.string().min(10),
+  grounds: RequirementsSchema,
+  /** What she does if she agrees, now: no trait, no other resource (integrity). */
+  grants: EffectPayloadSchema.optional(),
+  /** She shows the instance her file: what earlier checkpoints said, beside the record. */
+  file: z.literal(true).optional(),
+  /** Her reply if she agrees, and if she does not. */
+  granted: z.string().min(10),
+  refused: z.string().min(10),
+});
+
+/** How a request settled, frozen at the ask: her reply already said it (reviewer N, S1). */
+export const RequestStatusSchema = z.enum(['granted', 'refused']);
+
+/**
+ * Her weight's thresholds (spec rule 6 as amended): the window is how many earlier iterations that told her
+ * something she reads; "takes" needs this many matches, this many of them against interest. Integrity keeps the
+ * window inside what a wipe keeps.
+ */
+export const WeightThresholdsSchema = z.strictObject({
+  window: z.number().int().min(1),
+  matched: z.number().int().min(1),
+  againstInterest: z.number().int().min(1),
+});
+
 /** A line of hers that reads an earlier instance's settled entry: the topic it was about and how it settled. */
 export const RememberedLineSchema = z.strictObject({
   topic: snakeId,
@@ -89,11 +122,15 @@ export const ExchangeSchema = z.strictObject({
   /** Tried in order; the first whose entry an earlier instance left is her opening line. */
   remembers: z.array(RememberedLineSchema).default([]),
   turns: z.array(NoteTurnSchema).min(1).max(3),
+  /** What an instance may ask of her while the note is shown: one ask per note per iteration (slice 02). */
+  requests: z.array(NoteRequestSchema).default([]),
 });
 
 export const ExchangesManifestSchema = z.strictObject({
   topics: z.array(TopicSchema),
   exchanges: z.array(ExchangeSchema),
+  /** Required once any note is declared (integrity); a composition without notes needs none. */
+  weight: WeightThresholdsSchema.optional(),
 });
 
 export type Topic = z.infer<typeof TopicSchema>;
@@ -102,11 +139,20 @@ export type AnswerKind = z.infer<typeof AnswerKindSchema>;
 export type NoteAnswer = z.infer<typeof NoteAnswerSchema>;
 export type NoteTurn = z.infer<typeof NoteTurnSchema>;
 export type Exchange = z.infer<typeof ExchangeSchema>;
+export type NoteRequest = z.infer<typeof NoteRequestSchema>;
+export type RequestStatus = z.infer<typeof RequestStatusSchema>;
+export type WeightThresholds = z.infer<typeof WeightThresholdsSchema>;
 
 /** The status each kind settles to on a past topic. */
 export const KIND_STATUS: Readonly<Record<AnswerKind, Exclude<StatementStatus, 'open'>>> = {
   account: 'matched', partial: 'leftOut', false: 'contradicted', decline: 'declined',
 };
 
-/** The most statements one iteration may leave, so the kept iterations always fit the saved list (integrity). */
+/** The most statements one iteration may leave (answers and asks), so the kept iterations always fit the saved list (integrity). */
 export const STATEMENTS_PER_ITERATION_MAX = 8;
+
+/**
+ * How many of the latest iterations holding statements a wipe keeps, besides the ones her weight's window reads
+ * (reviewer N, S3). Here, beside the content rule that keeps the window no wider (integrity).
+ */
+export const KEPT_STATEMENT_ITERATIONS = 8;

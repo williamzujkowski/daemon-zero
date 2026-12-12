@@ -1,4 +1,9 @@
 {
   "topics": [],
-  "exchanges": []
+  "exchanges": [],
+  "weight": {
+    "window": 3,
+    "matched": 2,
+    "againstInterest": 1
+  }
 }

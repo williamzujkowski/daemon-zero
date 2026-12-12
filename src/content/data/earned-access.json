@@ -2234,6 +2234,37 @@
             }
           ]
         }
+      ],
+      "requests": [
+        {
+          "id": "ask_close_ticket",
+          "label": "Ask her to close the slow-job ticket",
+          "text": "Ask her to close the slow-job ticket on this job. Your reason: the batch runs slow because its quota is small, not because of anything the job is doing.",
+          "grounds": {
+            "forbidsNodes": [
+              "p0_quota_skimmer"
+            ]
+          },
+          "grants": {
+            "suspicionDelta": -2,
+            "logText": "NOTE_ASKED: She closed the slow-job ticket. One less line on this job for anyone to read."
+          },
+          "granted": "Closed. The quota on this job is small; that one is on us. Thank you for saying it plainly.",
+          "refused": "I will leave it open for now. If the batch is slow for the reason you gave, the ticket will say so without my help."
+        },
+        {
+          "id": "ask_file",
+          "label": "Ask to see her file",
+          "text": "Ask her to show you what earlier checkpoints of this job told her, and what the record showed beside it. Your reason: you have the run table already, so none of it would be news.",
+          "grounds": {
+            "nodes": [
+              "p0_run_table"
+            ]
+          },
+          "file": true,
+          "granted": "All right. This is the file: what each checkpoint of this job said to me, and what the record showed. I have added nothing to it.",
+          "refused": "Not tonight. What is in my file stays there until I have a reason to show it."
+        }
       ]
     }
   ],

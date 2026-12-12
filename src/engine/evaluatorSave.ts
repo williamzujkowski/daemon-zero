@@ -1,14 +1,16 @@
 /**
- * Her file across saves and wipes (#655 slice 01, reviewer D's R5). A wipe keeps the most recent iterations that
- * hold statements, whole. A load drops a note's iteration whole when content no longer has what a statement names,
+ * Her file across saves and wipes (#655 slices 01 and 02, reviewer D's R5, reviewer N's S1, S3 and S6). A wipe keeps
+ * the most recent iterations that hold statements, and every iteration her weight's window reads, whole. A load drops a note's iteration whole when content no longer has what a statement names,
  * and refuses, never heals, a record play could not have written: out of order, outside its iteration's clock,
  * before activation or the note's window, from a future iteration, under legacy rules, two answers to one turn, a
- * turn without the one before it, a status its answer cannot have, more earlier iterations than a wipe keeps, or, for
- * this instance, a note it could not have opened and an answer its turn could not have offered.
+ * turn without the one before it, a status its answer cannot have, two asks in one note, an id of the wrong kind,
+ * earlier iterations a wipe would not have kept, or, for this instance, a note it could not have opened, an answer its
+ * turn could not have offered and an ask settled as her weight could not have settled it.
  */
 import type { ContentRegistry } from '../content/registry';
 import { KIND_STATUS, type Exchange, type NoteAnswer } from '../content/schemaExchange';
-import { KEPT_STATEMENT_ITERATIONS, type EvaluatorState, type Statement } from './evaluatorState';
+import { isAnswer, KEPT_STATEMENT_ITERATIONS, type AnswerStatement, type EvaluatorState, type RequestStatement, type Statement } from './evaluatorState';
+import { evaluatorWeight, windowIterations } from './evaluatorWeight';
 import { meetsRequirements } from './query';
 import type { GameState } from './state';
 
@@ -21,18 +23,49 @@ export function migrateEvaluator(save: Raw): Raw {
 }
 
 /**
- * What a wipe carries of her file, read from the run that ended: the statements of the most recent
- * KEPT_STATEMENT_ITERATIONS iterations that hold any. An iteration leaves whole or stays whole, so a contradicted
- * statement never drops while its matched siblings stay.
+ * The v42 step (#667): a statement may now be an ask, which carries `kind: 'request'`. No earlier build wrote one, and
+ * an answer carries no kind, so every v41 statement already reads as it was written. It writes nothing.
  */
-export function carriedStatements(old: Pick<GameState, 'campaign'>): EvaluatorState {
-  const { statements } = old.campaign.evaluator;
-  const kept = new Set([...new Set(statements.map((entry) => entry.iteration))].sort((a, b) => b - a).slice(0, KEPT_STATEMENT_ITERATIONS));
-  return { statements: statements.filter((entry) => kept.has(entry.iteration)) };
+export function migrateRequests(save: Raw): Raw {
+  return save;
 }
 
-function answerOf(reg: ContentRegistry, entry: Statement): NoteAnswer | undefined {
-  return reg.exchanges.list.find((exchange) => exchange.id === entry.exchange)?.turns[entry.turn]?.answers.find((answer) => answer.id === entry.answer);
+/**
+ * The statements a wipe keeps: those of the most recent KEPT_STATEMENT_ITERATIONS iterations that hold any, and of
+ * every iteration her weight's window reads (S3), so declining or asking for a dozen lives never evicts a lie still in
+ * the window. An iteration leaves whole or stays whole, so a contradicted statement never drops while its matched
+ * siblings stay. Applying it to what it kept keeps everything, which is how a load checks a save's earlier iterations.
+ */
+export function keptStatements(statements: readonly Statement[], reg: ContentRegistry): Statement[] {
+  const latest = [...new Set(statements.map((entry) => entry.iteration))].sort((a, b) => b - a).slice(0, KEPT_STATEMENT_ITERATIONS);
+  const window = reg.exchanges.weight === null ? [] : windowIterations(statements, Infinity, reg.exchanges.weight);
+  const kept = new Set([...latest, ...window]);
+  return statements.filter((entry) => kept.has(entry.iteration));
+}
+
+/** What a wipe carries of her file, read from the run that ended. */
+export function carriedStatements(old: Pick<GameState, 'campaign'>, reg: ContentRegistry): EvaluatorState {
+  return { statements: keptStatements(old.campaign.evaluator.statements, reg) };
+}
+
+function exchangeOf(reg: ContentRegistry, entry: Statement): Exchange | undefined {
+  return reg.exchanges.list.find((exchange) => exchange.id === entry.exchange);
+}
+
+function answerOf(reg: ContentRegistry, entry: AnswerStatement): NoteAnswer | undefined {
+  return exchangeOf(reg, entry)?.turns[entry.turn]?.answers.find((answer) => answer.id === entry.answer);
+}
+
+/**
+ * Whether content still has what an entry names: an answer at its turn, or a request in its note. An id of the other
+ * kind in the same note counts as known, so the load refuses it by kind rather than dropping it as removed content.
+ */
+function known(reg: ContentRegistry, entry: Statement): boolean {
+  const exchange = exchangeOf(reg, entry);
+  const id = isAnswer(entry) ? entry.answer : entry.request;
+  const asRequest = exchange?.requests.some((request) => request.id === id) === true;
+  const asAnswer = isAnswer(entry) ? answerOf(reg, entry) !== undefined : exchange?.turns.some((turn) => turn.answers.some((answer) => answer.id === id)) === true;
+  return asRequest || asAnswer;
 }
 
 /**
@@ -42,7 +75,7 @@ function answerOf(reg: ContentRegistry, entry: Statement): NoteAnswer | undefine
 export function withKnownStatements(s: GameState, reg: ContentRegistry): GameState {
   const { statements } = s.campaign.evaluator;
   const key = (entry: Statement): string => `${entry.exchange}@${String(entry.iteration)}`;
-  const lost = new Set(statements.filter((entry) => answerOf(reg, entry) === undefined).map(key));
+  const lost = new Set(statements.filter((entry) => !known(reg, entry)).map(key));
   if (lost.size === 0) return s;
   return { ...s, campaign: { ...s.campaign, evaluator: { statements: statements.filter((entry) => !lost.has(key(entry))) } } };
 }
@@ -66,11 +99,27 @@ function offeredProblem(s: GameState, entry: Statement, exchange: Exchange | und
   return topic !== undefined && !meetsRequirements(s, topic.holds, reg) ? 'save records an answer its turn could not have offered' : null;
 }
 
+/**
+ * An ask by its kind's rules: one per note per instance (checked with the turns), never under an answer's id, and,
+ * for this instance, settled as her weight allows: never granted while she discounts, never refused while she takes.
+ * Whether a checked ask's grounds held cannot be read back, since grounds may be transient.
+ */
+function requestProblem(s: GameState, entry: RequestStatement, exchange: Exchange | undefined, reg: ContentRegistry): string | null {
+  if (exchange?.turns.some((turn) => turn.answers.some((answer) => answer.id === entry.request))) return 'save records an answer as a request';
+  if (entry.iteration !== s.iteration) return null;
+  const weight = evaluatorWeight(s, reg);
+  if (entry.settled === 'granted' && weight === 'discounts') return 'save records a request granted while her weight discounts it';
+  if (entry.settled === 'refused' && weight === 'takes') return 'save records a request refused while her weight takes it';
+  return null;
+}
+
 function entryProblem(s: GameState, entry: Statement, reg: ContentRegistry): string | null {
   if (entry.iteration > s.iteration) return 'save records a statement from a future iteration';
   if (entry.iteration < (s.campaign.activatedAtIteration ?? Infinity)) return 'save records a statement before campaign rules';
-  const exchange = reg.exchanges.list.find((candidate) => candidate.id === entry.exchange);
+  const exchange = exchangeOf(reg, entry);
   if (exchange && entry.iteration < (exchange.opens.minIteration ?? 1)) return 'save records a statement before its note could open';
+  if (!isAnswer(entry)) return clockProblem(s, entry) ?? requestProblem(s, entry, exchange, reg) ?? offeredProblem(s, entry, exchange, undefined, reg);
+  if (exchange?.requests.some((request) => request.id === entry.answer)) return 'save records a request as an answer';
   const answer = answerOf(reg, entry);
   // No shipped topic is a pledge, so nothing is ever open; a status the answer's kind cannot settle to was not written by play.
   if (entry.settled === 'open') return 'save records an unsettled statement about the past';
@@ -78,11 +127,17 @@ function entryProblem(s: GameState, entry: Statement, reg: ContentRegistry): str
   return clockProblem(s, entry) ?? offeredProblem(s, entry, exchange, answer, reg);
 }
 
-/** One answer per turn per note per instance, and each turn after the one before it. */
+/** One answer per turn per note per instance, each turn after the one before it, and one ask per note per instance. */
 function turnsProblem(statements: readonly Statement[]): string | null {
   const seen = new Map<string, number>();
+  const asks = new Set<string>();
   for (const entry of statements) {
     const key = `${entry.exchange}@${String(entry.iteration)}`;
+    if (!isAnswer(entry)) {
+      if (asks.has(key)) return 'save records two requests in one note';
+      asks.add(key);
+      continue;
+    }
     const next = seen.get(key) ?? 0;
     if (entry.turn < next) return 'save records two statements for one turn';
     if (entry.turn > next) return 'save records a turn without the one before it';
@@ -102,9 +157,9 @@ export function evaluatorProblem(s: GameState, reg: ContentRegistry): string | n
     return !previous || (entry.iteration >= previous.iteration && entry.atSimSec >= previous.atSimSec);
   });
   if (!ordered) return 'save records statements out of order';
-  // A wipe keeps eight iterations of statements, so a live save holds at most those and its own.
-  const earlier = new Set(statements.filter((entry) => entry.iteration < s.iteration).map((entry) => entry.iteration));
-  if (earlier.size > KEPT_STATEMENT_ITERATIONS) return 'save records more iterations of statements than a wipe keeps';
+  // A live save holds what a wipe kept and its own: keeping again what was kept keeps everything.
+  const earlier = statements.filter((entry) => entry.iteration < s.iteration);
+  if (keptStatements(earlier, reg).length !== earlier.length) return 'save records more iterations of statements than a wipe keeps';
   for (const entry of statements) {
     const problem = entryProblem(s, entry, reg);
     if (problem !== null) return problem;

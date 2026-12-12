@@ -104,6 +104,7 @@ export { appliedSuspicionRate, scaleScrutiny, type ScaleScrutinyReading } from '
 export { powerSignature, powerSignaturePerSec, signatureClass, type PowerSignatureReading, type SignatureTerm, type SignatureTermKind } from './signature';
 export { suspicionOutlook, suspicionSources, suspicionLevers, type SuspicionOutlook, type SuspicionSource, type SuspicionLever, type SuspicionSourceKind } from './suspicionQuery';
 export { answerNote, notePairs, noteView, noteWaiting, type NoteAnswerView, type NotePair, type NoteView } from './evaluatorNote';
+export { askNote, type FilePage, type NoteAskedView, type NoteAskView, type NoteRequestView } from './evaluatorAsk';
 export type { Statement } from './evaluatorState';
 export { channelContactView, contactToken, resolveChannelContact, type ChannelContactView, type ContactMode } from './channelContact';
 export { onwardUnmet, referHostedOnward } from './hostedReferral';

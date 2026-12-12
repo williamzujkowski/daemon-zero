@@ -54,7 +54,7 @@ describe('the v41 step', () => {
     expect((JSON.parse(V39) as Json).schemaVersion).toBe(39);
     const loaded = deserialize(V39, CONTENT);
     expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(41);
+    expect(SCHEMA_VERSION).toBe(42);
     expect(statements(loaded)).toEqual([]);
     expect(loaded.campaign.observation).toEqual({ salt: null, tells: {}, history: {}, ledger: [] });
     expect(noteView(loaded, CONTENT)?.turn?.answers.map((answer) => answer.label)).toEqual(['Say you sent them', 'Say it was a harness fault', 'Do not answer']);
@@ -70,7 +70,8 @@ describe('the v41 step', () => {
     const evaluator = MIGRATIONS[EVALUATOR_STEP] as (save: Json) => Json;
     const before = JSON.parse(text) as Json;
     expect(before.schemaVersion).toBe(39);
-    const shipped = migrate(before);
+    // Read up to v41: slice 02's v42 step is the identity, tested in evaluator-request-save.spec.ts.
+    const shipped = migrate(before, MIGRATIONS, 41);
     const asShipped = migrate(before, { 39: observed, 40: evaluator }, 41);
     const reversed = migrate(before, { 39: evaluator, 40: observed }, 41);
     expect(asShipped).toEqual(shipped);
@@ -81,7 +82,7 @@ describe('the v41 step', () => {
     expect((shipped.campaign as Json).observation).toEqual({ salt: null, tells: {}, history: {}, ledger: [] });
     expect(shipped.observation).toEqual({ deals: {} });
     expect((shipped.legacy as Json).runs.every((run: Json) => run.finds === null)).toBe(true);
-    // And the loader accepts the reversed order's save exactly as the shipped one.
+    // And the loader accepts the reversed order's save exactly as the shipped one (both then take the v42 step).
     expect(serialize(deserialize(JSON.stringify(reversed), CONTENT))).toBe(serialize(deserialize(text, CONTENT)));
   });
 
@@ -183,10 +184,12 @@ describe('a wipe keeps whole iterations', () => {
     expect(serialize(reload(after))).toBe(serialize(after));
   });
 
-  it('bounds the list so the kept iterations and the one being lived always fit', () => {
-    const perIteration = CONTENT.exchanges.list.reduce((sum, exchange) => sum + exchange.turns.length, 0);
-    expect((KEPT_STATEMENT_ITERATIONS + 1) * perIteration).toBeLessThanOrEqual(STATEMENT_LIMIT);
-    expect(STATEMENT_LIMIT).toBe(72);
+  it('bounds the list so the kept iterations, her window\'s and the one being lived always fit (S3)', () => {
+    const perIteration = CONTENT.exchanges.list.reduce((sum, exchange) => sum + exchange.turns.length + (exchange.requests.length > 0 ? 1 : 0), 0);
+    const window = CONTENT.exchanges.weight?.window ?? 0;
+    expect((KEPT_STATEMENT_ITERATIONS + window + 1) * perIteration).toBeLessThanOrEqual(STATEMENT_LIMIT);
+    // Eight kept, at most eight more for a window integrity keeps no wider, and the one being lived, at eight each.
+    expect(STATEMENT_LIMIT).toBe(136);
   });
 });
 

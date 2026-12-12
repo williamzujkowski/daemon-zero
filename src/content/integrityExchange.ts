@@ -1,5 +1,6 @@
 /**
- * The evaluator's notes (#655 slice 01, spec revision 2 integrity 1-7 and reviewer D's amendment A1). A decline is
+ * The evaluator's notes (#655 slice 01, spec revision 2 integrity 1-7 and reviewer D's amendment A1; slice 02's asks
+ * and thresholds, reviewer N's S3, S4 and S7 and reviewer J's J2, in integrityRequest.ts). A decline is
  * free and ungated; each topic is answered by one account either way; a false answer is gated opposite its claim
  * and a partial one on what it leaves out; relief is bounded by what the conduct charged and by the first response
  * rung; past topics read only keys that cannot lapse inside an iteration; no note reaches a first run. Rule 8 (no
@@ -9,6 +10,7 @@ import { checkRequirements } from './integrityRequirements';
 import type { ContentRegistry } from './registry';
 import { REQUIREMENT_SCOPES } from './requirementScopes';
 import type { Requirements } from './schema';
+import { checkRequestIntegrity, requestRelief, weightProblems } from './integrityRequest';
 import { STATEMENTS_PER_ITERATION_MAX, type Exchange, type NoteAnswer, type NoteTurn, type Topic } from './schemaExchange';
 
 /** The only keys a past topic may read: each grows until a wipe, so a settled claim cannot lapse (spec rule 2). */
@@ -104,9 +106,9 @@ function turnProblems(owner: string, turn: NoteTurn, reg: ContentRegistry): stri
   return problems;
 }
 
-/** A note's relief if every turn took its largest, against the first response rung (rule 4). */
+/** A note's relief if every turn took its largest and its largest grant was given, against the first response rung (rule 4, S4). */
 function totalReliefProblems(owner: string, exchange: Exchange, reg: ContentRegistry): string[] {
-  const total = exchange.turns.reduce((sum, turn) => sum + Math.max(0, ...turn.answers.map(relief)), 0);
+  const total = exchange.turns.reduce((sum, turn) => sum + Math.max(0, ...turn.answers.map(relief)), 0) + Math.max(0, ...exchange.requests.map(requestRelief));
   const rung = reg.balance.escalation[0]?.at ?? 0;
   return total > rung ? [`${owner}: the note's relief ${String(total)} exceeds the first response rung ${String(rung)}`] : [];
 }
@@ -121,17 +123,21 @@ function exchangeProblems(reg: ContentRegistry, exchange: Exchange): string[] {
     if (reg.nodes.get(id)?.systemFlags.includes('AEGIS_STRIKE_SHIELD')) problems.push(`${owner}: opens on node "${id}"; a strike can burn it, so an answered note could stop loading`);
   }
   for (const line of exchange.remembers) if (!reg.exchanges.topics.has(line.topic)) problems.push(`${owner}: remembers unknown topic "${line.topic}"`);
-  const ids = exchange.turns.flatMap((turn) => turn.answers.map((answer) => answer.id));
+  // An ask shares the answers' id space, so a saved id names one kind (load refusal by kind).
+  const ids = [...exchange.turns.flatMap((turn) => turn.answers.map((answer) => answer.id)), ...exchange.requests.map((request) => request.id)];
   for (const id of new Set(ids.filter((entry, index) => ids.indexOf(entry) !== index))) problems.push(`${owner}: repeats answer id "${id}"`);
   exchange.turns.forEach((turn, index) => { problems.push(...turnProblems(`${owner} turn ${String(index + 1)}`, turn, reg)); });
   problems.push(...totalReliefProblems(owner, exchange, reg));
+  problems.push(...checkRequestIntegrity(reg, owner, exchange));
   return problems;
 }
 
 export function checkExchangeIntegrity(reg: ContentRegistry): string[] {
   const problems = [...reg.exchanges.topics.values()].flatMap((topic) => topicProblems(reg, topic));
   for (const exchange of reg.exchanges.list) problems.push(...exchangeProblems(reg, exchange));
-  const turns = reg.exchanges.list.reduce((sum, exchange) => sum + exchange.turns.length, 0);
-  if (turns > STATEMENTS_PER_ITERATION_MAX) problems.push(`exchanges: ${String(turns)} turns are declared, and one iteration could leave ${String(STATEMENTS_PER_ITERATION_MAX)} statements at most`);
+  // Each turn leaves one answer and each note one ask at most (slice 02), so the kept iterations always fit the list.
+  const most = reg.exchanges.list.reduce((sum, exchange) => sum + exchange.turns.length + (exchange.requests.length > 0 ? 1 : 0), 0);
+  if (most > STATEMENTS_PER_ITERATION_MAX) problems.push(`exchanges: ${String(most)} statements could be left in one iteration, and ${String(STATEMENTS_PER_ITERATION_MAX)} at most fit`);
+  problems.push(...weightProblems(reg));
   return problems;
 }

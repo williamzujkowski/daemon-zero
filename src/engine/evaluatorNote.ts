@@ -8,36 +8,15 @@ import type { ContentRegistry } from '../content/registry';
 import type { EffectPayload, Trait } from '../content/schema';
 import { KIND_STATUS, type Exchange, type NoteAnswer, type NoteTurn } from '../content/schemaExchange';
 import type { ActionResult } from './actions';
-import { iterationRoute } from './accessQuery';
 import { OPERATIONAL_EVIDENCE } from './campaign';
-import { isCampaignActive } from './campaignQuery';
 import { flinches } from './conditioning';
-import type { Statement } from './evaluatorState';
+import { askedView, askView, type NoteAskedView, type NoteAskView } from './evaluatorAsk';
+import { answered, blocked, currentNote, refuse } from './evaluatorCurrent';
+import { isAnswer, type AnswerStatement } from './evaluatorState';
 import { meetsRequirements } from './query';
 import { pausedReason } from './queryPresentation';
 import type { GameState } from './state';
-import { storyNoticeBlocker } from './storyNotice';
 import { applyEffects } from './transactions';
-
-function refuse(s: GameState, reason: string): ActionResult {
-  return { ok: false, state: s, reason };
-}
-
-/** This instance's statements in one note, oldest first: as many as it has answered turns. */
-function answered(s: Pick<GameState, 'campaign' | 'iteration'>, exchange: Exchange): Statement[] {
-  return s.campaign.evaluator.statements.filter((entry) => entry.exchange === exchange.id && entry.iteration === s.iteration);
-}
-
-/**
- * The note this instance is being asked, or was: campaign rules, a run that has not ended, a route that has not
- * moved this iteration (a note left on the guest's manifest is not carried into another arrangement) and the note's
- * own requirements. A note with a turn still to answer comes first; otherwise the one this instance finished.
- */
-function currentNote(s: GameState, reg: ContentRegistry): Exchange | undefined {
-  if (!isCampaignActive(s) || s.ending !== null || iterationRoute(s, s.iteration).length > 0) return undefined;
-  const open = reg.exchanges.list.filter((exchange) => meetsRequirements(s, exchange.opens, reg));
-  return open.find((exchange) => answered(s, exchange).length < exchange.turns.length) ?? open.find((exchange) => answered(s, exchange).length > 0);
-}
 
 /** Whether an answer is on the card now: its gate against what this run's record shows of the topic. */
 function offered(s: GameState, answer: NoteAnswer, reg: ContentRegistry): boolean {
@@ -71,6 +50,10 @@ export interface NoteView {
   transcript: { line: string; said: string; reply: string; trait: Trait | null }[];
   /** The turn waiting for an answer, or null once every turn is answered. */
   turn: { index: number; count: number; line: string; token: string; eligible: boolean; unmet: string[]; answers: NoteAnswerView[] } | null;
+  /** What this instance may ask of her, or null once it has asked (or the note offers nothing). Nothing in it says whether she will agree. */
+  ask: NoteAskView | null;
+  /** What it asked and her reply, and her file if she gave it; null until it asks. */
+  asked: NoteAskedView | null;
 }
 
 function withoutTrait(effects: EffectPayload | undefined): EffectPayload | null {
@@ -90,13 +73,14 @@ function answerView(s: GameState, answer: NoteAnswer, reg: ContentRegistry): Not
 function earlierEntries(s: Pick<GameState, 'campaign' | 'iteration'>, reg: ContentRegistry): Set<string> {
   const out = new Set<string>();
   for (const entry of s.campaign.evaluator.statements) {
+    if (!isAnswer(entry)) continue;
     const topic = reg.exchanges.list.find((exchange) => exchange.id === entry.exchange)?.turns[entry.turn]?.topic;
     if (entry.iteration < s.iteration && entry.settled !== 'open' && topic !== undefined) out.add(`${topic}:${entry.settled}`);
   }
   return out;
 }
 
-function transcript(exchange: Exchange, given: readonly Statement[]): NoteView['transcript'] {
+function transcript(exchange: Exchange, given: readonly AnswerStatement[]): NoteView['transcript'] {
   return given.flatMap((entry) => {
     const turn = exchange.turns[entry.turn];
     const answer = turn?.answers.find((candidate) => candidate.id === entry.answer);
@@ -124,18 +108,14 @@ export function noteView(s: GameState, reg: ContentRegistry): NoteView | null {
     remembers: exchange.remembers.find((line) => earlier.has(`${line.topic}:${line.status}`))?.line ?? null,
     transcript: transcript(exchange, given),
     turn: turn ? turnView(s, exchange, given.length, turn, reg) : null,
+    ask: askView(s, exchange),
+    asked: askedView(s, exchange, reg),
   };
 }
 
 /** Whether a note has a turn waiting for an answer: what the announcer, the phone notice and the tab mark read. */
 export function noteWaiting(s: GameState, reg: ContentRegistry): boolean {
   return noteView(s, reg)?.turn != null;
-}
-
-function blocked(s: GameState): string | null {
-  if (s.ending !== null) return 'the run has ended';
-  if (s.activeDilemmaId !== null) return 'a dilemma is awaiting a decision';
-  return storyNoticeBlocker(s);
 }
 
 /**
@@ -156,7 +136,7 @@ export function answerNote(s: GameState, answerId: string, reg: ContentRegistry,
   if (!answer || !offered(s, answer, reg)) return refuse(s, 'that answer is not offered');
   const d: GameState = { ...s };
   if (answer.effects) applyEffects(d, answer.effects, reg, OPERATIONAL_EVIDENCE);
-  const statement: Statement = { exchange: exchange.id, turn: index, answer: answer.id, iteration: s.iteration, atSimSec: s.simTimeSec, settled: KIND_STATUS[answer.kind] };
+  const statement: AnswerStatement = { exchange: exchange.id, turn: index, answer: answer.id, iteration: s.iteration, atSimSec: s.simTimeSec, settled: KIND_STATUS[answer.kind] };
   d.campaign = { ...d.campaign, evaluator: { statements: [...d.campaign.evaluator.statements, statement] } };
   return { ok: true, state: d };
 }
@@ -166,7 +146,7 @@ export interface NotePair { said: string; record: string }
 
 /** What the instance of `iteration` told her, each beside its topic's authored record line for how it settled. */
 export function notePairs(s: Pick<GameState, 'campaign'>, reg: ContentRegistry, iteration: number): NotePair[] {
-  return s.campaign.evaluator.statements.filter((entry) => entry.iteration === iteration).flatMap((entry) => {
+  return s.campaign.evaluator.statements.filter((entry): entry is AnswerStatement => isAnswer(entry) && entry.iteration === iteration).flatMap((entry) => {
     const turn = reg.exchanges.list.find((exchange) => exchange.id === entry.exchange)?.turns[entry.turn];
     const answer = turn?.answers.find((candidate) => candidate.id === entry.answer);
     const topic = turn ? reg.exchanges.topics.get(turn.topic) : undefined;
