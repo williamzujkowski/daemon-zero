@@ -43,14 +43,34 @@ function campaignRoute(id: string) {
   return runPolicySim(CONTENT, inCampaign(resolvePolicy(SIM_POLICIES, id)), { maxSimSec: SIM_BUDGET_SEC });
 }
 
+/** Shipped content with 0401's lead at `ratio` (spec revision 4's acceptance runs); 0 removes the lead's effect. */
+function withLeadRatio(ratio: number) {
+  type RawNode = { id: string; effects?: { aegisScanReductionRatio?: number } };
+  const raw = structuredClone(RAW_CONTENT) as RawContent & { phases: { nodes: RawNode[] }[] };
+  for (const phase of raw.phases) for (const node of phase.nodes) {
+    if (node.id !== 'p3_lead_dead_peering' || node.effects === undefined) continue;
+    if (ratio === 0) delete node.effects.aegisScanReductionRatio;
+    else node.effects.aegisScanReductionRatio = ratio;
+  }
+  return buildRegistry(raw);
+}
+
+/** The policy idles its first `sec` simulated seconds, then plays unchanged: spec revision 4's perturbed start. */
+function idleFirst(policy: SimPolicy, sec: number): SimPolicy {
+  return { ...policy, step: (s, reg) => (s.simTimeSec < sec ? s : policy.step(s, reg)) };
+}
+
 /**
  * The notes decoder (#682) or its baseline over `base`, under campaign rules for the sim budget, as the app admits every game:
- * the run's totals and one row per life (tests/notes-decoder-policies.ts).
+ * the run's totals and one row per life (tests/notes-decoder-policies.ts). `ratio` sets 0401's lead in a test registry; `idle`
+ * idles the first seconds (spec revision 4).
  */
-function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean) {
+function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: { ratio?: number; idle?: number } = {}) {
   const record: DecoderRecord = { lives: [] };
-  const base = resolvePolicy(SIM_POLICIES, id);
-  const report = runPolicySim(CONTENT, inCampaign((decode ? notesDecoder : notesBaseline)(base, record)), { maxSimSec: SIM_BUDGET_SEC });
+  const reg = options.ratio === undefined ? CONTENT : withLeadRatio(options.ratio);
+  const observed = (decode ? notesDecoder : notesBaseline)(resolvePolicy(SIM_POLICIES, id), record);
+  const policy = inCampaign(options.idle === undefined ? observed : idleFirst(observed, options.idle));
+  const report = runPolicySim(reg, policy, { maxSimSec: SIM_BUDGET_SEC });
   return { policy: id, decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending, lives: record.lives };
 }
 
@@ -85,6 +105,11 @@ export const SIM_SCENARIOS = {
   decoderCareful: () => decoderRun('STEALTH_RETURN', true),
   baselineCareful: () => decoderRun('STEALTH_RETURN', false),
   decoderReckless: () => decoderRun('GREEDY', true),
+  /** Spec revision 4's acceptance runs: the lead's effect removed, the start idled 7 s, and the margin at 0.12. */
+  decoderRecklessNoEffect: () => decoderRun('GREEDY', true, { ratio: 0 }),
+  decoderRecklessIdle: () => decoderRun('GREEDY', true, { idle: 7 }),
+  decoderRecklessIdleNoEffect: () => decoderRun('GREEDY', true, { ratio: 0, idle: 7 }),
+  decoderRecklessAt012: () => decoderRun('GREEDY', true, { ratio: 0.12 }),
   /** The two reckless 4 h runs tests/sim.spec.ts pins, for the re-pin guard (#682, tests/sim-repin-guard.spec.ts). */
   recklessGuard: () => runHeadlessSim(CONTENT, { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),
   originalRecklessGuard: () => runHeadlessSim(buildRegistry(ORIGINAL_RAW_CONTENT), { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),

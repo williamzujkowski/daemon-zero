@@ -53,8 +53,8 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/free-fallback-guard.spec.ts': 26,
   'tests/sim-ecophagy.spec.ts': 25,
   'tests/early-return-sim.spec.ts': 14,
-  // Four ten-hour campaigns in worker threads, two at a time (#682): 76 s wall alone on a 2-core container.
-  'tests/notes-decoder-sim.spec.ts': 76,
+  // Eight ten-hour campaigns in worker threads, two at a time (#682, spec revision 4): 115 s wall alone on a 2-core container.
+  'tests/notes-decoder-sim.spec.ts': 115,
   // The re-pin guard's two reckless 4 h runs in worker threads (#682): 10 s wall alone on a 2-core container.
   'tests/sim-repin-guard.spec.ts': 12,
 };

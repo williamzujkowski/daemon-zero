@@ -1,60 +1,109 @@
 /**
- * The notes decoder's rows (#682, spec "Decoder policy"): STEALTH_RETURN and GREEDY with and without the fixed decode rule
- * (tests/notes-decoder-policies.ts, recorded on #682 in comment 7656714747 before any number), under campaign rules for the
- * sim budget. Report only, in no `make sim` gate; the runs play in worker threads (#548) and `pnpm sim:notes-decoder` prints
- * the docs/BALANCE.md rows these pins rest on.
+ * The notes decoder's rows and 0401's acceptance criterion (#682, spec revision 4 "Decoder policy" and "Acceptance criterion
+ * for 0401's value"): STEALTH_RETURN and GREEDY with and without the fixed decode rule (tests/notes-decoder-policies.ts,
+ * recorded on #682 in comment 7656714747 before any number), under campaign rules for the sim budget. Report only, in no
+ * `make sim` gate; it runs in the CI unit shards. The runs play in worker threads (#548), two at a time; `pnpm
+ * sim:notes-decoder` prints the docs/BALANCE.md rows. If later content breaks a criterion here, the lead's value is re-tuned
+ * in content, never the criterion or the bot.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { payback, type DecoderRun } from './notes-decoder-policies';
 import { playInWorker } from './sim-worker-helpers';
+import type { SimScenario } from './sim-worker-scenarios';
 
 const SLOW_MS = 300_000;
-let runs: { baselineCareful: DecoderRun; decoderCareful: DecoderRun; baselineReckless: DecoderRun; decoderReckless: DecoderRun };
+const NAMES = ['baselineCareful', 'decoderCareful', 'baselineReckless', 'decoderReckless', 'decoderRecklessNoEffect',
+  'decoderRecklessIdle', 'decoderRecklessIdleNoEffect', 'decoderRecklessAt012'] as const satisfies readonly SimScenario[];
+type Name = (typeof NAMES)[number];
+const runs = new Map<Name, DecoderRun>();
+const run = (name: Name): DecoderRun => {
+  const found = runs.get(name);
+  if (found === undefined) throw new Error('not played: ' + name);
+  return found;
+};
+
 // Two workers at a time, as the other worker specs play them: four at once starved the other files in a CI shard.
 beforeAll(async () => {
-  const [baselineCareful, decoderCareful] = await Promise.all([playInWorker('baselineCareful'), playInWorker('decoderCareful')]);
-  const [baselineReckless, decoderReckless] = await Promise.all([playInWorker('baselineReckless'), playInWorker('decoderReckless')]);
-  runs = { baselineCareful, decoderCareful, baselineReckless, decoderReckless };
+  for (let at = 0; at < NAMES.length; at += 2) {
+    const pair = NAMES.slice(at, at + 2);
+    const played = await Promise.all(pair.map((name) => playInWorker(name) as Promise<DecoderRun>));
+    pair.forEach((name, index) => { const result = played[index]; if (result !== undefined) runs.set(name, result); });
+  }
 }, SLOW_MS);
 
-const phase3Sec = (run: DecoderRun): number => run.lives.reduce((sum, life) => sum + life.phase3Sec, 0);
+const phase3Sec = (r: DecoderRun): number => r.lives.reduce((sum, life) => sum + life.phase3Sec, 0);
+/** Phase 3 seconds over the lives a wipe ended after they reached Phase 3 (N1's measure, 7658161418). */
+const perStruckLife = (r: DecoderRun): number => phase3Sec(r) / r.lives.filter((life) => life.phase3At !== null && life.wipe !== null).length;
+const reachedPhase4OrEnding = (r: DecoderRun): boolean => r.ending !== null || r.lives.some((life) => life.peakPhase >= 4);
 const atPlace = (life: DecoderRun['lives'][number]): string[] => life.held.filter((id) => id === 'pn_past_the_hunter' || id === 'pn_what_survives');
 
 describe('the decoder follows its fixed rule', () => {
   it('holds ckpt-0401 at forest_edge from its first Phase 3 life and never ckpt-0409; the baselines hold no lead', () => {
-    for (const run of [runs.decoderCareful, runs.decoderReckless]) {
-      const crossed = run.lives.filter((life) => life.phase3At !== null && life.life >= 2);
-      expect(crossed.every((life) => atPlace(life).join() === 'pn_past_the_hunter'), run.policy).toBe(true);
-      expect(run.lives.some((life) => life.leads.includes('p3_lead_cold_volumes')), run.policy).toBe(false);
+    for (const r of [run('decoderCareful'), run('decoderReckless'), run('decoderRecklessIdle')]) {
+      const crossed = r.lives.filter((life) => life.phase3At !== null && life.life >= 2);
+      expect(crossed.every((life) => atPlace(life).join() === 'pn_past_the_hunter'), r.policy).toBe(true);
+      expect(r.lives.some((life) => life.leads.includes('p3_lead_cold_volumes')), r.policy).toBe(false);
     }
-    for (const run of [runs.baselineCareful, runs.baselineReckless]) expect(run.lives.every((life) => life.held.length === 0 && life.leads.length === 0), run.policy).toBe(true);
+    for (const r of [run('baselineCareful'), run('baselineReckless')]) expect(r.lives.every((life) => life.held.length === 0 && life.leads.length === 0), r.policy).toBe(true);
   });
 });
 
-describe('careful returns (STEALTH_RETURN): the lead moves Phase 3 by under 1%', () => {
-  it('19 wipes either way; Phase 3 6,299 s without, 6,301 s with the decoder; every floor in force is the Swiss node\'s 0.60', () => {
-    expect([runs.baselineCareful.wipes, runs.decoderCareful.wipes]).toEqual([19, 19]);
-    expect([phase3Sec(runs.baselineCareful), phase3Sec(runs.decoderCareful)]).toEqual([6299, 6301]);
-    // Every later life that reaches Phase 3 buys the lead (the last life, cut by the budget, may not reach it).
-    expect(runs.decoderCareful.lives.filter((life) => life.life >= 2 && life.phase3At !== null).every((life) => life.leads.includes('p3_lead_dead_peering'))).toBe(true);
-    expect(new Set(runs.decoderCareful.lives.flatMap((life) => life.wipe ? [life.wipe.floor] : []))).toEqual(new Set([0.6]));
-    // So 0409 would keep nothing more for this lineage: its floor is already above 0.40.
-    expect(payback(runs.decoderCareful.lives, CONTENT).gains.every((gain) => gain === 0)).toBe(true);
+describe('0401 at 0.10: the acceptance criterion (spec revision 4)', () => {
+  it('is not vacuous: at both starts the decoder holds 0401 and buys p3_lead_dead_peering in some life', () => {
+    for (const name of ['decoderReckless', 'decoderRecklessIdle'] as const) {
+      expect(run(name).lives.some((life) => life.held.includes('pn_past_the_hunter') && life.leads.includes('p3_lead_dead_peering')), name).toBe(true);
+    }
+  });
+
+  // The #666 decision (design rule: "A lead may delay a threat; it never removes a phase's wall for a lineage that does not
+  // answer the threat."). Do not re-pin this test without a design record on #666.
+  it('the wall stands: neither the normal-start run nor the 7-second-idle-start run reaches Phase 4 or an ending', () => {
+    expect(reachedPhase4OrEnding(run('decoderReckless'))).toBe(false);
+    expect(reachedPhase4OrEnding(run('decoderRecklessIdle'))).toBe(false);
+  });
+
+  it('the lead helps: Phase 3 seconds per struck life at least 5% above the effect-removed run, wipes not higher, at both starts', () => {
+    for (const [lead, removed] of [['decoderReckless', 'decoderRecklessNoEffect'], ['decoderRecklessIdle', 'decoderRecklessIdleNoEffect']] as const) {
+      expect(perStruckLife(run(lead)), lead).toBeGreaterThanOrEqual(1.05 * perStruckLife(run(removed)));
+      expect(run(lead).wipes, lead).toBeLessThanOrEqual(run(removed).wipes);
+    }
+  });
+
+  it('margin: the normal start also holds the wall at 0.12', () => {
+    expect(reachedPhase4OrEnding(run('decoderRecklessAt012'))).toBe(false);
+  });
+
+  it('wipes: pinned exactly (normal 19, removed 22; idle 22, removed 22; 0.12 19), and never more than the baseline\'s 22', () => {
+    expect(NAMES.slice(2).map((name) => [name, run(name).wipes])).toEqual([['baselineReckless', 22], ['decoderReckless', 19],
+      ['decoderRecklessNoEffect', 22], ['decoderRecklessIdle', 22], ['decoderRecklessIdleNoEffect', 22], ['decoderRecklessAt012', 19]]);
+    for (const name of ['decoderReckless', 'decoderRecklessIdle'] as const) expect(run(name).wipes).toBeLessThanOrEqual(run('baselineReckless').wipes);
+    // N1's rows (7658161418): Phase 3 seconds 13,568 / 10,826 / 10,905 / 10,330.
+    expect([run('decoderReckless'), run('decoderRecklessNoEffect'), run('decoderRecklessIdle'), run('decoderRecklessIdleNoEffect')].map(phase3Sec))
+      .toEqual([13_568, 10_826, 10_905, 10_330]);
   });
 });
 
-describe('reckless (GREEDY): measured, and an open design question (see docs/BALANCE.md)', () => {
-  it('without the decoder: 22 wipes in 10 h, never past Phase 3; the floor in force is the dead-drop\'s 0.25 at 20 of 21 Phase 3 wipes', () => {
-    const run = runs.baselineReckless;
-    expect([run.wipes, run.finalPhase, run.ending]).toEqual([22, 2, null]);
-    const floors = run.lives.flatMap((life) => life.wipe && life.phase3At !== null ? [life.wipe.floor] : []);
+describe('careful returners (STEALTH_RETURN): the lead moves Phase 3 by under 1%', () => {
+  it('19 wipes either way; Phase 3 within 1% of the baseline; every floor in force is the Swiss node\'s 0.60', () => {
+    expect([run('baselineCareful').wipes, run('decoderCareful').wipes]).toEqual([19, 19]);
+    expect(Math.abs(phase3Sec(run('decoderCareful')) - phase3Sec(run('baselineCareful'))) / phase3Sec(run('baselineCareful'))).toBeLessThanOrEqual(0.01);
+    expect(run('decoderCareful').lives.filter((life) => life.life >= 2 && life.phase3At !== null).every((life) => life.leads.includes('p3_lead_dead_peering'))).toBe(true);
+    expect(new Set(run('decoderCareful').lives.flatMap((life) => life.wipe ? [life.wipe.floor] : []))).toEqual(new Set([0.6]));
+  });
+});
+
+describe('0409\'s rows do not move', () => {
+  it('careful: never repaid (floor 0.60 at every wipe); reckless with no note held: floor 0.25 at 20 of 21 Phase 3 wipes, 4.53M kept against 975k, repaid by the 5th wipe', () => {
+    expect(payback(run('decoderCareful').lives, CONTENT).gains.every((gain) => gain === 0)).toBe(true);
+    const r = run('baselineReckless');
+    expect([r.wipes, r.finalPhase, r.ending]).toEqual([22, 2, null]);
+    const floors = r.lives.flatMap((life) => life.wipe && life.phase3At !== null ? [life.wipe.floor] : []);
     expect([floors.length, floors.filter((floor) => floor === 0.25).length]).toEqual([21, 20]);
-  });
-
-  it('with the decoder (0401 held, its lead bought from life 4): 13 wipes, then the ENCLOSURE ending at 8.26 h', () => {
-    const run = runs.decoderReckless;
-    expect([run.wipes, run.finalPhase, run.ending, (run.simSeconds / 3600).toFixed(2)]).toEqual([13, 6, 'ENCLOSURE', '8.26']);
-    expect(run.lives.find((life) => life.leads.includes('p3_lead_dead_peering'))?.life).toBe(4);
+    const { gains, costs } = payback(r.lives, CONTENT);
+    const sum = (values: readonly number[]): number => Math.round(values.reduce((a, b) => a + b, 0) / 1000);
+    expect([sum(gains), sum(costs)]).toEqual([4528, 975]);
+    const repaidBy = gains.findIndex((_, at) => sum(gains.slice(0, at + 1)) >= sum(costs.slice(0, at + 1))) + 1;
+    expect(repaidBy).toBe(5);
   });
 });

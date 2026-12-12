@@ -33,6 +33,8 @@ export interface DecoderLife {
   phase3At: number | null;
   /** Seconds it was seen in Phase 3. */
   phase3Sec: number;
+  /** The deepest phase it was seen in. */
+  peakPhase: number;
   /** The highest AEGIS lock seen in Phase 3. */
   aegisPeakP3: number;
   /** Notes held when the life ended (or the run did), and the leads it owned then. */
@@ -51,7 +53,7 @@ const leadIds = (reg: ContentRegistry): string[] => (reg.lineage.predecessorNote
 /** Observes a policy without changing it: one row per life, closed at the step that first sees the next life. */
 function observed(base: SimPolicy, decode: boolean, record: DecoderRecord): SimPolicy {
   let last: GameState | null = null;
-  const open = (s: GameState): DecoderLife => ({ life: s.iteration, deepest: s.legacy.deepestPhase, phase3At: null, phase3Sec: 0, aegisPeakP3: 0, held: [], leads: [], wipe: null });
+  const open = (s: GameState): DecoderLife => ({ life: s.iteration, deepest: s.legacy.deepestPhase, phase3At: null, phase3Sec: 0, peakPhase: s.currentPhase, aegisPeakP3: 0, held: [], leads: [], wipe: null });
   return {
     id: base.id, summary: base.summary,
     step(s, reg) {
@@ -62,6 +64,7 @@ function observed(base: SimPolicy, decode: boolean, record: DecoderRecord): SimP
       }
       const row = record.lives.at(-1);
       if (row !== undefined) {
+        row.peakPhase = Math.max(row.peakPhase, s.currentPhase);
         if (s.currentPhase === 3) {
           row.phase3At ??= s.simTimeSec - s.iterationStartedAtSimSec;
           row.phase3Sec += 1;
