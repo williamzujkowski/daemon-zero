@@ -884,9 +884,10 @@ in peripheral firmware and closed the slot they wrote to; the image the dead-dro
   point 1). A save already past the crossing finds the note through the query alone and the panel opens on load; its
   log line waits for a future crossing. A later life's crossing for a note already decoded logs it without a price
   ("You have read it before."), since it reads free (reviewer X, B1 on #674).
-- **The panel opens whenever it has something to show** (reviewer X, N1 on #674): at the crossing, on load for a save
-  past it, and from the boot of every life with a decoded note, which is listed read-only before that life finds it
-  again (the player paid for that text; it is campaign knowledge).
+- **The panel opens only by its own routes** (spec decision 11): the crossing, `p0_note_cache`, and on load for a save
+  where a note is found now, as the crossing would have left it (reviewer X, N1 on #674). It never opens at a wipe, so tick
+  0 of every life shows no widget (reviewer Y2, B1). Once it is open by any route, a note decoded in an earlier life is
+  listed read-only, even before this life finds it again (the player paid for that text; it is campaign knowledge).
 - **One decode per place per life**, the place read from content at each decode. Decodes survive every wipe and the
   activation of campaign rules; Start Fresh clears them. A note is never evidence: it grants no trait, sets no flag, gives
   no ending, alignment or belief evidence and never touches the evaluator's file.
@@ -900,9 +901,10 @@ in peripheral firmware and closed the slot they wrote to; the image the dead-dro
   unchanged.
 - **The evaluator's note and a predecessor card.** An undecoded found note never shares the screen with her note: hers
   closes once the shared mount is mapped, and the network card is built on it. A note decoded in an earlier life does: in
-  life 3, Phase 0, its read-only card is in CORE while her cue shows (reviewer X on #674). Measured at 360x640: the first
-  purchase ends at 616 px with her cue and the card, exactly as with the cue alone (the card sits at 2634 px); at 200%
-  text nothing scrolls sideways and axe is clean.
+  life 3, Phase 0, once the share's messages open the panel, its read-only card is in CORE while her cue shows (reviewer
+  X on #674). Measured at 360x640: the first purchase ends at 616 px with her cue and the card, exactly as with the cue
+  alone (the card sits at 2368 px); at 200% text nothing scrolls sideways and axe is clean (her cue is not shown at 200%
+  text, as in the evaluator's own measurements).
 - **Not in slice 01:** caches, warnings and planted notes, sender choice, notes at later crossings, and "what this
   checkpoint leaves" (proposed next).
 

@@ -357,8 +357,7 @@ advance, and decoding is one action.
 - **Load (`predecessorNotesSave.ts`).** The schema bounds the record (64, no `place`, `answer` only null, iteration at
   least 1); `predecessorNotesProblem` refuses a duplicate id, a future iteration and a decode in the first life (the fixed
   integrity floor `FIRST_FINDING_LIFE`, never a note's tunable `minIteration`); `reconcilePredecessorNotes` drops only an
-  unknown id. A changed `place` changes nothing saved (reviewer U, U8). `withNotePanel` holds the panel on load and at
-  each wipe whenever `noteCards` is not empty.
+  unknown id. A changed `place` changes nothing saved (reviewer U, U8). `withNotePanel` holds the panel on load only, while `foundNotes` is not empty (as the crossing leaves it); never at a wipe (reviewer Y2 B1).
 - **The v43 step's old values (deviation 3 of #674).** A present old value the v42 schema could not hold (not a string,
   `null` for the current field, over 1,000 characters) is never archived: the step writes a refusal marker naming the
   field in place of `legacy.breadcrumbs`, so the strict schema refuses the save with a message naming the archive. An

@@ -1,11 +1,13 @@
 /**
  * A predecessor note on the production export (#672, slice 01 of #666). FIXTURE: `iteration-2-note-found` is written by the
  * engine through public actions (scripts/m4-fixtures.ts): life 2 at the subnet route's Phase 2 crossing, the note found and
- * undecoded. At 360x640 the first purchase still ends above the fold with the card on screen and nothing scrolls sideways;
+ * undecoded. At 360x640 the first purchase still ends above the fold with the card in CORE (below the fold) and nothing
+ * scrolls sideways;
  * at 200% text the decode stays reachable, moves focus to the text and axe is clean; the find is announced once.
  * An undecoded found note never shares the screen with the evaluator's note (hers closes once the shared mount is mapped,
- * which the network card is built on), but a note decoded in an earlier life does: in life 3, Phase 0, its card is in
- * CORE while her cue shows (reviewer X, #674). That state is measured below. Boxes are attached as `pnote-geometry`.
+ * which the network card is built on), but a note decoded in an earlier life does: in life 3, Phase 0, once the share's
+ * messages open the panel, its card is in CORE while her cue shows (reviewer X, #674). That state is measured below at
+ * 360x640; at 200% text her cue is not shown in any cell (as in evaluator-note.e2e.ts). Boxes are attached as `pnote-geometry`.
  */
 import type { Page } from '@playwright/test';
 import type { HTMLElement, Window } from 'happy-dom';
@@ -82,7 +84,9 @@ test('360x640: with a found note card (below the fold) the first purchase still 
     const node = (globalThis as unknown as Window).document.querySelector<HTMLElement>('[data-testid="' + card + '"]');
     if (node) node.style.display = 'none';
   }, CARD);
-  record('card hidden', await measure(page));
+  const hidden = await measure(page);
+  record('card hidden', hidden);
+  expect(hidden.firstUnlock).toEqual(shown.firstUnlock);
 });
 
 for (const size of [{ width: 360, height: 640 }, undefined]) {
@@ -173,7 +177,7 @@ test('360x640, life 3: a decoded card beside the evaluator\'s cue leaves the fir
 });
 
 for (const size of [{ width: 360, height: 640 }, undefined]) {
-  test(`life 3 at 200% text${size ? ' at 360x640' : ''}: the decoded card and the cue, no sideways scroll, axe clean`, async ({ page }) => {
+  test(`life 3 at 200% text${size ? ' at 360x640' : ''}: the decoded card is reachable, no sideways scroll, axe clean`, async ({ page }) => {
     test.skip(size !== undefined && test.info().project.name !== 'phone', 'sets its own 360x640 viewport');
     await openDecoded(page, size);
     await doubleText(page);

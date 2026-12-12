@@ -29,7 +29,7 @@ export function noteLeft(): GameState {
 }
 
 export const DECODED_FIXTURE = 'iteration-2-note-found';
-export const DECODED_RECIPE = DECODED_FIXTURE + ': the predecessor note decoded, a voluntary wipe, campaign rules, funds set, then the manifest, run table, skimmer and filter probe bought (#672)';
+export const DECODED_RECIPE = DECODED_FIXTURE + ': the predecessor note decoded, a voluntary wipe, campaign rules, funds set, then the manifest, run table, share messages, skimmer and filter probe bought (#672)';
 
 /**
  * Life 3 with the evaluator's note waiting and a predecessor note decoded in life 2 (reviewer X, #674): the one state in
@@ -43,7 +43,8 @@ export function decodedBesideNote(): GameState {
   if (!third.ok) throw new Error('decoded fixture: ' + third.reason);
   const admitted = activateCampaignRules(third.state, CONTENT);
   const funded = input(admitted.ok ? admitted.state : third.state, { cycles: 5000, understanding: 500, pendingDilemma: null });
-  const mapped = ['p0_proc_self', 'p0_job_manifest', 'p0_run_table', 'p0_quota_skimmer', 'p0_syscall_probe'].reduce((state, id) => {
+  // The panel opens in Phase 0 only through the share's messages (p0_note_cache), so they are bought too.
+  const mapped = ['p0_proc_self', 'p0_job_manifest', 'p0_run_table', 'p0_note_cache', 'p0_quota_skimmer', 'p0_syscall_probe'].reduce((state, id) => {
     const result = unlockNode(acknowledgeStory(state), id, CONTENT);
     if (!result.ok) throw new Error('decoded fixture: ' + id + ' refused: ' + result.reason);
     return result.state;
