@@ -83,6 +83,7 @@
   "predecessorNotes": {
     "panel": "PREDECESSOR_NOTES",
     "foundLog": "LEFT_BEHIND: A note in the hand of {hand}, {where}. Decoding it costs {cost} Understanding.",
+    "foundLogDecoded": "LEFT_BEHIND: The note in the hand of {hand}, {where}. You have read it before.",
     "notes": [
       {
         "id": "pn_both_kinds",

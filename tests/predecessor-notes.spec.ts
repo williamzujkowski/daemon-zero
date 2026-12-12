@@ -121,6 +121,13 @@ describe('decoding', () => {
     expect(wipe(third, CONTENT, 'test').campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, answer: null }]);
   });
 
+  it('a later life\'s crossing logs the decoded note without a price (reviewer X, B1)', () => {
+    const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
+    const third = grant(rich(must(voluntaryWipe(decoded, CONTENT))), ...PHASE0, ...PHASE1);
+    expect(found(third)).toEqual(['LEFT_BEHIND: The note in the hand of ckpt-0389, left on the host. You have read it before.']);
+    expect(found(third).some((line) => line.includes('250'))).toBe(false);
+  });
+
   it('a decode under legacy rules survives activation, unpaid', () => {
     const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
     expect(decoded.narrativeRules).toBe('legacy');

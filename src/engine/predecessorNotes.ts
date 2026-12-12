@@ -23,6 +23,8 @@ export function foundNotes(s: GameState, reg: ContentRegistry): PredecessorNote[
   return notesOf(reg).filter((note) => s.iteration >= note.minIteration && meetsRequirements(s, note.foundWhen, reg));
 }
 
+const decodedIds = (s: GameState): Set<string> => new Set(s.campaign.predecessorNotes.map((entry) => entry.id));
+
 /**
  * Draft-only, after a purchase: one log line for each note the purchase found, and the manifest's panel. A phase advances
  * only on a purchase, so nothing is found mid-tick and nothing needs saving.
@@ -32,14 +34,17 @@ export function logFoundNotes(before: GameState, d: GameState, reg: ContentRegis
   if (manifest === undefined) return;
   const was = new Set(foundNotes(before, reg).map((note) => note.id));
   const fresh = foundNotes(d, reg).filter((note) => !was.has(note.id));
-  for (const note of fresh) pushLog(d, reg, fmt(manifest.foundLog, { hand: note.hand, where: note.where, cost: compactAmount(note.cost.understanding) }), 'LORE');
+  // A note the campaign already decoded reads free, so its line names no price (reviewer X, B1).
+  const decoded = decodedIds(d);
+  for (const note of fresh) {
+    const template = decoded.has(note.id) ? manifest.foundLogDecoded : manifest.foundLog;
+    pushLog(d, reg, fmt(template, { hand: note.hand, where: note.where, cost: compactAmount(note.cost.understanding) }), 'LORE');
+  }
   if (fresh.length > 0 && !d.unlockedWidgets.includes(manifest.panel)) d.unlockedWidgets = [...d.unlockedWidgets, manifest.panel];
 }
 
 /** A note's flat price as a full cost, for the one way to spend. */
 const priceOf = (note: PredecessorNote): Cost => CostSchema.parse({ understanding: note.cost.understanding });
-
-const decodedIds = (s: GameState): Set<string> => new Set(s.campaign.predecessorNotes.map((entry) => entry.id));
 
 /** Why `note` cannot be decoded now, or null. The place is read from content as it stands (reviewer U, U8). */
 function decodeBlocker(s: GameState, note: PredecessorNote, reg: ContentRegistry): string | null {

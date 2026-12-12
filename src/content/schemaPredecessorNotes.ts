@@ -31,6 +31,8 @@ export const PredecessorNotesSchema = z.strictObject({
   panel: z.string().min(1),
   /** The log line a find writes, with {hand}, {where} and {cost}. */
   foundLog: z.string().min(10),
+  /** The line for a note the campaign already decoded, with {hand} and {where}: no price, since it reads free. */
+  foundLogDecoded: z.string().min(10),
   notes: z.array(PredecessorNoteSchema),
 });
 
