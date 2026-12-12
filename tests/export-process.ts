@@ -1,0 +1,52 @@
+/**
+ * Runs a build command (the production `expo export`) in its own process group and bounds it with a limit that holds:
+ * at the limit the whole group is killed, so a grandchild holding the output pipes cannot outlive it (#660). A run
+ * that timed out, died on a signal or exited non-zero fails as exactly that, before any caller counts its output.
+ */
+import { spawn } from 'node:child_process';
+
+export interface CommandRun {
+  readonly status: number | null;
+  readonly signal: NodeJS.Signals | null;
+  readonly timedOut: boolean;
+  readonly ms: number;
+  readonly log: string;
+}
+
+export interface CommandOptions {
+  readonly env: NodeJS.ProcessEnv;
+  readonly timeoutMs: number;
+}
+
+/** Spawns `command` detached (its own process group) and resolves when every process holding its pipes has exited. */
+export function runCommand(command: string, args: readonly string[], options: CommandOptions): Promise<CommandRun> {
+  const started = performance.now();
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { env: options.env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    let log = '';
+    let timedOut = false;
+    child.stdout.setEncoding('utf8').on('data', (text: string) => { log += text; });
+    child.stderr.setEncoding('utf8').on('data', (text: string) => { log += text; });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      // A negative pid signals the group: pnpm, expo and Metro's workers alike.
+      try { process.kill(-(child.pid ?? 0), 'SIGKILL'); } catch { child.kill('SIGKILL'); }
+    }, options.timeoutMs);
+    child.on('error', (error) => { clearTimeout(timer); reject(error); });
+    child.on('close', (status, signal) => {
+      clearTimeout(timer);
+      resolve({ status, signal, timedOut, ms: Math.round(performance.now() - started), log });
+    });
+  });
+}
+
+function tail(log: string): string {
+  return log.length > 4000 ? `...${log.slice(-4000)}` : log;
+}
+
+/** Throws a message that names what happened when the run did not finish cleanly. */
+export function assertFinished(run: CommandRun, what: string, timeoutMs: number): void {
+  if (run.timedOut) throw new Error(`${what} timed out: killed at its ${String(timeoutMs)} ms limit after ${String(run.ms)} ms\n${tail(run.log)}`);
+  if (run.signal !== null) throw new Error(`${what} died on ${run.signal} after ${String(run.ms)} ms\n${tail(run.log)}`);
+  if (run.status !== 0) throw new Error(`${what} exited with status ${String(run.status)} after ${String(run.ms)} ms\n${tail(run.log)}`);
+}
