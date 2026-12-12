@@ -46,8 +46,9 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/reserved-transformer.spec.ts': 10,
   // Not listed before #669, so each counted as LIGHT_SPEC_SEC and a list of new light specs could stack them beside
   // note-ghost-margin (production-export and ui-cooperative did so on PR #673: 857-871 summed seconds in its shard against
-  // 530 on main). Seconds from the merged CI coverage report of PR #676's first head, 0ef5e96.
-  'tests/production-export.spec.ts': 52,
+  // 530 on main). Seconds from the merged CI coverage report of PR #676's first head, 0ef5e96, except production-export:
+  // the median of 26 hosted coverage runs on 2026-12-12 (46.8-88.3 s, a cold all-platform Metro export; #660).
+  'tests/production-export.spec.ts': 63,
   'tests/cooperative-route.spec.ts': 45,
   'tests/ending-concealment.spec.ts': 38,
   'tests/ui-cooperative.spec.ts': 35,
