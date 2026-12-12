@@ -187,7 +187,10 @@ test('360x640 with a tell known: the reading and the retired list sit below ever
   const reading = page.getByTestId('observed-reading');
   await reading.scrollIntoViewIfNeeded();
   await expect(reading).toHaveText(READING);
-  await expect(page.getByTestId('becoming-note-observed-reading')).toHaveCount(0);
+  // The reading is said once on CORE, under the run table: the BECOMING fold that also carried it is now the card's row
+  // (#678), and the card itself is closed.
+  await expect(page.getByTestId('card-open-core')).toBeAttached();
+  await expect(page.getByText(READING, { exact: true })).toHaveCount(1);
   await page.getByTestId('reference-observed-play').click();
   await expect(page.getByTestId('observed-retired')).toContainText('Signs they stopped leaving');
   await expect(page.getByTestId('observed-retired-never_read')).toContainText('Never read, retired in ckpt-');

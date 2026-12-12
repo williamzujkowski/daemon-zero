@@ -55,7 +55,7 @@ async function mount(screen: () => ReactElement, state: GameState) {
   closes.add(close);
   const find = (id: string) => host.document.querySelector<HTMLElement>('[data-testid="' + id + '"]');
   const click = (id: string) => { const control = find(id); if (!control) throw new Error('Missing ' + id); act(() => { control.click(); }); };
-  return { find, click, text: () => host.document.body.textContent };
+  return { find, click, close, text: () => host.document.body.textContent };
 }
 const occurrences = (text: string | null, needle: string) => (text ?? '').split(needle).length - 1;
 
@@ -110,19 +110,22 @@ describe('the CORE pane folds the readout into a reference panel', () => {
     expect(view.find('becoming-note')).toBeNull();
   });
 
-  it('starts folded, opens to the readout, and re-reads when a choice adds evidence', async () => {
+  it('moves to the model card once it is available, which reads the record after each choice (#678)', async () => {
     const presented = untilPresented(omen(campaignStart(), EIDOLON));
     const view = await mount(() => createElement(TerminalScreen), presented);
     const before = alignmentView(gameStore.store.getState().game, CONTENT);
-    expect(view.find('reference-becoming')?.getAttribute('aria-expanded')).toBe('false');
-    expect(view.find('becoming-note-reading')).toBeNull();
-    view.click('reference-becoming');
-    expect(view.find('becoming-note-order')?.textContent).toBe(orderSummary(before.order));
+    expect(view.find('becoming-note')).toBeNull();
+    // A decision on screen holds the menu, so the row waits with it.
+    expect(view.find('card-open-core')?.getAttribute('aria-disabled')).toBe('true');
     act(() => { gameStore.dispatch((s) => choose(s, EIDOLON, 'betray_eidolon')); });
+    if (view.find('dilemma-outcome-continue')) view.click('dilemma-outcome-continue');
     const after = alignmentView(gameStore.store.getState().game, CONTENT);
     expect(after.order.lowers).toBe(before.order.lowers + 1);
-    expect(view.find('becoming-note-order')?.textContent).toBe(orderSummary(after.order));
-    expect(view.find('becoming-note-reading')?.textContent).toBe(after.reading);
+    view.click('card-open-core');
+    view.click('reference-card-dispositions');
+    expect(view.find('reference-card-dispositions')?.getAttribute('aria-expanded')).toBe('true');
+    expect(view.find('card-line-order')?.textContent).toBe('KNOWN TO YOU // ' + orderSummary(after.order));
+    expect(view.find('card-line-reading')?.textContent).toBe('KNOWN TO YOU // ' + after.reading);
   });
 });
 
@@ -137,8 +140,17 @@ describe('a forged save cannot make the readout allocate per count (#554 panel, 
     const lines = expected.order.evidence.map((_, index) => ending.find('ending-becoming-order-' + String(index))?.textContent);
     expect(lines).toEqual(expected.order.evidence.map(orderLine));
     expect(lines.filter((line) => line?.endsWith('(100,000 times)'))).toHaveLength(2);
+    // While the card is locked the CORE fold carries it; once available, the card's Dispositions do, line for line.
     const core = await mount(() => createElement(TerminalScreen), state);
     expect(core.find('reference-becoming')).not.toBeNull();
+    core.close();
+    const table = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
+    const card = await mount(() => createElement(TerminalScreen), { ...state, unlockedNodes: [...state.unlockedNodes, table.id] });
+    expect(card.find('reference-becoming')).toBeNull();
+    card.click('card-open-core');
+    card.click('reference-card-dispositions');
+    expect(expected.order.evidence.map((_, index) => card.find('card-line-order-' + String(index))?.textContent))
+      .toEqual(expected.order.evidence.map((line) => 'KNOWN TO YOU // ' + orderLine(line)));
   });
 
   it('a save claiming more than that is refused cleanly by the codec, never thrown out of a render', () => {

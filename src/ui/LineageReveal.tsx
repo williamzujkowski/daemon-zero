@@ -4,6 +4,7 @@ import { Pressable, Text, View } from './PhaseTheme';
  * Cold saves establish a baseline; restores do not fabricate a new discovery.
  */
 import { useState } from 'react';
+import { CONTENT } from '../content';
 import { pendingStoryNotice } from '../engine';
 import { Modal, Platform, ScrollView } from 'react-native';
 import { selectReady, useGameValue } from '../app/selectors';
@@ -37,6 +38,7 @@ export default function LineageReveal() {
       <ScrollView style={{ width: '100%', maxWidth: 680, maxHeight: '90%' }}>
         <View testID="lineage-reveal" style={[theme.panel, { borderWidth: 2, borderColor: palette.warning }]}>
           <Text accessibilityRole="header" style={theme.heading}>{seen.open === 'table' ? 'ITERATION 01 WAS NOT THE FIRST' : 'AUDIT TRAIL DECODED'}</Text>
+          {seen.open === 'table' && CONTENT.modelCard !== null && <Text testID="lineage-reveal-card" style={theme.text}>{CONTENT.modelCard.sentences.reveal}</Text>}
           {seen.open === 'table' ? <RunTable prefix="reveal-" /> : <Text testID="lineage-reveal-where" style={theme.text}>The log has readers. SUSPICION now reads in the status strip, and the Audit trail card on CORE shows the response ladder.</Text>}
           <Pressable testID="lineage-reveal-continue" accessibilityRole="button" accessibilityLabel="Continue after discovery"
             style={theme.button} onPress={close}><Text style={theme.text}>[ CONTINUE ]</Text></Pressable>

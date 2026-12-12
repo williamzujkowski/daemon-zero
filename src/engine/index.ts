@@ -141,3 +141,6 @@ export { choicePayload, findCounts, findTells, isPlanted, learnedTells, observat
 export { dealPlanted, recordTake, TAKE_HISTORY_LIMIT, type TakeRecord } from './observationDeal';
 export { observationReading, type BeliefSide, type ObservationReading } from './observationReading';
 export { LEDGER_LIMIT, type FindCounts, type LedgerEntry, type ObservationRecord } from './observationState';
+export { leftReview } from './knowledge';
+export { modelCardAvailable, modelCardView, type ModelCardView } from './modelCard';
+export type { ModelCardAuthor } from '../content/schemaModelCard';

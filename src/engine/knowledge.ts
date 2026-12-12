@@ -23,7 +23,7 @@ function revealsSurveillance(ids: readonly string[], reg: ContentRegistry): bool
  * (#555). With no evaluator left to read its log for it, it reads the number itself. The route record outlives a wipe,
  * as the knowledge does; under legacy rules it is empty.
  */
-function leftReview(s: GameState): boolean {
+export function leftReview(s: GameState): boolean {
   for (const event of s.campaign.route) if (routeLeadsTo(event.kind) === 'INDEPENDENT') return true;
   return false;
 }

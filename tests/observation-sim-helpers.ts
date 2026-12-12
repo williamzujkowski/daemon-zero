@@ -18,6 +18,18 @@ export function withoutNotes(content: RawContent = RAW_CONTENT): ContentRegistry
   return buildRegistry(rawWithoutNotes(content));
 }
 
+/**
+ * Content without the model card (#678): the manifest taken out and its sentence taken out of the two 0412 mail echoes,
+ * the card's only trace in a played run. The historical sim pins use it to show the card moved nothing else.
+ */
+export function rawWithoutCard(content: RawContent = RAW_CONTENT): RawContent {
+  const raw = structuredClone(content) as RawContent & { modelCard?: { echoSentence: string }; echoes: { echoes: { text: string }[] } };
+  const sentence = raw.modelCard?.echoSentence;
+  delete raw.modelCard;
+  if (sentence !== undefined) for (const echo of raw.echoes.echoes) echo.text = echo.text.replace(' ' + sentence, '');
+  return raw;
+}
+
 /** Shipped content without observed play: no deck, no tell, no find. */
 export function withoutFinds(content: RawContent = RAW_CONTENT): ContentRegistry {
   const raw = structuredClone(content) as RawContent & { dilemmas: { dilemmas: { observation?: unknown }[] } };

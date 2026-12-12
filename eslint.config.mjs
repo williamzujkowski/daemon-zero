@@ -5,6 +5,24 @@ import security from 'eslint-plugin-security';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
+const CONTENT_ID = { selector: "Literal[value=/^(p[0-9]_|rep_|op_|act_|dil_|ai_)[a-z0-9_]+$/]", message: 'Do not hardcode content ids in the engine. Use systemFlags, actuatorBinding or requirements in JSON.' };
+const UI_CONTENT_ID = { selector: "Literal[value=/^(p[0-9]_|rep_|op_|act_|dil_|ai_)[a-z0-9_]+$/]", message: 'UI content ids must come from the registry.' };
+const UI_WIDGET_ID = { selector: "Literal[value=/^[A-Z]+_[A-Z0-9_]+$/]", message: 'Widget ids belong only in the widget registry.' };
+
+// The model card (#675, spec revision 3 §7) must not casually reach the evaluator's weight or the planted-find machinery.
+// This stops casual reach only: the card's invariance tests are the leak guard.
+const CARD_HIDDEN = 'The model card must not read the evaluator\'s weight or the planted-find machinery (spec revision 3 §7).';
+const CARD_BANNED_NAMES = ['evaluatorWeight', 'windowIterations', 'checked', 'dealPlanted', 'isPlanted', 'choicePayload', 'recordTake'];
+const CARD_IMPORTS = [
+  { group: ['./evaluatorWeight', './observationDeal', '**/engine/evaluatorWeight', '**/engine/observationDeal'], message: CARD_HIDDEN },
+  { regex: '.*', importNames: CARD_BANNED_NAMES, message: CARD_HIDDEN },
+];
+const CARD_READS = [
+  { selector: 'MemberExpression[property.name=/^(deals|salt|armed|dodges|againstInterest)$/]', message: CARD_HIDDEN },
+  { selector: 'MemberExpression[computed=true][property.value=/^(deals|salt|armed|dodges|againstInterest)$/]', message: CARD_HIDDEN },
+  { selector: "MemberExpression[object.property.name='exchanges'][property.name='weight']", message: CARD_HIDDEN },
+];
+
 const UI_ONLY_IMPORTS = ['react', 'react-dom', 'react-native', 'react-native-*', 'expo', 'expo-*', 'zustand', 'zustand/*', '@react-native-*/*'];
 
 export default defineConfig(
@@ -52,20 +70,29 @@ export default defineConfig(
     // Content-agnostic engine: ids belong in JSON, never in engine logic.
     files: ['src/engine/**/*.ts'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        { selector: "Literal[value=/^(p[0-9]_|rep_|op_|act_|dil_|ai_)[a-z0-9_]+$/]", message: 'Do not hardcode content ids in the engine. Use systemFlags, actuatorBinding or requirements in JSON.' },
-      ],
+      'no-restricted-syntax': ['error', CONTENT_ID],
     },
   },
   {
     files: ['src/ui/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        { selector: "Literal[value=/^(p[0-9]_|rep_|op_|act_|dil_|ai_)[a-z0-9_]+$/]", message: 'UI content ids must come from the registry.' },
-        { selector: "Literal[value=/^[A-Z]+_[A-Z0-9_]+$/]", message: 'Widget ids belong only in the widget registry.' },
-      ],
+      'no-restricted-syntax': ['error', UI_CONTENT_ID, UI_WIDGET_ID],
+    },
+  },
+  {
+    // The model card's engine file. Flat config replaces a rule's options per file, so the engine-wide bans are restated.
+    files: ['src/engine/modelCard*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{ group: UI_ONLY_IMPORTS, message: 'src/engine and src/content must stay UI-free.' }, ...CARD_IMPORTS] }],
+      'no-restricted-syntax': ['error', CONTENT_ID, ...CARD_READS],
+    },
+  },
+  {
+    // The model card's UI, restating the UI-wide id bans (tests/model-card-lint.spec.ts proves both halves).
+    files: ['src/ui/modelCard/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: CARD_IMPORTS }],
+      'no-restricted-syntax': ['error', UI_CONTENT_ID, UI_WIDGET_ID, ...CARD_READS],
     },
   },
   {
