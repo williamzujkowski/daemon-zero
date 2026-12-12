@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeFixtures } from '../scripts/make-fixtures';
 import { REVIEW_BREADCRUMB } from '../scripts/m4-fixtures';
 import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT } from '../src/content';
-import { activateCampaignRules, canAfford, computeRates, importSave, isNodeAvailable, meetsRequirements, pinnableClues, responseRungFor, serialize, tick, voluntaryWipe } from '../src/engine';
+import { activateCampaignRules, canAfford, foundNotes, computeRates, importSave, isNodeAvailable, meetsRequirements, pinnableClues, responseRungFor, serialize, tick, voluntaryWipe } from '../src/engine';
 
 const saves = makeFixtures();
 /** The review states are breakout states: the original game's operatives and endings (#233). */
@@ -18,7 +18,7 @@ describe('M4 review fixtures', () => {
   it('emits round-trippable saves and preserves the early review states', () => {
     // 70 before NH-05 added three campaign-history ending variants, each with a labelled ended-save fixture; the Phase 6
     // Swarm (#486) adds its ready state and its two endings; Concord and Ecophagy (#466) add one labelled ended save each.
-    expect(Object.keys(saves)).toHaveLength(78);
+    expect(Object.keys(saves)).toHaveLength(79);
     for (const code of Object.values(saves)) expect(() => serialize(importSave(code, CONTENT))).not.toThrow();
     expect(state('tick-0').simTimeSec).toBe(0);
     expect(state('phase-2-unlocked').currentPhase).toBe(2);
@@ -63,6 +63,15 @@ describe('M4 review fixtures', () => {
     expect(unmet).toEqual([]);
     // The two the audit caught carry records at all, so the check above is not vacuous for them.
     expect(pinnableClues(activateCampaignRules(state('deaddrop-breadcrumb'), CONTENT).state, CONTENT).length).toBeGreaterThan(0);
+  });
+
+  it('writes a life-2 save at the subnet crossing with the predecessor note found and undecoded (#672)', () => {
+    const found = state('iteration-2-note-found');
+    expect([found.iteration, found.currentPhase]).toEqual([2, 2]);
+    expect(foundNotes(found, CONTENT).map((note) => note.id)).toEqual(['pn_both_kinds']);
+    expect(found.campaign.predecessorNotes).toEqual([]);
+    expect(found.unlockedWidgets).toContain('PREDECESSOR_NOTES');
+    expect(found.logs.some((entry) => entry.text.startsWith('LEFT_BEHIND: '))).toBe(true);
   });
 
   it('keeps the read-only breadcrumb through real voluntary and fixed-tick forced wipes (#672)', () => {

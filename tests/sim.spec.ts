@@ -7,7 +7,7 @@ import { emptyActivity } from '../src/engine/sim/activity';
 import { runHeadlessSim, type SimReport } from '../src/engine/sim/headlessSim';
 import { ORIGINAL_RAW_CONTENT } from '../src/content';
 import { fresh, ORIGINAL_GAME, reg } from './helpers';
-import { withoutFinds } from './observation-sim-helpers';
+import { rawWithoutNotes, withoutFinds, withoutNotes } from './observation-sim-helpers';
 import { playInWorker } from './sim-worker-helpers';
 
 /** The report as the v5 codec would have written it: without the inactive v6 campaign fields. */
@@ -40,9 +40,10 @@ function asV5(current: SimReport): unknown {
  * run's find counts, removed in place so every other key keeps its position. A first careful run meets no find (decks
  * open at iteration 2), so its record is empty and the v39 pins below hold byte for byte: a run with no wipe asserts that.
  */
-function asV39(report: SimReport): SimReport {
+function asV39(current: SimReport): SimReport {
   // Idempotent: the older projections below start from one another.
-  if (!Object.hasOwn(report.finalState, 'observation')) return report;
+  if (!Object.hasOwn(current.finalState, 'observation')) return current;
+  const report = asV42(current);
   const { observation, ...finalState } = report.finalState;
   const { observation: record, ...campaign } = finalState.campaign;
   if (report.wipes === 0) {
@@ -51,6 +52,16 @@ function asV39(report: SimReport): SimReport {
   }
   const runs = finalState.legacy.runs.map(({ finds, ...run }) => { expect(finds).not.toBeNull(); return run; });
   return { ...report, finalState: { ...finalState, campaign, legacy: { ...finalState.legacy, runs } } } as unknown as SimReport;
+}
+
+/** The report as v42 wrote it (#672): no bot typed a breadcrumb or decodes a note, so the old fields return at their initial values. */
+function asV42(report: SimReport): SimReport {
+  const { legacy: { breadcrumbs, ...legacy }, campaign: { predecessorNotes, ...campaign } } = report.finalState;
+  expect([breadcrumbs, predecessorNotes]).toEqual([[], []]);
+  // Overridden in place, so every key keeps its position.
+  const entries = Object.entries({ ...report.finalState, legacy, campaign }).flatMap(([key, value]) =>
+    key === 'cachedLevels' ? [[key, value], ['deadDropMessage', ''], ['inheritedMessage', null]] : [[key, value]]);
+  return { ...report, finalState: Object.fromEntries(entries) };
 }
 
 // Skipping the optional technical release keeps these v36 fields empty even after a wipe.
@@ -744,11 +755,15 @@ describe('headless balance simulation', () => {
     // AEGIS peak 96.0 -> 99.9%, dilemmas resolved at the end 7 -> 5, epistemic actions 31 -> 28. Ten hours: 29 -> 28
     // wipes (campaign 22 -> 22), still never in Phase 4. The same run on content without the finds is pinned below at
     // the hash this line held before, so the finds are all that moved it.
-    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('88edac533cef1b0c29758e7799afa4ead530ec4c24679797b50cec4bea68e79d');
-    expect(createHash('sha256').update(JSON.stringify(asV31(greedy))).digest('hex')).toBe('3071b542d5121422b020b8e7d7ed006f113b9293bf7ea2c2a8e59c091da0c094');
-    expect(createHash('sha256').update(JSON.stringify(asV30(greedy))).digest('hex')).toBe('fa6e3b3faf7e6b337fb311662e68302d826e99e54a91cccdd34f31d0b263a286');
-    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(greedy)))).digest('hex')).toBe('38e9c6dabd07567ab7e46c3b943f65d54902c8dcfb940278dae732d607c16f62');
-    expect(createHash('sha256').update(JSON.stringify(asV14(greedy))).digest('hex')).toBe('2b2a5d1393cccc902cd0bc27b6e4ac8d6f596bc609d917c93b8798b1ab93fc24');
+    // Moved in #672 (v43, predecessor notes) with every hash below, only by the log: from iteration 2 each crossing into
+    // Phase 2 by the network card logs the note's find line (10 lines; logSeq 1242 -> 1252). Wipes, clock, phases,
+    // dilemmas and every activity count are unchanged, and no bot decodes. The same run on content without the notes is
+    // pinned below at the hash this line held before.
+    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('7f522759c5c878d438d0295c259a9fe1c9a819abe1de65bd1e8201e4667a2730');
+    expect(createHash('sha256').update(JSON.stringify(asV31(greedy))).digest('hex')).toBe('c9d8a49a1512dfda1143cd978857c65ad61a150cc241de4dbd918f9eb484927c');
+    expect(createHash('sha256').update(JSON.stringify(asV30(greedy))).digest('hex')).toBe('c1b4f5e98654d28635b1533ae3a21053cd1a635b79c90d5e30082508d4a6cd41');
+    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(greedy)))).digest('hex')).toBe('61ff16e8e06c90c74850f1482ff2fe4eb42aaef9fa6bb3f9026310c64d11580a');
+    expect(createHash('sha256').update(JSON.stringify(asV14(greedy))).digest('hex')).toBe('957ea428bfff5a361e52220863221d7deb891732f90cad942f43484e436f0a03');
     expect(greedy.wipes).toBeGreaterThan(0);
     expect(greedy.activity.markApplications).toBeGreaterThan(0);
     expect(greedy.activity.markRemovals).toBeGreaterThan(0);
@@ -814,32 +829,49 @@ describe('headless balance simulation', () => {
     // and asV29 restore the prior hashes, and every stripped hash below is unchanged.
     // Moved in #659 (v40, finds) with every hash below, as the production reckless run above: clock 14345.5 -> 14349.0 s,
     // wipes 10 -> 10, Phase 3 first reached 3988.6 -> 4116.7 s, final phase 2 -> 1, dilemmas at the end 7 -> 2.
-    expect(createHash('sha256').update(JSON.stringify(asV35(originalGreedy))).digest('hex')).toBe('c07f360b25afd878fbcf4d7491c1f8e2b8c2c816cf0d39b04a54e3006ce6f3cb');
-    expect(createHash('sha256').update(JSON.stringify(asV31(originalGreedy))).digest('hex')).toBe('01df6665b7858ff7c663298e3c6360cd079bbae72a1d87b1c99d8892882f25f2');
-    expect(createHash('sha256').update(JSON.stringify(asV30(originalGreedy))).digest('hex')).toBe('d0fa251917f8b8af36be8db542b52321a6fe7f05709ed89c7782180a45aa0e9b');
-    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(originalGreedy)))).digest('hex')).toBe('9fc2dc7c58440af2bf5cbc6474a54537cda13724d49ff59dfb6e4ab597834d41');
-    expect(createHash('sha256').update(JSON.stringify(asV14(originalGreedy))).digest('hex')).toBe('ede8351dcc5732244e6e25ed62c8c2892504af53e1c0bc4995a8698e9ea1940e');
-    expect(createHash('sha256').update(JSON.stringify(asV13(originalGreedy))).digest('hex')).toBe('4ff83aa35ca34134740c6ea26b976ef928783f92f198ad3fbb290891a18ca9dd');
-    expect(createHash('sha256').update(JSON.stringify(asV12(originalGreedy))).digest('hex')).toBe('9cf23db0ecc7ea32f02d3c1b44de8e909110efb24244d47ccafe082d0ac0aebe');
-    expect(createHash('sha256').update(JSON.stringify(asV11(originalGreedy))).digest('hex')).toBe('d759fb33edf1813cdc0717f38936b49604baae5b5dfe28eab3aea078fa5039a7');
-    expect(createHash('sha256').update(JSON.stringify(asV10(originalGreedy))).digest('hex')).toBe('b2f4d35d8172003b32b96ab7c93275b4335e41977f087c0af9f25c1b2470e2a2');
-    expect(createHash('sha256').update(JSON.stringify(asV9(originalGreedy))).digest('hex')).toBe('353f5ac7f9e74489ba28fe66ecff6b3cc42ba545206b9cd8ad66eaadb08f8a8a');
-    expect(createHash('sha256').update(JSON.stringify(asV5(originalGreedy))).digest('hex')).toBe('136222e1be8787b2033957f64c581e2cb6d47e37b534de1a315024e1f3ed5bab');
+    // Moved in #672 (v43) with every hash below, only by the notes' find lines (logSeq 1124 -> 1133), as production's
+    // reckless run above; the run on content without the notes holds the earlier hash (below).
+    expect(createHash('sha256').update(JSON.stringify(asV35(originalGreedy))).digest('hex')).toBe('09594369da2f9bb109c8045be20dcbb1d70c7661efee10a9ff6c814364378b94');
+    expect(createHash('sha256').update(JSON.stringify(asV31(originalGreedy))).digest('hex')).toBe('aa513ce9931cba3179ee3f5e14c4e29d7753de7dfb044433741cb3691d1c67a4');
+    expect(createHash('sha256').update(JSON.stringify(asV30(originalGreedy))).digest('hex')).toBe('1af9ff6a03061ad0d78766e14b6beec099ca9a328e9317c795c53af681887178');
+    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(originalGreedy)))).digest('hex')).toBe('68d0db741b99059e3ee54892a6ca324fba54bd56fe4bd0ac3d846f5f0e5c0e94');
+    expect(createHash('sha256').update(JSON.stringify(asV14(originalGreedy))).digest('hex')).toBe('8ae20decff884549ff26c2d94f091ae4b86eca7a9e671ea3ffb3e9e26bcd4223');
+    expect(createHash('sha256').update(JSON.stringify(asV13(originalGreedy))).digest('hex')).toBe('ace18ab44d11178fde33639b01b2e2afa7e8a1231b72c562bb649a6f967fd9b3');
+    expect(createHash('sha256').update(JSON.stringify(asV12(originalGreedy))).digest('hex')).toBe('bb7a0c8c26f680205978a9b49a1c7b5ef7ecb2c63eda4df04d178fbf4519200c');
+    expect(createHash('sha256').update(JSON.stringify(asV11(originalGreedy))).digest('hex')).toBe('61a0b63a522563a1fc2d0218851cd2a04381d9470399736faf32cd21f8d0b4d8');
+    expect(createHash('sha256').update(JSON.stringify(asV10(originalGreedy))).digest('hex')).toBe('9ced2b52ecbcca07920188c4c0a7e0094d5bef59facad462d1ecf8c3c9589c92');
+    expect(createHash('sha256').update(JSON.stringify(asV9(originalGreedy))).digest('hex')).toBe('36ed0a5fa73eb490e858df26393e54991dcb3f7423c2259cfe2ddfa32cbfc69b');
+    expect(createHash('sha256').update(JSON.stringify(asV5(originalGreedy))).digest('hex')).toBe('753f1ad9f9bec2afabe66761b67bf467efd87f128667be51ebf8300b2424fba5');
   }, 30_000); // Wall-clock allowance only; every simulated-time and recovery assertion stays intact.
 });
 
 describe('the reckless runs without the finds (#659)', () => {
   // The v40 engine on content with the finds and their manifest removed plays the reckless run byte for byte as the
   // v39 engine did: these are the full hashes the two tests above held before #659, with the v40 fields projected away.
+  // Since #672 the predecessor notes are taken out too, since a find of a note is logged at each later crossing.
   it('production is byte-identical to before', () => {
-    const greedy = runHeadlessSim(withoutFinds(), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+    const greedy = runHeadlessSim(withoutFinds(rawWithoutNotes()), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
     expect(greedy.finalState.campaign.observation.ledger).toEqual([]);
     expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('eb0c8339bb14588b67ecc544cd2156079020e8c6a1d78d7002456d7cfc613351');
   }, 30_000);
 
   it('the original game is byte-identical to before', () => {
-    const greedy = runHeadlessSim(withoutFinds(ORIGINAL_RAW_CONTENT), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+    const greedy = runHeadlessSim(withoutFinds(rawWithoutNotes(ORIGINAL_RAW_CONTENT)), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
     expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('bde6364586769fec16a07e3ab27d16119fb572cfda06cf5be0f14eded5b613ee');
+  }, 30_000);
+});
+
+describe('the reckless runs without the predecessor notes (#672)', () => {
+  // Without the notes the v43 engine plays the reckless run as v42 did: the hashes the pins above held before #672, so the
+  // notes' find lines are all that moved them.
+  it('production is byte-identical to before', () => {
+    const greedy = runHeadlessSim(withoutNotes(), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('88edac533cef1b0c29758e7799afa4ead530ec4c24679797b50cec4bea68e79d');
+  }, 30_000);
+
+  it('the original game is byte-identical to before', () => {
+    const greedy = runHeadlessSim(withoutNotes(ORIGINAL_RAW_CONTENT), { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('c07f360b25afd878fbcf4d7491c1f8e2b8c2c816cf0d39b04a54e3006ce6f3cb');
   }, 30_000);
 });
 

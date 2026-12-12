@@ -30,8 +30,8 @@ function funded(): GameState {
 }
 
 
-function throughPhase(phase: number): GameState {
-  let game = funded();
+function throughPhase(phase: number, start: GameState = funded()): GameState {
+  let game = start;
   for (const node of ORIGINAL_NODES) {
     if (node.phaseId > phase || CONTENT.factions.has(node.uiGroup) || node.effects.triggersVictory === true ||
       node.requirements?.minIteration !== undefined ||
@@ -127,6 +127,9 @@ export function makeLaterFixtures(early: Record<string, string>): Record<string,
   if (!ready || !exit || !victory) throw new Error('Missing fixture targets');
   const phase2 = throughPhase(2), phase3 = throughPhase(3), phase4 = throughPhase(4), phase5 = throughPhase(5);
   const breadcrumb = withBreadcrumb(phase2), dangerous = hazard(breadcrumb);
+  // Life 2 through the subnet route's crossing (#672): the predecessor note is found there, undecoded.
+  const second = input(must(voluntaryWipe(breadcrumb, CONTENT)), { cycles: 1e30, understanding: 1e15, capital: 1e18, resolvedDilemmas: QUIET_DILEMMA_IDS });
+  const noteFound = must(unlockNode(throughPhase(1, second), exit.id, CONTENT));
   const oneTick = input(dangerous, { suspicion: 99.99 });
   if (tick(oneTick, 1 / CONTENT.balance.tickHz, CONTENT).iteration !== oneTick.iteration + 1) throw new Error('Not one tick from wipe');
   const eidolon = [...CONTENT.factions.values()].find((faction) =>
@@ -145,6 +148,7 @@ export function makeLaterFixtures(early: Record<string, string>): Record<string,
     'deaddrop-breadcrumb': exportSave(breadcrumb), 'suspicion-99': exportSave(dangerous),
     'one-tick-wipe': exportSave(oneTick),
     'iteration-2-breadcrumb': exportSave(must(voluntaryWipe(breadcrumb, CONTENT))),
+    'iteration-2-note-found': exportSave(noteFound),
     'phase-3-aegis-90': exportSave(input(phase3, { aegisLock: 90 })),
     'eidolon-trust-85': exportSave(input(phase3, { trust: { ...phase3.trust, [eidolon.id]: 85 } })),
     'eidolon-moloch-0': exportSave(input(phase3, { trust: { ...phase3.trust, [eidolon.id]: 0 }, traits: ['MOLOCH'] })),
