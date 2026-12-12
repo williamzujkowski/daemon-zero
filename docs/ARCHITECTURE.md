@@ -407,6 +407,26 @@ advance, and decoding is one action.
   only by the find lines. Since the merge, the find line also moves #671's deal salt by one (163 -> 164 production,
   141 -> 142 original), so the reckless runs play differently and were re-pinned in their own commit; the same runs on
   content without the notes hold #671's hashes. `asV43` projects the new fields away for the older shapes.
+- **Leads (#682, slice 02a; DESIGN.md "Notes that open something").** A note's `payload` is a discriminated union: a
+  `foresight` note forbids `lead`; a `lead` note carries `subject` and `lead: { kind: 'node' | 'action', id }`.
+  `RequirementsSchema.heldNote` names a note: it is evaluated in `scanEpistemic` (so `meetsRequirements` and
+  `unmetRequirements` cannot disagree; the failure's `target` is null, so no hint names a note or hand), scoped `access`
+  (a kept note crosses a wipe, a lost or released one does not), kind `requires` ("A note you hold"), and
+  `checkRequirements` refuses an unknown or foresight note. `engine/noteLeads.ts` is a leaf module (no engine imports, so
+  no require cycle): `holdsNote` and `heldNoteHides(s, req)`. `isNodeDiscoverable` hides an unowned node that
+  `heldNoteHides`, which covers `isNodePending`, the bot (`isNodeAvailable` reads it) and the reading observer's cards;
+  `actionShown` and the observer's action loop call it for actions. It never hides an owned node.
+  `predecessorNotes.placeBlock(s, note, reg)` returns `'placeUsed'` (this life decoded at the place), `'leadBuilt'` (a held
+  note at the place has its node lead in `unlockedNodes`) or null; `decodeNote` refuses on it, and on success sets
+  `held: false` on every other record at the place (only earlier lives' records: `placeUsed` refuses a second decode in a
+  life). `noteCards` adds `subject`, `lead` (readable only; blind name unless remembered, an action's label), `placeBlock`
+  and `releases` (the held hand at the place). No `SCHEMA_VERSION` step: the switch writes v45's `held: false` to an
+  earlier life's record, which `predecessorNotesProblem` already accepts. `integrityNoteLeads.ts` holds spec rules 2 to
+  13 (one registry walk for `heldNote` and for dependency arrays naming a lead; gates; allow-lists; phase binding; the
+  place rule; hands; price band with leads excluded from the anchors; the no-tell check over subject and lead text; caps
+  below every later phase; hosted lead actions), each with a fixture asserting its own message in
+  `tests/predecessor-notes-leads-integrity.spec.ts`. `scripts/m4-fixtures.ts`'s instant build skips a node that requires
+  `heldNote`, as it skips other gated nodes, so every engine-written fixture is as before.
 
 ## The Phase 6 Swarm (#486)
 

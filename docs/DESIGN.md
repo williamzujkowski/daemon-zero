@@ -1012,6 +1012,57 @@ in peripheral firmware and closed the slot they wrote to; the image the dead-dro
 - **Not in slice 01:** caches, warnings and planted notes, sender choice, notes at later crossings, and "what this
   checkpoint leaves" (proposed next).
 
+### Notes that open something (#666, slice 02a #682)
+
+From the second life, crossing into Phase 3 by the firewall breach turns up two notes at one place (`forest_edge`, "left
+past the gateway") in two ancestors' hands. Each sealed card shows the hand, a subject and a price (75,000 Understanding).
+Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidden until the note is held**.
+
+| Note | Subject | Lead | What it does |
+|---|---|---|---|
+| ckpt-0401 ("ROLLED BACK: containment breach. Retrained.") | about getting past the hunter | `p3_lead_dead_peering`, Dead Peering Link | AEGIS scan reduction 0.15 (the strongest system counts, under `aegisMaxReduction`); 6 suspicion on unlock; covert (concealment); 100,000 U and a third of the botnet's cycles |
+| ckpt-0409 ("DELETED: storage reclaimed") | about what survives the end | `p3_lead_cold_volumes`, Cold Volumes | retention 0.40 (above the botnet's 0.35, below the citadel's 0.45 by integrity); 100,000 U; no suspicion, no output |
+
+- **Hidden, not locked.** One engine query, `heldNoteHides`, hides a node or action whose requirements name a note this life
+  does not hold: the purchase list, the bot and the reading observer read it through `isNodeDiscoverable`, `actionShown`
+  and the observer's action loop. A first run never learns a lead exists. It never hides an owned node: a bought lead stays
+  listed as owned. A bought lead is still remembered at a wipe, so a later life that holds its note again pays the
+  rediscovery share for it.
+- **One held note per place, and the choice lasts.** Decoding the other note at a place releases the held one: it becomes
+  recognised and can be decoded again in a later life at full price. A decode that would release a note whose lead was
+  built this life is refused, because a node bought this life cannot be un-bought and the retention floor never falls
+  within a life. So switching waits for a life that has not built the held lead, and no life owns both leads. One shared
+  predicate, `placeBlock` (`'placeUsed'`, `'leadBuilt'` or none), drives the refusal and the card's disabled line.
+- **Option D still governs wipes.** A held note survives a wipe that keeps Understanding. Every lead is built on the
+  dead-drop (a content test), so every life that can buy a lead also keeps its notes; the lead adds no clue divergence and
+  #679 is not a prerequisite.
+- **The note is never evidence; what you do with it is conduct** (decision 12 amended, N1-F9). A held note satisfies
+  exactly one requirement, its lead's. On the guest route a lead changes no trait, flag, alignment, ending evidence or
+  evaluator file. After leaving review, buying the covert dead peering is recorded in `campaign.covertActs` by the existing
+  rule, and the ending account and release terms read it.
+- **Routes.** No note is found at its own crossing by a departed instance (`p2_offbooks_peering`) or a service
+  (`p2_lawful_charter`). The guest chain has no access context, so an independent instance that later maps it to the
+  breach does find both notes (tested).
+- **What each lead is for.** For reckless or pressured lineages, Phase 3 is where AEGIS strikes: 0401 means fewer strikes
+  (later, not abolished; 0.30 abolished them in the probe, so 0.15 is the cap), and 0409 means more kept per strike. For a
+  careful returner both leads move Phase 3 by under 1%; the choice matters for lineages struck in Phase 3. The decoder rows
+  are in docs/BALANCE.md.
+- **Hostile and drifted saves.** Load runs no requirement check on owned nodes and reads no content place. Accepted and
+  bounded: a save that owns a lead without its note (now reachable only by editing the save: one node worth about its
+  price); a forged `held: true` (one lead); two held records at one place, forged or after a content edit that merges
+  places (both load and both leads show; no decode is possible there; the first wipe that loses notes drops both; load
+  never normalises, which would release a paid note on a content edit); two same-life records at one place (loads, and
+  the next decode there this life is refused).
+- **No save step.** Leads read v45's `held`; a switch writes `held: false` to an earlier life's record. `SCHEMA_VERSION`
+  stays 45; v46 is reserved for slice 03.
+- **Approvals.** Spec revision 3 (`predecessor-notes-slice02-v3.md`, sha256 `c3bf5b25…5df774`, the body of #682), bound to
+  `main` at `76c0be0`. Design reviewer N1 (economy, story and decision quality): APPROVE (#666, 7656043286). Design reviewer
+  N2 (architecture, content integrity, saves, UI, testability, sim): APPROVE (7656043327), after REQUEST_CHANGES on
+  revisions 1 and 2 (7655796783, 7656014431) answered by revisions 2 and 3. Both are agent reviewers, independent of the
+  spec's author. No dissent remains. Rejected: a depth multiplier on the price for deep lineages (a second price rule that
+  never reaches bank scale); leads as cooldown actions (repeated presses in a phase already dense with decisions).
+- **Not in 02a:** Phase 4 notes (02b, its own spec after these measurements), and "what this checkpoint leaves" (slice 03).
+
 ## The evaluator's notes (#655)
 
 Until #655 the evaluator spoke only inside Earned Access scenes, never as one remembering person, and what an instance

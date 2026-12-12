@@ -12,6 +12,7 @@ import { SIM_POLICIES } from '../src/engine/sim/policies';
 import { inCampaign, withoutAssignment, withoutNotes } from './assignment-sim-helpers';
 import { secondIteration, withoutFinds } from './observation-sim-helpers';
 import { opportunistPolicy, reporterPolicy } from './observation-sim-policies';
+import { notesBaseline, notesDecoder, type DecoderRecord } from './notes-decoder-policies';
 
 /** Production with the guest's source taken off the kernel log (#460): the kernel-log test's comparison run. */
 function unrouted(raw: RawContent) {
@@ -42,6 +43,17 @@ function campaignRoute(id: string) {
   return runPolicySim(CONTENT, inCampaign(resolvePolicy(SIM_POLICIES, id)), { maxSimSec: SIM_BUDGET_SEC });
 }
 
+/**
+ * The notes decoder (#682) or its baseline over `base`, under campaign rules for the sim budget, as the app admits every game:
+ * the run's totals and one row per life (tests/notes-decoder-policies.ts).
+ */
+function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean) {
+  const record: DecoderRecord = { lives: [] };
+  const base = resolvePolicy(SIM_POLICIES, id);
+  const report = runPolicySim(CONTENT, inCampaign((decode ? notesDecoder : notesBaseline)(base, record)), { maxSimSec: SIM_BUDGET_SEC });
+  return { policy: id, decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending, lives: record.lives };
+}
+
 export const SIM_SCENARIOS = {
   /** The careful run on production: tests/sim.spec.ts's shared report and its determinism replay. */
   careful: () => runHeadlessSim(CONTENT, careful),
@@ -69,6 +81,11 @@ export const SIM_SCENARIOS = {
   opportunistSalt1: () => readingFinds(opportunistPolicy(6), 6, 1),
   reporterSalt0: () => readingFinds(reporterPolicy(5), 5, 0),
   reporterSalt1: () => readingFinds(reporterPolicy(5), 5, 1),
+  /** The notes decoder and its baselines (#682, tests/notes-decoder-sim.spec.ts): careful returns and the reckless bot. */
+  decoderCareful: () => decoderRun('STEALTH_RETURN', true),
+  baselineCareful: () => decoderRun('STEALTH_RETURN', false),
+  decoderReckless: () => decoderRun('GREEDY', true),
+  baselineReckless: () => decoderRun('GREEDY', false),
 };
 
 export type SimScenario = keyof typeof SIM_SCENARIOS;

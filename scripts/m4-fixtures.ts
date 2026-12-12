@@ -35,6 +35,8 @@ function throughPhase(phase: number, start: GameState = funded()): GameState {
   for (const node of ORIGINAL_NODES) {
     if (node.phaseId > phase || CONTENT.factions.has(node.uiGroup) || node.effects.triggersVictory === true ||
       node.requirements?.minIteration !== undefined ||
+      // A lead (#682) is hidden until its note is held, and the instant build decodes no note.
+      node.requirements?.heldNote !== undefined ||
       // A milestone's node (the fusion pilot's Q>1 shot, #482) waits on an action the instant build does not take.
       node.requirements?.requiredNarrativeFlag !== undefined ||
       (node.effects.unlocksPhase ?? phase) > phase) continue;

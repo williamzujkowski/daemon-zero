@@ -92,3 +92,34 @@ export function noteLostFoundAgain(): GameState {
   const funded = input(noteLost(), { cycles: 1e18, understanding: 1e6, pendingDilemma: null });
   return input(acknowledgeStory(bought(funded, ROUTE_TO_CROSSING, 'found-again fixture')), { understanding: 1000, pendingDilemma: null });
 }
+
+/** The subnet route from the network card to the firewall breach, the dead-drop included, in the unit tests' order. */
+const ROUTE_TO_BREACH = ['p2_arp_discovery', 'p2_log_spoofer', 'p2_smart_hvac_hijack', 'p2_deaddrop_firmware', 'p2_gpu_cluster_parasite', 'p2_admin_keylogger', 'p2_firewall_breach'];
+/** FIXTURE funds for the subnet route and its memory: the only stated inputs. */
+const BREACH_FUNDS: Partial<GameState> = { cycles: 1e19, understanding: 1e6, memoryCap: 2 ** 40, pendingDilemma: null };
+
+/**
+ * Life 2 at the Phase 3 crossing (#682): ckpt-0389's note decoded at the Phase 2 crossing (so its card is read-only), funds
+ * set, then the subnet route bought to the firewall breach, which finds the two notes at forest_edge. Understanding is then
+ * set to 200,000, enough for one decode and a lead. Every step is a public action from the engine-written fixture.
+ */
+export function leadsFound(): GameState {
+  const funded = input(decodedInLifeTwo('leads fixture'), BREACH_FUNDS);
+  return input(acknowledgeStory(bought(funded, ROUTE_TO_BREACH, 'leads fixture')), { understanding: 200_000, pendingDilemma: null });
+}
+
+/** Life 3 at the breach after life 2 decoded ckpt-0401 and the dead-drop kept it: ckpt-0409's card says it releases 0401. */
+export function leadsThirdLife(): GameState {
+  const held = decodeNote(acknowledgeStory(leadsFound()), 'pn_past_the_hunter', CONTENT);
+  if (!held.ok) throw new Error('third-life fixture: ' + held.reason);
+  const third = input(nextLife(held.state, 'third-life fixture'), BREACH_FUNDS);
+  const crossed = bought(third, [...ROUTE_TO_CROSSING, ...ROUTE_TO_BREACH], 'third-life fixture');
+  return input(acknowledgeStory(crossed), { understanding: 200_000, pendingDilemma: null });
+}
+
+/** Life 3 at tick 0 after the planned wipe that kept ckpt-0401 (the dead-drop's floor). Nothing is stated after the wipe. */
+export function leadKeptTickZero(): GameState {
+  const held = decodeNote(acknowledgeStory(leadsFound()), 'pn_past_the_hunter', CONTENT);
+  if (!held.ok) throw new Error('tick-zero fixture: ' + held.reason);
+  return nextLife(held.state, 'tick-zero fixture');
+}
