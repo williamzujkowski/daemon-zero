@@ -34,8 +34,8 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/ui-action-hosts.spec.ts': 25,
   'tests/assignment-window.spec.ts': 20,
   // 27 s in CI under coverage once #671 raised its budget to 7.75 h (about 14 s at 6.25 h), 35-36 s on slow runners.
-  // Since #669 the 7.75 h run plays in a worker: 8.6 s in CI on PR #684's first head (a70616c), whose shard's other tests
-  // took a median 1.34 times as long as on bfa4244.
+  // Since #669 the 7.75 h run plays in a worker: 8.6 s in CI on PR #684's first head (a70616c), a slow runner: its shard's
+  // other tests took a median 1.34 times as long as on bfa4244 (reviewer T2: 1.38-1.46x per file).
   'tests/retraining-audit.spec.ts': 9,
   'tests/ending-saves.spec.ts': 18,
   'tests/routine-activity.spec.ts': 18,

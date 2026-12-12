@@ -1443,8 +1443,8 @@ replay's own state at that step from a fixture, so the merged report keeps every
 
 Measured on #669 again, on main at 69b88cf, for the retraining audit. Its 7.75 h run gives byte-identical rows at 76c0be0
 and 69b88cf (the model card did not change it) and took 4.4-6.3 s alone without coverage and 14.8 / 17.4 s with it on a
-2-core container. In hosted CI under coverage, over twelve heads since cb6073e, it took 17.9-24.3 s on nine and
-35.1, 36.1 and 36.4 s on three (main 69b88cf and PR heads 41cf5ca and 61ae91a), which failed its 30 s. The failing shards'
+2-core container. In hosted CI under coverage, over fourteen heads since cb6073e, it took 17.9-25.5 s on ten and
+34.2, 35.1, 36.1 and 36.4 s on four (main 69b88cf and PR heads bbe76e1, 41cf5ca and 61ae91a), which failed its 30 s. The failing shards'
 blob reports show slow runners, not a heavier neighbour: every test common to a passing run took a median 1.74, 1.83 and
 1.93 times as long, and the shard 502-529 s against 302-311 s. In a worker it took 8.6 s in CI (PR #684's first head,
 a70616c, a runner at 1.34 times bfa4244's), and 5.0-7.4 s locally with or without coverage. CI's merged `unit coverage`
