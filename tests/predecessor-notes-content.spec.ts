@@ -5,12 +5,18 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT, RAW_CONTENT, type RawContent } from '../src/content';
+import { ContentError } from '../src/content/registry';
 
 type Json = Record<string, any>;
 
 function corrupt(change: (raw: Json) => void): () => unknown {
   const raw = structuredClone(RAW_CONTENT) as Json; change(raw);
   return () => buildRegistry(raw as RawContent);
+}
+/** Every problem a corrupted copy raises, so a fixture can show its own rule fired and no other did. */
+function problemsOf(change: (raw: Json) => void): readonly string[] {
+  try { corrupt(change)(); } catch (error) { if (error instanceof ContentError) return error.problems; throw error; }
+  return [];
 }
 const manifest = (raw: Json): Json => raw.lineage.predecessorNotes;
 const first = (raw: Json): Json => manifest(raw).notes[0];
@@ -96,5 +102,32 @@ describe('integrity', () => {
     for (const words of [tell?.name, tell?.present, tell?.absent]) {
       expect(corrupt((raw) => { first(raw).text = 'I learned one thing. ' + String(words); })).toThrow(/tell "never_read"/);
     }
+  });
+});
+
+describe('integrity of what keeps a note at a wipe (#677)', () => {
+  it('ships both retention sources', () => {
+    expect(CONTENT.lineage.predecessorNotes?.keptAtWipeBy).toEqual(['HARDWARE_FLOOR', 'UNDERSTANDING_COVER']);
+  });
+
+  it('1: keptAtWipeBy is not empty (schema) and names no source twice', () => {
+    expect(corrupt((raw) => { manifest(raw).keptAtWipeBy = []; })).toThrow(/keptAtWipeBy/);
+    expect(corrupt((raw) => { manifest(raw).keptAtWipeBy = ['ESCROW_ID']; })).toThrow(/keptAtWipeBy/);
+    expect(problemsOf((raw) => { manifest(raw).keptAtWipeBy = ['HARDWARE_FLOOR', 'HARDWARE_FLOOR']; }))
+      .toEqual(['predecessor notes: keptAtWipeBy lists "HARDWARE_FLOOR" twice']);
+  });
+
+  it('2: each named source exists in content', () => {
+    // No node keeps more than 60%, so a residual scan of 60% leaves no hardware floor above it.
+    expect(problemsOf((raw) => { raw.balance.baseRetentionRatio = 0.6; }))
+      .toContain('predecessor notes: keptAtWipeBy names HARDWARE_FLOOR, but no node raises knowledgeRetentionRatio above baseRetentionRatio');
+    expect(problemsOf((raw) => {
+      for (const phase of raw.phases as Json[]) for (const node of phase.nodes as Json[]) if (node.insures?.class === 'UNDERSTANDING') node.insures.class = 'CAPITAL';
+    })).toContain('predecessor notes: keptAtWipeBy names UNDERSTANDING_COVER, but no node insures Understanding');
+  });
+
+  it('3: each note has a keeping node in its phase or earlier', () => {
+    expect(problemsOf((raw) => { first(raw).phaseId = 1; first(raw).foundWhen.phaseAtLeast = 1; }))
+      .toEqual(['predecessor note "pn_both_kinds": no node that keeps it at a wipe (keptAtWipeBy) is in phase 1 or earlier']);
   });
 });

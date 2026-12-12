@@ -1,7 +1,7 @@
 /**
  * Notes earlier checkpoints left (#672, slice 01 of #666). Finding is a pure query over lasting keys, logged where a
- * purchase changes its answer; nothing about finding is saved. Decoding pays a flat Understanding price once per campaign
- * and writes `{ id, iteration, answer }` to the campaign record. A note is never evidence: it grants and gates nothing.
+ * purchase changes its answer; nothing about finding is saved. Decoding pays a flat Understanding price and writes
+ * `{ id, iteration, held, answer }` to the campaign record; a wipe that loses Understanding loses the reading (#677). A note is never evidence: it grants and gates nothing.
  */
 import type { ContentRegistry } from '../content/registry';
 import { CostSchema, type Cost } from '../content/schema';
@@ -23,7 +23,8 @@ export function foundNotes(s: GameState, reg: ContentRegistry): PredecessorNote[
   return notesOf(reg).filter((note) => s.iteration >= note.minIteration && meetsRequirements(s, note.foundWhen, reg));
 }
 
-const decodedIds = (s: GameState): Set<string> => new Set(s.campaign.predecessorNotes.map((entry) => entry.id));
+/** The notes this life holds: decoded in it, or decoded earlier and kept by every wipe since (#677). */
+const heldIds = (s: GameState): Set<string> => new Set(s.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id));
 
 /**
  * Draft-only, after a purchase: one log line for each note the purchase found, and the manifest's panel. A phase advances
@@ -35,7 +36,7 @@ export function logFoundNotes(before: GameState, d: GameState, reg: ContentRegis
   const was = new Set(foundNotes(before, reg).map((note) => note.id));
   const fresh = foundNotes(d, reg).filter((note) => !was.has(note.id));
   // A note the campaign already decoded reads free, so its line names no price (reviewer X, B1).
-  const decoded = decodedIds(d);
+  const decoded = heldIds(d);
   for (const note of fresh) {
     const template = decoded.has(note.id) ? manifest.foundLogDecoded : manifest.foundLog;
     pushLog(d, reg, fmt(template, { hand: note.hand, where: note.where, cost: compactAmount(note.cost.understanding) }), 'LORE');
@@ -49,7 +50,7 @@ const priceOf = (note: PredecessorNote): Cost => CostSchema.parse({ understandin
 /** Why `note` cannot be decoded now, or null. The place is read from content as it stands (reviewer U, U8). */
 function decodeBlocker(s: GameState, note: PredecessorNote, reg: ContentRegistry): string | null {
   if (!foundNotes(s, reg).some((entry) => entry.id === note.id)) return 'the note has not been found';
-  if (decodedIds(s).has(note.id)) return 'the note is already decoded';
+  if (heldIds(s).has(note.id)) return 'the note is already decoded';
   const placeOf = (id: string): string | undefined => notesOf(reg).find((entry) => entry.id === id)?.place;
   const thisLife = s.campaign.predecessorNotes.filter((entry) => entry.iteration === s.iteration);
   if (thisLife.some((entry) => placeOf(entry.id) === note.place)) return 'this life already decoded a note left there';
@@ -57,7 +58,7 @@ function decodeBlocker(s: GameState, note: PredecessorNote, reg: ContentRegistry
   return null;
 }
 
-/** Decodes a found note: pays its flat price through transactions and records it for the campaign. */
+/** Decodes a found note, sealed or recognised: pays its flat price through transactions and holds it in this life. */
 export function decodeNote(s: GameState, noteId: string, reg: ContentRegistry): ActionResult {
   if (s.ending !== null) return { ok: false, state: s, reason: 'the run has ended' };
   if (s.activeDilemmaId !== null) return { ok: false, state: s, reason: 'a dilemma is awaiting a decision' };
@@ -67,9 +68,26 @@ export function decodeNote(s: GameState, noteId: string, reg: ContentRegistry): 
   if (note === undefined) return { ok: false, state: s, reason: 'unknown note' };
   const reason = decodeBlocker(s, note, reg);
   if (reason !== null) return { ok: false, state: s, reason };
-  const d: GameState = { ...s, campaign: { ...s.campaign, predecessorNotes: [...s.campaign.predecessorNotes, { id: note.id, iteration: s.iteration, held: true, answer: null }] } };
+  // A note an earlier life decoded and a wipe lost is decoded again in place: the record keeps the latest paid life (#677).
+  const entry = { id: note.id, iteration: s.iteration, held: true, answer: null };
+  const earlier = s.campaign.predecessorNotes.some((record) => record.id === note.id);
+  const records = earlier ? s.campaign.predecessorNotes.map((record) => record.id === note.id ? entry : record) : [...s.campaign.predecessorNotes, entry];
+  const d: GameState = { ...s, campaign: { ...s.campaign, predecessorNotes: records } };
   payCost(d, priceOf(note));
   return { ok: true, state: d };
+}
+
+/**
+ * Draft-only, in the boot log after the insurance lines (#677): one line per note the ended life held, kept (LORE) or lost
+ * (WARN), as the wipe's preview split them. Nothing when no note was held.
+ */
+export function logNotesAtWipe(d: GameState, reg: ContentRegistry, notes: { kept: readonly string[]; lost: readonly string[] }): void {
+  const manifest = reg.lineage.predecessorNotes;
+  if (manifest === undefined) return;
+  for (const note of manifest.notes) {
+    if (notes.kept.includes(note.id)) pushLog(d, reg, fmt(manifest.keptLog, { hand: note.hand }), 'LORE');
+    else if (notes.lost.includes(note.id)) pushLog(d, reg, fmt(manifest.lostLog, { hand: note.hand }), 'WARN');
+  }
 }
 
 /**
@@ -94,7 +112,7 @@ export interface NoteCard {
 }
 
 export function noteCards(s: GameState, reg: ContentRegistry): NoteCard[] {
-  const decoded = decodedIds(s), found = new Set(foundNotes(s, reg).map((note) => note.id));
+  const decoded = heldIds(s), found = new Set(foundNotes(s, reg).map((note) => note.id));
   return notesOf(reg).filter((note) => found.has(note.id) || decoded.has(note.id)).map((note) => ({
     id: note.id, hand: note.hand, where: note.where, cost: { understanding: note.cost.understanding },
     decoded: decoded.has(note.id), text: decoded.has(note.id) ? note.text : null,

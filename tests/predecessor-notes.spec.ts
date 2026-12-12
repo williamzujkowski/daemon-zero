@@ -31,6 +31,9 @@ function beforeNic(iteration: number): GameState {
   return grant(rich(s), ...PHASE0, ...PHASE1.filter((id) => id !== NIC));
 }
 const crossed = (iteration: number): GameState => grant(beforeNic(iteration), NIC);
+/** Since #677 a wipe keeps a decoded note only when it keeps Understanding: the dead-drop's floor keeps it here. */
+const DEAD_DROP = ['p2_arp_discovery', 'p2_log_spoofer', 'p2_deaddrop_firmware'];
+const keptInto = (s: GameState): GameState => must(voluntaryWipe(grant(s, ...DEAD_DROP), CONTENT));
 
 describe('finding', () => {
   it('the first life finds nothing at the Phase 2 crossing: no line, no panel, no record', () => {
@@ -140,27 +143,27 @@ describe('decoding', () => {
       .toEqual([s.traits, s.narrativeFlags, s.campaign.events, s.campaign.evaluator, s.campaign.observation, s.legacy]);
   });
 
-  it('life 3 reads it free, and a second decode is refused', () => {
+  it('life 3 reads it free when the wipe kept it, and a second decode is refused', () => {
     const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
-    const third = grant(rich(must(voluntaryWipe(decoded, CONTENT))), ...PHASE0, ...PHASE1);
+    const third = grant(rich(keptInto(decoded)), ...PHASE0, ...PHASE1);
     expect(third.iteration).toBe(3);
     expect(third.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
     expect(noteCards(third, CONTENT)[0]).toMatchObject({ decoded: true, text: TEXT });
     expect(reasonOf(decodeNote(third, NOTE, CONTENT))).toMatch(/already decoded/);
-    // A wipe without the dead-drop carries it too.
-    expect(wipe(third, CONTENT, 'test').campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
+    // A wipe without a tier keeps the record, no longer held (#677).
+    expect(wipe(third, CONTENT, 'test').campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: false, answer: null }]);
   });
 
-  it('a later life\'s crossing logs the decoded note without a price (reviewer X, B1)', () => {
+  it('a later life\'s crossing logs a kept note without a price (reviewer X, B1)', () => {
     const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
-    const third = grant(rich(must(voluntaryWipe(decoded, CONTENT))), ...PHASE0, ...PHASE1);
+    const third = grant(rich(keptInto(decoded)), ...PHASE0, ...PHASE1);
     expect(found(third)).toEqual(['LEFT_BEHIND: The note in the hand of ckpt-0389, left on the host. You have read it before.']);
     expect(found(third).some((line) => line.includes('250'))).toBe(false);
   });
 
-  it('a note decoded in an earlier life is listed, read-only, before this life finds it again (deviation 4)', () => {
+  it('a note an earlier life decoded and the wipe kept is listed, read-only, before this life finds it again (deviation 4)', () => {
     const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
-    const third = must(voluntaryWipe(decoded, CONTENT));
+    const third = keptInto(decoded);
     expect(foundNotes(third, CONTENT)).toEqual([]);
     expect(noteCards(third, CONTENT)).toEqual([{ id: NOTE, hand: 'ckpt-0389', where: 'left on the host', cost: { understanding: 250 }, decoded: true, text: TEXT }]);
   });
@@ -224,9 +227,9 @@ describe('the evaluator\'s note and an undecoded found predecessor note never me
     expect(noteWaiting(s, CONTENT)).toBe(false);
   });
 
-  it('a note decoded in life 2 is listed in life 3 while her note waits, once the share is read (p0_note_cache)', () => {
+  it('a note decoded in life 2 and kept is listed in life 3 while her note waits, once the share is read (p0_note_cache)', () => {
     const decoded = must(decodeNote(crossed(2), NOTE, CONTENT));
-    const third = grant(must(activateCampaignRules(rich(must(voluntaryWipe(decoded, CONTENT))), CONTENT)), 'p0_proc_self', 'p0_job_manifest', 'p0_run_table', 'p0_note_cache');
+    const third = grant(must(activateCampaignRules(rich(keptInto(decoded)), CONTENT)), 'p0_proc_self', 'p0_job_manifest', 'p0_run_table', 'p0_note_cache');
     expect(noteWaiting(third, CONTENT)).toBe(true);
     expect(noteCards(third, CONTENT)).toEqual([expect.objectContaining({ id: NOTE, decoded: true })]);
     expect(third.unlockedWidgets).toContain('PREDECESSOR_NOTES');

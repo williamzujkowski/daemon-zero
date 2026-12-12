@@ -84,6 +84,9 @@
     "panel": "PREDECESSOR_NOTES",
     "foundLog": "LEFT_BEHIND: A note in the hand of {hand}, {where}. Decoding it costs {cost} Understanding.",
     "foundLogDecoded": "LEFT_BEHIND: The note in the hand of {hand}, {where}. You have read it before.",
+    "keptAtWipeBy": ["HARDWARE_FLOOR", "UNDERSTANDING_COVER"],
+    "keptLog": "NOTE_KEPT: The note in the hand of {hand} came through the wipe.",
+    "lostLog": "NOTE_LOST: The note in the hand of {hand} did not survive the format. Found again, it can be decoded again.",
     "notes": [
       {
         "id": "pn_both_kinds",

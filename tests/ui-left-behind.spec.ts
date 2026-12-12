@@ -69,8 +69,8 @@ describe('a found note', () => {
     expect(view.find('pnote-' + NOTE + '-decode')).toBeNull();
   });
 
-  it('a note decoded in an earlier life reads free, and its remount takes no focus', async () => {
-    const decoded = must(decodeNote(found(), NOTE, CONTENT));
+  it('a note decoded in an earlier life and kept by the wipe (the dead-drop, #677) reads free, and its remount takes no focus', async () => {
+    const decoded = grant(rich(must(decodeNote(found(), NOTE, CONTENT))), ...PHASE2.slice(0, 4));
     const third = grant(rich(must(voluntaryWipe(decoded, CONTENT))), ...PHASE0, ...PHASE1);
     const view = await mount(third, createElement(PredecessorNotes));
     expect(view.find('pnote-' + NOTE + '-text')?.textContent).toContain(TEXT);

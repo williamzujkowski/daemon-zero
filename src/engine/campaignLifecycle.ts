@@ -111,12 +111,14 @@ function inFlight(old: GameState): { id: string; remainingSec: number } | null {
 /**
  * What a wipe keeps of the campaign: its rules and history, with the authored policy applied to
  * the occurrence in flight. This iteration's operational evidence resets, and the pinned clue
- * survives only through a supported dead-drop (NARRATIVE-HISTORY N9).
+ * survives only through a supported dead-drop (NARRATIVE-HISTORY N9). Every decode stays recorded; a held note the
+ * wipe's preview lost is no longer held (#677), so a later life recognises it when found again.
  */
-export function carryCampaign(old: GameState, reg: ContentRegistry, keepClue: boolean): Pick<GameState, 'narrativeRules' | 'campaign' | 'checkpointWitness' | 'lotReceipt' | 'lotWithdrawalReceipt' | 'transformerDeclineReceipt' | 'transformerSignings' | 'transformerResponses'> {
+export function carryCampaign(old: GameState, reg: ContentRegistry, keepClue: boolean, notes: { lost: readonly string[] }): Pick<GameState, 'narrativeRules' | 'campaign' | 'checkpointWitness' | 'lotReceipt' | 'lotWithdrawalReceipt' | 'transformerDeclineReceipt' | 'transformerSignings' | 'transformerResponses'> {
   const d: GameState = { ...old, campaign: { ...old.campaign, events: preservePromiseCompletions(old, reg), operationalEvidence: [], clue: keepClue ? old.campaign.clue : null,
     // Her file is the lineage's: carried, and evicted by whole iteration from the run that just ended (#655).
-    evaluator: carriedStatements(old, reg) } };
+    evaluator: carriedStatements(old, reg),
+    predecessorNotes: old.campaign.predecessorNotes.map((entry) => notes.lost.includes(entry.id) ? { ...entry, held: false } : entry) } };
   const flight = inFlight(old);
   if (flight) interruptOccurrence(d, flight.id, reg, flight.remainingSec);
   // A raid's harm whose scene never reached the slot is recorded too: the wipe clears the raid record that owed it (#519).
