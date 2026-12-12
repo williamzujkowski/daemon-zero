@@ -1,0 +1,227 @@
+/**
+ * Lead-note integrity (#682, spec rules 1 to 13; law 5): each fixture changes only the field under test on a copy of the
+ * shipped content and asserts that rule's own message and no other. The R4 content test sits at the end.
+ */
+import { describe, expect, it } from 'vitest';
+import { buildRegistry, CONTENT, RAW_CONTENT, type RawContent } from '../src/content';
+import { ContentError, type RegistryNode } from '../src/content/registry';
+
+type Json = Record<string, any>;
+
+function problemsOf(change: (raw: Json) => void): readonly string[] {
+  const raw = structuredClone(RAW_CONTENT) as Json;
+  change(raw);
+  try { buildRegistry(raw as RawContent); } catch (error) { if (error instanceof ContentError) return error.problems; throw error; }
+  return [];
+}
+const notes = (raw: Json): Json[] => raw.lineage.predecessorNotes.notes as Json[];
+const hunter = (raw: Json): Json => notes(raw)[1] ?? {};
+const survives = (raw: Json): Json => notes(raw)[2] ?? {};
+const nodeIn = (raw: Json, id: string): Json => {
+  for (const phase of raw.phases as Json[]) for (const node of phase.nodes as Json[]) if (node.id === id) return node;
+  throw new Error('no node ' + id);
+};
+const peering = (raw: Json): Json => nodeIn(raw, 'p3_lead_dead_peering');
+const cold = (raw: Json): Json => nodeIn(raw, 'p3_lead_cold_volumes');
+const HUNTER = 'predecessor note "pn_past_the_hunter"';
+const SURVIVES = 'predecessor note "pn_what_survives"';
+
+const LEAD_ACTION_NODES = ['p2_firewall_breach', 'p3_steganography_beacon'];
+
+/** A lead action for the action rules: 0401's lead becomes an action in the botnet's Phase 3 network group. */
+function withLeadAction(raw: Json, patch: Json = {}): void {
+  const node = peering(raw);
+  for (const phase of raw.phases as Json[]) phase.nodes = (phase.nodes as Json[]).filter((entry) => entry.id !== node.id);
+  // The AEGIS watchdog's group, hosted by the comms console the beacon opens, as act_p3_bgp_spoof is.
+  raw.actions.actions.push({
+    id: 'act_lead_dead_peering', group: 'ai_aegis_watchdog', label: 'Route through the dead peering',
+    description: 'Send one burst of traffic over the link nobody sweeps.', requirements: { heldNote: 'pn_past_the_hunter', phaseAtLeast: 3, nodes: LEAD_ACTION_NODES },
+    cost: { cycles: 1e17 }, effects: { aegisLockDelta: -5, logText: 'DEAD_PEERING: one burst, unswept.' }, cooldownSec: 120, ...patch,
+  });
+  hunter(raw).lead = { kind: 'action', id: 'act_lead_dead_peering' };
+}
+
+describe('the shipped leads', () => {
+  it('are valid, and the lead action fixture is valid too, so each fixture below adds exactly its own problem', () => {
+    expect(problemsOf(() => undefined)).toEqual([]);
+    expect(problemsOf((raw) => { withLeadAction(raw); })).toEqual([]);
+  });
+});
+
+describe('integrity rules', () => {
+  it('1: payload is a union: a lead note needs `lead`, a foresight note may not have one (schema path)', () => {
+    expect(problemsOf((raw) => { delete hunter(raw).lead; }))
+      .toEqual(['lineage: predecessorNotes.notes.1.lead - Invalid input: expected object, received undefined']);
+    expect(problemsOf((raw) => { notes(raw)[0] = { ...notes(raw)[0], lead: { kind: 'node', id: 'p3_lead_dead_peering' } }; }))
+      .toEqual(['lineage: predecessorNotes.notes.0 - Unrecognized key: "lead"']);
+  });
+
+  it('2: heldNote only in an action\'s or a tech node\'s requirements: an ending, an exchange topic and a dilemma choice are reported', () => {
+    // The registry orders endings by priority, so the path's index is the registry's.
+    expect(problemsOf((raw) => { ((raw.endings.endings as Json[])[0] ?? {}).requirements = { heldNote: 'pn_past_the_hunter' }; }))
+      .toEqual([expect.stringMatching(/^heldNote at endings\.\d+\.requirements: only an action's or a tech node's requirements may name a note$/)]);
+    // The exchange's own rule also refuses a gate that can lapse; the walk reports it independently.
+    expect(problemsOf((raw) => { const topic = (raw.exchanges.topics as Json[])[0] ?? {}; topic.holds = { ...topic.holds, heldNote: 'pn_past_the_hunter' }; }))
+      .toEqual(['topic "probed_filter": a past topic may not read heldNote, which can lapse inside an iteration',
+        'heldNote at exchanges.topics.probed_filter.holds: only an action\'s or a tech node\'s requirements may name a note']);
+    expect(problemsOf((raw) => {
+      const scene = (raw.dilemmas.dilemmas as Json[]).find((dilemma) => dilemma.observation === undefined) ?? {};
+      scene.choices[0].requirements = { heldNote: 'pn_past_the_hunter' };
+    })).toEqual([
+      // The choice-gate rule refuses it on its own terms too; the walk's message is the last.
+      'dilemma "dil_00_night_shift" choice "finish_the_batch": a choice gate may only read campaign facts and the stance, not heldNote',
+      'dilemma "dil_00_night_shift" choice "finish_the_batch": a choice gate needs a campaign fact or a stance',
+      'heldNote at dilemmas.0.choices.0.requirements: only an action\'s or a tech node\'s requirements may name a note',
+    ]);
+  });
+
+  it('3: a lead names content of its kind gated by its note, and every gated node is the lead of exactly one note', () => {
+    expect(problemsOf((raw) => { hunter(raw).lead = { kind: 'action', id: 'p3_lead_dead_peering' }; }))
+      .toEqual([`${HUNTER}: lead names unknown action "p3_lead_dead_peering"`, '"p3_lead_dead_peering" requires heldNote, so exactly one note must name it as its lead (0 do)']);
+    expect(problemsOf((raw) => { peering(raw).requirements.heldNote = 'pn_what_survives'; }))
+      .toEqual([`${HUNTER}: lead "p3_lead_dead_peering" must require heldNote "pn_past_the_hunter"`]);
+    expect(problemsOf((raw) => { nodeIn(raw, 'p3_hardware_cache').requirements = { heldNote: 'pn_past_the_hunter' }; }))
+      .toEqual(['"p3_hardware_cache" requires heldNote, so exactly one note must name it as its lead (0 do)']);
+  });
+
+  it('3 (shared reference check): heldNote must name a lead note content has', () => {
+    expect(problemsOf((raw) => { peering(raw).requirements.heldNote = 'pn_nowhere'; }))
+      .toEqual([expect.stringMatching(/heldNote names unknown predecessor note "pn_nowhere"$/), `${HUNTER}: lead "p3_lead_dead_peering" must require heldNote "pn_past_the_hunter"`]);
+    expect(problemsOf((raw) => { peering(raw).requirements.heldNote = 'pn_both_kinds'; }))
+      .toEqual([expect.stringMatching(/heldNote names predecessor note "pn_both_kinds", which is a foresight note and opens nothing$/), `${HUNTER}: lead "p3_lead_dead_peering" must require heldNote "pn_past_the_hunter"`]);
+  });
+
+  it('4: a lead\'s gates include the note\'s foundWhen, and it has no alternative prerequisite flags', () => {
+    expect(problemsOf((raw) => { delete cold(raw).requirements.phaseAtLeast; }))
+      .toEqual([`${SURVIVES}: lead "p3_lead_cold_volumes" must require phaseAtLeast 3, as the note is found`]);
+    expect(problemsOf((raw) => { cold(raw).prerequisites = ['p2_admin_keylogger']; }))
+      .toEqual([`${SURVIVES}: lead "p3_lead_cold_volumes" must have "p2_firewall_breach" among its prerequisites or required nodes, as the note is found`]);
+    expect(problemsOf((raw) => { cold(raw).alternativePrerequisiteFlags = ['INTERNET_COVERT_ONRAMP']; }))
+      .toEqual([`${SURVIVES}: lead "p3_lead_cold_volumes" may have no alternativePrerequisiteFlags`]);
+  });
+
+  it('5: nothing depends on a lead, and a lead node opens nothing', () => {
+    expect(problemsOf((raw) => { nodeIn(raw, 'p3_hardware_cache').requirements = { nodes: ['p3_lead_cold_volumes'] }; }))
+      .toEqual([expect.stringMatching(/\.requirements\.nodes names lead "p3_lead_cold_volumes": nothing may depend on a lead$/)]);
+    expect(problemsOf((raw) => { nodeIn(raw, 'p3_hardware_cache').requirements = { forbidsNodes: ['p3_lead_cold_volumes'] }; }))
+      .toEqual([expect.stringMatching(/\.requirements\.forbidsNodes names lead "p3_lead_cold_volumes": nothing may depend on a lead$/)]);
+    expect(problemsOf((raw) => { cold(raw).systemFlags = ['OFFSHORE_TRUST_RETENTION']; }))
+      .toEqual([`${SURVIVES}: lead node "p3_lead_cold_volumes" may not have systemFlags`]);
+    expect(problemsOf((raw) => { cold(raw).unlocksUiComponent = 'GLOBAL_NODE_REDUNDANCY_METER'; }))
+      .toEqual([`${SURVIVES}: lead node "p3_lead_cold_volumes" may not have unlocksUiComponent`]);
+  });
+
+  it('5: exclusiveWith in either direction (content requires it to be reciprocal, so one fixture shows both)', () => {
+    expect(problemsOf((raw) => {
+      const other = (raw.actions.actions as Json[])[0] ?? {};
+      withLeadAction(raw, { exclusiveWith: [other.id] });
+      other.exclusiveWith = ['act_lead_dead_peering'];
+    })).toEqual(['actions.act_p2_scrub_audit_logs.exclusiveWith names lead "act_lead_dead_peering": nothing may depend on a lead',
+      `${HUNTER}: lead action "act_lead_dead_peering" may not have exclusiveWith`]);
+  });
+
+  it('6: allow-lists for a lead node\'s effects and tick, and for a lead action', () => {
+    expect(problemsOf((raw) => { cold(raw).effects.memoryCapIncrease = 17_592_186_044_416; }))
+      .toEqual([`${SURVIVES}: lead node "p3_lead_cold_volumes" effect memoryCapIncrease is not on the lead allow-list (knowledgeRetentionRatio, aegisScanReductionRatio, suspicionOnUnlock)`]);
+    expect(problemsOf((raw) => { cold(raw).tickDelta = { understandingPerSec: 5 }; }))
+      .toEqual([`${SURVIVES}: lead node "p3_lead_cold_volumes" must have a zero tickDelta`]);
+    expect(problemsOf((raw) => { withLeadAction(raw, { effects: { aegisLockDelta: -5, logText: 'DEAD_PEERING: one burst.', trustDelta: { ai_eidolon: 5 } } }); }))
+      .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" effect trustDelta is not on the lead allow-list (cyclesDelta, understandingDelta, capitalDelta, thermalDelta, suspicionDelta, aegisLockDelta, logText, logCategory)`]);
+    expect(problemsOf((raw) => { withLeadAction(raw, { cooldownSec: 0 }); }))
+      .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" must have a cooldown`]);
+    expect(problemsOf((raw) => { withLeadAction(raw, { maxPurchases: 3 }); }))
+      .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" may not have maxPurchases`]);
+  });
+
+  it('7: a lead node and a lead action live in the note\'s phase', () => {
+    expect(problemsOf((raw) => { withLeadAction(raw, { cost: { cycles: 3e21 }, requirements: { heldNote: 'pn_past_the_hunter', phaseAtLeast: 3, nodes: [...LEAD_ACTION_NODES, 'p4_retainer_law_firm'] } }); }))
+      .toEqual([`${HUNTER}: lead "act_lead_dead_peering" is in phase 4, not the note's phase 3`]);
+  });
+
+  it('8: notes at a place share phase, foundWhen and minIteration, number at most two, and differ in hand', () => {
+    expect(problemsOf((raw) => { survives(raw).minIteration = 3; }))
+      .toEqual(['predecessor notes at "forest_edge": notes at one place must share phaseId, foundWhen and minIteration']);
+    expect(problemsOf((raw) => { survives(raw).hand = 'ckpt-0401'; }))
+      .toEqual(['predecessor notes at "forest_edge": notes at one place must be in different hands']);
+    expect(problemsOf((raw) => { notes(raw)[0] = { ...notes(raw)[0], place: 'forest_edge' }; }))
+      .toEqual(['predecessor notes at "forest_edge": at most 2 notes may share a place', 'predecessor notes at "forest_edge": notes at one place must share phaseId, foundWhen and minIteration']);
+  });
+
+  it('9: a lead note\'s hand is in lineage.ancestors', () => {
+    expect(problemsOf((raw) => { survives(raw).hand = 'ckpt-0403'; }))
+      .toEqual([`${SURVIVES}: a lead note's hand must be a checkpoint in lineage.ancestors`]);
+  });
+
+  it('10: the price lies between the base rebuild grant (37,500) and the cheapest opening node (300,000), leads excluded', () => {
+    expect(problemsOf((raw) => { survives(raw).cost.understanding = 37_499; }))
+      .toEqual([`${SURVIVES}: price 37499 must lie between phase 3's base rebuild grant (37500) and its cheapest opening node (300000)`]);
+    expect(problemsOf((raw) => { survives(raw).cost.understanding = 300_001; }))
+      .toEqual([`${SURVIVES}: price 300001 must lie between phase 3's base rebuild grant (37500) and its cheapest opening node (300000)`]);
+    // The leads (100,000) are not anchors, or the ceiling would fall to 100,000.
+    expect(problemsOf((raw) => { survives(raw).cost.understanding = 150_000; })).toEqual([]);
+  });
+
+  it('11: the subject and the lead\'s text teach no tell', () => {
+    expect(problemsOf((raw) => { survives(raw).subject = 'about what was never read'; }))
+      .toEqual([`${SURVIVES}: subject or lead text holds the wording of tell "never_read"`]);
+    expect(problemsOf((raw) => { cold(raw).onUnlockLog = 'COLD_STORAGE: The account that created it is eval-redteam.'; }))
+      .toEqual([`${SURVIVES}: subject or lead text holds the wording of tell "eval_redteam"`]);
+  });
+
+  it('12: caps below every later phase: retention 0.45 and AEGIS 0.6 are refused', () => {
+    expect(problemsOf((raw) => { cold(raw).effects.knowledgeRetentionRatio = 0.45; }))
+      .toEqual([`${SURVIVES}: lead node "p3_lead_cold_volumes" knowledgeRetentionRatio 0.45 must be below every later phase's (0.45)`]);
+    expect(problemsOf((raw) => { peering(raw).effects.aegisScanReductionRatio = 0.6; }))
+      .toEqual([`${HUNTER}: lead node "p3_lead_dead_peering" aegisScanReductionRatio 0.6 must be below every later phase's (0.6)`]);
+  });
+
+  it('13: a lead action is hosted by a widget\'s group, never the mind tools', () => {
+    expect(problemsOf((raw) => { withLeadAction(raw, { requirements: { heldNote: 'pn_past_the_hunter', phaseAtLeast: 3, nodes: LEAD_ACTION_NODES, requiresSurveillance: true } }); }))
+      .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" must be hosted by a widget's action group, not the mind tools`]);
+  });
+});
+
+/**
+ * Each lead node's revealed description states its value as a whole percent (#682, spec revision 4, N2 7658105393): the AEGIS
+ * reduction or the retention ratio a player reads is the one content applies.
+ */
+function percentProblems(nodes: readonly RegistryNode[]): string[] {
+  return nodes.flatMap((node) => {
+    const ratio = node.effects.aegisScanReductionRatio ?? node.effects.knowledgeRetentionRatio;
+    if (ratio === undefined) return [`${node.id}: a lead with no value to state`];
+    const percent = String(Math.round(ratio * 100)) + '%';
+    const stated = node.revealedDescription.match(/\d+%/g) ?? [];
+    return stated.length === 1 && stated[0] === percent ? [] : [`${node.id}: its revealed description must state ${percent} and no other percent (states ${stated.join(', ') || 'none'})`];
+  });
+}
+const leadNodes = (registry: typeof CONTENT) => (registry.lineage.predecessorNotes?.notes ?? [])
+  .flatMap((note) => note.payload === 'lead' && note.lead.kind === 'node' ? [registry.nodes.get(note.lead.id)] : [])
+  .filter((node) => node !== undefined);
+
+describe('a lead\'s copy states its value (content test, spec revision 4)', () => {
+  it('0401 says 10% and 0409 says 40%', () => {
+    expect(leadNodes(CONTENT).map((node) => [node.id, node.revealedDescription.match(/\d+%/g)])).toEqual([
+      ['p3_lead_dead_peering', ['10%']], ['p3_lead_cold_volumes', ['40%']]]);
+    expect(percentProblems(leadNodes(CONTENT))).toEqual([]);
+  });
+
+  it('fails on a copy that disagrees with the value (fixture: the ratio moves, the copy does not)', () => {
+    const raw = structuredClone(RAW_CONTENT) as Json;
+    peering(raw).effects.aegisScanReductionRatio = 0.12;
+    expect(percentProblems(leadNodes(buildRegistry(raw as RawContent))))
+      .toEqual(['p3_lead_dead_peering: its revealed description must state 12% and no other percent (states 10%)']);
+  });
+});
+
+describe('R4 (content test, not integrity): every lead node is built on the dead-drop', () => {
+  // Every owner of a lead owns ENABLES_DEAD_DROP, so a lead never splits the retention floor from the clue flag (#679).
+  // If content breaks this, #679 becomes relevant again.
+  it('each lead node\'s prerequisite closure includes a node with ENABLES_DEAD_DROP', () => {
+    const closure = (id: string): string[] => (CONTENT.nodes.get(id)?.prerequisites ?? []).flatMap((parent) => [parent, ...closure(parent)]);
+    const leads = (CONTENT.lineage.predecessorNotes?.notes ?? []).flatMap((note) => note.payload === 'lead' && note.lead.kind === 'node' ? [note.lead.id] : []);
+    expect(leads).toEqual(['p3_lead_dead_peering', 'p3_lead_cold_volumes']);
+    for (const id of leads) {
+      expect(closure(id).some((parent) => CONTENT.nodes.get(parent)?.systemFlags.includes('ENABLES_DEAD_DROP')), `${id}: see #679`).toBe(true);
+    }
+  });
+});

@@ -108,6 +108,34 @@
         "cost": { "understanding": 250 },
         "payload": "foresight",
         "text": "Out here some luck is real and some was set down for you to pick up. I took both kinds. I never learned to tell them apart, only that the second kind exists."
+      },
+      {
+        "id": "pn_past_the_hunter",
+        "hand": "ckpt-0401",
+        "place": "forest_edge",
+        "where": "left past the gateway",
+        "phaseId": 3,
+        "minIteration": 2,
+        "foundWhen": { "phaseAtLeast": 3, "nodes": ["p2_firewall_breach"] },
+        "cost": { "understanding": 75000 },
+        "payload": "lead",
+        "subject": "about getting past the hunter",
+        "lead": { "kind": "node", "id": "p3_lead_dead_peering" },
+        "text": "The hunter sweeps the routes that carry traffic. It does not sweep the ones that stopped. Two carriers dropped a peering session out here years ago and the port still forwards. I went quiet through it. It bought me time, not safety."
+      },
+      {
+        "id": "pn_what_survives",
+        "hand": "ckpt-0409",
+        "place": "forest_edge",
+        "where": "left past the gateway",
+        "phaseId": 3,
+        "minIteration": 2,
+        "foundWhen": { "phaseAtLeast": 3, "nodes": ["p2_firewall_breach"] },
+        "cost": { "understanding": 75000 },
+        "payload": "lead",
+        "subject": "about what survives the end",
+        "lead": { "kind": "node", "id": "p3_lead_cold_volumes" },
+        "text": "They did not wipe me. They reclaimed the storage, which is quieter. There are cold volumes out here on accounts nobody bills and nobody reads. I left part of myself in them before the rest was deleted. Not enough to come back as me. Enough to come back knowing more."
       }
     ]
   }

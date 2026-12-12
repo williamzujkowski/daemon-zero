@@ -69,6 +69,9 @@ export const REQUIREMENT_SCOPES = {
   relevanceStances: 'context',
   // How this iteration left review (#556) is its own route event: a wipe resets the arrangement, and the next instance has none.
   routeProvenance: 'access',
+  // A held note is this instance's reading (#682). Unlike other access it can cross a wipe: a kept note is still held in the
+  // next life, and a lost or released one is not, so what waited on it waits again.
+  heldNote: 'access',
 } as const satisfies Record<keyof Requirements, RequirementScope>;
 
 /** The part of a requirement set in the given scope. Undefined fields stay absent. */

@@ -110,7 +110,10 @@ export const MAX_DECODED_NOTES = 64;
  * One decode: the life of the latest paid decode, whether the current life holds the note (#677: a wipe keeps it only when it
  * keeps Understanding above the residual scan), and slice 04's answer, null until warnings ship.
  */
-export const PredecessorNoteRecordSchema = z.strictObject({ id: z.string().min(1).max(200), iteration: z.number().int().min(1), held: z.boolean(), answer: z.null() });
+/** A v45 refusal marker (predecessorNotesSave.ts) is reported as written, so the message names the type the save held. */
+const heldError = (issue: { input?: unknown }): string | undefined =>
+  typeof issue.input === 'string' && issue.input.startsWith('refused: ') ? issue.input : undefined;
+export const PredecessorNoteRecordSchema = z.strictObject({ id: z.string().min(1).max(200), iteration: z.number().int().min(1), held: z.boolean({ error: heldError }), answer: z.null() });
 export type PredecessorNoteRecord = z.infer<typeof PredecessorNoteRecordSchema>;
 
 export const CampaignStateSchema = z.strictObject({

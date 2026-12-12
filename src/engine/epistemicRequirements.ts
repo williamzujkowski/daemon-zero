@@ -13,6 +13,7 @@ import { lastRaidMatches } from './raidOutcome';
 import { huntedForScale } from './threatQuery';
 import { pastRelevanceThreshold, stanceGate } from './relevance';
 import { iterationRoute } from './accessQuery';
+import { holdsNote } from './noteLeads';
 /** Where a scan records failures: a list for the explanation, or null when only the verdict is wanted. */
 type FailureSink = RequirementFailure[] | null;
 
@@ -52,6 +53,8 @@ function scanEpistemic(s: GameState, req: Requirements, reg: ContentRegistry | u
   if (req.requiresActiveConditioningMark && s.conditioning.length === 0 && fail(out, { kind: 'requiresActiveConditioningMark', target: null, required: true, actual: false })) return true;
   if (req.requiresMaxDriftShardAnomaly && !s.hasMaxDriftShardAnomaly && fail(out, { kind: 'requiresMaxDriftShardAnomaly', target: null, required: true, actual: false })) return true;
   if (req.relevanceStances && !req.relevanceStances.includes(stanceGate(s)) && fail(out, { kind: 'relevanceStances', target: stanceGate(s), required: false, actual: true })) return true;
+  // A note's id is never a target: the explanation names no note or hand (#682, decision 1).
+  if (req.heldNote !== undefined && !holdsNote(s, req.heldNote) && fail(out, { kind: 'heldNote', target: null, required: true, actual: false })) return true;
   if (req.relevanceThreshold && (!reg || !pastRelevanceThreshold(s, reg)) && fail(out, { kind: 'relevanceThreshold', target: null, required: true, actual: false })) return true;
   return false;
 }

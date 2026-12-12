@@ -41,11 +41,15 @@ function handProblems(reg: ContentRegistry, note: PredecessorNote, owner: string
   return [];
 }
 
-/** A tell's name or either reading in a note would teach the tell outside observed play. */
+/** The tells whose name or either reading `text` holds: such text would teach the tell outside observed play. */
+export function tellWordingIn(reg: ContentRegistry, text: string): string[] {
+  const lower = text.toLowerCase();
+  return [...reg.observation.tells.values()].filter((tell) => [tell.name, tell.present, tell.absent].some((words) => lower.includes(words.toLowerCase())))
+    .map((tell) => tell.id);
+}
+
 function tellProblems(reg: ContentRegistry, note: PredecessorNote, owner: string): string[] {
-  const text = note.text.toLowerCase();
-  return [...reg.observation.tells.values()].filter((tell) => [tell.name, tell.present, tell.absent].some((words) => text.includes(words.toLowerCase())))
-    .map((tell) => `${owner}: text holds the wording of tell "${tell.id}"`);
+  return tellWordingIn(reg, note.text).map((tell) => `${owner}: text holds the wording of tell "${tell}"`);
 }
 
 /** Whether a node serves a retention source: raises the floor above the residual scan, or insures Understanding (#677). */

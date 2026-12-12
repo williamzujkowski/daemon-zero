@@ -4065,6 +4065,90 @@ Slice 01 of #666. Every number is in `data/lineage.json` (`predecessorNotes`) an
   59.0 -> 57.9 min, raids 0 -> 1; both still never in Phase 4. The same runs on content without the notes hold #671's
   hashes (`tests/sim.spec.ts`). Orchestrator decision on #674: re-pin; the salt rule is #671's approved design.
 
+## Notes that open something (#682)
+
+Slice 02a of #666 (DESIGN.md, "Notes that open something"). Numbers are in `data/lineage.json` (the notes) and
+`data/phases/phase3_dark_forest.json` (the leads), bounded by `integrityNoteLeads.ts`.
+
+| Note | Found | Price | Lead | Lead price | Effect |
+|---|---|---|---|---|---|
+| ckpt-0401 `pn_past_the_hunter` | life 2 or later, Phase 3 by `p2_firewall_breach` | 75,000 U | `p3_lead_dead_peering` | 100,000 U, 1.1e18 cycles (a third of the botnet's) | AEGIS scan reduction 0.10 (spec revision 4; was 0.15); 6 suspicion on unlock; covert (concealment) |
+| ckpt-0409 `pn_what_survives` | the same place (`forest_edge`) | 75,000 U | `p3_lead_cold_volumes` | 100,000 U | retention 0.40 |
+
+- **Prices in seconds of entry income.** 75,000 U is about 86 s of Understanding income at the crossing (the spec's
+  figure; the life-2 breach E2E fixture earns 864 U/s, so 87 s). It lies between Phase 3's base rebuild grant (37,500) and
+  its cheapest opening node (`p3_botnet_mesh`, 300,000), leads excluded (integrity rule 10). For a lineage back from Phase
+  5 (87.7M banked, design reviewer N1's probe) it is a 0.09% toll; accepted (spec maintainer question 3).
+- **Caps.** 0.40 is above the botnet's 0.35 and below every later phase's retention (the citadel's 0.45); 0.10 is below
+  every later phase's AEGIS reduction (0.6). Both are integrity rule 12.
+
+### Decoder rows (`pnpm sim:notes-decoder`, `make sim-notes-decoder`)
+
+The decoder (`tests/notes-decoder-policies.ts`) is the base policy plus one decode a step under a rule fixed on #682
+(comment 7656714747) before any number was taken: the first found note in content order that this life does not hold, at
+a place where this life neither decoded nor holds a note, decoded when affordable. So it decodes ckpt-0389 at the Phase 2
+crossing and ckpt-0401 at the Phase 3 crossing, never switches, and decodes again only after a wipe lost the note; the
+unchanged bot buys the lead in `nodeOrder` (the leads are first in Phase 3). Campaign rules, the 10 h sim budget, measured
+on this PR's head (a measurement, not a playtest). `tests/notes-decoder-sim.spec.ts` pins these rows; the command prints
+every life.
+
+| Run | Wipes | Lives in Phase 3 | Phase 3 s in all | AEGIS peak in Phase 3 | Floor in force at its wipes | Ending |
+|---|---|---|---|---|---|---|
+| STEALTH_RETURN | 19 | 19 | 6,299 | 45.2% in life 1, then 7.2-7.6% | 0.60 at all 19 (the Swiss node) | none in 10 h |
+| STEALTH_RETURN + decoder | 19 | 19 | 6,301 | 45.2% in life 1, then 7.7-8.1% | 0.60 at all 19 | none in 10 h |
+| GREEDY | 22 | 21 | 11,002 | 91.4-100% | 0.25 (the dead-drop) at 20 of 21, 0.35 at 1 | none; never past Phase 3 |
+| GREEDY + decoder | 19 | 19 | 13,568 | 90.4-100% | 0.25 at all 18 | none; never past Phase 3 |
+
+- **Careful returners: under 1%, as the spec expected.** The lead is bought in every Phase 3 life from life 2; Phase 3
+  takes 6,301 s against 6,299 s and AEGIS peaks about 0.5 points higher (the lead's 6-suspicion trace). Each wipe is the
+  return policy's voluntary one and keeps about 90% of the bank (0.60 floor and the planned bonus).
+- **Reckless lineages: 0401's lead delays strikes; it does not remove the wall.** Holding 0401 and owning its lead from life
+  4, GREEDY is struck 19 times instead of 22, spends 13,568 s in Phase 3 instead of 11,002 and never leaves it.
+
+0401's lead delays Phase 3 strikes and does not remove the wall. At 0.15 a reckless lineage escaped in the pinned run but not with the start shifted by 7 s (a cliff at 0.14 in one trajectory), so it ships at 0.10.
+
+Design reviewer N1's 13 runs (#666, comment 7658161418), the source of that line. Method: a `/tmp` `git archive` of this PR at
+`499cb44`, Node 26.13.1, `tsx`; GREEDY plus `notesDecoder` under campaign rules for the 10 h budget; only the lead's
+`aegisScanReductionRatio` changed, in a test registry. "Offset 7 s": the policy idles its first 7 simulated seconds, then
+plays unchanged. Phase 3 seconds per struck life is Phase 3 seconds over the lives a wipe ended after reaching Phase 3.
+
+| 0401 lead ratio | Start | Wipes | Phase 3 s (all lives) | Phase 3 s per struck life | Ending in 10 h |
+|---|---|---|---|---|---|
+| 0 (effect removed) | as pinned | 22 | 10,826 | 516 | none |
+| 0.05 | as pinned | 22 | 11,292 | 538 | none |
+| **0.10** | as pinned | **19** | 13,568 | **754 (+46%)** | **none** |
+| 0.12 | as pinned | 19 | 13,568 | 754 | none |
+| 0.13 | as pinned | 19 | 13,568 | 754 | none |
+| 0.14 | as pinned | 8 | 6,855 | – | ENCLOSURE at 6.35 h |
+| 0.15 | as pinned | 13 | 9,125 | – | ENCLOSURE at 8.26 h |
+| 0.20 | as pinned | 11 | 7,064 | – | ENCLOSURE at 7.49 h |
+| 0 | offset 7 s | 22 | 10,330 | 492 | none |
+| **0.10** | offset 7 s | 22 | 10,905 | **519 (+5.5%)** | **none** |
+| 0.12 | offset 7 s | 22 | 11,101 | 529 | none |
+| 0.14 | offset 7 s | 22 | 11,238 | 535 | none |
+| 0.15 | offset 7 s | 22 | 11,316 | 539 | none |
+
+  `tests/notes-decoder-sim.spec.ts` re-plays the 0, 0.10 and 0.12 rows (both starts where the spec asks) on this PR's head
+  and reproduces them exactly (19 / 13,568; 22 / 10,826; 22 / 10,905; 22 / 10,330; 19 / 13,568). It pins the acceptance
+  criterion of spec revision 4: the decoder holds 0401 and buys its lead; neither start reaches Phase 4 or an ending (a named
+  test, re-pinned only with a design record); Phase 3 seconds per struck life at least 5% above the effect-removed run, wipes
+  not higher; the wall also holds at 0.12; the exact wipe counts; careful returners within 1%; 0409's rows unchanged. If later
+  content breaks one, the lead's value is re-tuned in content, never the criterion or the bot.
+- **0409's payback, from the rows (N1 nonblocking 1).** At each wipe 0409 would keep `banked x (0.40 - floor in force)`
+  more; its price is 75,000 + 100,000 in the first life that buys it, then the node at the rediscovery share (40,000 once
+  Phase 3 is the deepest reached, 30,000 once Phase 4 is). For careful returners the floor in force is 0.60 at every wipe,
+  so 0409 keeps nothing more: a mild trap, never repaid. From the reckless baseline's rows (a lineage that holds no note;
+  floor 0.25 at 20 of 21 Phase 3 wipes) it would keep 18k-288k a wipe, about 270-288k on the plateau (1.8-1.9M banked),
+  4.53M in all against 975k of price, and pays back by its fifth wipe. From the decoder's own rows at 0.10 (floor 0.25 at
+  all 18 wipes) it would keep 5.77M against 855k, paid back by the third wipe (at 0.15 it was 2.40M against 555k). So the spec's "pays back after about one wipe" is
+  optimistic: the early wipes bank 0.3-0.7M, and the payback comes on the plateau.
+- **Every other run is unchanged.** No other policy decodes, so no lead is ever shown or bought: `make sim` prints what it
+  printed at `76c0be0` (and at `69b88cf`) but for wall time, and so does `make sim-reading`. The reckless 4 h pins moved
+  only by their log (two find lines from iteration 2, after the first deal): `tests/sim-repin-guard.spec.ts` diffs each
+  report against the one at `76c0be0` (identical at `69b88cf`) and allows only `finalState.logSeq`, with the salt equal
+  (164, 142). STEALTH_RETURN's ghost margin, the observation sims, the returning and insurance-comparison policies and
+  every other pinned sim spec pass unchanged.
+
 ## Integrated route comparison after the progression review
 
 The integration review records the exact tested revision, probes, observed times and full

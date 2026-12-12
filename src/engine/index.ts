@@ -25,12 +25,13 @@ export { couplings, couplingView, deliveredShare, type ClassCoupling, type Coupl
 export { freeStorage, storageCapacity, storageHeld } from './storage';
 export { radiatorReadings, radiatorShareTable, radiatorSlot, radiatorShareOf, type RadiatorReading } from './radiators';
 export { wipe } from './prestige';
-export { decodeNote, foundNotes, noteCards, type NoteCard } from './predecessorNotes';
+export { decodeNote, foundNotes, noteCards, placeBlock, type NoteCard, type PlaceBlock } from './predecessorNotes';
 export { capitalShare, hardwareFloorHolds, insuranceCover, isPlannedWipe, notesKeptAtWipe, previewWipe, understandingShare, type Cover, type WipePreview } from './insurance';
 export { rebuildGrant, type RebuildGrant } from './rebuildGrant';
 export { choiceCost, fleetRebuildCost, reclaimCost, repairCost, tierCost } from './phasePrice';
 export { dilemmaPreparation } from './dilemmaPreparation';
 export * from './query';
+export { heldNoteHides, holdsNote } from './noteLeads';
 export { isNodePending, isRepeatablePending, isRepeatableReleasable, requirementsPermanentlyBlocked, shownRepeatables } from './purchaseQuery';
 export * from './save';
 export * from './state';
