@@ -3,7 +3,7 @@
  * that cannot say what the reporter learned. A Sovereign finish does not certify a rival's fate.
  */
 import { describe, expect, it } from 'vitest';
-import { endingMovements, exportSave, importSave, unlockNode } from '../src/engine';
+import { deserialize, endingMovements, exportSave, importSave, serialize, unlockNode } from '../src/engine';
 import { atThreshold, ATMOSPHERE, BLOCKADE, CONSUMPTION, finish, JOURNALIST, reg, reload } from './ending-movement-helpers';
 import { defined } from './m7-helpers';
 
@@ -25,7 +25,10 @@ describe('Silent Synthesis reads the scope of disclosure', () => {
     const outcome = evidence === 'current' || evidence === 'inherited' ? 'hire_as_ethics_officer' : evidence;
     let ready = atThreshold(evidence === 'no inquiry' ? ghostOutcomes : { ...ghostOutcomes, [JOURNALIST]: outcome }, 'KEEP_IN_THE_LOOP');
     if (evidence === 'inherited') {
-      ready = reload({ ...ready, iteration: ready.iteration + 1, resolvedDilemmas: ready.resolvedDilemmas.filter((id) => id !== JOURNALIST) });
+      // Through the codec once first: a later life past the subnet crossing holds the predecessor-notes panel, which a
+      // load derives as it does a granted widget (#672); the reload after it must then be byte for byte.
+      const later = { ...ready, iteration: ready.iteration + 1, resolvedDilemmas: ready.resolvedDilemmas.filter((id) => id !== JOURNALIST) };
+      ready = reload(deserialize(serialize(later), reg));
     }
     expect(ready.access.context).toBe('GUEST');
     const ended = finish(ready);
