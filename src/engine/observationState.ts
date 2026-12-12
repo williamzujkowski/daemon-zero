@@ -25,17 +25,25 @@ export const LEDGER_LIMIT = 12;
 /**
  * One iteration's answers to finds, by what the lineage could believe when it answered: a known tell `shown` on the
  * card, a known tell `notShown`, or `none` known for that deck, which is no belief and never a sample. `sprung` counts
- * takes of planted finds.
+ * takes of planted finds. `reportedPlanted` counts reports of planted finds (#671); null on an entry a v42 build began,
+ * which never recorded it, and it stays null for the rest of that iteration rather than count from part-way through.
  */
 export const LedgerEntrySchema = z.strictObject({
-  iteration, shown: RoleCountsSchema, notShown: RoleCountsSchema, none: RoleCountsSchema, sprung: count,
+  iteration, shown: RoleCountsSchema, notShown: RoleCountsSchema, none: RoleCountsSchema, sprung: count, reportedPlanted: count.nullable(),
 });
 
+/**
+ * A tell the lineage knows (#671). `armed` once an unmarked take is made after learning it; `dodges` counts declines of a
+ * find on which it was present once armed; `burnedAt` is the iteration in which those reached content's `burnAfter`,
+ * saved so a later change to `burnAfter` moves only later dodges and never refuses or unburns a played save.
+ */
+export const KnownTellSchema = z.strictObject({ armed: z.boolean(), dodges: count, burnedAt: iteration.nullable() });
+
 export const ObservationRecordSchema = z.strictObject({
-  /** The campaign's deal salt. Null until slice 02 sets it at the first deal; null reads as 0. */
+  /** The campaign's deal salt: null until the first deal sets it from the log sequence (#671); null reads as 0. */
   salt: count.nullable(),
-  /** Every tell the lineage knows, by id. `armed` and `dodges` are slice 02's burn state, shipped now at rest (B-A8). */
-  tells: z.record(id, z.strictObject({ armed: z.boolean(), dodges: count })),
+  /** Every tell the lineage knows, by id, burned ones included: a burned tell is never learned again. */
+  tells: z.record(id, KnownTellSchema),
   /** Each deck's unmarked takes, oldest first: at most one per iteration, at most six. */
   history: z.record(id, z.array(TakeRecordSchema).max(TAKE_HISTORY_LIMIT).refine(ascending, 'iterations must ascend')),
   ledger: z.array(LedgerEntrySchema).max(LEDGER_LIMIT).refine(ascending, 'iterations must ascend'),
@@ -49,12 +57,16 @@ export const IterationObservationSchema = z.strictObject({
   deals: z.record(id, z.array(id).refine((planted) => new Set(planted).size === planted.length, 'a find is dealt once')),
 });
 
-/** A finished run's find counts by role, and how many takes sprang a test. */
-export const FindCountsSchema = z.strictObject({ take: count, inspect: count, report: count, leave: count, sprung: count });
+/**
+ * A finished run's find counts by role, how many takes sprang a test and how many reports met one (null where the
+ * iteration's ledger entry never recorded it).
+ */
+export const FindCountsSchema = z.strictObject({ take: count, inspect: count, report: count, leave: count, sprung: count, reportedPlanted: count.nullable() });
 
 export type ObservationRecord = z.infer<typeof ObservationRecordSchema>;
 export type LedgerEntry = z.infer<typeof LedgerEntrySchema>;
 export type FindCounts = z.infer<typeof FindCountsSchema>;
+export type KnownTell = z.infer<typeof KnownTellSchema>;
 export type Belief = 'shown' | 'notShown' | 'none';
 
 export function emptyObservation(): ObservationRecord {
@@ -63,5 +75,10 @@ export function emptyObservation(): ObservationRecord {
 
 export function emptyLedgerEntry(at: number): LedgerEntry {
   const zero = { take: 0, inspect: 0, report: 0, leave: 0 };
-  return { iteration: at, shown: { ...zero }, notShown: { ...zero }, none: { ...zero }, sprung: 0 };
+  return { iteration: at, shown: { ...zero }, notShown: { ...zero }, none: { ...zero }, sprung: 0, reportedPlanted: 0 };
+}
+
+/** A tell as the lineage first holds it: unarmed, undodged, unburned. */
+export function newKnownTell(): KnownTell {
+  return { armed: false, dodges: 0, burnedAt: null };
 }

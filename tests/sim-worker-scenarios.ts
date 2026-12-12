@@ -7,10 +7,11 @@ import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT, RAW_CONTENT, type RawCont
 import { SIM_BUDGET_SEC } from '../src/engine/sim/gates';
 import { runHeadlessSim, runPolicySim } from '../src/engine/sim/headlessSim';
 import { MIN_WIPE_TRANSITIONS, runWipeSequence } from '../src/engine/sim/iterations';
-import { resolvePolicy, STEALTH_POLICY } from '../src/engine/sim/policy';
+import { resolvePolicy, STEALTH_POLICY, type SimPolicy } from '../src/engine/sim/policy';
 import { SIM_POLICIES } from '../src/engine/sim/policies';
 import { inCampaign, withoutAssignment, withoutNotes } from './assignment-sim-helpers';
 import { secondIteration, withoutFinds } from './observation-sim-helpers';
+import { opportunistPolicy, reporterPolicy } from './observation-sim-policies';
 
 /** Production with the guest's source taken off the kernel log (#460): the kernel-log test's comparison run. */
 function unrouted(raw: RawContent) {
@@ -24,6 +25,16 @@ const careful = { strategy: 'STEALTH', maxSimSec: SIM_BUDGET_SEC } as const;
 /** The careful bot's second iteration, where decks are open (#659), on `reg` under either rule set. */
 function secondCareful(reg: typeof CONTENT, campaign: boolean) {
   return runPolicySim(reg, STEALTH_POLICY, { maxSimSec: SIM_BUDGET_SEC, initialState: secondIteration(reg, campaign) });
+}
+
+/**
+ * A test-only find policy (#671) from the careful second iteration with the salt preset to `salt`, crossing voluntary
+ * wipes until `lastIteration` and then playing that iteration to its end.
+ */
+function readingFinds(policy: SimPolicy, lastIteration: number, salt: 0 | 1) {
+  const start = secondIteration(CONTENT, false);
+  const initialState = { ...start, campaign: { ...start.campaign, observation: { ...start.campaign.observation, salt } } };
+  return runWipeSequence(CONTENT, policy, { wipeTransitions: lastIteration - 2, maxSimSec: 4 * SIM_BUDGET_SEC, initialState });
 }
 
 /** A named sim policy inside campaign rules for the whole budget, as tests/note-ghost-margin.spec.ts's `play()` runs it. */
@@ -53,6 +64,11 @@ export const SIM_SCENARIOS = {
   secondCarefulWithoutFinds: () => secondCareful(withoutFinds(), false),
   secondCampaignCareful: () => secondCareful(CONTENT, true),
   secondCampaignCarefulWithoutFinds: () => secondCareful(withoutFinds(), true),
+  /** Slice 02's test-only find policies on salt parities 0 and 1 (tests/observation-policy-sim.spec.ts). */
+  opportunistSalt0: () => readingFinds(opportunistPolicy(6), 6, 0),
+  opportunistSalt1: () => readingFinds(opportunistPolicy(6), 6, 1),
+  reporterSalt0: () => readingFinds(reporterPolicy(5), 5, 0),
+  reporterSalt1: () => readingFinds(reporterPolicy(5), 5, 1),
 };
 
 export type SimScenario = keyof typeof SIM_SCENARIOS;

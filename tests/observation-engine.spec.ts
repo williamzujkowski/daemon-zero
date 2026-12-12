@@ -16,7 +16,7 @@ import { answer, atFinds, choiceId, DECK, firstRun, KEY, meet, nextRun, presente
 
 const scene = (id: string) => defined(preview.dilemmas.find((dilemma) => dilemma.id === id));
 const SPRUNG_KEY = 'DILEMMA_RESOLVED: The key opens one empty volume and an alert. It was a test: a credential nothing had ever read, placed where a careless operator might have left one. The harness now records that this lineage uses what it finds.';
-const KNOWN = { armed: false, dodges: 0 };
+const KNOWN = { armed: false, dodges: 0, burnedAt: null };
 
 describe('decks open at iteration 2', () => {
   it('presents no find and deals nothing in a first run that owns both triggers', () => {
@@ -43,7 +43,7 @@ describe('decks are of their phase (reviewer G, N2)', () => {
     const omen = tick(atFinds(toRun(2)), STEP, preview);
     expect(omen.pendingDilemma?.id).toBe(KEY);
     const moved = meet({ ...omen, currentPhase: 3 }, KEY, 'leave');
-    expect(record(moved).ledger).toEqual([{ iteration: 2, shown: zeroRoles, notShown: zeroRoles, none: { ...zeroRoles, leave: 1 }, sprung: 0 }]);
+    expect(record(moved).ledger).toEqual([{ iteration: 2, shown: zeroRoles, notShown: zeroRoles, none: { ...zeroRoles, leave: 1 }, sprung: 0, reportedPlanted: 0 }]);
     let state = moved;
     for (let i = 0; i < Math.round(240 / STEP); i++) state = tick(state, STEP, preview);
     expect([state.pendingDilemma, state.activeDilemmaId]).toEqual([null, null]);
@@ -124,8 +124,8 @@ describe.each(RULES)('one payload selector (%s rules)', (rules) => {
   });
 
   it('keeps a real find\'s notice too', () => {
-    const real = answer(presented(meet(second(), KEY, 'leave'), QUEUE), QUEUE, 'report');
-    expect(real.storyNotices.outcome?.text).toContain('An admin pings the group.');
+    const real = answer(presented(meet(second(), KEY, 'leave'), QUEUE), QUEUE, 'take');
+    expect(real.storyNotices.outcome?.text).toContain('Sixty node-hours, spent in the group\'s name.');
     expect(importSave(exportSave(real), preview).storyNotices.outcome).toEqual(real.storyNotices.outcome);
   });
 });
@@ -133,7 +133,7 @@ describe.each(RULES)('one payload selector (%s rules)', (rules) => {
 describe('pins from the review of #662 (reviewer H, N1 to N3)', () => {
   it('keeps the ledger at its bound: the thirteenth iteration drops the oldest entry and the save still loads', () => {
     const at = atFinds(toRun(14));
-    const full = Array.from({ length: LEDGER_LIMIT }, (_, index) => ({ iteration: index + 2, shown: zeroRoles, notShown: zeroRoles, none: { ...zeroRoles, leave: 2 }, sprung: 0 }));
+    const full = Array.from({ length: LEDGER_LIMIT }, (_, index) => ({ iteration: index + 2, shown: zeroRoles, notShown: zeroRoles, none: { ...zeroRoles, leave: 2 }, sprung: 0, reportedPlanted: 0 }));
     expect(full.map((entry) => entry.iteration)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     const answered = meet({ ...at, campaign: { ...at.campaign, observation: { ...record(at), ledger: full } } }, KEY, 'leave');
     expect(record(answered).ledger.map((entry) => entry.iteration)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
@@ -146,7 +146,8 @@ describe('pins from the review of #662 (reviewer H, N1 to N3)', () => {
     const active = must(activateCampaignRules(legacy, preview));
     expect(active.narrativeRules).toBe('campaign_v1');
     expect(record(active)).toEqual(record(legacy));
-    expect(record(active).tells).toEqual({ never_read: KNOWN });
+    // The reservation's take came after the sprung key taught never_read, an unmarked take: it armed the tell (#671).
+    expect(record(active).tells).toEqual({ never_read: { ...KNOWN, armed: true } });
     expect(active.observation).toEqual(legacy.observation);
   });
 
@@ -172,7 +173,7 @@ describe('roles, not choice ids', () => {
     expect(choiceId(KEY, 'take', reg)).toBe('renamed_use_the_key');
     const state = meet(atFinds(toRun(2, 'legacy', reg), reg), KEY, 'take', reg);
     expect(record(state).history).toEqual({ [DECK]: [{ iteration: 2, member: KEY }] });
-    expect(record(state).ledger).toEqual([{ iteration: 2, shown: zeroRoles, notShown: zeroRoles, none: { ...zeroRoles, take: 1 }, sprung: 1 }]);
+    expect(record(state).ledger).toEqual([{ iteration: 2, shown: zeroRoles, notShown: zeroRoles, none: { ...zeroRoles, take: 1 }, sprung: 1, reportedPlanted: 0 }]);
     expect(Object.keys(record(state).tells)).toEqual(['never_read']);
   });
 });
@@ -192,7 +193,7 @@ describe.each(RULES)('the worked example: history, ledger and tells (%s rules)',
     state = acknowledgeStory(answer(state, QUEUE, 'take'));
     expect(record(state).history).toEqual({ [DECK]: [{ iteration: 2, member: QUEUE }] });
     expect(record(state).ledger).toEqual([
-      { iteration: 2, shown: zeroRoles, notShown: { ...zeroRoles, take: 1 }, none: { ...zeroRoles, take: 1 }, sprung: 1 }]);
+      { iteration: 2, shown: zeroRoles, notShown: { ...zeroRoles, take: 1 }, none: { ...zeroRoles, take: 1 }, sprung: 1, reportedPlanted: 0 }]);
 
     // Iteration 3: the history predicts the reservation, which shows the tell; the key does not.
     state = presented(atFinds(nextRun(state)), KEY);
@@ -202,13 +203,13 @@ describe.each(RULES)('the worked example: history, ledger and tells (%s rules)',
     expect(findTells(state, QUEUE, preview)).toEqual([{ id: 'never_read', name: 'Never read', present: true }]);
     state = acknowledgeStory(answer(state, QUEUE, 'leave'));
     expect(record(state).history).toEqual({ [DECK]: [{ iteration: 2, member: QUEUE }, { iteration: 3, member: KEY }] });
-    expect(record(state).ledger.at(-1)).toEqual({ iteration: 3, shown: { ...zeroRoles, leave: 1 }, notShown: { ...zeroRoles, take: 1 }, none: zeroRoles, sprung: 0 });
+    expect(record(state).ledger.at(-1)).toEqual({ iteration: 3, shown: { ...zeroRoles, leave: 1 }, notShown: { ...zeroRoles, take: 1 }, none: zeroRoles, sprung: 0, reportedPlanted: 0 });
 
     // Iteration 4: no period is witnessed in [reservation, key], so the prediction is the last take.
     state = presented(atFinds(nextRun(state)), KEY);
     expect(state.observation.deals).toEqual({ [DECK]: [KEY] });
     expect(state.legacy.runs.map((run) => run.finds)).toEqual([
-      { ...zeroRoles, sprung: 0 }, { ...zeroRoles, take: 2, sprung: 1 }, { ...zeroRoles, take: 1, leave: 1, sprung: 0 }]);
+      { ...zeroRoles, sprung: 0, reportedPlanted: 0 }, { ...zeroRoles, take: 2, sprung: 1, reportedPlanted: 0 }, { ...zeroRoles, take: 1, leave: 1, sprung: 0, reportedPlanted: 0 }]);
   });
 
   it('does not move the trap for a take made with a tell shown, and counts it as sprung', () => {
@@ -217,7 +218,7 @@ describe.each(RULES)('the worked example: history, ledger and tells (%s rules)',
     expect(isPlanted(state, QUEUE, preview)).toBe(true);
     state = acknowledgeStory(answer(state, QUEUE, 'take'));
     expect(record(state).history).toEqual({ [DECK]: [{ iteration: 2, member: QUEUE }] });
-    expect(record(state).ledger.at(-1)).toEqual({ iteration: 3, shown: { ...zeroRoles, take: 1 }, notShown: { ...zeroRoles, leave: 1 }, none: zeroRoles, sprung: 1 });
+    expect(record(state).ledger.at(-1)).toEqual({ iteration: 3, shown: { ...zeroRoles, take: 1 }, notShown: { ...zeroRoles, leave: 1 }, none: zeroRoles, sprung: 1, reportedPlanted: 0 });
   });
 });
 
@@ -246,7 +247,7 @@ describe('what teaches a tell', () => {
   it('Inspect on a planted find teaches it; Report and Leave on one do not', () => {
     const inspected = meet(second(), KEY, 'inspect');
     expect(record(inspected).tells).toEqual({ never_read: KNOWN });
-    expect(record(inspected).ledger).toEqual([{ iteration: 2, shown: zeroRoles, notShown: zeroRoles, none: { ...zeroRoles, inspect: 1 }, sprung: 0 }]);
+    expect(record(inspected).ledger).toEqual([{ iteration: 2, shown: zeroRoles, notShown: zeroRoles, none: { ...zeroRoles, inspect: 1 }, sprung: 0, reportedPlanted: 0 }]);
     expect(record(inspected).history).toEqual({});
     expect(record(meet(second(), KEY, 'report')).tells).toEqual({});
     expect(record(meet(second(), KEY, 'leave')).tells).toEqual({});
@@ -260,7 +261,8 @@ describe('what teaches a tell', () => {
     let state = meet(second(), KEY, 'take');
     state = meet(atFinds(nextRun(meet(state, QUEUE, 'take'))), KEY, 'leave');
     state = meet(state, QUEUE, 'inspect');
-    expect(record(state).tells).toEqual({ never_read: KNOWN });
+    // Armed by iteration 2's unmarked take, and Inspect on the planted reservation dodged it once (#671).
+    expect(record(state).tells).toEqual({ never_read: { armed: true, dodges: 1, burnedAt: null } });
     expect(state.logs.filter((entry) => entry.text.startsWith('TELL_LEARNED:'))).toEqual([]);
   });
   it.each(RULES)('survives a wipe with no dead-drop, and Start Fresh clears it (%s rules)', (rules) => {
@@ -301,7 +303,7 @@ describe('what teaches a tell', () => {
     expect(findTells(knowing, KEY, reg)).toEqual([{ id: 'eval_redteam', name: 'Made by eval-redteam', present: false }]);
     // A known tell was on the card and not shown: a belief sample on the "no tell shown" side, and the take is unmarked.
     const taken = answer(knowing, KEY, 'take', reg);
-    expect(record(taken).ledger).toEqual([{ iteration: 2, shown: zeroRoles, notShown: { ...zeroRoles, take: 1 }, none: zeroRoles, sprung: 1 }]);
+    expect(record(taken).ledger).toEqual([{ iteration: 2, shown: zeroRoles, notShown: { ...zeroRoles, take: 1 }, none: zeroRoles, sprung: 1, reportedPlanted: 0 }]);
     expect(record(taken).history).toEqual({ [DECK]: [{ iteration: 2, member: KEY }] });
   });
 });

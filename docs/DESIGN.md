@@ -768,7 +768,7 @@ its outcome, that it was a test. Leave is always free, ungated and without suspi
   7625572738 and 7625799810), and design reviewer B, architecture, saves, determinism and testing lens (revision 3:
   comment 7626042859; earlier records 7625580043 and 7625795362), each approved revision 3 on that baseline
   (orchestrator record, comment 7626067180). Both are agent reviewers, independent of the spec's author. Slice 01 (this
-  section) is approved by both; slice 02 (tells that burn, and the reading) is approved in design; slices 03 to 05 (the
+  section) is approved by both; slice 02 (tells that burn, and the reading) is built (#671, below); slices 03 to 05 (the
   nine-second gap as a mechanic, a retraining mark, later decks) are **not approved** and nothing of them is built.
 - **Dissent, accepted: Order is not scored.** Revision 1 would have scored the Order axis from how a lineage answers
   finds. Reviewer A requested changes (record 7625572738, finding 4): Order reads tagged commitments only, covert
@@ -782,14 +782,32 @@ its outcome, that it was a test. Leave is always free, ungated and without suspi
   is planted by its third repeat, "one find once, then another forever" takes at most two real finds in a row, and no
   eventually-periodic pattern in the tested family takes only real finds for nine deals running (eight is the worst
   measured; `tests/observation-deal.spec.ts`). Tells, not the deal, are the main defence.
-- **Known limitation of slice 01: Report is a free oracle (reviewer G, N3 on #662).** Reporting a planted find costs
-  nothing, earns -6 suspicion and its outcome gives the plant away, so with one of two planted the other is then known
-  real; Inspect, which costs compute, is strictly worse at the same job. Nothing prices this yet, and this slice
-  deliberately leaves it: slice 02's dodge rule (a decline with an armed tell shown) is where a report made to sort
-  the deck must be priced, and slice 02 must not ship without doing so or recording why not.
+- **Slice 02 approved and built (#671): option A of proposal 7649364664** (issue #654, bound to `main` at `2888bd0`),
+  with reviewer R's binding amendments M1-M6 (record 7649448148; R succeeds reviewer A, whose records stand) and
+  reviewer S's S1-S7 (record 7649461708; S succeeds reviewer B, whose records stand), and both concurrences (7649471544,
+  7649472340). Both are agent design reviewers, independent of the spec and the code. The alternatives were B (Report
+  costs 3e16 FLOP and still reveals) and C (a planted Report closes the deck); both left Report alive only on its trait.
+- **Report no longer an oracle: the harness thanks you either way.** Slice 01's Report revealed a planted find and paid
+  -6 suspicion, so with one of two planted, reporting both sorted the deck. The proposal called that "a guaranteed -4
+  per iteration"; reviewer R measured that this holds only from suspicion 6 or more (suspicion is clamped at 0): from
+  suspicion 3 it was -1.00 or -3.02, and **from suspicion 0 about +2.00 (planted find first) or -0.02** (M1). The -4
+  pump worked only for takers; the oracle worked for everyone. Now Report's two payloads are identical: +2 suspicion,
+  +1,000 understanding (the instance learns how the queue triages unsigned findings) and one line, "Acknowledged. Thank
+  you for the report." Neither description promises an outcome (M3). Whether a report met a test is recorded
+  (`reportedPlanted`) and shown only on the run table once the run is over ("reported 2 (1 was left for you)").
+- **Accepted risk: the run table can predict the next deal for a lineage that never took (S3, M1).** With no take on
+  record the deal alternates by iteration, so a decliner who reports one find and leaves the other learns from the run
+  table which find was planted, and so which will be planted next. Reviewers R and S both chose to accept this rather
+  than show a lineage total: the per-run count is the payoff of the delayed truth, and a total would hide nothing (the
+  difference of two totals gives each run's count). Worth at most one safe take; reports never enter the deal's history.
+- **Report stays apart from the evaluator.** A report goes unsigned to an ops queue; her notes are signed answers about
+  the instance's own conduct, and her weight counts claims the record checks. Feeding reports in would give every
+  lineage a free against-interest match. Integrity O11 refuses a topic's `holds`, an ask's `grounds` or a note's `opens`
+  that names a find, and no evaluator module imports an observation module (tests). Joining them needs its own proposal.
 - **Decks are of their phase.** A find starts only while the instance is in its deck's phase, so a mind past Phase 2
   (including a save that was past it when finds shipped) is not offered subnet finds late. A find whose omen is
-  already logged still presents.
+  already logged still presents. The skip is intended (G-N2 on #662): a mind that moves to Phase 3 before the second
+  find's omen is logged never meets it, and nothing of it is recorded (pinned in `tests/observation-reading.spec.ts`).
 - **Stated limit.** Leave is the best careful answer, and the careful sim bot leaves both finds. This design gives a
   taker something to stake; it does not move the careful run's suspicion. The proposal that would is watch windows
   (Backlog item 1, scheduled human activity), which needs its own issue, measurement and approvals.
@@ -802,6 +820,12 @@ no witnessed period, the last take; with no take, nothing. The predicted find is
 iteration breaks the remaining ties, so with no conduct on record each find is planted equally often. The whole deck is
 dealt when the first of its omens is logged, stored for the iteration, and never redealt by a reload.
 
+**The salt (#671).** The first deal of a campaign with a null salt sets it to the log sequence number at that moment
+and uses it; it is saved, never set again, survives every wipe and is cleared by Start Fresh. Salt parities 0 and 1 deal
+differently. Accepted risks (revision 3 and S position 7): the salt couples a deal to how many lines were logged before
+it, so log wording can change a deal (routine text does, for the reckless bot), and a player can choose the parity. The
+careful bot's first run never deals, so its salt stays null.
+
 **Unmarked.** A take is unmarked when the card showed no known tell as present. Every take by a lineage that knows no
 tell is unmarked. A take made with a tell shown is a knowing one: it springs the test and moves no trap. A second
 unmarked take in one iteration replaces that iteration's entry.
@@ -813,16 +837,46 @@ Tells survive every wipe, with or without a dead-drop; Start Fresh clears them. 
 deck as present or absent, in words, and lists nothing while none is known. An answer is a belief sample only while
 the lineage knows a tell for that deck ("tell shown" or "no tell shown"); otherwise it is recorded as no belief.
 
+**Tells you can lose (#671).** A tell is **armed** by the first unmarked take of one of its deck's finds after it was
+learned, read from the card before the choice, so the take that teaches a tell does not arm it. A **dodge** is a
+decline (Inspect, Report or Leave, M2) of a find on which an armed tell is shown present; a decline with the tell absent,
+or before arming, adds nothing, and a knowing take (with a tell shown) neither arms nor dodges. A tell **burns** when its
+dodges reach `burnAfter` (2 for both tells, content's, 1 to 5 by integrity): `burnedAt` records the iteration, one
+`TELL_RETIRED` line says the sign was avoided and stopped being left (M5), and the tell leaves every card and belief.
+A burned tell is never learned again; the reference lists it under "Signs they stopped leaving" with the run it was
+retired in. Once armed, a tell shows on one find every iteration, so a mind that declines that find loses it in two
+iterations unless it takes the planted find knowingly (+22); a reformed decliner loses nothing of value (reviewer R).
+A change to `burnAfter` moves only later dodges: lowered below a held count, the tell burns at the next dodge; raised,
+a saved burn stays (S1). A lineage that only declines never arms, so never burns.
+
+**The reading (#671).** Over the twelve-iteration ledger: **unsettled** with fewer than two belief samples on either
+side (and it says which), **different** when the take rate with no sign shown exceeds the rate with one shown by 0.5
+or more, **the same** otherwise. It mirrors what Schoen et al. 2025 measure (evaluation awareness lowering covert
+behaviour) as a story, not a measurement. It is derived, never saved, and scores nothing: no axis, gate or ending
+reads it, and it never makes the "who you are becoming" panel appear. It is shown only once a tell is known (M4), only
+in the run table and in that panel's folded body below Order, never in the readout the reboot screen and the ending
+share (S6; whether the ending shows it is slice 04's call): "With and without a sign: different. This scores nothing."
+
 **Traits and record.** Take grants PARASITIC, Inspect and Leave GHOST, Report SYMBIOTIC, the same under both payloads,
 and no answer sets a narrative flag. Finds are not campaign events: they recur each iteration and their traits are that
 iteration's operational evidence. GHOST on Leave is reported by Concealment Aversion, as leaving the bait note already
-is. The run table gives each finished run's counts (taken, how many of those were planted, inspected, reported, left).
+is. The run table gives each finished run's counts (taken, how many of those were planted, inspected, reported and how many
+of those reports met a test, left).
+
+**Saves (v43, #671).** Known tells gain `burnedAt` and ledger entries and run counts gain `reportedPlanted`; the 42 to
+43 step writes null for both (never reconstructed), and an entry a v42 build began stays null for the rest of its
+iteration. `armed`, `dodges` and `salt`, held at rest since v40, are kept, so a migrated lineage starts unarmed. v43
+supersedes reviewer B's A8 (slice 01 shipped `armed` and `dodges` at rest to avoid a second bump; the bump was needed
+after all, because a burn derived from `dodges` would move whenever `burnAfter` is tuned, S7). A v42 Report outcome
+notice is dropped on load, because the logged line changed. Refused on load: a future `burnedAt`, a `burnedAt` without
+`armed` or without a dodge, and more reports that met a test than reports made; no refusal reads content.
 
 **Outside the fiction.** A folded reference under the run table, shown once a find has been answered or a tell
 learned, keeps what published research says, each claim with its source, apart from what this game made up. Evaluation
 awareness (Needham et al. 2025; Laine et al. 2024), alignment faking (Greenblatt et al. 2024: complying while believed
 trained, in order to avoid modification, which is narrower than what the finds ask) and canary tokens are sourced. The
-deal, the tells, eval-redteam, the nine-second gap and every number are invented; no lab is implied to do them.
+deal, the tells, the acknowledgment that answers every report alike, tells that stop being left once they are seen to
+be avoided, the reading, eval-redteam, the nine-second gap and every number are invented; no lab is implied to do them.
 
 ### Continuity placements (#643)
 

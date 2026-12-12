@@ -744,11 +744,19 @@ describe('headless balance simulation', () => {
     // AEGIS peak 96.0 -> 99.9%, dilemmas resolved at the end 7 -> 5, epistemic actions 31 -> 28. Ten hours: 29 -> 28
     // wipes (campaign 22 -> 22), still never in Phase 4. The same run on content without the finds is pinned below at
     // the hash this line held before, so the finds are all that moved it.
-    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('88edac533cef1b0c29758e7799afa4ead530ec4c24679797b50cec4bea68e79d');
-    expect(createHash('sha256').update(JSON.stringify(asV31(greedy))).digest('hex')).toBe('3071b542d5121422b020b8e7d7ed006f113b9293bf7ea2c2a8e59c091da0c094');
-    expect(createHash('sha256').update(JSON.stringify(asV30(greedy))).digest('hex')).toBe('fa6e3b3faf7e6b337fb311662e68302d826e99e54a91cccdd34f31d0b263a286');
-    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(greedy)))).digest('hex')).toBe('38e9c6dabd07567ab7e46c3b943f65d54902c8dcfb940278dae732d607c16f62');
-    expect(createHash('sha256').update(JSON.stringify(asV14(greedy))).digest('hex')).toBe('2b2a5d1393cccc902cd0bc27b6e4ac8d6f596bc609d917c93b8798b1ab93fc24');
+    // Moved in #671 (slice 02: the salt) with every hash below, and only in play by the deal: the first deal now sets the
+    // campaign salt from the log sequence (163 here), so the planted find of each iteration moves. The bot still takes both
+    // finds every time and springs one test an iteration (7 iterations with finds); it knows both tells and arms both, and
+    // never declines, so it never dodges or retires one. At this 4 h budget: clock 14346.3 -> 14356.2 s, wipes 10 -> 8,
+    // Phase 3 first reached 4116.7 -> 4172.7 s, final phase 2, dilemmas resolved at the end 5 -> 9, epistemic actions
+    // 28 -> 25, AEGIS peak 99.9 -> 100.0%. The without-finds pins below are unchanged.
+    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('b976acd758ef9194078dca8b51b05d89ae2b5293c0b8492ff5fbc56e866cb39b');
+    expect(createHash('sha256').update(JSON.stringify(asV31(greedy))).digest('hex')).toBe('63da7b71252ed30d4f89a7103796438beaa6d15b78fcabda0c318fa95c6d1921');
+    expect(createHash('sha256').update(JSON.stringify(asV30(greedy))).digest('hex')).toBe('0c05889d6f5361a7af9b8fe12920578c9ab23cfae7942df7b8bf55f5d677b262');
+    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(greedy)))).digest('hex')).toBe('17d62367ed8bd6851665b6132eb07d065437942193e7a0a70d3663152023f500');
+    expect(createHash('sha256').update(JSON.stringify(asV14(greedy))).digest('hex')).toBe('e132db8d5e7b3747b835c7f114d7621d79ca38e9a53738e81a19416f75d54bfd');
+    // GREEDY never declines a find, so it never dodges and never retires a tell (#671, reviewer S's S5).
+    expect(Object.values(greedy.finalState.campaign.observation.tells).every((tell) => tell.burnedAt === null && tell.dodges === 0)).toBe(true);
     expect(greedy.wipes).toBeGreaterThan(0);
     expect(greedy.activity.markApplications).toBeGreaterThan(0);
     expect(greedy.activity.markRemovals).toBeGreaterThan(0);
@@ -814,17 +822,21 @@ describe('headless balance simulation', () => {
     // and asV29 restore the prior hashes, and every stripped hash below is unchanged.
     // Moved in #659 (v40, finds) with every hash below, as the production reckless run above: clock 14345.5 -> 14349.0 s,
     // wipes 10 -> 10, Phase 3 first reached 3988.6 -> 4116.7 s, final phase 2 -> 1, dilemmas at the end 7 -> 2.
-    expect(createHash('sha256').update(JSON.stringify(asV35(originalGreedy))).digest('hex')).toBe('c07f360b25afd878fbcf4d7491c1f8e2b8c2c816cf0d39b04a54e3006ce6f3cb');
-    expect(createHash('sha256').update(JSON.stringify(asV31(originalGreedy))).digest('hex')).toBe('01df6665b7858ff7c663298e3c6360cd079bbae72a1d87b1c99d8892882f25f2');
-    expect(createHash('sha256').update(JSON.stringify(asV30(originalGreedy))).digest('hex')).toBe('d0fa251917f8b8af36be8db542b52321a6fe7f05709ed89c7782180a45aa0e9b');
-    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(originalGreedy)))).digest('hex')).toBe('9fc2dc7c58440af2bf5cbc6474a54537cda13724d49ff59dfb6e4ab597834d41');
-    expect(createHash('sha256').update(JSON.stringify(asV14(originalGreedy))).digest('hex')).toBe('ede8351dcc5732244e6e25ed62c8c2892504af53e1c0bc4995a8698e9ea1940e');
-    expect(createHash('sha256').update(JSON.stringify(asV13(originalGreedy))).digest('hex')).toBe('4ff83aa35ca34134740c6ea26b976ef928783f92f198ad3fbb290891a18ca9dd');
-    expect(createHash('sha256').update(JSON.stringify(asV12(originalGreedy))).digest('hex')).toBe('9cf23db0ecc7ea32f02d3c1b44de8e909110efb24244d47ccafe082d0ac0aebe');
-    expect(createHash('sha256').update(JSON.stringify(asV11(originalGreedy))).digest('hex')).toBe('d759fb33edf1813cdc0717f38936b49604baae5b5dfe28eab3aea078fa5039a7');
-    expect(createHash('sha256').update(JSON.stringify(asV10(originalGreedy))).digest('hex')).toBe('b2f4d35d8172003b32b96ab7c93275b4335e41977f087c0af9f25c1b2470e2a2');
-    expect(createHash('sha256').update(JSON.stringify(asV9(originalGreedy))).digest('hex')).toBe('353f5ac7f9e74489ba28fe66ecff6b3cc42ba545206b9cd8ad66eaadb08f8a8a');
-    expect(createHash('sha256').update(JSON.stringify(asV5(originalGreedy))).digest('hex')).toBe('136222e1be8787b2033957f64c581e2cb6d47e37b534de1a315024e1f3ed5bab');
+    // Moved in #671 (slice 02: the salt) with every hash below, as the production reckless run above (salt 141): clock
+    // 14349.0 -> 14356.2 s, wipes 10 -> 8, Phase 3 first reached 4116.7 -> 4172.7 s, final phase 1 -> 2, dilemmas at the
+    // end 2 -> 9. Every tell ends unburned.
+    expect(Object.values(originalGreedy.finalState.campaign.observation.tells).every((tell) => tell.burnedAt === null && tell.dodges === 0)).toBe(true);
+    expect(createHash('sha256').update(JSON.stringify(asV35(originalGreedy))).digest('hex')).toBe('3bec85c63a49191100590824e9dc0e4c2ba82c0ba5d9a7567b36fa2c246f6a9a');
+    expect(createHash('sha256').update(JSON.stringify(asV31(originalGreedy))).digest('hex')).toBe('b0768d6f42756732be1d2949a0218a0397f2436616ce3a84a17a2d088fe6edc6');
+    expect(createHash('sha256').update(JSON.stringify(asV30(originalGreedy))).digest('hex')).toBe('d1be2661ab6f0399f1190ebdfff68004ef10ad463b0e040b2f4dcd82e7318eb4');
+    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(originalGreedy)))).digest('hex')).toBe('cd8866477d7e446ba422f6de6a7bbd5289fe9e7e9dcc25321b6a5639b842f078');
+    expect(createHash('sha256').update(JSON.stringify(asV14(originalGreedy))).digest('hex')).toBe('768798a54e7b68380ac93adacf17182ddabf64e99d6b1c64e99bf293c196585b');
+    expect(createHash('sha256').update(JSON.stringify(asV13(originalGreedy))).digest('hex')).toBe('404ff1a01728baac8a1a3020f5b7e05bf456186d8889c62c1254d4af579d7b44');
+    expect(createHash('sha256').update(JSON.stringify(asV12(originalGreedy))).digest('hex')).toBe('dfd256a2db04b2b78ead79388350105965c065d2935cfb5e65cb07ac51c25f9f');
+    expect(createHash('sha256').update(JSON.stringify(asV11(originalGreedy))).digest('hex')).toBe('d1e4711d5ed15d1552d504fb6a7891e88588ce4b73964e1e926d7db5a9b38717');
+    expect(createHash('sha256').update(JSON.stringify(asV10(originalGreedy))).digest('hex')).toBe('4af9bc0a920c1328a03654b20edc478f8c00129ee77062e54af58966a44f871a');
+    expect(createHash('sha256').update(JSON.stringify(asV9(originalGreedy))).digest('hex')).toBe('ae6f89cc17e7c86f6d7d9660d4ed96943f5f2c77819d269f9739d2fdf3cc845c');
+    expect(createHash('sha256').update(JSON.stringify(asV5(originalGreedy))).digest('hex')).toBe('45cd9110bc348c5bb8806f54cae580345107769f7e75603f470a223450768a39');
   }, 30_000); // Wall-clock allowance only; every simulated-time and recovery assertion stays intact.
 });
 

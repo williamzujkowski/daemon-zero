@@ -1437,6 +1437,25 @@ iteration and the planted one moves from iteration to iteration, which is the li
 short (not verified); the exact repeat is longer than the audit can afford to read twice. Every recovery assertion (marks removed,
 unmarked returns only from Phase 3, at most 30 rows) is unchanged. Both reviewers of #662 accepted the substance.
 
+**A second changed assertion, in a commit of its own (#671).** The same tail check changed again when slice 02 made the
+first deal set the campaign salt from the log sequence: the reckless bot's planted finds now fall differently, and its
+steady state became a loop of eight iterations lasting one of four lengths (about 1,171 / 1,208 / 1,280 / 1,327 s,
+each held within 5 s; measured to ten hours), from the eleventh iteration. Before: over 6.25 hours, every tail
+iteration lasts one of two lengths. Now: over 7.75 hours (the ten tail rows are iterations 11 to 20, all inside the
+loop; the run costs the same, about 6 to 8 s alone), every tail iteration lasts one of at most four lengths, each
+within 5 s and each occurring at least twice. On reviewer W's finding it also compares one pair: the first tail length
+is within 5 s of the one eight rows later (1,207.6 and 1,207.8 s). That single pair is consistent with an
+eight-iteration period but does not prove one: the other seven lengths are never compared with their own repeats (the
+period itself was measured to ten hours, outside the test). The check before #659 compared every three-iteration span.
+It is still weaker than the original in allowing four lengths, not two. Every recovery assertion is unchanged, and so is the bot. Reviewers V and W accepted it on #673.
+
+**A changed setup, in a commit of its own (#671).** `tests/routine-activity.spec.ts`, "routine text is mechanically
+neutral (H24)", now starts both runs from a new game whose campaign salt is already 0. The first deal of a find takes
+the salt from the log sequence, and routine lines are log lines, so with a null salt the routine text decided which find
+the reckless bot met planted, and the two GREEDY runs parted. That is the coupling of deals to log wording the slice 02
+proposal accepts (DESIGN.md, "Observed play"); holding the salt equal compares the routine text alone. Every assertion
+is unchanged. Listed in the PR for the reviewers.
+
 Four other workflows run beside it. `ui-atlas.yml` runs `make e2e-atlas` (the stage atlas's full matrix,
 see "Stage atlas") nightly and on demand and uploads its gallery as `ui-atlas-matrix`; the matrix sizes report,
 only a gated cell or an unreachable stage turns it red. `codeql.yml` analyses the source and the workflows on

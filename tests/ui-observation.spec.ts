@@ -18,7 +18,7 @@ import { choiceId, DECK, KEY, QUEUE } from './observation-helpers';
 import { host, knowing, mountState, setupM4Tests } from './ui-m4-helpers';
 setupM4Tests();
 
-const KNOWN = { armed: false, dodges: 0 };
+const KNOWN = { armed: false, dodges: 0, burnedAt: null };
 const one = (id: string) => host.document.querySelector('[data-testid="' + id + '"]');
 const modal = () => defined(one('dilemma-modal')).outerHTML;
 
@@ -116,9 +116,9 @@ describe('the run table', () => {
   const table = [...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE');
 
   it('states the counts in words, and nothing for a run that met no find', () => {
-    expect(findCountsText({ take: 2, inspect: 0, report: 0, leave: 1, sprung: 1 })).toBe('Finds: took 2 (1 was planted), inspected 0, reported 0, left 1.');
-    expect(findCountsText({ take: 0, inspect: 1, report: 1, leave: 0, sprung: 0 })).toBe('Finds: took 0, inspected 1, reported 1, left 0.');
-    expect(findCountsText({ take: 0, inspect: 0, report: 0, leave: 0, sprung: 0 })).toBe('');
+    expect(findCountsText({ take: 2, inspect: 0, report: 0, leave: 1, sprung: 1, reportedPlanted: null })).toBe('Finds: took 2 (1 was planted), inspected 0, reported 0, left 1.');
+    expect(findCountsText({ take: 0, inspect: 1, report: 1, leave: 0, sprung: 0, reportedPlanted: null })).toBe('Finds: took 0, inspected 1, reported 1, left 0.');
+    expect(findCountsText({ take: 0, inspect: 0, report: 0, leave: 0, sprung: 0, reportedPlanted: null })).toBe('');
     expect(findCountsText(null)).toBe('');
   });
 
@@ -126,7 +126,7 @@ describe('the run table', () => {
     const base = createInitialState(CONTENT);
     const widget = defined(table).unlocksUiComponent;
     const state: GameState = { ...base, iteration: 4, unlockedNodes: [defined(table).id], unlockedWidgets: [defined(widget)],
-      legacy: { ...base.legacy, wipes: 3, runs: [run(1, null), run(2, { take: 0, inspect: 0, report: 0, leave: 0, sprung: 0 }), run(3, { take: 1, inspect: 0, report: 1, leave: 0, sprung: 1 })] } };
+      legacy: { ...base.legacy, wipes: 3, runs: [run(1, null), run(2, { take: 0, inspect: 0, report: 0, leave: 0, sprung: 0, reportedPlanted: null }), run(3, { take: 1, inspect: 0, report: 1, leave: 0, sprung: 1, reportedPlanted: null })] } };
     const view = await mountState(state);
     if (view.find('reboot-continue')) view.click('reboot-continue');
     const rows = [...host.document.querySelectorAll('[data-testid^="run-finds-"]')].map((row) => [row.getAttribute('data-testid'), row.textContent]);

@@ -42,7 +42,7 @@ describe('save v15 (#377)', () => {
     // Nor does v29 (#536, the standing stance), v30 (#556, the covert record) or v31 (#542, the finale beats told).
     // v32 adds durable story acknowledgement without changing this transition.
     // v40 (#659) adds a recorded run's find counts, null for every run recorded before it.
-    expect(SCHEMA_VERSION).toBe(42);
+    expect(SCHEMA_VERSION).toBe(43);
     const raw = readFileSync('tests/fixtures/pre-release-v14.json', 'utf8');
     const before = JSON.parse(raw) as { legacy: { runs: Record<string, unknown>[] } };
     expect(before.legacy.runs.length).toBeGreaterThan(0);

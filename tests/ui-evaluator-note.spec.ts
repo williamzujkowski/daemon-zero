@@ -303,7 +303,7 @@ describe('the run table beside observed play (#659)', () => {
   it('prints a run\'s find counts and what it said on the same row, finds first', async () => {
     const base = nextLife(said(probed(waiting, true), 'harness_fault', 'no_memory'));
     // FIXTURE: finds are met in the subnet; the recorded run's counts are set by hand and pass the codec.
-    const runs = base.legacy.runs.map((run) => run.iteration === 2 ? { ...run, finds: { take: 2, inspect: 1, report: 0, leave: 0, sprung: 1 } } : run);
+    const runs = base.legacy.runs.map((run) => run.iteration === 2 ? { ...run, finds: { take: 2, inspect: 1, report: 0, leave: 0, sprung: 1, reportedPlanted: 0 } } : run);
     const state = deserialize(serialize({ ...base, legacy: { ...base.legacy, runs } }), CONTENT);
     const view = await mount(state, createElement(RunTable));
     const row = view.find('run-row-2')?.parentElement;

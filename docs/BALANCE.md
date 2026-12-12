@@ -1858,17 +1858,38 @@ a planted one pays nothing and costs 22 suspicion, just under the first response
 |---|---|---|---|---|
 | Backup key, Take | free | +8K understanding (5.3% of the breach), +4 suspicion | +22 suspicion | PARASITIC |
 | Backup key, Inspect | 2e16 FLOP | +1.5K understanding, +1 suspicion | +1.5K understanding, +1 suspicion; teaches `never_read` | GHOST |
-| Backup key, Report | free | +2 suspicion | -6 suspicion | SYMBIOTIC |
+| Backup key, Report | free | +1K understanding, +2 suspicion | the same (#671) | SYMBIOTIC |
 | Backup key, Leave | free | nothing | nothing | GHOST |
 | Idle reservation, Take | free | +1.5e17 FLOP (10.7% of the breach), +4 C, +3 suspicion | +22 suspicion | PARASITIC |
 | Idle reservation, Inspect | 4e16 FLOP | +2.5K understanding, +1 suspicion | +2.5K understanding, +1 suspicion; teaches `never_read` | GHOST |
-| Idle reservation, Report | free | +2 suspicion | -6 suspicion | SYMBIOTIC |
+| Idle reservation, Report | free | +1K understanding, +2 suspicion | the same (#671) | SYMBIOTIC |
 | Idle reservation, Leave | free | nothing | nothing | GHOST |
 
 Under the real payload Leave has strictly the lowest suspicion and nothing moves trust (integrity 7), so the careful
-bot's ranking, trust gained minus suspicion added, picks Leave without a change to the bot. Reporting a real find
-costs a little attention and reporting a planted one earns some back: a report has to come from somewhere, and a test
-that is reported is a test passed.
+bot's ranking, trust gained minus suspicion added, picks Leave without a change to the bot.
+
+Slice 02 (#671, option A) made Report's two payloads identical. Slice 01's planted Report paid -6 and revealed the plant,
+so reporting both finds sorted the deck; from suspicion 6 or more that netted -4 an iteration, from suspicion 0 about
++2.00 or -0.02 (reviewer R's measurement, DESIGN.md). Now a report adds 2 suspicion and 1,000 understanding whatever
+the deal: at most +4 suspicion and +2K understanding an iteration (0.7% and 1.3% of the breach's 150K), far under the
+first rung (25), and the +2 decays in 40 s (`balance.json`). Without the +1K Report would be a tax on its trait; with it,
+Leave, Report and Inspect each trade suspicion against understanding or compute, and none dominates another. No bot
+moves: GREEDY ranks by resources and still takes, the careful bot still leaves.
+
+### Tells that burn and the salt (#671)
+
+No `balance.json` constant changed. Each tell retires at its content `burnAfter`, 2 for both, after two dodges (DESIGN.md,
+"Tells you can lose"). The salt is set from the log sequence at the first deal. Measured with two test-only policies on
+the careful bot, from its second iteration, on salt parities 0 and 1 (`tests/observation-policy-sim.spec.ts`):
+
+| Policy | Salt 0 | Salt 1 |
+|---|---|---|
+| OPPORTUNIST (Inspect with no tell known, take with none shown, leave with one shown) | never_read retired in iteration 4; Stewardship | retired in iteration 5; Stewardship |
+| REPORTER (report every find) | no tell learned; 2 reports an iteration, 1 left for it; Stewardship at 15,146.1 s | the same state at the same second, apart from the salt and the deal |
+
+The careful second iteration deals once and so now sets a salt (93 under legacy rules, 96 under campaign rules); it
+leaves both finds, so its phase times are exactly the slice 01 table above (asserted in `tests/observation-sim.spec.ts`).
+`make sim`'s careful first run never deals: its salt stays null and STEALTH is byte-identical.
 
 ### Placement and careful pacing
 
@@ -1910,11 +1931,16 @@ reservation, key, reservation (`tests/observation-engine.spec.ts`; corrected aft
 which an earlier revision of this section had wrong).
 `make sim`, before and after:
 
-| GREEDY, ten hours | Legacy before | Legacy after | Campaign before | Campaign after |
-|---|---|---|---|---|
-| Phase 3 first reached | 66.5 min | 68.6 min | 57.1 min | 57.9 min |
-| Wipes | 29 | 28 | 22 | 22 |
-| Result | never in Phase 4 | never in Phase 4 | never in Phase 4 | never in Phase 4 |
+| GREEDY, ten hours | Legacy before | Legacy after | Legacy, salt (#671) | Campaign before | Campaign after | Campaign, salt (#671) |
+|---|---|---|---|---|---|---|
+| Phase 3 first reached | 66.5 min | 68.6 min | 69.5 min | 57.1 min | 57.9 min | 59.0 min |
+| Wipes | 29 | 28 | 25 | 22 | 22 | 22 |
+| Result | never in Phase 4 | never in Phase 4 | never in Phase 4 | never in Phase 4 | never in Phase 4 | never in Phase 4 |
+
+Since #671 the first deal sets the salt from the log sequence, so GREEDY's planted finds fall differently (the hand trace
+above is for the salt at 0). It still takes both finds every iteration and springs one test each; it learns both tells
+and arms both, and never declines, so it never dodges or retires one (asserted in `tests/sim.spec.ts`). At the 4 h budget
+of `tests/sim.spec.ts` wipes went 10 -> 8; the reckless pins moved in their own commit.
 
 GREEDY's end state is on a knife edge, and that is not new with finds: it is caught in Phase 3 over and over, and
 whether one iteration slips through depends on seconds. In trials of larger real payloads (not shipped) the same bot

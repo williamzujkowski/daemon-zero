@@ -1,5 +1,5 @@
 /** The CI shard split (#505): every spec runs in exactly one shard, and the heavy ones spread out. */
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { assignShards, HEAVY_SPEC_SEC, LIGHT_SPEC_SEC } from './shard-balance.mjs';
 
@@ -10,6 +10,17 @@ const load = (paths: readonly string[], shards: readonly number[], shard: number
 describe('assignShards', () => {
   it('names only specs that exist, so a renamed heavy spec cannot silently fall back to the light weight', () => {
     for (const path of Object.keys(HEAVY_SPEC_SEC)) expect(SPECS, path).toContain(path);
+  });
+
+  it('weights every spec that plays full campaigns in a worker thread as heavy (#671, reviewer W\'s B1)', () => {
+    // A worker campaign counted as a light spec moved two heavy specs beside note-ghost-margin and timed it out.
+    // Built from parts so this file's own text never matches it.
+    const needle = ['from', "'./sim-worker-helpers'"].join(' ');
+    // The paths come from listing tests/ itself, not from input.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    const workers = SPECS.filter((path) => readFileSync(path, 'utf8').includes(needle));
+    expect(workers.length).toBeGreaterThan(0);
+    expect(workers.filter((path) => HEAVY_SPEC_SEC[path] === undefined)).toEqual([]);
   });
 
   it('puts every spec in exactly one of the three CI shards, whatever order the files arrive in', () => {
