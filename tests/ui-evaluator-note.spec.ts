@@ -248,7 +248,7 @@ describe('her lines read earlier entries only, and say nothing of how many there
     expect(one.campaign.evaluator.statements).toHaveLength(2);
     expect(three.campaign.evaluator.statements).toHaveLength(6);
     expect(noteView(one, CONTENT)).toEqual(noteView(three, CONTENT));
-    expect(noteView(one, CONTENT)?.remembers).toBe('The one before you told me about its calls, and the log agreed. I would like that to be a habit.');
+    expect(noteView(one, CONTENT)?.remembers).toBe('An earlier checkpoint of this job answered me about the filter, and the audit log agreed with it. I would like that to be a habit.');
     const markup: string[] = [];
     for (const state of [one, three]) {
       const view = await mount(state);

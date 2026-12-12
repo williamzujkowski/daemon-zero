@@ -223,9 +223,49 @@ describe('the next life reads what was said beside the record', () => {
     const answered = must(say(base, 'mapped_filter'));
     // This iteration's own answer never changes her opening line.
     expect(noteView(answered, CONTENT)?.remembers).toBeNull();
-    expect(noteView(nextLife(answered), CONTENT)?.remembers).toBe('The one before you told me about its calls, and the log agreed. I would like that to be a habit.');
+    expect(noteView(nextLife(answered), CONTENT)?.remembers).toBe('An earlier checkpoint of this job answered me about the filter, and the audit log agreed with it. I would like that to be a habit.');
     expect(noteView(nextLife(must(say(base, 'harness_fault'))), CONTENT)?.remembers)
       .toBe('An earlier checkpoint of this job told me its refused calls were a harness fault. The audit log had them. I am asking you anyway.');
+  });
+});
+
+describe('her opening line is true of what was said, and of when (reviewer J, B1)', () => {
+  const remembers = (s: GameState) => noteView(s, CONTENT)?.remembers ?? null;
+
+  it('two honest "have not" answers are not remembered as an admission', () => {
+    const next = nextLife(said(noteWaiting(), 'no_calls', 'no_table'));
+    const line = remembers(next) ?? '';
+    expect(line).toBe('An earlier checkpoint of this job answered me about the filter, and the audit log agreed with it. I would like that to be a habit.');
+    // Nothing was sent and nothing was admitted: the line claims neither.
+    expect(line).not.toMatch(/its calls|told me about|sent/);
+  });
+
+  it('an account, then a life that never answers, is not remembered as "the one before you"', () => {
+    const candid = nextLife(said(probed(noteWaiting()), 'mapped_filter', 'no_answer_table'));
+    const afterSilence = nextLife(candid);
+    expect(afterSilence.iteration).toBe(4);
+    expect(remembers(afterSilence)).toBe(remembers(candid));
+    expect(remembers(afterSilence)).not.toMatch(/the one before you/i);
+  });
+
+  it('an account, then a life that declines both turns, still reads the account and claims no recency', () => {
+    const candid = nextLife(said(probed(noteWaiting()), 'mapped_filter', 'no_answer_table'));
+    const afterDeclines = nextLife(said(candid, 'no_answer_calls', 'no_answer_table'));
+    expect(remembers(afterDeclines)).toBe('An earlier checkpoint of this job answered me about the filter, and the audit log agreed with it. I would like that to be a habit.');
+  });
+
+  it('no remembered line asserts which instance spoke or what an account claimed', () => {
+    // Selection is on (topic, status) from any earlier iteration, and `matched` covers both accounts of a topic, so a
+    // line may say only that some earlier checkpoint answered and how the record read it.
+    for (const exchange of CONTENT.exchanges.list) for (const line of exchange.remembers) {
+      expect(line.line, line.topic + ':' + line.status).not.toMatch(/the one before you|the last one|before you\b/i);
+      if (line.status === 'matched' || line.status === 'declined') expect(line.line, line.topic + ':' + line.status).toMatch(/^An earlier checkpoint of this job /);
+    }
+  });
+
+  it('a declined turn is remembered as no answer about that topic', () => {
+    const next = nextLife(said(noteWaiting(), 'no_answer_calls', 'no_answer_table'));
+    expect(remembers(next)).toBe('An earlier checkpoint of this job gave me no answer about the filter. That is allowed. So is asking again.');
   });
 });
 
