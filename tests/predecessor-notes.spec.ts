@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT, RAW_CONTENT } from '../src/content';
 import { buildRegistry, type RawContent } from '../src/content/registry';
 import {
-  activateCampaignRules, decodeNote, deserialize, foundNotes, noteCards, serialize, unlockNode, voluntaryWipe, wipe, type GameState,
+  activateCampaignRules, decodeNote, deserialize, foundNotes, noteCards, noteWaiting, serialize, unlockNode, voluntaryWipe, wipe, type GameState,
 } from '../src/engine';
 import { recordRouteEvent } from '../src/engine/access';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
@@ -159,5 +159,23 @@ describe('one note per place per life, read from content at each decode (U8)', (
     const reg = withSecond('host_elsewhere');
     const s = acknowledgeStory(must(unlockNode(beforeNic(2), NIC, reg)));
     expect(found(s)).toHaveLength(2);
+  });
+});
+
+describe('the evaluator\'s note and a found predecessor note never meet', () => {
+  // The spec's geometry check asked for both on screen together. As content stands they cannot be: every shipped note
+  // the evaluator leaves forbids a node that each predecessor note's foundWhen nodes are built on (#672, reported).
+  const ancestors = (id: string): string[] => (CONTENT.nodes.get(id)?.prerequisites ?? []).flatMap((parent) => [parent, ...ancestors(parent)]);
+  it('every exchange forbids an ancestor of every note\'s foundWhen nodes', () => {
+    for (const exchange of CONTENT.exchanges.list) for (const note of CONTENT.lineage.predecessorNotes?.notes ?? []) {
+      const built = new Set((note.foundWhen.nodes ?? []).flatMap((id) => [id, ...ancestors(id)]));
+      expect((exchange.opens.forbidsNodes ?? []).some((id) => built.has(id)), exchange.id + ' / ' + note.id).toBe(true);
+    }
+  });
+
+  it('under campaign rules, life 2 at the crossing has a found note and no note waiting', () => {
+    const s = grant(must(activateCampaignRules(rich(must(voluntaryWipe(fresh(), CONTENT))), CONTENT)), ...PHASE0, ...PHASE1);
+    expect(foundNotes(s, CONTENT)).toHaveLength(1);
+    expect(noteWaiting(s, CONTENT)).toBe(false);
   });
 });
