@@ -8,7 +8,7 @@ import type { ContentRegistry } from '../content/registry';
 import type { Dilemma, DilemmaChoice, EffectPayload } from '../content/schema';
 import type { Tell } from '../content/schemaObservation';
 import { dealPlanted, recordTake } from './observationDeal';
-import { emptyLedgerEntry, LEDGER_LIMIT, type Belief, type FindCounts, type ObservationRecord } from './observationState';
+import { emptyLedgerEntry, LEDGER_LIMIT, newKnownTell, type Belief, type FindCounts, type ObservationRecord } from './observationState';
 import type { GameState } from './state';
 import { pushLog } from './util';
 
@@ -85,14 +85,16 @@ function learn(d: GameState, ids: readonly string[], reg: ContentRegistry): void
     const tell = reg.observation.tells.get(id);
     if (tell === undefined || Object.hasOwn(d.campaign.observation.tells, id)) continue;
     const record = d.campaign.observation;
-    d.campaign = { ...d.campaign, observation: { ...record, tells: { ...record.tells, [id]: { armed: false, dodges: 0 } } } };
+    d.campaign = { ...d.campaign, observation: { ...record, tells: { ...record.tells, [id]: newKnownTell() } } };
     if (tell.learned !== undefined) pushLog(d, reg, tell.learned, 'LORE');
   }
 }
 
-function withLedger(record: ObservationRecord, at: number, belief: Belief, role: NonNullable<DilemmaChoice['role']>, sprung: boolean): ObservationRecord {
+function withLedger(record: ObservationRecord, at: number, belief: Belief, role: NonNullable<DilemmaChoice['role']>, planted: boolean): ObservationRecord {
   const entry = record.ledger.find((line) => line.iteration === at) ?? emptyLedgerEntry(at);
-  const next = { ...entry, [belief]: { ...entry[belief], [role]: entry[belief][role] + 1 }, sprung: entry.sprung + Number(sprung) };
+  // An entry a v42 build began never counted reports that met a test, so it stays null rather than count from part-way.
+  const reportedPlanted = entry.reportedPlanted === null ? null : entry.reportedPlanted + Number(planted && role === 'report');
+  const next = { ...entry, [belief]: { ...entry[belief], [role]: entry[belief][role] + 1 }, sprung: entry.sprung + Number(planted && role === 'take'), reportedPlanted };
   return { ...record, ledger: [...record.ledger.filter((line) => line.iteration !== at), next].slice(-LEDGER_LIMIT) };
 }
 
@@ -105,7 +107,7 @@ function recordFind(d: GameState, before: GameState, dilemma: Dilemma, choice: D
   const lines = findTells(before, dilemma.id, reg);
   // A resolution is a belief sample only while the lineage knows a tell for the deck (A-A2).
   const belief: Belief = lines.length === 0 ? 'none' : lines.some((line) => line.present) ? 'shown' : 'notShown';
-  let record = withLedger(d.campaign.observation, d.iteration, belief, role, planted && role === 'take');
+  let record = withLedger(d.campaign.observation, d.iteration, belief, role, planted);
   // Unmarked: taken with no tell shown on the card. A take made with one shown is a knowing one and moves no trap.
   if (role === 'take' && belief !== 'shown') {
     record = { ...record, history: { ...record.history, [find.deck]: recordTake(record.history[find.deck] ?? [], d.iteration, dilemma.id) } };
@@ -127,9 +129,9 @@ export function recordObservation(d: GameState, before: GameState, dilemma: Dile
   learn(d, taught.map((tell) => tell.id), reg);
 }
 
-/** The run record's find counts for the iteration that is ending: every role across beliefs, and the tests sprung. */
+/** The run record's find counts for the iteration that is ending: every role across beliefs, the tests sprung and the tests reported. */
 export function findCounts(s: Pick<GameState, 'campaign' | 'iteration'>): FindCounts {
   const entry = s.campaign.observation.ledger.find((line) => line.iteration === s.iteration) ?? emptyLedgerEntry(s.iteration);
   const sum = (role: 'take' | 'inspect' | 'report' | 'leave'): number => entry.shown[role] + entry.notShown[role] + entry.none[role];
-  return { take: sum('take'), inspect: sum('inspect'), report: sum('report'), leave: sum('leave'), sprung: entry.sprung };
+  return { take: sum('take'), inspect: sum('inspect'), report: sum('report'), leave: sum('leave'), sprung: entry.sprung, reportedPlanted: entry.reportedPlanted };
 }

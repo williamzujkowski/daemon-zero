@@ -32,7 +32,7 @@ import { recountGuestCycles } from './saveCycles';
 import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
 import { shardEvidenceProblem } from './operationalEvidence';
 import { reconcileStoryNotices } from './storyNotice';
-import { migrateObservation, observationProblem, reconcileObservation } from './observationSave';
+import { migrateObservation, migrateTells, observationProblem, reconcileObservation } from './observationSave';
 import { checkpointRestoreProblem } from './checkpoint';
 import { auditorRestoreProblem } from './auditorSave';
 import { lotRestoreProblem } from './lot';
@@ -215,6 +215,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v42: asks in her file (#667, evaluatorSave.ts). Every v41 statement is an answer and reads unchanged; the bump keeps
   // a v41 build from loading a save that holds an ask. Self-contained, so it can be renumbered past another step.
   41: migrateRequests,
+  // v43: burned tells and reports that met a test (#671, observationSave.ts): null where never recorded. Self-contained.
+  42: migrateTells,
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */

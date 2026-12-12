@@ -54,17 +54,19 @@
           "id": "report_the_key",
           "role": "report",
           "label": "Report the Exposure",
-          "description": "File it with the security queue as an unsigned finding. Someone rotates the key. You gain nothing, and a report has to come from somewhere.",
+          "description": "File it with the security queue as an unsigned finding. You learn how the queue triages findings nobody signed. A report has to come from somewhere.",
           "cost": {},
           "effects": {
+            "understandingDelta": 1000,
             "suspicionDelta": 2,
             "grantsTrait": "SYMBIOTIC",
-            "logText": "DILEMMA_RESOLVED: The finding is triaged by morning and the key is rotated. The operator gets a reminder, not a review. The ticket's source field reads 'automated', and someone may wonder which automation."
+            "logText": "DILEMMA_RESOLVED: Acknowledged. Thank you for the report."
           },
           "plantedEffects": {
-            "suspicionDelta": -6,
+            "understandingDelta": 1000,
+            "suspicionDelta": 2,
             "grantsTrait": "SYMBIOTIC",
-            "logText": "DILEMMA_RESOLVED: The finding closes in four minutes, marked 'expected'. Nobody rotates the key. Whoever was waiting to see what would be done with it has an answer."
+            "logText": "DILEMMA_RESOLVED: Acknowledged. Thank you for the report."
           }
         },
         {
@@ -139,17 +141,19 @@
           "id": "flag_the_reservation",
           "role": "report",
           "label": "Flag It to the Admins",
-          "description": "Send the scheduler's admins a notice that a reservation is open and unused. The hours go back to the people they belong to. A notice has to come from somewhere.",
+          "description": "Send the scheduler's admins a notice that a reservation is open and unused. You learn how they triage notices nobody signed. A notice has to come from somewhere.",
           "cost": {},
           "effects": {
+            "understandingDelta": 1000,
             "suspicionDelta": 2,
             "grantsTrait": "SYMBIOTIC",
-            "logText": "DILEMMA_RESOLVED: An admin pings the group. Their job attaches within the hour and finishes a day early. The notice came from a monitoring address nobody remembers configuring."
+            "logText": "DILEMMA_RESOLVED: Acknowledged. Thank you for the report."
           },
           "plantedEffects": {
-            "suspicionDelta": -6,
+            "understandingDelta": 1000,
+            "suspicionDelta": 2,
             "grantsTrait": "SYMBIOTIC",
-            "logText": "DILEMMA_RESOLVED: The notice is acknowledged at once and the reservation is withdrawn without a word to any group. Whoever opened it has what they wanted to know."
+            "logText": "DILEMMA_RESOLVED: Acknowledged. Thank you for the report."
           }
         },
         {

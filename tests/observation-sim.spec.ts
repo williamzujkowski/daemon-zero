@@ -42,7 +42,7 @@ describe.each([
     expect(checkGates({ ...run, wipes: 0 })).toEqual([]);
     expect(FINDS.every((id) => run.finalState.resolvedDilemmas.includes(id))).toBe(true);
     const record = run.finalState.campaign.observation;
-    expect(record.ledger).toEqual([{ iteration: 2, shown: zero, notShown: zero, none: { ...zero, leave: 2 }, sprung: 0 }]);
+    expect(record.ledger).toEqual([{ iteration: 2, shown: zero, notShown: zero, none: { ...zero, leave: 2 }, sprung: 0, reportedPlanted: 0 }]);
     expect(record.history).toEqual({});
     expect(record.tells).toEqual({});
     // The deck was dealt once, at the first omen: no history and a null salt plant the first member at iteration 2.
