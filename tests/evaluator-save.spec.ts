@@ -118,15 +118,29 @@ describe('a wipe keeps whole iterations', () => {
     expect(serialize(reload(state))).toBe(serialize(state));
   });
 
-  it('evicts the oldest iteration whole, never one of its statements', () => {
-    const entry = (iteration: number, turn: number): Statement =>
-      ({ exchange: NOTE, turn, answer: turn === 0 ? 'no_calls' : 'no_answer_table', iteration, atSimSec: 0, settled: turn === 0 ? 'matched' : 'declined' });
-    const base = nextLife(noteWaiting());
-    const many = [2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((iteration) => [entry(iteration, 0), entry(iteration, 1)]);
-    const crowded = deserialize(JSON.stringify({ ...JSON.parse(serialize(base)), iteration: 11, campaign: { ...base.campaign, evaluator: { statements: many } } }), CONTENT);
-    expect(statements(crowded)).toHaveLength(18);
-    const after = nextLife(crowded);
-    expect(statements(after).map((kept) => kept.iteration)).toEqual([3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10]);
+  it('evicts the oldest iteration whole, never one of its statements, when iterations hold different numbers (reviewer K, 2)', () => {
+    // Nine answering lives through play, alternately leaving one statement and two, so no count of trailing
+    // statements coincides with a boundary between iterations.
+    let state = noteWaiting();
+    const left: Record<number, number> = {};
+    for (let life = 0; life < KEPT_STATEMENT_ITERATIONS + 1; life++) {
+      const answers = life % 2 === 0 ? ['no_calls'] : ['no_calls', 'no_answer_table'];
+      left[state.iteration] = answers.length;
+      const answered = said(state, ...answers);
+      if (life === KEPT_STATEMENT_ITERATIONS) state = answered; else state = nextLife(answered);
+    }
+    // Nine iterations are held while the ninth is lived: the eight a wipe kept and this one.
+    expect([...new Set(statements(state).map((entry) => entry.iteration))]).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(statements(state)).toHaveLength(13);
+    const after = nextLife(state);
+    const kept = statements(after).map((entry) => entry.iteration);
+    expect([...new Set(kept)]).toEqual([3, 4, 5, 6, 7, 8, 9, 10]);
+    for (const iteration of new Set(kept)) expect(kept.filter((entry) => entry === iteration), String(iteration)).toHaveLength(left[iteration] ?? -1);
+    // Iteration 2 held one statement; iteration 3 holds two, and both stay.
+    expect(left[2]).toBe(1);
+    expect(left[3]).toBe(2);
+    expect(statements(after)).toHaveLength(12);
+    expect(serialize(reload(after))).toBe(serialize(after));
   });
 
   it('bounds the list so the kept iterations and the one being lived always fit', () => {
@@ -162,6 +176,13 @@ describe('a record play could not have written is refused', () => {
   const start = third.iterationStartedAtSimSec;
   const refusals: [string, () => GameState, RegExp][] = [
     ['statements out of order', forged(third, (_save, entries) => { entries.reverse(); }), /statements out of order/],
+    // Each half of the order rule alone (reviewer K, 2): iterations that go backwards at one instant, and times that go
+    // backwards inside one iteration.
+    ['an earlier iteration listed after a later one, at the same instant', forged(third, (save, entries) => {
+      for (const entry of entries) entry.atSimSec = save.iterationStartedAtSimSec;
+      entries.push(...entries.splice(0, 2));
+    }), /statements out of order/],
+    ['a later turn dated before the turn it follows', forged(nextLife(second), (_save, entries) => { entries[1].atSimSec = entries[0].atSimSec - 1; }), /statements out of order/],
     ['an earlier statement dated after this iteration began', forged(nextLife(second), (save, entries) => { for (const entry of entries) entry.atSimSec = save.simTimeSec; }), /earlier statement after this iteration began/],
     ['this instance\'s statement dated in the future', forged(third, (save, entries) => { entries[2].atSimSec = Number(save.simTimeSec) + 60; }), /statement outside this iteration/],
     ['this instance\'s statement dated before it began', forged(must(say(noteWaiting(), 'no_calls')), (save, entries) => { entries[0].atSimSec = save.iterationStartedAtSimSec - 1; }), /statement outside this iteration/],
