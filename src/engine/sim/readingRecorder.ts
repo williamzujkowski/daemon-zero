@@ -11,6 +11,7 @@ import { epistemicView } from '../epistemicQuery';
 import { fleetReadout } from '../fleetQuery';
 import { hostileView } from '../hostileQuery';
 import { logLineText } from '../logQuery';
+import { heldNoteHides } from '../noteLeads';
 import { aegisPostureView } from '../pressureQuery';
 import { isNodePending, shownRepeatables } from '../purchaseQuery';
 import { raidView } from '../raidQuery';
@@ -154,7 +155,8 @@ export class ReadingRecorder {
       this.emit(s, 'track', 'C', rep.id, rep.description);
     }
     for (const action of this.reg.actions.values()) {
-      if (!actionAvailable(s, action, this.reg)) continue;
+      // A lead is hidden until its note is held (#682), by the rule the app's action list reads.
+      if (heldNoteHides(s, action.requirements) || !actionAvailable(s, action, this.reg)) continue;
       // An action that moves the story is read where it is pressed; the rest explain themselves behind a fold.
       const inline = action.effects.setsNarrativeFlag !== undefined;
       this.emit(s, 'action', 'B', action.id + ':name', action.label);

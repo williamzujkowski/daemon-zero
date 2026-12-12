@@ -31,6 +31,7 @@ export { rebuildGrant, type RebuildGrant } from './rebuildGrant';
 export { choiceCost, fleetRebuildCost, reclaimCost, repairCost, tierCost } from './phasePrice';
 export { dilemmaPreparation } from './dilemmaPreparation';
 export * from './query';
+export { heldNoteHides, holdsNote } from './noteLeads';
 export { isNodePending, isRepeatablePending, isRepeatableReleasable, requirementsPermanentlyBlocked, shownRepeatables } from './purchaseQuery';
 export * from './save';
 export * from './state';

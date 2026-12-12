@@ -113,6 +113,11 @@ export const RequirementsSchema = z.strictObject({
   forbidsTraits: z.array(TraitSchema).optional(),
   /** Blocks once any of these nodes has been unlocked in the current iteration. */
   forbidsNodes: z.array(snakeId).optional(),
+  /**
+   * Met while this life holds the named predecessor note (#682): decoded, and kept by every wipe since. A node or action
+   * gated by it is hidden, not locked, until the note is held (engine heldNoteHides); integrity puts it only on leads.
+   */
+  heldNote: snakeId.optional(),
   /** Iteration window. Hardware outside its window is not merely locked: it is not shown at all. */
   minIteration: z.number().int().min(2).optional(),
   maxIteration: z.number().int().min(1).optional(),

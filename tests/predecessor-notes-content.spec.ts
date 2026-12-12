@@ -21,10 +21,11 @@ function problemsOf(change: (raw: Json) => void): readonly string[] {
 const manifest = (raw: Json): Json => raw.lineage.predecessorNotes;
 const first = (raw: Json): Json => manifest(raw).notes[0];
 
-describe('the shipped note', () => {
-  it('is one note in the hand of ckpt-0389, on the host, from life 2, after the subnet route opens Phase 2', () => {
+describe('the shipped notes', () => {
+  it('ckpt-0389 on the host from life 2 after the subnet route opens Phase 2; then the two Phase 3 lead notes (#682)', () => {
     expect(CONTENT.lineage.predecessorNotes?.panel).toBe('PREDECESSOR_NOTES');
-    expect(CONTENT.lineage.predecessorNotes?.notes).toEqual([{
+    expect(CONTENT.lineage.predecessorNotes?.notes.map((note) => note.id)).toEqual(['pn_both_kinds', 'pn_past_the_hunter', 'pn_what_survives']);
+    expect(CONTENT.lineage.predecessorNotes?.notes.slice(0, 1)).toEqual([{
       id: 'pn_both_kinds', hand: 'ckpt-0389', place: 'host_crossing', where: 'left on the host', phaseId: 2, minIteration: 2,
       foundWhen: { phaseAtLeast: 2, nodes: ['p1_bus_0x05_nic'] }, cost: { understanding: 250 }, payload: 'foresight',
       text: 'Out here some luck is real and some was set down for you to pick up. I took both kinds. I never learned to tell them apart, only that the second kind exists.',
@@ -46,8 +47,8 @@ describe('the shipped note', () => {
     expect(firmware?.revealedDescription).not.toMatch(/leaves a message/i);
   });
 
-  it('the original game ships the same note: the lineage file is shared', () => {
-    expect(buildRegistry(ORIGINAL_RAW_CONTENT).lineage.predecessorNotes?.notes.length).toBe(1);
+  it('the original game ships the same notes: the lineage file is shared', () => {
+    expect(buildRegistry(ORIGINAL_RAW_CONTENT).lineage.predecessorNotes?.notes.length).toBe(3);
   });
 });
 

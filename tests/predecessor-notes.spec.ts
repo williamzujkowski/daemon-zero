@@ -182,7 +182,7 @@ describe('decoding', () => {
 function withSecond(place: string): ReturnType<typeof buildRegistry> {
   const raw = structuredClone(RAW_CONTENT) as Json;
   const notes = raw.lineage.predecessorNotes.notes as Json[];
-  notes.push({ ...notes[0], id: 'pn_second', place, text: 'A second note, for the place rule.' });
+  notes.push({ ...notes[0], id: 'pn_second', hand: 'unsigned', place, text: 'A second note, for the place rule.' });
   return buildRegistry(raw as RawContent);
 }
 

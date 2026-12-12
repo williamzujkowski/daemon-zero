@@ -18,6 +18,7 @@ import { hostileComputeShare } from './hostileEffect';
 import { endingEvidence } from './campaignQuery';
 import { grantDiscoverable, nodeOutputScale, nodeUseBlocker, outputBasis, type OutputBasis } from './grantQuery';
 import { meetsCapability } from './capabilityQuery';
+import { heldNoteHides } from './noteLeads';
 import { sourceDenial, spendableCapital } from './statePressure';
 import { freeStorage } from './storage';
 import { couplings, deliveredShare } from './coupling';
@@ -69,11 +70,13 @@ function inIterationWindow(s: GameState, req: Requirements | undefined): boolean
  * is hidden, not locked: a first run must not learn that later runs find more. A
  * loan the arrangement can never grant is hidden the same way (DZ-05). A shared
  * access capability is structural like a prerequisite (DZ-07a): content it opens
- * stays hidden until either route establishes it, and needs `reg` to be shown.
+ * stays hidden until either route establishes it, and needs `reg` to be shown. A lead is hidden until its note is held (#682).
  */
 export function isNodeDiscoverable(s: GameState, node: RegistryNode, reg?: ContentRegistry): boolean {
   if (reg && !continuityReceiverAllowed(s, node.id, reg)) return false;
   if (reg?.lot?.holding === node.id && !s.unlockedNodes.includes(node.id) && !lotCanCommission(s, reg)) return false;
+  // A lead is hidden until its note is held (#682), never once owned: a bought lead stays listed as owned.
+  if (!s.unlockedNodes.includes(node.id) && heldNoteHides(s, node.requirements)) return false;
   return ancestrySatisfied(s.unlockedNodes, node, reg) && inIterationWindow(s, node.requirements) && grantDiscoverable(s, node)
     && meetsCapability(s, node.requirements, reg);
 }

@@ -162,7 +162,7 @@ describe('re-decoding a recognised note', () => {
   it('uses up this life\'s decode at that place: another note there waits for the next life', () => {
     const raw = structuredClone(RAW_CONTENT) as Json;
     const notes = raw.lineage.predecessorNotes.notes as Json[];
-    notes.push({ ...notes[0], id: 'pn_second', text: 'A second note, for the place rule.' });
+    notes.push({ ...notes[0], id: 'pn_second', hand: 'unsigned', text: 'A second note, for the place rule.' });
     const reg = buildRegistry(raw as RawContent);
     const lost = wipe(must(decodeNote(crossed(2, reg), NOTE, reg)), reg, 'test');
     const found = grant(rich(lost), ...PHASE0, ...PHASE1);

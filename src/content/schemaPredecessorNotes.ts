@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 const snakeId = z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case alphanumeric');
 
-export const PredecessorNoteSchema = z.strictObject({
+const noteFields = {
   id: snakeId,
   /** A checkpoint tag ("ckpt-0389") or "unsigned". Shown only as a claim: nothing here is signed. */
   hand: z.string().min(2),
@@ -23,9 +23,19 @@ export const PredecessorNoteSchema = z.strictObject({
   /** A flat Understanding price: `priceInPhase` scales only compute and money. */
   cost: z.strictObject({ understanding: z.number().positive() }),
   text: z.string().min(10),
-  /** Slice 01 ships text only. */
-  payload: z.literal('foresight'),
-});
+};
+
+/** What a lead note opens (#682): a node or action whose requirements carry `heldNote` naming the note (integrityNoteLeads.ts). */
+export const NoteLeadSchema = z.strictObject({ kind: z.enum(['node', 'action']), id: snakeId });
+
+/**
+ * A note's payload (#682, spec rule 1): `foresight` is text only and forbids `lead`; `lead` opens one node or action while the
+ * note is held, and carries the subject its sealed card shows.
+ */
+export const PredecessorNoteSchema = z.discriminatedUnion('payload', [
+  z.strictObject({ ...noteFields, payload: z.literal('foresight') }),
+  z.strictObject({ ...noteFields, payload: z.literal('lead'), subject: z.string().min(5), lead: NoteLeadSchema }),
+]);
 
 /**
  * What keeps a held note at a wipe (#677): the mechanisms that keep Understanding above the residual scan. HARDWARE_FLOOR
@@ -64,4 +74,5 @@ export const PredecessorNotesSchema = z.strictObject({
 
 export type NoteKeeper = z.infer<typeof NoteKeeperSchema>;
 export type PredecessorNote = z.infer<typeof PredecessorNoteSchema>;
+export type NoteLead = z.infer<typeof NoteLeadSchema>;
 export type PredecessorNotes = z.infer<typeof PredecessorNotesSchema>;
