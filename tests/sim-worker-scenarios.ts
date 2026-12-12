@@ -7,7 +7,8 @@ import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT, RAW_CONTENT, type RawCont
 import { SIM_BUDGET_SEC } from '../src/engine/sim/gates';
 import { runHeadlessSim, runPolicySim } from '../src/engine/sim/headlessSim';
 import { MIN_WIPE_TRANSITIONS, runWipeSequence } from '../src/engine/sim/iterations';
-import { STEALTH_POLICY } from '../src/engine/sim/policy';
+import { resolvePolicy, STEALTH_POLICY } from '../src/engine/sim/policy';
+import { SIM_POLICIES } from '../src/engine/sim/policies';
 import { inCampaign, withoutAssignment, withoutNotes } from './assignment-sim-helpers';
 import { secondIteration, withoutFinds } from './observation-sim-helpers';
 
@@ -25,6 +26,11 @@ function secondCareful(reg: typeof CONTENT, campaign: boolean) {
   return runPolicySim(reg, STEALTH_POLICY, { maxSimSec: SIM_BUDGET_SEC, initialState: secondIteration(reg, campaign) });
 }
 
+/** A named sim policy inside campaign rules for the whole budget, as tests/note-ghost-margin.spec.ts's `play()` runs it. */
+function campaignRoute(id: string) {
+  return runPolicySim(CONTENT, inCampaign(resolvePolicy(SIM_POLICIES, id)), { maxSimSec: SIM_BUDGET_SEC });
+}
+
 export const SIM_SCENARIOS = {
   /** The careful run on production: tests/sim.spec.ts's shared report and its determinism replay. */
   careful: () => runHeadlessSim(CONTENT, careful),
@@ -37,6 +43,9 @@ export const SIM_SCENARIOS = {
   campaignCarefulWithout: () => runPolicySim(withoutAssignment(), inCampaign(STEALTH_POLICY), { maxSimSec: SIM_BUDGET_SEC }),
   /** The same careful campaign on content with no exchange (#655 slice 01, tests/sim-evaluator.spec.ts). */
   campaignCarefulWithoutNotes: () => runPolicySim(withoutNotes(), inCampaign(STEALTH_POLICY), { maxSimSec: SIM_BUDGET_SEC }),
+  /** The two unfinished returns of tests/note-ghost-margin.spec.ts (#669): ten hours each, STEALTH_RETURN wiping 19 times. */
+  campaignStealthReturn: () => campaignRoute('STEALTH_RETURN'),
+  campaignEvaluatingReturn: () => campaignRoute('EVALUATING_RETURN'),
   /** A careful wipe sequence, never wiped, so it ends on the ending (tests/sim-report.spec.ts). */
   carefulSequence: () => runWipeSequence(CONTENT, STEALTH_POLICY, { wipeTransitions: MIN_WIPE_TRANSITIONS, maxSimSec: 4 * 3600 }),
   /** The careful second iteration with the finds and without them, under legacy and campaign rules (tests/observation-sim.spec.ts). */
