@@ -74,22 +74,31 @@ export const NoteTurnSchema = z.strictObject({
 });
 
 /**
- * A plain ask (#655 slice 02): what the instance wants and its real reason. `grounds` are ordinary requirements read
- * at the ask; she grants it when she takes the instance's word, or checks it and the grounds hold. What a grant gives
- * is one-shot (cycles up or audit activity down, through `applyEffects`) or her file; integrity keeps to one of them.
+ * The two kinds of ask (#655 slice 02, option B of comment 7647934548): a `grounded` ask states a reason the record can
+ * check, shown true or false on its card; a `trust` ask states nothing she can check, so she has only the instance's
+ * word. A content enum, so the engine names no content id (law 2).
+ */
+export const RequestKindSchema = z.enum(['grounded', 'trust']);
+
+/**
+ * A plain ask (#655 slice 02). A grounded ask's `grounds` are ordinary requirements read at the ask; she grants it only
+ * while they hold, unless she discounts the instance's word. A trust ask has none; she grants it only when she takes the
+ * instance's word. What a grant gives is one-shot, through `applyEffects`: less audit activity for a grounded ask,
+ * cycles for a trust ask (integrity bounds both).
  */
 export const NoteRequestSchema = z.strictObject({
   id: snakeId,
+  kind: RequestKindSchema,
   label: z.string().min(3),
   text: z.string().min(10),
-  grounds: RequirementsSchema,
+  grounds: RequirementsSchema.optional(),
   /** What she does if she agrees, now: no trait, no other resource (integrity). */
-  grants: EffectPayloadSchema.optional(),
-  /** She shows the instance her file: what earlier checkpoints said, beside the record. */
-  file: z.literal(true).optional(),
-  /** Her reply if she agrees, and if she does not. */
+  grants: EffectPayloadSchema,
+  /** Her reply if she agrees, and if she does not. Each must be true in every branch that shows it. */
   granted: z.string().min(10),
   refused: z.string().min(10),
+  /** A grounded ask's reply when its reason does not hold now (integrity: grounded asks only, and required). */
+  untrue: z.string().min(10).optional(),
 });
 
 /** How a request settled, frozen at the ask: her reply already said it (reviewer N, S1). */
@@ -140,6 +149,7 @@ export type NoteAnswer = z.infer<typeof NoteAnswerSchema>;
 export type NoteTurn = z.infer<typeof NoteTurnSchema>;
 export type Exchange = z.infer<typeof ExchangeSchema>;
 export type NoteRequest = z.infer<typeof NoteRequestSchema>;
+export type RequestKind = z.infer<typeof RequestKindSchema>;
 export type RequestStatus = z.infer<typeof RequestStatusSchema>;
 export type WeightThresholds = z.infer<typeof WeightThresholdsSchema>;
 

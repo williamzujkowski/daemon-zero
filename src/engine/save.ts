@@ -38,7 +38,7 @@ import { auditorRestoreProblem } from './auditorSave';
 import { lotRestoreProblem } from './lot';
 import { continuityRestoreProblem } from './continuity';
 import { transformerRestoreProblem } from './transformerSave';
-import { evaluatorProblem, migrateEvaluator, migrateRequests, withKeptStatements, withKnownStatements } from './evaluatorSave';
+import { evaluatorProblem, migrateEvaluator, migrateRequests, withKeptStatements, withKnownStatements, withSettledAsks } from './evaluatorSave';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -384,7 +384,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   if (hasConflictingStoredFlags(healed, reg)) throw new SaveError(CONTRADICTION);
   const reconciled = reconcileCampaign(healed, reg);
   if (typeof reconciled === 'string') throw new SaveError(reconciled);
-  const campaign = withKeptStatements(withKnownStatements(reconciled, reg), reg);
+  const campaign = withSettledAsks(withKeptStatements(withKnownStatements(reconciled, reg), reg), reg);
   const shardEvidence = shardEvidenceProblem(campaign, reg);
   if (shardEvidence !== null) throw new SaveError(shardEvidence);
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)

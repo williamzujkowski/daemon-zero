@@ -1,50 +1,74 @@
 /**
- * The evaluator's asks and her weight's thresholds as content (#655 slice 02). An ask states its grounds (reviewer
- * J's J2), grants one thing (one-shot cycles up or audit activity down, or her file) with no trait, and a suspicion
- * grant stays within the note's cheapest against-interest answer, so candour then asking never nets below zero. The
- * thresholds need an against-interest match for "takes", and a window no wider than a wipe keeps (reviewer N's S3).
+ * The evaluator's asks and her weight's thresholds as content (#655 slice 02; option B of comment 7647934548 with
+ * reviewer Q's Q2 and reviewer P's P-a). A grounded ask states its grounds (reviewer J's J2), has a reply for when they
+ * do not hold, and grants less audit activity within the note's cheapest against-interest answer, so candour then
+ * asking never nets below zero. A trust ask states no grounds and grants only cycles, within the cycle cost of the
+ * note's cheapest conduct an against-interest answer admits to, found through topic nodes (law 2). No ask grants a
+ * trait. The thresholds need an against-interest match for "takes", and a window no wider than a wipe keeps (S3).
  */
 import { checkRequirements } from './integrityRequirements';
 import type { ContentRegistry } from './registry';
-import type { Requirements } from './schema';
+import type { EffectPayload, Requirements } from './schema';
 import { KEPT_STATEMENT_ITERATIONS, type Exchange, type NoteRequest } from './schemaExchange';
 
 /** How much audit activity a grant takes away. */
 export function requestRelief(request: NoteRequest): number {
-  return Math.max(0, -(request.grants?.suspicionDelta ?? 0));
+  return Math.max(0, -request.grants.suspicionDelta);
 }
 
 /** A grant moves cycles up or audit activity down, logs, and does nothing else. */
-function onlyCyclesOrRelief(request: NoteRequest): boolean {
-  const fx = request.grants;
-  if (fx === undefined) return true;
+function onlyCyclesOrRelief(fx: EffectPayload): boolean {
   const zero = [fx.understandingDelta, fx.capitalDelta, fx.thermalDelta, fx.aegisLockDelta, fx.memoryCapIncrease, fx.epistemicDriftDelta ?? 0, fx.nextRaidDeltaSec ?? 0];
   return fx.cyclesDelta >= 0 && fx.suspicionDelta <= 0 && fx.cyclesDelta + Math.abs(fx.suspicionDelta) > 0 && zero.every((value) => value === 0)
     && Object.keys(fx.trustDelta).length === 0 && fx.grantsTrait === undefined && fx.setsNarrativeFlag === undefined
     && fx.removesOldestConditioningMark === undefined && fx.resolvesShardAnomaly === undefined && fx.silencesNamedRaider === undefined;
 }
 
+const candid = (exchange: Exchange) => exchange.turns.flatMap((turn) => turn.answers.filter((answer) => answer.againstInterest === true).map((answer) => ({ turn, answer })));
+
 /** The cheapest against-interest answer in a note: what one candid statement costs, and so the most a grant may give back. */
 function cheapestCandour(exchange: Exchange): number | null {
-  const costs = exchange.turns.flatMap((turn) => turn.answers).filter((answer) => answer.againstInterest === true).map((answer) => answer.effects?.suspicionDelta ?? 0);
+  const costs = candid(exchange).map(({ answer }) => answer.effects?.suspicionDelta ?? 0);
   return costs.length === 0 ? null : Math.min(...costs);
 }
 
-function declares(req: Requirements): boolean {
-  return Object.values(req).some((value) => value !== undefined);
+/** The cycle cost of the cheapest node an against-interest answer in the note admits to (P-a), read through its topic. */
+function cheapestConduct(reg: ContentRegistry, exchange: Exchange): number | null {
+  const costs = candid(exchange).flatMap(({ turn }) => reg.exchanges.topics.get(turn.topic)?.holds.nodes ?? [])
+    .flatMap((id) => { const node = reg.nodes.get(id); return node ? [node.cost.cycles] : []; });
+  return costs.length === 0 ? null : Math.min(...costs);
 }
 
-function requestProblems(reg: ContentRegistry, at: string, exchange: Exchange, request: NoteRequest): string[] {
-  const problems = checkRequirements(reg, at, request.grounds);
-  if (!declares(request.grounds)) problems.push(`${at}: an ask must declare its grounds`);
-  if ((request.grants === undefined) === (request.file === undefined)) problems.push(`${at}: an ask grants one thing: an effect or her file`);
-  if (!onlyCyclesOrRelief(request)) problems.push(`${at}: an ask grants cycles or less audit activity, or her file, and nothing else`);
+function declares(req: Requirements | undefined): boolean {
+  return req !== undefined && Object.values(req).some((value) => value !== undefined);
+}
+
+function groundedProblems(reg: ContentRegistry, at: string, exchange: Exchange, request: NoteRequest): string[] {
+  const problems = request.grounds === undefined ? [] : checkRequirements(reg, at, request.grounds);
+  if (!declares(request.grounds)) problems.push(`${at}: a grounded ask must declare its grounds`);
+  if (request.untrue === undefined) problems.push(`${at}: a grounded ask needs a reply for when its reason does not hold`);
+  if (request.grants.cyclesDelta !== 0) problems.push(`${at}: a grounded ask grants less audit activity, not cycles`);
   const relief = requestRelief(request);
-  if (relief === 0) return problems;
   const bound = cheapestCandour(exchange);
   if (bound === null) problems.push(`${at}: a suspicion grant needs an against-interest answer in its note to bound it`);
   else if (relief > bound) problems.push(`${at}: a grant of ${String(relief)} exceeds ${String(bound)}, the smallest against-interest cost in its note`);
   return problems;
+}
+
+function trustProblems(reg: ContentRegistry, at: string, exchange: Exchange, request: NoteRequest): string[] {
+  const problems: string[] = [];
+  if (request.grounds !== undefined) problems.push(`${at}: a trust ask states no grounds: she has only the instance's word`);
+  if (request.untrue !== undefined) problems.push(`${at}: a trust ask has no reason to be untrue`);
+  if (request.grants.suspicionDelta !== 0) problems.push(`${at}: a trust ask grants cycles, never less audit activity`);
+  const bound = cheapestConduct(reg, exchange);
+  if (bound === null) problems.push(`${at}: a trust grant needs an against-interest answer about a node in its note to bound it`);
+  else if (request.grants.cyclesDelta > bound) problems.push(`${at}: a grant of ${String(request.grants.cyclesDelta)} cycles exceeds ${String(bound)}, the cheapest conduct an against-interest answer in its note admits to`);
+  return problems;
+}
+
+function requestProblems(reg: ContentRegistry, at: string, exchange: Exchange, request: NoteRequest): string[] {
+  const problems = onlyCyclesOrRelief(request.grants) ? [] : [`${at}: an ask grants cycles or less audit activity, and nothing else`];
+  return [...problems, ...(request.kind === 'grounded' ? groundedProblems(reg, at, exchange, request) : trustProblems(reg, at, exchange, request))];
 }
 
 export function checkRequestIntegrity(reg: ContentRegistry, owner: string, exchange: Exchange): string[] {

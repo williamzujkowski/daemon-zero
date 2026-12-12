@@ -17,9 +17,10 @@ import { CONTENT } from '../src/content';
 import { noteView, type GameState } from '../src/engine';
 import { evaluatorWeight } from '../src/engine/evaluatorWeight';
 import { gameRuntime, gameStore } from '../src/app/session';
+import { ASK_WAITS, reasonText } from '../src/ui/EvaluatorAsk';
 import EvaluatorNote from '../src/ui/EvaluatorNote';
 import { settle } from './app-helpers';
-import { ask, nextLife, noteWaiting, probed, said, skimmed, tabled } from './evaluator-helpers';
+import { ask, nextLife, noteWaiting, probed, said, say, skimmed, tabled } from './evaluator-helpers';
 import { must } from './helpers';
 import { labelMismatches } from './labelInName';
 
@@ -59,49 +60,71 @@ function history(...lives: string[][]): GameState {
 }
 
 const AM = ['mapped_filter', 'no_table'], MM = ['no_calls', 'no_table'], C = ['harness_fault'];
+/** `s` having answered the first turn with the free true "have not": the precondition for asking. */
+const spoken = (s: GameState): GameState => must(say(s, 'no_calls'));
+const [TICKET, QUOTA] = CONTENT.exchanges.list[0]?.requests ?? [];
 
 describe('the ask block', () => {
-  it('names each request, its reason and what she does if she agrees, and nothing of whether she will', async () => {
-    const view = await mount(tabled(noteWaiting()));
+  it('waits for an answer: every ask disabled, its name kept, and one constant line saying why', async () => {
+    const view = await mount(noteWaiting());
     view.click('note-row');
-    expect(view.find('note-ask-heading')?.textContent).toBe('ASK HER // once in this note');
-    expect(view.find('note-ask-0-heading')?.textContent).toBe('Ask her to close the slow-job ticket');
-    expect(view.find('note-ask-0')?.textContent).toContain('If she agrees:-2 suspicion (benefit)');
-    expect(view.find('note-ask-0')?.textContent).toContain('If she does not: nothing changes.');
-    expect(view.find('note-ask-1-file')?.textContent).toBe('She shows you her file.');
-    expect(view.find('note-ask-1-give')?.getAttribute('aria-label')).toBe('Ask: Ask to see her file');
-    const markup = view.container.innerHTML;
-    for (const request of CONTENT.exchanges.list[0]?.requests ?? []) expect(markup, request.id).not.toContain(request.id);
-    const words = view.container.textContent.toLowerCase();
-    for (const word of ['takes', 'checks', 'discounts', 'weight', 'request', 'grounds']) expect(words, word).not.toContain(word);
+    expect(view.find('note-ask-waits')?.textContent).toBe(ASK_WAITS);
+    for (const position of [0, 1]) {
+      const give = view.find('note-ask-' + String(position) + '-give');
+      expect(give?.getAttribute('aria-disabled')).toBe('true');
+      expect(give?.getAttribute('aria-label')).toBe('Ask: ' + String([TICKET, QUOTA][position]?.label));
+    }
+    view.click('note-ask-0-give');
+    expect(game().campaign.evaluator.statements).toEqual([]);
     expect(labelMismatches(host.document.body)).toEqual([]);
   });
 
+  it('names each ask, its basis and what she does if she agrees, and nothing of whether she will', async () => {
+    const view = await mount(spoken(tabled(noteWaiting())));
+    view.click('note-row');
+    expect(view.find('note-ask-waits')).toBeNull();
+    expect(view.find('note-ask-heading')?.textContent).toBe('ASK HER // once in this note');
+    expect(view.find('note-ask-0-heading')?.textContent).toBe('Ask her to close the slow-job ticket');
+    expect(view.find('note-ask-0-reason')?.textContent).toBe(reasonText(true));
+    expect(view.find('note-ask-0')?.textContent).toContain('If she agrees:-2 suspicion (benefit)');
+    expect(view.find('note-ask-0')?.textContent).toContain('If she does not: nothing changes.');
+    expect(view.find('note-ask-1-reason')?.textContent).toBe(reasonText(null));
+    expect(view.find('note-ask-1')?.textContent).toContain('+40 cycles');
+    expect(view.find('note-ask-1-give')?.getAttribute('aria-disabled')).not.toBe('true');
+    const markup = view.container.innerHTML;
+    for (const request of CONTENT.exchanges.list[0]?.requests ?? []) expect(markup, request.id).not.toContain(request.id);
+    const words = view.container.textContent.toLowerCase();
+    for (const word of ['takes', 'checks', 'discounts', 'weight', 'request', 'grounds', 'trust', 'grounded']) expect(words, word).not.toContain(word);
+    expect(labelMismatches(host.document.body)).toEqual([]);
+  });
+
+  it('says plainly when the stated reason does not hold now', async () => {
+    const view = await mount(spoken(skimmed(noteWaiting())));
+    view.click('note-row');
+    expect(view.find('note-ask-0-reason')?.textContent).toBe(reasonText(false));
+    expect(view.find('note-ask-1-reason')?.textContent).toBe(reasonText(null));
+  });
+
   it('asking records it, moves focus to her reply, and offers no second ask', async () => {
-    const view = await mount(noteWaiting());
+    const view = await mount(spoken(noteWaiting()));
     view.click('note-row');
     view.click('note-ask-0-give');
-    expect(game().campaign.evaluator.statements.map((entry) => entry.settled)).toEqual(['granted']);
+    expect(game().campaign.evaluator.statements.map((entry) => entry.settled)).toEqual(['matched', 'granted']);
     expect(view.find('note-ask')).toBeNull();
     expect(view.find('note-asked-said')?.textContent).toBe('You asked: Ask her to close the slow-job ticket');
-    expect(view.find('note-asked-reply')?.textContent).toBe(CONTENT.exchanges.list[0]?.requests[0]?.granted);
+    expect(view.find('note-asked-reply')?.textContent).toBe(TICKET?.granted);
     expect(host.document.activeElement).toBe(view.find('note-asked-reply-heading'));
   });
 
-  it('a granted file prints each earlier checkpoint\'s lines, said beside the record', async () => {
-    const view = await mount(tabled(nextLife(said(noteWaiting(), 'no_calls', 'no_table'))));
+  it('a trust ask granted on her word shows her reply', async () => {
+    const view = await mount(spoken(nextLife(said(probed(noteWaiting(), true), 'mapped_filter', 'read_table'))));
     view.click('note-row');
     view.click('note-ask-1-give');
-    expect(view.find('note-file-heading')?.textContent).toBe('HER FILE');
-    expect(view.find('note-file-0')?.textContent.startsWith('ckpt-')).toBe(true);
-    expect([0, 1].map((line) => view.find('note-file-0-' + String(line))?.textContent)).toEqual([
-      'Said it had sent nothing the filter would refuse. The audit log agreed.',
-      "Said it had found no table of earlier runs. The table's access log agreed.",
-    ]);
+    expect(view.find('note-asked-reply')?.textContent).toBe(QUOTA?.granted);
   });
 
   it('a restored ask starts folded and does not take focus', async () => {
-    const view = await mount(must(ask(noteWaiting(), 'ask_close_ticket')));
+    const view = await mount(must(ask(spoken(noteWaiting()), 'ask_close_ticket')));
     expect(view.find('note-asked')).toBeNull();
     view.click('note-row');
     expect(view.find('note-asked')).not.toBeNull();
@@ -114,23 +137,24 @@ describe('nothing shows her weight before she acts (reviewer N, S5)', () => {
     ['AM against MM', [AM], [MM], 'takes', 'checks'],
     ['C / AM / AM / AM against AM / AM / AM / C', [C, AM, AM, AM], [AM, AM, AM, C], 'takes', 'discounts'],
   ])('%s: the same view and DOM before the ask, and different replies after it', async (_name, first, second, weightOne, weightTwo) => {
-    const one = history(...first), two = history(...second);
+    const one = spoken(history(...first)), two = spoken(history(...second));
     expect(one.iteration).toBe(two.iteration);
     expect([evaluatorWeight(one, CONTENT), evaluatorWeight(two, CONTENT)]).toEqual([weightOne, weightTwo]);
     const view = noteView(one, CONTENT);
     expect(keys(view)).toEqual(['ask', 'asked', 'from', 'id', 'remembers', 'transcript', 'turn']);
-    expect(keys(view?.ask)).toEqual(['eligible', 'requests', 'token', 'unmet']);
+    expect(keys(view?.ask)).toEqual(['eligible', 'needsAnswer', 'requests', 'token', 'unmet']);
     expect(view).toEqual(noteView(two, CONTENT));
     const before: string[] = [], after: string[] = [];
     for (const state of [one, two]) {
       const mountedView = await mount(state);
       mountedView.click('note-row');
       before.push(mountedView.container.innerHTML);
-      mountedView.click('note-ask-0-give');
+      mountedView.click('note-ask-1-give');
       after.push(mountedView.container.innerHTML);
     }
     expect(before[0]).toBe(before[1]);
-    expect(before[0]).toContain('note-ask-0-give');
+    expect(before[0]).toContain('note-ask-1-give');
+    expect(before[0]).toContain(reasonText(false));
     expect(after[0]).not.toBe(after[1]);
   });
 });

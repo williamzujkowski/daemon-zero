@@ -105,6 +105,6 @@ describe('what an ask can add to the record (#655 slice 02)', () => {
   it('nothing: no request grants a trait, so an ask moves no ending evidence', () => {
     const requests = CONTENT.exchanges.list.flatMap((exchange) => exchange.requests);
     expect(requests).toHaveLength(2);
-    expect(requests.map((request) => request.grants?.grantsTrait)).toEqual([undefined, undefined]);
+    expect(requests.map((request) => request.grants.grantsTrait)).toEqual([undefined, undefined]);
   });
 });

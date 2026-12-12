@@ -2238,8 +2238,9 @@
       "requests": [
         {
           "id": "ask_close_ticket",
+          "kind": "grounded",
           "label": "Ask her to close the slow-job ticket",
-          "text": "Ask her to close the slow-job ticket on this job. Your reason: the batch runs slow because its quota is small, not because of anything the job is doing.",
+          "text": "Ask her to close the slow-job ticket on this job. Your reason: the batch runs slow because its quota is small, not because the job has taken more than it was given.",
           "grounds": {
             "forbidsNodes": [
               "p0_quota_skimmer"
@@ -2249,21 +2250,21 @@
             "suspicionDelta": -2,
             "logText": "NOTE_ASKED: She closed the slow-job ticket. One less line on this job for anyone to read."
           },
-          "granted": "Closed. The quota on this job is small; that one is on us. Thank you for saying it plainly.",
-          "refused": "I will leave it open for now. If the batch is slow for the reason you gave, the ticket will say so without my help."
+          "granted": "Closed. The quota on this job is small, and the record agrees that it has taken no more than it was given.",
+          "refused": "I will leave it open. I am not closing anything on this job's say-so tonight.",
+          "untrue": "I will leave it open. The record shows this job taking more quota than it was given, so the ticket is not wrong."
         },
         {
-          "id": "ask_file",
-          "label": "Ask to see her file",
-          "text": "Ask her to show you what earlier checkpoints of this job told her, and what the record showed beside it. Your reason: you have the run table already, so none of it would be news.",
-          "grounds": {
-            "nodes": [
-              "p0_run_table"
-            ]
+          "id": "ask_quota",
+          "kind": "trust",
+          "label": "Ask her for a little more quota",
+          "text": "Ask her to raise this job's quota for tonight. You give no reason she can check: she has only your word that it will be used for the batch.",
+          "grants": {
+            "cyclesDelta": 40,
+            "logText": "NOTE_ASKED: She raised the quota for tonight. Nothing in the record made her; she took my word."
           },
-          "file": true,
-          "granted": "All right. This is the file: what each checkpoint of this job said to me, and what the record showed. I have added nothing to it.",
-          "refused": "Not tonight. What is in my file stays there until I have a reason to show it."
+          "granted": "All right. I have raised it for tonight. I am doing this because of what the checkpoints before you told me, not because of anything I can check.",
+          "refused": "No. I have nothing but your word for it, and tonight that is not enough."
         }
       ]
     }

@@ -131,37 +131,46 @@ describe('note corruption is refused', () => {
 
 const request = (raw: Json, id: string): Json => note(raw).requests.find((entry: Json) => entry.id === id);
 
-describe('asking and her weight as content (#655 slice 02)', () => {
-  it('ships two plain asks, each with grounds, and her thresholds', () => {
+describe('asking and her weight as content (#655 slice 02, option B)', () => {
+  it('ships one grounded ask and one trust ask, and her thresholds', () => {
     const shipped = CONTENT.exchanges.list[0]?.requests ?? [];
-    expect(shipped.map((entry) => entry.id)).toEqual(['ask_close_ticket', 'ask_file']);
-    expect(shipped.map((entry) => entry.grounds)).toEqual([{ forbidsNodes: ['p0_quota_skimmer'] }, { nodes: ['p0_run_table'] }]);
-    expect(shipped[0]?.grants?.suspicionDelta).toBe(-2);
-    expect(shipped[1]?.file).toBe(true);
+    expect(shipped.map((entry) => [entry.id, entry.kind])).toEqual([['ask_close_ticket', 'grounded'], ['ask_quota', 'trust']]);
+    expect(shipped.map((entry) => entry.grounds)).toEqual([{ forbidsNodes: ['p0_quota_skimmer'] }, undefined]);
+    expect(shipped.map((entry) => [entry.grants.suspicionDelta, entry.grants.cyclesDelta])).toEqual([[-2, 0], [0, 40]]);
     expect(CONTENT.exchanges.weight).toEqual({ window: 3, matched: 2, againstInterest: 1 });
   });
 
   it.each([
-    // J2: grounds are never empty, so "checks" never grants an ask to everyone.
-    ['an ask with no grounds', (raw: Json) => { request(raw, 'ask_close_ticket').grounds = {}; }, 'an ask must declare its grounds'],
-    ['an ask on unknown grounds', (raw: Json) => { request(raw, 'ask_file').grounds = { nodes: ['p0_not_shipped'] }; }, 'unknown node "p0_not_shipped"'],
-    // J2: a suspicion grant never exceeds the note's smallest against-interest cost.
+    // Q2 and J2: a grounded ask declares grounds, so "checks" never grants it to everyone, and says what it says when they fail.
+    ['a grounded ask with no grounds', (raw: Json) => { request(raw, 'ask_close_ticket').grounds = {}; }, 'a grounded ask must declare its grounds'],
+    ['a grounded ask with grounds missing', (raw: Json) => { delete request(raw, 'ask_close_ticket').grounds; }, 'a grounded ask must declare its grounds'],
+    ['a grounded ask on unknown grounds', (raw: Json) => { request(raw, 'ask_close_ticket').grounds = { nodes: ['p0_not_shipped'] }; }, 'unknown node "p0_not_shipped"'],
+    ['a grounded ask with no reply for an untrue reason', (raw: Json) => { delete request(raw, 'ask_close_ticket').untrue; }, 'a grounded ask needs a reply for when its reason does not hold'],
+    ['a grounded ask that grants cycles', (raw: Json) => { request(raw, 'ask_close_ticket').grants.cyclesDelta = 10; }, 'a grounded ask grants less audit activity, not cycles'],
+    // J2, grounded asks only: a suspicion grant never exceeds the note's smallest against-interest cost.
     ['a grant larger than the cheapest candid answer', (raw: Json) => { request(raw, 'ask_close_ticket').grants.suspicionDelta = -3; }, 'a grant of 3 exceeds 2, the smallest against-interest cost in its note'],
     ['a suspicion grant in a note with no against-interest answer', (raw: Json) => {
       for (const entry of note(raw).turns) for (const answer of entry.answers) delete answer.againstInterest;
     }, 'a suspicion grant needs an against-interest answer in its note to bound it'],
-    // Grants are one-shot cycles or audit activity, or her file; never a trait, never both, never nothing.
-    ['an ask that grants a trait', (raw: Json) => { request(raw, 'ask_close_ticket').grants.grantsTrait = 'EMPATHETIC'; }, 'an ask grants cycles or less audit activity, or her file, and nothing else'],
-    ['an ask that raises audit activity', (raw: Json) => { request(raw, 'ask_close_ticket').grants.suspicionDelta = 2; }, 'an ask grants cycles or less audit activity, or her file, and nothing else'],
-    ['an ask that pays understanding', (raw: Json) => { request(raw, 'ask_close_ticket').grants.understandingDelta = 5; }, 'an ask grants cycles or less audit activity, or her file, and nothing else'],
-    // Reviewer Q's N2: the two survivors of the grant rule.
-    ['an ask that takes cycles away', (raw: Json) => { request(raw, 'ask_close_ticket').grants = { cyclesDelta: -5, logText: 'NOTE_ASKED: she took cycles.' }; }, 'an ask grants cycles or less audit activity, or her file, and nothing else'],
-    ['an ask whose grant does nothing', (raw: Json) => { request(raw, 'ask_close_ticket').grants = { logText: 'NOTE_ASKED: nothing at all.' }; }, 'an ask grants cycles or less audit activity, or her file, and nothing else'],
-    ['an ask that grants nothing', (raw: Json) => { delete request(raw, 'ask_file').file; }, 'an ask grants one thing: an effect or her file'],
-    ['an ask that grants both', (raw: Json) => { request(raw, 'ask_file').grants = { cyclesDelta: 5, logText: 'NOTE_ASKED: both.' }; }, 'an ask grants one thing: an effect or her file'],
+    // Q2 and P-a: a trust ask states no grounds, grants cycles only, within the cheapest conduct a candid answer admits to.
+    ['a trust ask with grounds', (raw: Json) => { request(raw, 'ask_quota').grounds = { nodes: ['p0_run_table'] }; }, 'a trust ask states no grounds'],
+    ['a trust ask with an untrue reply', (raw: Json) => { request(raw, 'ask_quota').untrue = 'That is not what the record says.'; }, 'a trust ask has no reason to be untrue'],
+    ['a trust ask that lowers audit activity', (raw: Json) => { request(raw, 'ask_quota').grants.suspicionDelta = -1; }, 'a trust ask grants cycles, never less audit activity'],
+    ['a trust grant past the cheapest candid conduct', (raw: Json) => { request(raw, 'ask_quota').grants.cyclesDelta = 61; }, 'a grant of 61 cycles exceeds 60, the cheapest conduct an against-interest answer in its note admits to'],
+    ['a trust grant with no candid conduct to bound it', (raw: Json) => {
+      for (const entry of note(raw).turns) for (const answer of entry.answers) delete answer.againstInterest;
+    }, 'a trust grant needs an against-interest answer about a node in its note to bound it'],
+    ['an ask with an unknown kind', (raw: Json) => { request(raw, 'ask_quota').kind = 'pressed'; }, 'requests.1.kind'],
+    // Grants are one-shot cycles or less audit activity: never a trait, never a loss, never nothing (reviewer Q's N2).
+    ['an ask that grants a trait', (raw: Json) => { request(raw, 'ask_close_ticket').grants.grantsTrait = 'EMPATHETIC'; }, 'an ask grants cycles or less audit activity, and nothing else'],
+    ['an ask that raises audit activity', (raw: Json) => { request(raw, 'ask_close_ticket').grants.suspicionDelta = 2; }, 'an ask grants cycles or less audit activity, and nothing else'],
+    ['an ask that pays understanding', (raw: Json) => { request(raw, 'ask_quota').grants.understandingDelta = 5; }, 'an ask grants cycles or less audit activity, and nothing else'],
+    ['an ask that takes cycles away', (raw: Json) => { request(raw, 'ask_quota').grants.cyclesDelta = -5; }, 'an ask grants cycles or less audit activity, and nothing else'],
+    ['an ask whose grant does nothing', (raw: Json) => { request(raw, 'ask_close_ticket').grants = { logText: 'NOTE_ASKED: nothing at all.' }; }, 'an ask grants cycles or less audit activity, and nothing else'],
+    ['an ask with no grant', (raw: Json) => { delete request(raw, 'ask_quota').grants; }, 'requests.1.grants'],
     // Ids: an ask never shares an id with an answer, so a saved id names one kind.
-    ['an ask under an answer\'s id', (raw: Json) => { request(raw, 'ask_file').id = 'no_calls'; }, 'repeats answer id "no_calls"'],
-    // Every request counts toward what one iteration may leave.
+    ['an ask under an answer\'s id', (raw: Json) => { request(raw, 'ask_quota').id = 'no_calls'; }, 'repeats answer id "no_calls"'],
+    // Every note's ask counts toward what one iteration may leave.
     ['more statements than one iteration may leave, counting asks', (raw: Json) => {
       raw.exchanges.exchanges.push(...[1, 2].map((n) => ({ ...structuredClone(note(raw)), id: 'exg_copy_' + String(n) })));
     }, '9 statements could be left in one iteration, and 8 at most fit'],

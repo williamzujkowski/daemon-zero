@@ -6,12 +6,13 @@
  * out of order, outside its iteration's clock, before activation or the note's window, from a future iteration, under
  * legacy rules, two answers to one turn, a turn without the one before it, a status its answer cannot have, two asks in
  * one note, an id of the wrong kind, or, for this instance, a note it could not have opened and an answer its turn
- * could not have offered. An ask's frozen status is never re-read against her weight (reviewer Q, B2).
+ * could not have offered, or an ask before any answer. This life's ask settled as today's weight could not have
+ * settled it is dropped, never refused (reviewer P's P-d); a retuned threshold never refuses a played save.
  */
 import type { ContentRegistry } from '../content/registry';
-import { KIND_STATUS, type Exchange, type NoteAnswer } from '../content/schemaExchange';
+import { KIND_STATUS, type Exchange, type NoteAnswer, type NoteRequest } from '../content/schemaExchange';
 import { isAnswer, KEPT_STATEMENT_ITERATIONS, type AnswerStatement, type EvaluatorState, type RequestStatement, type Statement } from './evaluatorState';
-import { windowIterations } from './evaluatorWeight';
+import { evaluatorWeight, windowIterations, type Weight } from './evaluatorWeight';
 import { meetsRequirements } from './query';
 import type { GameState } from './state';
 
@@ -94,6 +95,31 @@ export function withKeptStatements(s: GameState, reg: ContentRegistry): GameStat
   return { ...s, campaign: { ...s.campaign, evaluator: { statements: statements.filter((entry) => entry.iteration >= s.iteration || kept.has(entry)) } } };
 }
 
+/**
+ * Whether this life's ask could have been settled so under today's content (P-d): a trust ask is granted only when she
+ * takes the instance's word and is never refused then (the card is not offered to be refused under "takes" by any other
+ * rule), and nothing is granted while she discounts it. A grounded ask refused under "takes" or "checks" is legitimate:
+ * its reason did not hold.
+ */
+function settledAsToday(entry: RequestStatement, request: NoteRequest | undefined, weight: Weight): boolean {
+  if (entry.settled === 'granted' && weight === 'discounts') return false;
+  if (request?.kind !== 'trust') return true;
+  return (entry.settled === 'granted') === (weight === 'takes');
+}
+
+/**
+ * Drops this life's ask when her weight under today's thresholds could not have settled it so (reviewer P's P-d): a
+ * retuned `weight` must never refuse a played save. Earlier lives' asks are not re-read: eviction may have removed the
+ * history their weight was read from. With its ask dropped, the instance may ask again.
+ */
+export function withSettledAsks(s: GameState, reg: ContentRegistry): GameState {
+  const weight = evaluatorWeight(s, reg);
+  const { statements } = s.campaign.evaluator;
+  const kept = statements.filter((entry) => isAnswer(entry) || entry.iteration !== s.iteration
+    || settledAsToday(entry, exchangeOf(reg, entry)?.requests.find((request) => request.id === entry.request), weight));
+  return kept.length === statements.length ? s : { ...s, campaign: { ...s.campaign, evaluator: { statements: kept } } };
+}
+
 /** Every entry's time against the save's clock: an earlier instance's before this iteration began, this one's inside it. */
 function clockProblem(s: GameState, entry: Statement): string | null {
   if (entry.iteration < s.iteration) return entry.atSimSec > s.iterationStartedAtSimSec ? 'save records an earlier statement after this iteration began' : null;
@@ -136,17 +162,23 @@ function entryProblem(s: GameState, entry: Statement, reg: ContentRegistry): str
   return clockProblem(s, entry) ?? offeredProblem(s, entry, exchange, answer, reg);
 }
 
-/** One answer per turn per note per instance, each turn after the one before it, and one ask per note per instance. */
+/**
+ * One answer per turn per note per instance, each turn after the one before it, one ask per note per instance, and no
+ * ask before that instance gave the note an answer other than a decline (option B item 3: play cannot write one).
+ */
 function turnsProblem(statements: readonly Statement[]): string | null {
   const seen = new Map<string, number>();
   const asks = new Set<string>();
+  const spoke = new Set<string>();
   for (const entry of statements) {
     const key = `${entry.exchange}@${String(entry.iteration)}`;
     if (!isAnswer(entry)) {
       if (asks.has(key)) return 'save records two requests in one note';
+      if (!spoke.has(key)) return 'save records a request before any answer';
       asks.add(key);
       continue;
     }
+    if (entry.settled !== 'declined') spoke.add(key);
     const next = seen.get(key) ?? 0;
     if (entry.turn < next) return 'save records two statements for one turn';
     if (entry.turn > next) return 'save records a turn without the one before it';

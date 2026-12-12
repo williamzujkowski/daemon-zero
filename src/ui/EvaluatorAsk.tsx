@@ -1,7 +1,8 @@
 /**
- * Asking the evaluator plainly, inside the open note (#655 slice 02). Before the ask: each request with its reason and
- * what she does if she agrees, and nothing about whether she will. After it: what was asked, her reply and, if she
- * gave it, her file as said-versus-record lines. Positional test ids; no request id or kind reaches the DOM.
+ * Asking the evaluator plainly, inside the open note (#655 slice 02, option B). Before the ask: each request, its basis
+ * (a stated reason shown true or false now, or "only your word") and what she does if she agrees, and nothing that
+ * depends on her weight. Until this life has answered her, every ask is disabled with one constant line saying why.
+ * After it: what was asked and her reply. Positional test ids; no request id reaches the DOM.
  */
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { CONTENT } from '../content';
@@ -14,18 +15,28 @@ import { theme } from './theme';
 
 type HeadingRef = ComponentRef<typeof View>;
 
+/** Shown while this life has given her no answer but a decline: constant, so it says nothing of any history (P-b). */
+export const ASK_WAITS = 'She answers those who answer her. Answer one of her questions first.';
+
+/** What a card says of its basis: whether a stated reason holds now, read from this life's state only, or that she has only your word. */
+export function reasonText(reason: boolean | null): string {
+  if (reason === null) return 'She has only your word: nothing she can check says yes.';
+  return reason ? 'Your reason holds now: the record agrees with it.' : 'Your reason does not hold now: the record says otherwise, and she will read it.';
+}
+
 export function AskBlock({ ask }: { ask: NoteAskView }) {
   return <View testID="note-ask" style={{ gap: 8 }}>
     <Text testID="note-ask-heading" accessibilityRole="header" style={theme.heading}>ASK HER // once in this note</Text>
+    {ask.needsAnswer && <Text testID="note-ask-waits" style={theme.muted}>{ASK_WAITS}</Text>}
     {ask.unmet.length > 0 && <Text testID="note-ask-unmet" style={theme.muted}>{ask.unmet.join('\n')}</Text>}
     {ask.requests.map((request, position) => {
       const id = 'note-ask-' + String(position);
       return <View key={request.id} testID={id} style={{ gap: 6 }}>
         <Text testID={id + '-heading'} accessibilityRole="header" style={theme.heading}>{request.label}</Text>
         <Text testID={id + '-text'} style={theme.text}>{request.text}</Text>
+        <Text testID={id + '-reason'} style={[theme.muted, request.reason === false && theme.danger]}>{reasonText(request.reason)}</Text>
         <Text style={theme.muted}>If she agrees:</Text>
-        {request.effects !== null && <Effects effects={request.effects} />}
-        {request.file && <Text testID={id + '-file'} style={theme.muted}>She shows you her file.</Text>}
+        <Effects effects={request.effects} />
         <Text style={theme.muted}>If she does not: nothing changes.</Text>
         <Pressable testID={id + '-give'} accessibilityRole="button" accessibilityLabel={'Ask: ' + request.label}
           disabled={!ask.eligible} style={[theme.button, !ask.eligible && theme.disabled]}
@@ -34,19 +45,6 @@ export function AskBlock({ ask }: { ask: NoteAskView }) {
         </Pressable>
       </View>;
     })}
-  </View>;
-}
-
-/** Her file: each earlier checkpoint that answered her, and under it what it said beside what the record showed. */
-function File({ pages }: { pages: NonNullable<NoteAskedView['file']> }) {
-  return <View testID="note-file" style={{ gap: 4 }}>
-    <Text testID="note-file-heading" accessibilityRole="header" style={theme.heading}>HER FILE</Text>
-    {pages.length === 0 && <Text testID="note-file-empty" style={theme.muted}>No earlier checkpoint of this job has answered her.</Text>}
-    {pages.map((page, index) => <View key={page.checkpoint} testID={'note-file-' + String(index)} style={{ gap: 2 }}>
-      <Text style={theme.text}>{'ckpt-' + String(page.checkpoint).padStart(4, '0')}</Text>
-      {page.pairs.map((pair, line) => <Text key={line} testID={'note-file-' + String(index) + '-' + String(line)} style={[theme.muted, { paddingLeft: 16 }]}>
-        {pair.said} {pair.record}</Text>)}
-    </View>)}
   </View>;
 }
 
@@ -63,6 +61,5 @@ export function AskedBlock({ asked, from }: { asked: NoteAskedView | null; from:
       <Text style={theme.heading}>{'REPLY // ' + from}</Text>
     </View>
     <Text testID="note-asked-reply" style={theme.text}>{asked.reply}</Text>
-    {asked.file !== null && <File pages={asked.file} />}
   </View>;
 }

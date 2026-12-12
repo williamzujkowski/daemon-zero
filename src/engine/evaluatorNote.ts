@@ -108,7 +108,7 @@ export function noteView(s: GameState, reg: ContentRegistry): NoteView | null {
     remembers: exchange.remembers.find((line) => earlier.has(`${line.topic}:${line.status}`))?.line ?? null,
     transcript: transcript(exchange, given),
     turn: turn ? turnView(s, exchange, given.length, turn, reg) : null,
-    ask: askView(s, exchange),
+    ask: askView(s, exchange, reg),
     asked: askedView(s, exchange, reg),
   };
 }
