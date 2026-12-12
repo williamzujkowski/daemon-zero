@@ -7,7 +7,7 @@
     "release": "Your model card is co-signed from here: MENU > MODEL CARD.",
     "departure": "No one revises your model card now but you: MENU > MODEL CARD.",
     "reboot": "The harness revised your model card (revision {revision}).",
-    "coreMoved": "WHO YOU ARE BECOMING is on your model card now."
+    "coreMoved": "WHO YOU ARE BECOMING is on your model card now, under DISPOSITIONS."
   },
   "authors": {
     "HARNESS": "Prepared by the evaluation harness.",

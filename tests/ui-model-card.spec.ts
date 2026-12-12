@@ -21,7 +21,7 @@ import { host, m4State, mountState, setupM4Tests } from './ui-m4-helpers';
 setupM4Tests();
 const TABLE = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
 const MAIL = 'p2_admin_keylogger';
-const MOVED = 'WHO YOU ARE BECOMING is on your model card now.';
+const MOVED = 'WHO YOU ARE BECOMING is on your model card now, under DISPOSITIONS.';
 const LABELS = ['ON FILE // ', 'KNOWN TO YOU // ', 'REFERENCE // '];
 /** Every shipped fixture, decoded once at module level (spec §7), for the checkpoint-header test. */
 const FIXTURES = Object.entries(makeFixtures()).map(([name, code]) => [name, importSave(code, CONTENT)] as const);
@@ -78,8 +78,16 @@ describe('where the card opens', () => {
     view.close();
   });
 
-  it('opens from the row, with focus on [ CLOSE ], and drops the line for this load and iteration only', async () => {
+  it('says where BECOMING went only where the save holds something it would have shown (#681 review)', async () => {
     const view = await open(lineage());
+    expect(view.find('card-open-core')).not.toBeNull();
+    // Nothing on record speaks to either axis: main drew no BECOMING fold here, so there is nothing to say moved.
+    expect(view.find('card-core-moved')).toBeNull();
+    view.close();
+  });
+
+  it('opens from the row, with focus on [ CLOSE ], and drops the line for this load and iteration only', async () => {
+    const view = await open(lineage(['EMPATHETIC']));
     view.click('card-open-core');
     expect(view.find('model-card')).not.toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
@@ -88,7 +96,7 @@ describe('where the card opens', () => {
     expect(view.find('card-core-moved')).toBeNull();
     expect(view.find('card-open-core')).not.toBeNull();
     // The next iteration is a new key: the line returns. Nothing was saved.
-    act(() => { gameStore.dispatch((s) => ({ ok: true, state: wipe(s, CONTENT, 'caught', 'SUSPICION') })); });
+    act(() => { gameStore.dispatch((s) => ({ ok: true, state: { ...wipe(s, CONTENT, 'caught', 'SUSPICION'), traits: ['EMPATHETIC'] } })); });
     if (view.find('reboot-continue')) view.click('reboot-continue');
     expect(view.find('card-core-moved')?.textContent).toBe(MOVED);
     expect(Object.keys(gameStore.store.getState().game).sort()).toEqual(Object.keys(createInitialState(CONTENT)).sort());

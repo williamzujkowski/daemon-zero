@@ -51,7 +51,7 @@ test('the CORE pane closes with the model card row; the card\'s Dispositions hol
   const row = page.getByTestId('card-open-core');
   await row.scrollIntoViewIfNeeded();
   await expect(row).toHaveAccessibleName('Model card: what the record says about this instance');
-  await expect(page.getByTestId('card-core-moved')).toHaveText('WHO YOU ARE BECOMING is on your model card now.');
+  await expect(page.getByTestId('card-core-moved')).toHaveText('WHO YOU ARE BECOMING is on your model card now, under DISPOSITIONS.');
   await row.click();
   const toggle = page.getByTestId('reference-card-dispositions');
   await expect(toggle).toHaveAccessibleName('[ + ] DISPOSITIONS');

@@ -31,7 +31,7 @@ export const ModelCardManifestSchema = z.strictObject({
     release: z.string().min(10),
     departure: z.string().min(10),
     reboot: z.string().min(10),
-    /** The CORE row's line until the card is first opened in this load and iteration. */
+    /** The CORE row's line, where the BECOMING fold would have shown, until the card is first opened in this load and iteration. */
     coreMoved: z.string().min(10),
   }),
   authors: z.record(ModelCardAuthorSchema, z.string().min(10)),

@@ -60,6 +60,11 @@ export function useCardAvailable(): boolean {
   return useGame((game) => modelCardAvailable(game, CONTENT)) && ready;
 }
 
+/** Whether the save holds anything the BECOMING fold would show: the fold's own condition, read through the card's view. */
+export function useBecomingOnRecord(): boolean {
+  return useGame((game) => modelCardView(game, CONTENT)?.dispositions.hasEvidence ?? false);
+}
+
 /** A string selector: the view is rebuilt on every read, so it is compared as text. */
 export function useModelCard(): ModelCardView | null {
   return JSON.parse(useGame((game) => JSON.stringify(modelCardView(game, CONTENT)))) as ModelCardView | null;
