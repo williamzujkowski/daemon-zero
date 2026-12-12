@@ -824,7 +824,9 @@ dealt when the first of its omens is logged, stored for the iteration, and never
 and uses it; it is saved, never set again, survives every wipe and is cleared by Start Fresh. Salt parities 0 and 1 deal
 differently. Accepted risks (revision 3 and S position 7): the salt couples a deal to how many lines were logged before
 it, so log wording can change a deal (routine text does, for the reckless bot), and a player can choose the parity. The
-careful bot's first run never deals, so its salt stays null.
+careful bot's first run never deals, so its salt stays null. Any log line written before the first deal moves the deal,
+so content that adds one changes the reckless sim pins: the predecessor note's find line (#672), logged at the Phase 2
+crossing, moves GREEDY's salt by one (orchestrator decision on #674: re-pinned, not special-cased).
 
 **Unmarked.** A take is unmarked when the card showed no known tell as present. Every take by a lineage that knows no
 tell is unmarked. A take made with a tell shown is a knowing one: it springs the test and moves no trap. A second

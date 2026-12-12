@@ -4043,12 +4043,16 @@ Slice 01 of #666. Every number is in `data/lineage.json` (`predecessorNotes`) an
 - **A token, recorded as such (reviewer T, T-d).** 250 Understanding is about 9 s of Phase 1 income (about 28 U/s)
   against 1,500 for `p2_arp_discovery`. It buys a reading, not a trade-off, and `priceInPhase` never scales
   Understanding, so it is the same in every phase (reviewer U, U4). No rebuild-grant cap is tied to it.
-- **No policy decodes.** `make sim` output is identical to `2888bd0`'s (diff in the PR, wall-time line aside), and so is
-  `make sim-reading`'s (the careful run never wipes, so it never meets the note or the reworded `note_first`).
-- **The reckless pins moved only by the log.** From iteration 2 each crossing by the network card logs the find line:
-  production's 4 h reckless run logs 10 more lines (logSeq 1242 -> 1252), the original game's 9 (1124 -> 1133). Wipes
-  (10), the clock (14346.3 s and 14349.0 s), phases first reached, dilemmas resolved and every activity count are
-  unchanged; the same runs on content without the notes hold the pre-#672 hashes (`tests/sim.spec.ts`).
+- **No policy decodes.** The careful runs never meet the note: `make sim`'s STEALTH sections and `make sim-reading` are
+  unchanged, and the pacing gates pass with no budget edited.
+- **The reckless runs move through #671's salt.** From iteration 2 each crossing by the network card logs the find line
+  before the first deal, and #671 sets the deal salt from the log sequence, so the salt moves by one (163 -> 164
+  production, 141 -> 142 original) and the planted find of each iteration moves. Measured on the 4 h reckless runs, notes
+  against no notes on the merged content: wipes 10 vs 8, dilemmas resolved 5 vs 9, raids 0 vs 1, clock 14346.3 vs
+  14356.2 s (production), Phase 3 first reached 4116.7 vs 4172.7 s. `make sim`'s GREEDY ten-hour runs, against main at
+  `cb6073e`: legacy rules wipes 25 -> 28, Phase 3 69.5 -> 68.6 min, raids 1 -> 0; campaign rules wipes 22 -> 22, Phase 3
+  59.0 -> 57.9 min, raids 0 -> 1; both still never in Phase 4. The same runs on content without the notes hold #671's
+  hashes (`tests/sim.spec.ts`). Orchestrator decision on #674: re-pin; the salt rule is #671's approved design.
 
 ## Integrated route comparison after the progression review
 

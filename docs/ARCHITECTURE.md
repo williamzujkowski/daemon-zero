@@ -288,7 +288,8 @@ mechanic: a find is a dilemma the existing omen scheduler delivers, and the only
   and never names a find or a choice (law 2); `tests/observation-engine.spec.ts` replays a find with every choice id renamed.
 - **The deal.** `dealPlanted(members, plantedCount, iteration, salt, history)` (`observationDeal.ts`) is pure and takes
   nothing else. Since #671 `reserveDeal` sets a null campaign salt to the draft's `logSeq` before the first deal and
-  never again, so the salt is saved state, not a clock or a random draw (law 1). `reserveDeal` (`observation.ts`) calls it from `scheduleNext` (`systems/dilemmas.ts`) when a deck's
+  never again, so the salt is saved state, not a clock or a random draw (law 1). Any log line written before the first
+  deal moves the salt, so content that adds one (the predecessor note's find line, #672) changes the reckless sim pins. `reserveDeal` (`observation.ts`) calls it from `scheduleNext` (`systems/dilemmas.ts`) when a deck's
   first omen is reserved and stores the planted ids for the **whole deck** in `GameState.observation.deals`; a deck
   already dealt this iteration is never dealt again, so a reload before the choice, and a take of one member before the
   other is met, change nothing. A member the stored deal does not name (content added mid-iteration) reads real.
@@ -380,9 +381,10 @@ advance, and decoding is one action.
   field in place of `legacy.breadcrumbs`, so the strict schema refuses the save with a message naming the archive. An
   absent key archives nothing: a real v42 save always holds both, and the repository's older-version saves are current
   saves with newer fields removed, so a missing key means nothing was typed.
-- **Sim.** No policy decodes. `make sim` prints the same output as `2888bd0`. The reckless pins in `tests/sim.spec.ts` move
-  only by the find lines (the same runs on content without the notes hold the earlier hashes); `asV42` projects the new
-  fields away for the older shapes.
+- **Sim.** No policy decodes. Before #671 merged, `make sim` printed the same output as `2888bd0` and the reckless pins moved
+  only by the find lines. Since the merge, the find line also moves #671's deal salt by one (163 -> 164 production,
+  141 -> 142 original), so the reckless runs play differently and were re-pinned in their own commit; the same runs on
+  content without the notes hold #671's hashes. `asV43` projects the new fields away for the older shapes.
 
 ## The Phase 6 Swarm (#486)
 
