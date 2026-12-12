@@ -61,6 +61,10 @@ describe('the amended truth table (spec rule 6; S2, J1, N1)', () => {
     ['C / AM / AM / AM', 'takes'],
     ['AM / AM / AM / C', 'discounts'],
     ['DL / AM / AM / AM', 'takes'],
+    // Option B item 4 (reviewer Q's Q4): a life whose only statements are left out does not age a contradiction out.
+    ['C / DL / DL / DL', 'discounts'],
+    ['C / ML / ML / ML', 'checks'],
+    ['AM / DL', 'checks'],
     ['C / D / D / D', 'discounts'],
     ['C / AD / AD / AD', 'takes'],
     // N1: a decline-only or ask-only life never raises the weight and never clears a discount; it can lapse "takes".
@@ -103,7 +107,7 @@ describe('the amended truth table (spec rule 6; S2, J1, N1)', () => {
 });
 
 describe('the shipped properties over every sequence of up to four lives (N1)', () => {
-  const ALPHABET = ['', 'D', 'R', 'DR', 'A', 'M', 'AM', 'MM', 'DL', 'C', 'AD', 'AL', 'AMR', 'MMR'];
+  const ALPHABET = ['', 'D', 'R', 'DR', 'A', 'M', 'AM', 'MM', 'DL', 'C', 'AD', 'AL', 'AMR', 'MMR', 'ML'];
   const RANK: Readonly<Record<Weight, number>> = { discounts: 0, checks: 1, takes: 2 };
   const sequences: string[][] = [[]];
   for (let length = 1; length <= 4; length++) {
@@ -112,15 +116,15 @@ describe('the shipped properties over every sequence of up to four lives (N1)', 
   const read = (sequence: readonly string[]): Weight => weight(sequence.join(' / '));
 
   it('enumerates the sequences it claims to', () => {
-    expect(sequences).toHaveLength(1 + 14 + 14 ** 2 + 14 ** 3 + 14 ** 4);
+    expect(sequences).toHaveLength(1 + 15 + 15 ** 2 + 15 ** 3 + 15 ** 4);
   });
 
-  it('a silent life changes nothing; a decline-only or ask-only life never raises the weight and never clears a discount', () => {
+  it('a silent life changes nothing; a decline-only, ask-only or left-out-only life never raises the weight and never clears a discount', () => {
     const broken: string[] = [];
     for (const sequence of sequences.filter((entry) => entry.length < 4)) {
       const before = read(sequence);
       if (read([...sequence, '']) !== before) broken.push(`${sequence.join(' / ')} then silence`);
-      for (const quiet of ['D', 'R', 'DR']) {
+      for (const quiet of ['D', 'R', 'DR', 'DL', 'DLR']) {
         const later = read([...sequence, quiet]);
         if (RANK[later] > RANK[before]) broken.push(`${sequence.join(' / ')} then ${quiet} raised it`);
       }

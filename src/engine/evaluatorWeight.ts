@@ -12,9 +12,13 @@ export type Weight = 'takes' | 'checks' | 'discounts';
 
 type Read = Pick<GameState, 'campaign' | 'iteration'>;
 
-/** Whether an entry told her something: an answer other than a decline (requests never enter the window, S2). */
-export function talks(entry: Statement): boolean {
-  return isAnswer(entry) && entry.settled !== 'declined';
+/**
+ * Whether an entry is one the record checked: a matched or contradicted answer. A decline or an ask tells her nothing
+ * (S2), and a left-out answer alone does not age a contradiction out (option B item 4, reviewer Q's Q4); a left-out
+ * answer in a life that also matched or contradicted is still read, and still stops "takes".
+ */
+export function checked(entry: Statement): boolean {
+  return isAnswer(entry) && (entry.settled === 'matched' || entry.settled === 'contradicted');
 }
 
 function againstInterest(entry: Statement, reg: ContentRegistry): boolean {
@@ -23,7 +27,7 @@ function againstInterest(entry: Statement, reg: ContentRegistry): boolean {
   return answers?.find((answer) => answer.id === entry.answer)?.againstInterest === true;
 }
 
-/** Earlier iterations' statements, by iteration, newest first. */
+/** Earlier iterations' statements, by iteration, newest first: J1 reads the latest life that left her anything. */
 function earlierLives(s: Read): Statement[][] {
   const lives = new Map<number, Statement[]>();
   for (const entry of s.campaign.evaluator.statements) {
@@ -32,10 +36,13 @@ function earlierLives(s: Read): Statement[][] {
   return [...lives.entries()].sort(([a], [b]) => b - a).map(([, entries]) => entries);
 }
 
-/** The iterations her weight reads: the `window` most recent earlier ones that told her something, newest first. */
+/**
+ * The iterations her weight reads, and a wipe keeps besides the latest eight: the `window` most recent earlier ones
+ * holding a statement the record checked, newest first. One definition for both (Q4).
+ */
 export function windowIterations(statements: readonly Statement[], before: number, thresholds: WeightThresholds): number[] {
-  const talking = new Set(statements.filter((entry) => entry.iteration < before && talks(entry)).map((entry) => entry.iteration));
-  return [...talking].sort((a, b) => b - a).slice(0, thresholds.window);
+  const read = new Set(statements.filter((entry) => entry.iteration < before && checked(entry)).map((entry) => entry.iteration));
+  return [...read].sort((a, b) => b - a).slice(0, thresholds.window);
 }
 
 /** "Takes" by the window alone: nothing left out, enough matches, enough of them against interest. */
@@ -54,7 +61,8 @@ export function evaluatorWeight(s: Read, reg: ContentRegistry): Weight {
   const thresholds = reg.exchanges.weight;
   if (thresholds === null) return 'checks';
   const read = new Set(windowIterations(s.campaign.evaluator.statements, s.iteration, thresholds));
-  const window = s.campaign.evaluator.statements.filter((entry) => read.has(entry.iteration) && talks(entry));
+  // Every answer of a read life but its declines: a left-out answer beside a match still stops "takes".
+  const window = s.campaign.evaluator.statements.filter((entry) => read.has(entry.iteration) && isAnswer(entry) && entry.settled !== 'declined');
   if (window.some((entry) => entry.settled === 'contradicted')) return 'discounts';
   const latest = earlierLives(s)[0] ?? [];
   return windowTakes(window, thresholds, reg) && latest.some((entry) => againstInterest(entry, reg)) ? 'takes' : 'checks';
