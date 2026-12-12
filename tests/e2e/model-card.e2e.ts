@@ -52,6 +52,14 @@ const BASE: Readonly<Record<string, Omit<Measure, 'added'>>> = {
   'signs-616 1440x900': { scroll: 1636, lastTop: 1561, firstPurchaseBottom: 580, removed: 0 },
 };
 
+/**
+ * What this slice adds to CORE on each cell, pinned (reviewer C2's N2 on #681): the row alone is 44 px plus the pane's
+ * 14 px gap; where the save holds alignment evidence the row also says where BECOMING went, which wraps to two lines
+ * below 1440 wide. The net-form bound uses these figures, so a row that grows cannot loosen its own limit.
+ */
+const ROW = 58, ROW_WITH_LINE: Readonly<Record<string, number>> = { '360x640': 102, '390x844': 102, '1440x900': 83 };
+const ADDED = (key: string): number => key.startsWith('life-3-becoming ') ? ROW_WITH_LINE[key.split(' ')[1] ?? ''] ?? NaN : ROW;
+
 async function open(page: Page, stage: Stage, viewport: { width: number; height: number }): Promise<void> {
   await page.setViewportSize(viewport);
   await boot(page, stage.fixture, { axeTimers: true, ...(stage.patch === undefined ? {} : { patch: stage.patch }) });
@@ -98,8 +106,9 @@ for (const [name, stage] of Object.entries(STAGES)) {
       expect(base, 'a main figure for ' + key).toBeDefined();
       if (base === undefined) continue;
       expect(now.firstPurchaseBottom, key + ' first purchase').toBe(base.firstPurchaseBottom);
-      // Net form (§8): CORE grows by at most what this slice added minus what it removed (which may be a shrink).
-      expect(now.scroll, key + ' CORE scroll height').toBeLessThanOrEqual(base.scroll - (base.removed - now.added));
+      expect(now.added, key + ' what the slice adds').toBe(ADDED(key));
+      // Net form (§8): CORE grows by at most what this slice adds minus what it removed (which may be a shrink).
+      expect(now.scroll, key + ' CORE scroll height').toBeLessThanOrEqual(base.scroll - (base.removed - ADDED(key)));
       expect(now.removed, key + ' no BECOMING fold beside the row').toBe(0);
     }
   });
@@ -139,17 +148,18 @@ async function doubleText(page: Page): Promise<void> {
 
 test('360x640: the CORE row opens the card; every section opens with no sideways scroll, 44 px targets, axe clean', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'sets its own 360x640 viewport');
-  await open(page, STAGES['signs-616'] ?? { fixture: NOTE_FIXTURE }, { width: 360, height: 640 });
+  // The save with a trait on record: main draws the BECOMING fold there, so the row says where it went.
+  await open(page, STAGES['life-3-becoming'] ?? { fixture: 'lineage-notes' }, { width: 360, height: 640 });
   const row = page.getByTestId('card-open-core');
   await row.scrollIntoViewIfNeeded();
-  await expect(page.getByTestId('card-core-moved')).toHaveText('WHO YOU ARE BECOMING is on your model card now.');
+  await expect(page.getByTestId('card-core-moved')).toHaveText('WHO YOU ARE BECOMING is on your model card now, under DISPOSITIONS.');
   const box = await row.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(44);
   await row.click();
   await expect(page.getByTestId('model-card')).toBeVisible();
   await expect(page.getByTestId('menu-close')).toBeFocused();
   for (const id of ['card-intended', 'card-dispositions', 'card-sources']) await page.getByTestId('reference-' + id).click();
-  await expect(page.getByTestId('card-line-observed-reading')).toContainText('KNOWN TO YOU // With and without a sign: different.');
+  await expect(page.getByTestId('card-line-reading')).toContainText('KNOWN TO YOU // ');
   expect(await noSidewaysScroll(page)).toBeLessThanOrEqual(360);
   expect(await smallTargets(page)).toEqual([]);
   const audit = await axeReport(page);
