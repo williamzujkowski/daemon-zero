@@ -701,3 +701,41 @@ container; not a device.
   detect the row entering the viewport (UI-SPEC, "The evaluator's note").
 - The stage atlas audits both states (`it2-note-waiting`, `it2-note-open`) at 390x844 and 1440x900: axe 0 violations,
   every target at least 44x44, at most three content font sizes.
+
+## The model card (#678)
+
+Measured by `tests/e2e/model-card.e2e.ts` (the `card-geometry` annotation) on the production web export, headless
+Chromium, paused clock, initial scroll position. "Main" is the same spec run against the export of `main` at
+`cb6073e` (`git archive` copy); "slice 01" is this branch. Agent-run on a container; not a device. CORE scroll is the
+height of whatever scrolls CORE (the page on the phone tier, the pane on the desktop); "last control" is the top of
+CORE's last button in that scroll. The removed block is the BECOMING fold (74 px plus the pane's 14 px gap) where main
+draws one; the research and fiction half of FINDS AND SIGNS sat inside a folded panel, so it added no height at the
+initial state. The added block is the card's row with its gap: 102 px at 360 wide (the "where it went" line wraps
+to two lines) and 83 px at 390 and 1440.
+
+| Save | Viewport | First purchase bottom (main = slice 01) | CORE scroll, main | CORE scroll, slice 01 | Net change | Last control top, main / slice 01 |
+|---|---|---|---|---|---|---|
+| life 3 (`lineage-notes`) | 360x640 | 1059 | 3930 | 4032 | +102 (row 102, removed 0) | 3784 / 3901 |
+| life 3 | 390x844 | 1037 | 3788 | 3871 | +83 | 3661 / 3759 |
+| life 3 | 1440x900 | 935 | 2705 | 2788 | +83 | 2630 / 2728 |
+| life 3, one trait (FIXTURE) | 360x640 | 1059 | 4018 | 4032 | +14 (row 102, fold 88) | 3872 / 3901 |
+| life 3, one trait | 390x844 | 1037 | 3876 | 3871 | **−5** (row 83, fold 88) | 3749 / 3759 |
+| life 3, one trait | 1440x900 | 935 | 2793 | 2788 | **−5** | 2718 / 2728 |
+| `it2-run-table` (`lineage-run-table`) | 360x640 | 814 | 3102 | 3204 | +102 | 2956 / 3073 |
+| `it2-run-table` | 390x844 | 814 | 3004 | 3087 | +83 | 2877 / 2975 |
+| `it2-run-table` | 1440x900 | 753 | 2138 | 2221 | +83 | 2063 / 2161 |
+| signs known, cue up (the 616 px save) | 360x640 | 616 | 2546 | 2648 | +102 | 2400 / 2517 |
+| signs known | 390x844 | 692 | 2543 | 2626 | +83 | 2416 / 2514 |
+| signs known | 1440x900 | 580 | 1636 | 1719 | +83 | 1561 / 1659 |
+
+- **The first purchase does not move** on any save at any size, including the 616 px first view at 360x640.
+- **Net form, met with equality.** On every save CORE's scroll after equals main's minus (removed − added): the row is
+  the only change at the initial state. Where main drew the BECOMING fold, the row costs 14 px at 360 wide and saves 5 px
+  at 390 and 1440; where it did not, CORE grows by the row. The strict form ("shrinks by at least the removed height")
+  fails by construction in slice 01, as spec §8 records; later slices remove taller blocks.
+- **Once the card has been opened** in a load and iteration the row's line goes and the row is 44 px plus its gap.
+- **The card itself** at 360x640 from the CORE row, every section open: no sideways scroll (scroll width 360), every
+  control in the menu at least 44x44, axe 0 violations. At 200% text (text-only doubling, as `large-text.e2e.ts` does
+  it; not browser or native zoom) through MENU > MODEL CARD, every section open: no sideways scroll, every control at
+  least 44 px, the last control reachable. The atlas stages `it2-model-card` and `it1-model-card-mail` pass every hard
+  gate at 390x844 and 1440x900. Native is unverified.
