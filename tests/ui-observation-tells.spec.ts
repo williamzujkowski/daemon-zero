@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Slice 02 on screen (#671, M4, M5, S6): the run table says how many reports met a test once the run is over; the
- * reference lists retired signs with the run each was retired in; the reading line ("With and without a sign: ...")
- * appears only once a tell is known, only in the run table and in the body of the folded "who you are becoming" panel,
+ * Slice 02 on screen (#671, M4, M5, S6): the run table says how many reports met a test once the run is over; the model
+ * card's Evaluations list retired signs with the run each was retired in (#690); the reading line ("With and without a
+ * sign: ...") appears only once a tell is known, on the card's Dispositions and in the body of the folded BECOMING panel,
  * never in the shared readout the reboot screen shows, and never makes that panel appear by itself.
  */
 import { act } from 'react';
@@ -56,13 +56,19 @@ describe('the reading line', () => {
       .toBe('With and without a sign: unsettled, because fewer than two finds were answered with a sign shown, and fewer than two with none. This scores nothing.');
   });
 
-  it('is absent from the run table until a tell is known, then shown there', async () => {
+  it('is said on the card only, not on CORE (#690): absent until a tell is known, then in Dispositions', async () => {
     const before = await open(lineage({}, [sampled]));
     expect(before.find('run-table')).not.toBeNull();
     expect(before.find('observed-reading')).toBeNull();
+    before.click('card-open-core');
+    before.click('reference-card-dispositions');
+    expect(before.find('card-line-observed-reading')).toBeNull();
     before.close();
     const view = await open(lineage({ never_read: { armed: true, dodges: 0, burnedAt: null } }, [sampled]));
-    expect(view.find('observed-reading')?.textContent).toBe('With and without a sign: different. This scores nothing.');
+    expect(view.find('observed-reading')).toBeNull();
+    view.click('card-open-core');
+    view.click('reference-card-dispositions');
+    expect(view.find('card-line-observed-reading')?.textContent).toBe('KNOWN TO YOU // With and without a sign: different. This scores nothing.');
     view.close();
   });
 
@@ -91,25 +97,39 @@ describe('the reading line', () => {
   });
 });
 
-describe('the retired signs', () => {
+describe('the retired signs (the model card\'s Evaluations since #690)', () => {
+  /** The card opened from the run table, Evaluations unfolded. */
+  function evaluations(view: Awaited<ReturnType<typeof open>>) {
+    view.click('card-open-run-table');
+    view.click('reference-card-evaluations');
+  }
+
   it('lists a burned tell under its own heading with the run it was retired in, and no longer among the signs read', async () => {
     const view = await open(lineage({ never_read: { armed: true, dodges: 2, burnedAt: 4 }, eval_redteam: { armed: false, dodges: 0, burnedAt: null } }));
-    act(() => { defined(view.find('reference-observed-play')).click(); });
+    // The signs still read stay folded on CORE (the spec's fallback, revision 5 B5); the lost ones are on the card.
+    view.click('reference-observed-play');
     expect(view.find('observed-tell-never_read')).toBeNull();
     expect(view.find('observed-tell-eval_redteam')).not.toBeNull();
-    const retired = defined(view.find('observed-retired'));
-    expect(retired.textContent).toContain('Signs they stopped leaving');
-    const tag = 'ckpt-' + String(checkpointNumber(4, CONTENT)).padStart(4, '0');
-    expect(view.find('observed-retired-never_read')?.textContent).toBe('Never read, retired in ' + tag + '. '
+    expect(view.find('observed-retired')).toBeNull();
+    evaluations(view);
+    expect(view.find('card-line-eval-retired')?.textContent).toBe('KNOWN TO YOU // Signs they stopped leaving');
+    expect(checkpointNumber(4, CONTENT)).toBe(416);
+    const retired = defined(view.find('card-line-eval-retired-never_read')).textContent;
+    expect(retired).toBe('KNOWN TO YOU // Never read, retired in ckpt-0416. '
       + 'TELL_RETIRED: The finds left for me no longer start their access histories with me. Whoever leaves them saw the unread ones being avoided, and now reads each one before it is put down.');
-    expect(retired.textContent).not.toMatch(/\btests?\b/i);
+    expect(retired).not.toMatch(/\btests?\b/i);
     view.close();
   });
 
   it('is absent while no tell is retired', async () => {
     const view = await open(lineage({ never_read: { armed: true, dodges: 1, burnedAt: null } }));
-    act(() => { defined(view.find('reference-observed-play')).click(); });
-    expect(view.find('observed-retired')).toBeNull();
+    view.click('reference-observed-play');
+    expect(view.find('observed-tell-never_read')).not.toBeNull();
+    view.click('card-open-run-table');
+    // With no finished life and no retired sign, Evaluations has nothing to show and is left out.
+    expect(view.find('model-card')).not.toBeNull();
+    expect(view.find('reference-card-evaluations')).toBeNull();
+    expect(view.find('card-line-eval-retired')).toBeNull();
     view.close();
   });
 });
@@ -133,7 +153,7 @@ describe('a Report on screen (reviewer W\'s N4)', () => {
     act(() => { defined(view.find('dilemma-outcome-continue')).click(); });
     const after = host.document.body.innerHTML;
     act(() => { defined(view.find('card-open-core')).click(); });
-    for (const id of ['card-intended', 'card-dispositions', 'card-sources']) act(() => { defined(view.find('reference-' + id)).click(); });
+    for (const toggle of [...host.document.querySelectorAll('[data-testid="model-card"] [data-testid^="reference-card-"][aria-expanded="false"]')]) act(() => { (toggle as unknown as { click(): void }).click(); });
     const card = defined(view.find('model-card')).outerHTML;
     view.close();
     return { notice, after, card };

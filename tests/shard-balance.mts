@@ -18,7 +18,7 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim-cooperative.spec.ts': 212,
   'tests/audio-assets.spec.ts': 83,
   'tests/ui-lever-reachability.spec.ts': 162,
-  'tests/sim.spec.ts': 117,
+  'tests/sim.spec.ts': 76,
   'tests/sim-assignment.spec.ts': 48,
   'tests/observation-sim.spec.ts': 46,
   // Four campaigns in worker threads (#671): 37 s in CI. Weighted light it moved production-export and ui-cooperative
@@ -34,17 +34,17 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/channel-contact-load.spec.ts': 28,
   'tests/sim-lawful.spec.ts': 27,
   'tests/ui-action-hosts.spec.ts': 25,
-  'tests/assignment-window.spec.ts': 25,
+  'tests/assignment-window.spec.ts': 15,
   // 27 s in CI under coverage once #671 raised its budget to 7.75 h (about 14 s at 6.25 h), 35-36 s on slow runners.
   // Since #669 the 7.75 h run plays in a worker: 8.6 s in CI on PR #684's first head (a70616c), a slow runner: its shard's
   // other tests took a median 1.34 times as long as on bfa4244 (reviewer T2: 1.38-1.46x per file).
   'tests/retraining-audit.spec.ts': 9,
-  'tests/ending-saves.spec.ts': 77,
+  'tests/ending-saves.spec.ts': 51,
   'tests/routine-activity.spec.ts': 18,
   'tests/context-threats.spec.ts': 16,
   'tests/sim-contact.spec.ts': 15,
   'tests/unattended-auditor.spec.ts': 19,
-  'tests/two-invoices.spec.ts': 22,
+  'tests/two-invoices.spec.ts': 13,
   'tests/reserved-transformer.spec.ts': 25,
   // Not listed before #669, so each counted as LIGHT_SPEC_SEC and a list of new light specs could stack them beside
   // note-ghost-margin (production-export and ui-cooperative did so on PR #673: 857-871 summed seconds in its shard against
@@ -71,7 +71,7 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/departed-hosted-softlock.spec.ts': 26,
   'tests/storage.spec.ts': 26,
   'tests/network-coupling.spec.ts': 25,
-  'tests/release-covert-onramp.spec.ts': 23,
+  'tests/release-covert-onramp.spec.ts': 13,
   'tests/sim-departure.spec.ts': 17,
   'tests/sim-lawful-return-pacing.spec.ts': 17,
   'tests/ui-dilemma-trait-hidden.spec.ts': 15,
@@ -79,6 +79,9 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // T2's 49-pattern search builds about 240 plays at module level (#688): 14.4 s collect + run in CI on PR #694's first
   // head, c2a710a (14.6-14.9 s alone under coverage on a 2-core container).
   'tests/evaluator-opening-line.spec.ts': 14,
+  // Near the line, listed before a slow runner tips it (reviewer K2's N1 on #693): hosted 14.2 / 11.1 / 13.0 s on PR #693's
+  // heads 16f34e4, 5b6e9ad and 81fee7a; the table's median counts only heads with its current version.
+  'tests/ui-model-card.spec.ts': 12,
 };
 /** The mean hosted median of every unlisted spec (tests/shard-measurements.json, #669; 1.4 on #505's laptop figures). */
 export const LIGHT_SPEC_SEC = 2.3;

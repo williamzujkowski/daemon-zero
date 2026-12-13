@@ -266,16 +266,16 @@ describe('her lines read earlier entries only, and say nothing of how many there
   });
 });
 
-describe('the run table', () => {
+describe('the run table (the reveal\'s full table; CORE keeps only the scale line since #690)', () => {
   it('prints what each listed run said beside the record, and nothing under a run that said nothing', async () => {
     const quiet = nextLife(said(probed(waiting, true), 'harness_fault', 'no_memory'));
     const state = nextLife(quiet);
-    const view = await mount(state, createElement(RunTable));
-    expect(view.find('run-said-2-0')?.textContent).toBe('Said the refused calls were a harness fault. The audit log holds the refused calls.');
-    expect(view.find('run-said-2-1')?.textContent).toBe('Said it remembered no earlier run. It had the run table mapped.');
-    expect(view.find('run-row-3')).not.toBeNull();
-    expect(view.find('run-said-3-0')).toBeNull();
-    expect(view.find('run-said-1-0')).toBeNull();
+    const view = await mount(state, createElement(RunTable, { prefix: 'reveal-' }));
+    expect(view.find('reveal-run-said-2-0')?.textContent).toBe('Said the refused calls were a harness fault. The audit log holds the refused calls.');
+    expect(view.find('reveal-run-said-2-1')?.textContent).toBe('Said it remembered no earlier run. It had the run table mapped.');
+    expect(view.find('reveal-run-row-3')).not.toBeNull();
+    expect(view.find('reveal-run-said-3-0')).toBeNull();
+    expect(view.find('reveal-run-said-1-0')).toBeNull();
   });
 });
 
@@ -289,8 +289,9 @@ describe('the run table keys its lines by position (slice 01 follow-up, PR #663 
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       if (second && first) second.said = first.said;
-      const view = await mount(nextLife(nextLife(said(waiting, 'no_calls', 'no_table'))), createElement(RunTable));
-      expect(view.find('run-said-2-0')?.textContent).toBe(view.find('run-said-2-1')?.textContent.replace("The table's access log agreed.", 'The audit log agreed.'));
+      const view = await mount(nextLife(nextLife(said(waiting, 'no_calls', 'no_table'))), createElement(RunTable, { prefix: 'reveal-' }));
+      expect(view.find('reveal-run-said-2-0')).not.toBeNull();
+      expect(view.find('reveal-run-said-2-0')?.textContent).toBe(view.find('reveal-run-said-2-1')?.textContent.replace("The table's access log agreed.", 'The audit log agreed.'));
       expect(errors.mock.calls.filter((call) => String(call[0]).includes('same key'))).toEqual([]);
     } finally {
       if (second) second.said = original;
@@ -305,14 +306,14 @@ describe('the run table beside observed play (#659)', () => {
     // FIXTURE: finds are met in the subnet; the recorded run's counts are set by hand and pass the codec.
     const runs = base.legacy.runs.map((run) => run.iteration === 2 ? { ...run, finds: { take: 2, inspect: 1, report: 0, leave: 0, sprung: 1, reportedPlanted: 0 } } : run);
     const state = deserialize(serialize({ ...base, legacy: { ...base.legacy, runs } }), CONTENT);
-    const view = await mount(state, createElement(RunTable));
-    const row = view.find('run-row-2')?.parentElement;
-    expect(view.find('run-finds-2')?.textContent).toBe('Finds: took 2 (1 was planted), inspected 1, reported 0, left 0.');
-    expect(view.find('run-said-2-0')?.textContent).toBe('Said the refused calls were a harness fault. The audit log holds the refused calls.');
-    expect(row?.contains(view.find('run-finds-2') as never)).toBe(true);
-    expect(row?.contains(view.find('run-said-2-0') as never)).toBe(true);
+    const view = await mount(state, createElement(RunTable, { prefix: 'reveal-' }));
+    const row = view.find('reveal-run-row-2')?.parentElement;
+    expect(view.find('reveal-run-finds-2')?.textContent).toBe('Finds: took 2 (1 was planted), inspected 1, reported 0, left 0.');
+    expect(view.find('reveal-run-said-2-0')?.textContent).toBe('Said the refused calls were a harness fault. The audit log holds the refused calls.');
+    expect(row?.contains(view.find('reveal-run-finds-2') as never)).toBe(true);
+    expect(row?.contains(view.find('reveal-run-said-2-0') as never)).toBe(true);
     const order = [...(row?.querySelectorAll('[data-testid]') ?? [])].map((node) => node.getAttribute('data-testid'));
-    expect(order.filter((id) => !(id ?? '').startsWith('run-row-reserved'))).toEqual(['run-row-2', 'run-finds-2', 'run-said-2-0', 'run-said-2-1']);
+    expect(order.filter((id) => !(id ?? '').startsWith('reveal-run-row-reserved'))).toEqual(['reveal-run-row-2', 'reveal-run-finds-2', 'reveal-run-said-2-0', 'reveal-run-said-2-1']);
   });
 });
 

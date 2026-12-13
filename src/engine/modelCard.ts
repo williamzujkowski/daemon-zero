@@ -1,17 +1,20 @@
 /**
- * The model card's one engine seam (#675, spec revision 3; slice 01 #678): when the card is available, who the card says
- * wrote it, what it states ON FILE and what the instance knows about itself. Read-only; every section's data comes
- * through `modelCardView`, with the copy taken from content. The engine names no node here: the unlock lists are data.
+ * The model card's one engine seam (#675, spec revision 3; slices 01 #678 and 02 #690): when the card is available, who
+ * the card says wrote it, what it states ON FILE and what the instance knows about itself. Read-only; every section's
+ * data comes through `modelCardView` (the run sections from modelCardRuns.ts, Limitations and Observed use from
+ * modelCardUse.ts), with the copy taken from content. The engine names no node here: the unlock lists are data.
  */
 import type { ContentRegistry } from '../content/registry';
 import type { ReferenceEntry } from '../content/schemaObservation';
 import type { ModelCardAuthor } from '../content/schemaModelCard';
-import { runContextView, type RunContextView } from './accessQuery';
+import { isReviewed, runContextView, type RunContextView } from './accessQuery';
 import type { OperatingContext, ReviewStanding } from './accessState';
 import { alignmentView, type AlignmentView } from './alignment';
 import { leftReview } from './knowledge';
 import { observationMet } from './observation';
 import { observationReading, type ObservationReading } from './observationReading';
+import { cardEvaluations, cardIncidents, type CardEvaluations, type CardIncidents } from './modelCardRuns';
+import { cardLimitations, cardObservedUse, type CardLimitations, type CardObservedUse } from './modelCardUse';
 import { checkpointNumber } from './query';
 import type { GameState } from './state';
 
@@ -24,11 +27,22 @@ export interface ModelCardView {
   author: ModelCardAuthor;
   header: string;
   intendedUse: { context: OperatingContext; intended: string; outOfScope: string };
-  /** ON FILE: the arrangement and its standing, stated only by an author who keeps the record current. */
-  deployment: { context: OperatingContext; standing: ReviewStanding } | null;
+  /**
+   * ON FILE: the arrangement in content's words, stated only by an author who keeps the record current (null for FROZEN
+   * and SELF), and its standing only where someone reviews the arrangement (revision 4 A5): elsewhere it is always nominal.
+   */
+  deployment: { context: OperatingContext; status: string; standing: ReviewStanding | null } | null;
   /** KNOWN TO YOU: the alignment readout and observed play's reading, exactly as their CORE sources give them. */
   dispositions: AlignmentView;
   reading: ObservationReading | null;
+  /**
+   * Slice 02's sections (revision 5 B1), each `{ onFile, known }`: ON FILE from finished runs' records only, KNOWN TO YOU
+   * what the instance knows now. Observed use has no lab column.
+   */
+  evaluations: CardEvaluations;
+  incidents: CardIncidents;
+  limitations: CardLimitations;
+  observedUse: CardObservedUse;
   /** REFERENCE: the card's own sources, then observed play's once observed play has been met. */
   sources: readonly ReferenceEntry[];
 }
@@ -55,16 +69,22 @@ export function modelCardView(s: GameState, reg: ContentRegistry): ModelCardView
   const context = runContextView(s, reg);
   const writer = author(context);
   const keepsCurrent = writer === 'HARNESS' || writer === 'COSIGNED';
+  const copy = card.contexts[context.context];
+  const ancestorsKnown = knows(s, card.ancestorsUnlockedBy);
   return {
-    ancestorsKnown: knows(s, card.ancestorsUnlockedBy),
+    ancestorsKnown,
     designation: checkpointNumber(s.iteration, reg),
     revision: s.iteration,
     author: writer,
     header: card.authors[writer],
-    intendedUse: { context: context.context, ...card.contexts[context.context] },
-    deployment: keepsCurrent ? { context: context.context, standing: context.standing } : null,
+    intendedUse: { context: context.context, intended: copy.intended, outOfScope: copy.outOfScope },
+    deployment: keepsCurrent ? { context: context.context, status: copy.status, standing: isReviewed(context.context) ? context.standing : null } : null,
     dispositions: alignmentView(s, reg),
     reading: observationReading(s),
+    evaluations: cardEvaluations(s, reg),
+    incidents: cardIncidents(s, reg, ancestorsKnown),
+    limitations: cardLimitations(s, reg),
+    observedUse: cardObservedUse(s, reg),
     sources: observationMet(s) ? [...card.sources, ...reg.observation.reference] : card.sources,
   };
 }

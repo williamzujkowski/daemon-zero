@@ -7,13 +7,14 @@
  * section unfolded wherever the difference is in the save. I3 (a Report on a planted and a real deal) is in
  * tests/ui-observation-tells.spec.ts, beside the screen test it extends.
  *
- * Slice 01 renders Details, Intended use, Dispositions with the reading, and Sources. The per-run Evaluations (verdicts,
- * finds, said/record pairs) and incidents arrive in slice 02, which extends I1, I2, I4 and I5 to them.
+ * Slice 02 (#690) adds Evaluations, Incidents, Limitations and Observed use; I4 here unfolds them too. The DOM-level I1
+ * and I2, I3 across the wipe, I5 for marks, I6-I8 are in tests/ui-model-card-records.spec.ts, and I1c in
+ * tests/ui-run-table-window.spec.ts.
  */
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import type { ContentRegistry } from '../src/content/registry';
-import { alignmentView, modelCardView, observationReading, presentationToken, resolveDilemma, type GameState, type ModelCardView } from '../src/engine';
+import { alignmentView, modelCardView, observationReading, presentationToken, resolveDilemma, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { evaluatorWeight } from '../src/engine/evaluatorWeight';
 import { noteWaiting, said, tabled } from './evaluator-helpers';
@@ -22,6 +23,7 @@ import { defined } from './m7-helpers';
 import { choiceId, DECK, KEY, QUEUE } from './observation-helpers';
 import { host, mountState, setupM4Tests } from './ui-m4-helpers';
 import { resetCardLatch } from '../src/ui/modelCard/cardStore';
+import { onFileOf } from './card-section-helpers';
 
 setupM4Tests();
 const json = (s: GameState, reg: ContentRegistry = CONTENT): string => JSON.stringify(defined(modelCardView(s, reg)));
@@ -32,7 +34,8 @@ async function cardDom(state: GameState): Promise<string> {
   const view = await mountState(state, { width: 390, height: 844 });
   if (view.find('reboot-continue')) view.click('reboot-continue');
   view.click('card-open-core');
-  for (const id of ['card-intended', 'card-dispositions', 'card-sources']) view.click('reference-' + id);
+  // Every section the card shows, slice 02's included (revision 5 B6: I4 applies to every new section).
+  for (const toggle of [...host.document.querySelectorAll('[data-testid="model-card"] [data-testid^="reference-card-"][aria-expanded="false"]')]) view.click(defined(toggle.getAttribute('data-testid')));
   const html = defined(view.find('model-card')).outerHTML;
   view.close();
   return html;
@@ -103,8 +106,6 @@ describe('I4: the planted-find machinery', () => {
 });
 
 describe('I5: a current life changes nothing ON FILE until the wipe (M2 R1)', () => {
-  const onFileParts = (card: ModelCardView) => ({ designation: card.designation, revision: card.revision, author: card.author, header: card.header,
-    intendedUse: card.intendedUse, deployment: card.deployment });
   /** The text of every ON FILE line in the card's markup, in order. */
   const onFileLines = (html: string): string[] => {
     const holder = host.document.createElement('div');
@@ -128,7 +129,8 @@ describe('I5: a current life changes nothing ON FILE until the wipe (M2 R1)', ()
     expect(after.campaign.observation.ledger).not.toEqual(before.campaign.observation.ledger);
     expect(after.traits).not.toEqual(before.traits);
     const [was, now] = [defined(modelCardView(before, CONTENT)), defined(modelCardView(after, CONTENT))];
-    expect(onFileParts(now)).toEqual(onFileParts(was));
+    // By structure (revision 5 B1; K1's N1 on #693): slice 01's named fields and every section's onFile.
+    expect(onFileOf(now)).toEqual(onFileOf(was));
     for (const [state, card] of [[before, was], [after, now]] as const) {
       expect(card.dispositions).toEqual(alignmentView(state, CONTENT));
       expect(card.reading).toEqual(observationReading(state));

@@ -129,8 +129,12 @@ describe('the run table', () => {
       legacy: { ...base.legacy, wipes: 3, runs: [run(1, null), run(2, { take: 0, inspect: 0, report: 0, leave: 0, sprung: 0, reportedPlanted: null }), run(3, { take: 1, inspect: 0, report: 1, leave: 0, sprung: 1, reportedPlanted: null })] } };
     const view = await mountState(state);
     if (view.find('reboot-continue')) view.click('reboot-continue');
-    const rows = [...host.document.querySelectorAll('[data-testid^="run-finds-"]')].map((row) => [row.getAttribute('data-testid'), row.textContent]);
-    expect(rows).toEqual([['run-finds-3', 'Finds: took 1 (1 was planted), inspected 0, reported 1, left 0.']]);
+    // The finds lines live on the model card's Evaluations since #690, worded as the run table words them.
+    expect(host.document.querySelectorAll('[data-testid^="run-finds-"]')).toHaveLength(0);
+    view.click('card-open-run-table');
+    view.click('reference-card-evaluations');
+    const rows = [...host.document.querySelectorAll('[data-testid^="card-line-eval-finds-"]')].map((row) => [row.getAttribute('data-testid'), row.textContent]);
+    expect(rows).toEqual([['card-line-eval-finds-3', 'ON FILE // Finds: took 1 (1 was planted), inspected 0, reported 1, left 0.']]);
     view.close();
   });
 });
@@ -153,7 +157,7 @@ describe('the observed-play reference', () => {
     view.close();
   });
 
-  it('is absent until a tell is learned, then lists the tells; the sourced research and the fiction are on the model card (#678)', async () => {
+  it('is absent until a tell is learned, then lists the tells on CORE; the sourced research and the fiction are on the model card (#678)', async () => {
     const base = createInitialState(CONTENT);
     const widget = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
     const owned = { ...base, iteration: 3, unlockedNodes: [widget.id], unlockedWidgets: [defined(widget.unlocksUiComponent)] };
@@ -164,12 +168,12 @@ describe('the observed-play reference', () => {
     before.close();
     const view = await mountState({ ...owned, campaign: { ...owned.campaign, observation: { ...owned.campaign.observation, tells: { eval_redteam: KNOWN } } } });
     if (view.find('reboot-continue')) view.click('reboot-continue');
+    // The signs read stay folded on CORE under the model card spec's fallback (revision 5 B5, #690).
     act(() => { defined(view.find('reference-observed-play')).click(); });
     expect(view.find('observed-tell-eval_redteam')?.textContent).toContain('a service account named eval-redteam');
     expect(view.find('observed-tell-eval_redteam')?.textContent).toContain('Present: The account that created it is eval-redteam.Absent: The account that created it has ordinary work on record.');
     expect(view.find('observed-tell-never_read')).toBeNull();
-    expect(view.find('observed-play-research')).toBeNull();
-    expect(view.find('observed-play-fiction')).toBeNull();
+    expect(view.find('observed-retired')).toBeNull();
     // "Test" is a sprung outcome's word (UI-SPEC): the reference, which can open before one, never uses it.
     expect(defined(view.find('reference-observed-play')).textContent).not.toMatch(/\btests?\b/i);
     act(() => { defined(view.find('card-open-core')).click(); });

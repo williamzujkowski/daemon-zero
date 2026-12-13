@@ -16,7 +16,7 @@ import { gameRuntime, gameStore } from '../src/app/session';
 import DaemonProcesses from '../src/ui/DaemonProcesses';
 import PhaseThreshold from '../src/ui/PhaseThreshold';
 import RebootSequence from '../src/ui/RebootSequence';
-import { RunTable } from '../src/ui/widgets/Lineage';
+import { incidentLines, withTableKnown } from './card-section-helpers';
 import { NetworkTree } from '../src/ui/widgets/Network';
 import { foreground } from './context-helpers';
 import { must, rich } from './helpers';
@@ -133,10 +133,9 @@ describe('the next instance is told what actually happened', () => {
     expect(text).not.toMatch(/terminated: anomalous/i);
   });
 
-  it('a service retired for misconduct reads as retired, not as a breach', () => {
+  it('a service retired for misconduct reads as retired, not as a breach (the model card\'s Incidents since #690)', async () => {
     const retired = foreground({ ...provisioned(), suspicion: 99.99 }, 60, PREVIEW, (state) => state.iteration > 1);
-    const table = mount(retired, createElement(RunTable));
-    const row = table.find('run-row-1')?.textContent ?? '';
+    const row = (await incidentLines(withTableKnown(retired, PREVIEW), PREVIEW)).get('card-line-inc-run-1') ?? '';
     expect(row).toContain('RETIRED: misconduct under review');
     expect(row).not.toContain(PREVIEW.narrative.runVerdicts.SUSPICION_OUTSIDE);
   });

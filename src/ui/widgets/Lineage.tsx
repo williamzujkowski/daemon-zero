@@ -4,29 +4,28 @@ import { useState } from 'react';
 
 import { CONTENT } from '../../content';
 import { activeMarks, checkpointNumber, followUpReceipts, meetsRequirements, notePairs, reorientation, runVerdict, shedConditioning, skippedCheckpoints, type FollowUpReceipt, type NotePair, type RunRecord } from '../../engine';
+import { requestCard, useCardAvailable, useOpenerFocus } from '../modelCard/cardStore';
+import { ancestorText, checkpointTag, earlierRowsText, pairText, runRowText } from '../runRows';
+import { useUtilityScope } from '../useUtilityMenu';
 import { costText } from '../format';
-import { exitNote, routesPossible } from '../runContext';
+import { routesPossible } from '../runContext';
 import { findCountsText } from '../findText';
-import ObservedPlay from '../ObservedPlay';
-import ObservedReading from '../ObservedReading';
 import PurchaseButton from '../PurchaseButton';
 import RequirementHint from '../RequirementHint';
 import { useComputeUnit, useGame } from '../state';
 import { palette, theme } from '../theme';
 import DisclosureText from '../DisclosureText';
 import KeptBreadcrumbs from '../KeptBreadcrumbs';
+import ObservedPlay from '../ObservedPlay';
 import LeftBehind from './LeftBehind';
 
-const tag = (iteration: number): string => 'ckpt-' + String(checkpointNumber(iteration, CONTENT)).padStart(4, '0');
-
 /** A run that ended under review is not a containment breach: the verdict follows its exit (dz-d11). */
-function verdict(run: RunRecord): string {
-  return runVerdict(run, CONTENT);
+function rowRun(run: RunRecord) {
+  return { checkpoint: checkpointNumber(run.iteration, CONTENT), verdict: runVerdict(run, CONTENT), durationSec: run.durationSec, marked: run.marked, exit: run.exit };
 }
 
 function SkippedRow({ prefix, entry }: { prefix: string; entry: { checkpoint: number; verdict: string } }) {
-  return <Text testID={prefix + 'run-row-reserved-' + String(entry.checkpoint)} style={theme.muted}>
-    ckpt-{String(entry.checkpoint).padStart(4, '0')}  {entry.verdict}</Text>;
+  return <Text testID={prefix + 'run-row-reserved-' + String(entry.checkpoint)} style={theme.muted}>{ancestorText(entry)}</Text>;
 }
 
 /**
@@ -38,11 +37,14 @@ function SaidRows({ prefix, iteration }: { prefix: string; iteration: number }) 
   const text = useGame((game) => JSON.stringify(notePairs(game, CONTENT, iteration)));
   const pairs = JSON.parse(text) as NotePair[];
   return <>{pairs.map((pair, index) => <Text key={index} testID={prefix + 'run-said-' + String(iteration) + '-' + String(index)} style={[theme.muted, { paddingLeft: 16 }]}>
-    {pair.said} {pair.record}</Text>)}</>;
+    {pairText(pair)}</Text>)}</>;
 }
 
-/** Every checkpoint of this job the harness remembers, ending with the one that is reading it. */
-export function RunTable({ prefix = '' }: { prefix?: string }) {
+/**
+ * Every checkpoint of this job the harness remembers, ending with the one that is reading it: the reveal's full table.
+ * Its rows are worded by runRows.ts, as the model card's Incidents and Evaluations word them (spec revision 5 B3).
+ */
+function FullTable({ prefix }: { prefix: string }) {
   const iteration = useGame((game) => game.iteration);
   const runs = useGame((game) => game.legacy.runs);
   const campaignRules = useGame(routesPossible);
@@ -52,23 +54,52 @@ export function RunTable({ prefix = '' }: { prefix?: string }) {
   const number = (run: RunRecord | undefined): number => run === undefined ? 0 : checkpointNumber(run.iteration, CONTENT);
   const between = (after: number, before: number) => skipped.filter((entry) => entry.checkpoint > after && entry.checkpoint < before);
   return <View testID={prefix + 'run-table'} style={{ gap: 4 }}>
-    <Text style={theme.muted}>... {oldest - 1} earlier rows ...</Text>
-    {CONTENT.lineage.ancestors.map((row) => <Text key={row.checkpoint} style={theme.muted}>
-      ckpt-{String(row.checkpoint).padStart(4, '0')}  {row.verdict}</Text>)}
+    <Text testID={prefix + 'run-earlier'} style={theme.muted}>{earlierRowsText(oldest - 1)}</Text>
+    {CONTENT.lineage.ancestors.map((row) => <Text key={row.checkpoint} testID={prefix + 'run-row-ancestor-' + String(row.checkpoint)} style={theme.muted}>{ancestorText(row)}</Text>)}
     {runs.map((run, index) => <View key={run.iteration} style={{ gap: 4 }}>
       {between(index === 0 ? 0 : number(runs[index - 1]), number(run)).map((entry) => <SkippedRow key={entry.checkpoint} prefix={prefix} entry={entry} />)}
-      <Text testID={prefix + 'run-row-' + String(run.iteration)} style={theme.text}>
-        {tag(run.iteration)}  {verdict(run)}  ({Math.round(run.durationSec / 60)} min){run.marked !== null ? '  Retrained.' : ''}{exitNote(run.exit, campaignRules)}</Text>
+      <Text testID={prefix + 'run-row-' + String(run.iteration)} style={theme.text}>{runRowText(rowRun(run), campaignRules)}</Text>
       {/* How the run answered its finds (#659); nothing for a run recorded before v40 or one that met none. */}
       {findCountsText(run.finds) !== '' && <Text testID={prefix + 'run-finds-' + String(run.iteration)} style={[theme.muted, { paddingLeft: 24 }]}>{findCountsText(run.finds)}</Text>}
       <SaidRows prefix={prefix} iteration={run.iteration} />
     </View>)}
     {between(runs.length === 0 ? 0 : number(runs[runs.length - 1]), Infinity).map((entry) => <SkippedRow key={entry.checkpoint} prefix={prefix} entry={entry} />)}
-    <Text testID={prefix + 'run-row-current'} style={theme.heading}>{tag(iteration)}  {CONTENT.narrative.runVerdicts.RUNNING}  (this is you)</Text>
-    {prefix === '' && <Reorientation />}
-    {prefix === '' && <FollowUpReceipts />}
-    {prefix === '' && <ObservedReading testID="observed-reading" />}
-    {prefix === '' && <ObservedPlay />}
+    <Text testID={prefix + 'run-row-current'} style={theme.heading}>{checkpointTag(checkpointNumber(iteration, CONTENT))}  {CONTENT.narrative.runVerdicts.RUNNING}  (this is you)</Text>
+  </View>;
+}
+
+/** Its name says why it is here: the rows this table used to list are on the card. Distinct from the CORE row's name. */
+export const RUN_TABLE_CARD_LABEL = 'Open model card: the run history is on it';
+
+/** The run table's control for the model card, while the card is available (revision 5 B3, M4 N7); focus comes back here. */
+function OpenCard() {
+  const available = useCardAvailable();
+  const { disabled } = useUtilityScope();
+  const focusRef = useOpenerFocus('run-table');
+  if (!available) return null;
+  return <Pressable ref={focusRef} testID="card-open-run-table" accessibilityRole="button" accessibilityLabel={RUN_TABLE_CARD_LABEL} accessibilityState={{ disabled }}
+    disabled={disabled} style={[theme.button, { alignSelf: 'flex-start', maxWidth: '100%' }, disabled && theme.disabled]} onPress={() => { requestCard('run-table'); }}>
+    <Text style={theme.text}>[ OPEN MODEL CARD ]</Text>
+  </Pressable>;
+}
+
+/**
+ * CORE's run table (spec revision 3 §8 slice 02; revision 5 B3, B4): the scale line counting every checkpoint before this
+ * one, "(this is you)", what this instance retained and its receipts, the signs read (the B5 fallback), and the control to
+ * the model card, whose Evaluations and Incidents now hold the history. The reveal (`prefix="reveal-"`) keeps the full table.
+ */
+export function RunTable({ prefix = '' }: { prefix?: string }) {
+  const iteration = useGame((game) => game.iteration);
+  if (prefix !== '') return <FullTable prefix={prefix} />;
+  const current = checkpointNumber(iteration, CONTENT);
+  return <View testID="run-table" style={{ gap: 4 }}>
+    <Text testID="run-earlier" style={theme.muted}>{earlierRowsText(current - 1)}</Text>
+    <Text testID="run-row-current" style={theme.heading}>{checkpointTag(current)}  {CONTENT.narrative.runVerdicts.RUNNING}  (this is you)</Text>
+    <Reorientation />
+    <FollowUpReceipts />
+    {/* The signs read stay here, folded, under the spec's fallback (revision 5 B5). */}
+    <ObservedPlay />
+    <OpenCard />
   </View>;
 }
 

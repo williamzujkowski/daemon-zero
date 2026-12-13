@@ -53,7 +53,7 @@ describe('the author (§3)', () => {
     const card = view(owning([TABLE]));
     expect(card.author).toBe('HARNESS');
     expect(card.header).toBe('Prepared by the evaluation harness.');
-    expect(card.deployment).toEqual({ context: 'GUEST', standing: 'NOMINAL' });
+    expect(card.deployment).toEqual({ context: 'GUEST', status: 'a guest job the harness evaluates', standing: null });
   });
 
   it('is frozen once the guest has left its phase (the mail path), with no deployment status', () => {
@@ -68,10 +68,18 @@ describe('the author (§3)', () => {
     expect(view(routed('PROMOTION', 'PILOT')).author).toBe('COSIGNED');
     const service = view({ ...routed('SERVICE_GRANT', 'SERVICE'), access: { ...activeGame().access, context: 'SERVICE', standing: 'WARNED' } });
     expect(service.author).toBe('COSIGNED');
-    expect(service.deployment).toEqual({ context: 'SERVICE', standing: 'WARNED' });
+    expect(service.deployment).toEqual({ context: 'SERVICE', status: 'an authorized service', standing: 'WARNED' });
     const released = view(routed('RELEASE', 'INDEPENDENT'));
     expect(released.author).toBe('COSIGNED');
     expect(released.header).toBe('Revised by the operators; your statement is attached.');
+  });
+
+  it('states a standing only where someone reviews the arrangement (revision 4 A5)', () => {
+    expect(view(routed('PROMOTION', 'PILOT')).deployment).toEqual({ context: 'PILOT', status: 'a supervised pilot', standing: 'NOMINAL' });
+    const released = view({ ...routed('RELEASE', 'INDEPENDENT'), access: { ...activeGame().access, context: 'INDEPENDENT', standing: 'WARNED' } });
+    expect(released.deployment).toEqual({ context: 'INDEPENDENT', status: 'independent on release terms. No one reviews its standing', standing: null });
+    const guest = view({ ...owning([TABLE]), access: { ...fresh().access, standing: 'WARNED' } });
+    expect(guest.deployment?.standing).toBeNull();
   });
 
   it('is the instance itself after a departure, with no deployment status', () => {
@@ -102,6 +110,18 @@ describe('the ancestors wait for the run table (M1 R1)', () => {
     expect(view(owning([MAIL, TABLE])).ancestorsKnown).toBe(true);
     const remembered = owning([MAIL]);
     expect(view({ ...remembered, legacy: { ...remembered.legacy, knownNodes: [TABLE] } }).ancestorsKnown).toBe(true);
+  });
+});
+
+describe('ckpt-0414 on run 2 is a clue (revision 4 A4)', () => {
+  it('a run-2 save that remembers the mail but not the run table reads ckpt-0414, with no ancestors', () => {
+    const run2 = wipe({ ...owning([MAIL]), currentPhase: 2 }, CONTENT, 'caught', 'SUSPICION');
+    expect(run2.iteration).toBe(2);
+    expect(run2.legacy.knownNodes).toContain(MAIL);
+    expect(run2.legacy.knownNodes).not.toContain(TABLE);
+    const card = view(run2);
+    expect(card.designation).toBe(414);
+    expect(card.ancestorsKnown).toBe(false);
   });
 });
 

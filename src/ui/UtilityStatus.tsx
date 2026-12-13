@@ -8,6 +8,7 @@ import { Text, View } from './PhaseTheme';
 import OmenNotice from './OmenNotice';
 import { insolvencyRemedy, overheatRemedy, shortfallText } from './remedyText';
 import { theme } from './theme';
+import { responseText } from './alertText';
 
 export default function UtilityStatus() {
   const notice = useGameValue(selectNotice);
@@ -30,7 +31,7 @@ export default function UtilityStatus() {
     {shortfall && <Warning text={shortfallText(generated, consumed)} />}
     {/* "check cooling" named no remedy that worked once the fan was already full (#369). */}
     {thermal && <Warning text={'OVERHEAT: ' + cool} />}
-    {known && response > 0 && <Warning text={'Response: ' + (CONTENT.narrative.alertLevels[response]?.label ?? 'Elevated')} />}
+    {known && response > 0 && <Warning text={responseText(response)} />}
     {lock && <Warning text="AEGIS LOCK CRITICAL: return to the game." />}
     <OmenNotice id="menu-omen-notice" />
   </View>;

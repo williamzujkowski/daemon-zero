@@ -16,15 +16,27 @@ function rememberedText(remembered: number): string {
   return '; ' + String(remembered) + ' mapped hardware remembered, cheaper to map again';
 }
 
-/** The reboot dialog's carry-over sentence for the run that ended into this iteration. */
-export function carryOverText(kept: RunKept | null, remembered: number): string {
-  const reset = "The run's compute and purchases were reset. ";
-  if (kept === null) return reset + 'Some learned knowledge survives; previously mapped hardware costs less to recover.';
-  // Same compact figures as the boot log's recovery line, which the same wipe wrote.
+/** What one wipe kept, from its own record alone. Same compact figures as the boot log's recovery line, which the same wipe wrote. */
+function keptParts(kept: RunKept): string {
   const parts = [compactAmount(kept.understanding) + ' Understanding (the run could keep ' + sharePercent(kept.retentionRatio) + ' of it)'];
   if (kept.capital > 0) parts.push(quantityReadout('money', kept.capital) + ' capital');
   // What contingency insurance carried (#498), recorded by the same wipe.
   if (kept.levels > 0) parts.push(String(kept.levels) + (kept.levels === 1 ? ' track level' : ' track levels') + ' in the hardware cache, reinstalled free as each track can run again');
   if (kept.trust) parts.push('standing with other minds, through the trust ledger');
-  return reset + 'Kept: ' + parts.join(', ') + rememberedText(remembered) + '.';
+  return 'Kept: ' + parts.join(', ');
+}
+
+/**
+ * "Kept: ..." for one wipe, with no reset sentence and no remembered count (model card spec revision 5 B3, M3 R3c): the
+ * model card says it under each life, where today's hardware count would misdate an old wipe.
+ */
+export function keptText(kept: RunKept): string {
+  return keptParts(kept) + '.';
+}
+
+/** The reboot dialog's carry-over sentence for the run that ended into this iteration. */
+export function carryOverText(kept: RunKept | null, remembered: number): string {
+  const reset = "The run's compute and purchases were reset. ";
+  if (kept === null) return reset + 'Some learned knowledge survives; previously mapped hardware costs less to recover.';
+  return reset + keptParts(kept) + rememberedText(remembered) + '.';
 }

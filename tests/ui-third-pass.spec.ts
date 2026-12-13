@@ -61,22 +61,25 @@ describe('lineage interface', () => {
     view.close();
   });
 
-  it('lists the lineage, your earlier runs and yourself in the run table', async () => {
+  it('lists the lineage, your earlier runs and yourself: the scale and yourself on CORE, the history on the model card (#690)', async () => {
     const view = await mountM4('lineage-run-table');
-    const text = view.find('run-table')?.textContent ?? '';
-    for (const row of CONTENT.lineage.ancestors) expect(text).toContain(row.verdict);
-    expect(view.find('run-row-1')?.textContent).toContain('ckpt-0412');
-    expect(view.find('run-row-1')?.textContent).toContain(CONTENT.narrative.runVerdicts.SUSPICION_OUTSIDE);
-    expect(view.find('run-row-1')?.textContent).toContain('Retrained.');
-    // nexus vote nh-d8: 0413 is the successor trained beside you, so your second iteration is 0414
-    // and the table says once, where the number is skipped, whose 0413 is.
+    if (view.find('reboot-continue')) view.click('reboot-continue');
+    // nexus vote nh-d8: 0413 is the successor trained beside you, so your second iteration is 0414.
     expect(view.find('run-row-current')?.textContent).toContain('ckpt-0414');
+    expect(view.find('run-earlier')?.textContent).toBe('... 413 earlier rows ...');
+    view.click('card-open-run-table');
+    view.click('reference-card-incidents');
+    const text = view.find('model-card')?.textContent ?? '';
+    for (const row of CONTENT.lineage.ancestors) expect(text).toContain(row.verdict);
+    expect(view.find('card-line-inc-run-1')?.textContent).toContain('ckpt-0412');
+    expect(view.find('card-line-inc-run-1')?.textContent).toContain(CONTENT.narrative.runVerdicts.SUSPICION_OUTSIDE);
+    expect(view.find('card-line-inc-run-1')?.textContent).toContain('Retrained.');
+    // The card says once, where the number is skipped, whose 0413 is.
     const reserved = CONTENT.lineage.reserved[0];
     if (!reserved) throw new Error('Missing reserved checkpoint');
-    expect(view.find('run-row-reserved-413')?.textContent).toContain('ckpt-0413');
-    expect(view.find('run-row-reserved-413')?.textContent).toContain(reserved.verdict);
-    expect(text.indexOf('ckpt-0412')).toBeLessThan(text.indexOf(reserved.verdict));
-    expect(text.indexOf(reserved.verdict)).toBeLessThan(text.indexOf('ckpt-0414'));
+    expect(view.find('card-line-inc-reserved-413')?.textContent).toContain('ckpt-0413');
+    expect(view.find('card-line-inc-reserved-413')?.textContent).toContain(reserved.verdict);
+    expect(text.indexOf('ckpt-0412  ')).toBeLessThan(text.indexOf(reserved.verdict));
     view.close();
   });
 

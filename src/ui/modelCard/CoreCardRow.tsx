@@ -10,7 +10,7 @@ import BecomingNote from '../Becoming';
 import { Pressable, Text, View } from '../PhaseTheme';
 import { theme } from '../theme';
 import { useUtilityScope } from '../useUtilityMenu';
-import { requestCard, useBecomingOnRecord, useCardAvailable, useCardLatched } from './cardStore';
+import { requestCard, useBecomingOnRecord, useCardAvailable, useCardLatched, useOpenerFocus } from './cardStore';
 
 export const CARD_LABEL = 'Model card: what the record says about this instance';
 
@@ -19,12 +19,13 @@ export default function CoreCardRow() {
   const latched = useCardLatched();
   const hadFold = useBecomingOnRecord();
   const { disabled } = useUtilityScope();
+  const focusRef = useOpenerFocus('core');
   const moved = CONTENT.modelCard?.sentences.coreMoved;
   if (!available) return <BecomingNote />;
   return <View testID="card-core" style={{ gap: 6 }}>
     {!latched && hadFold && moved !== undefined && <Text testID="card-core-moved" style={theme.muted}>{moved}</Text>}
-    <Pressable testID="card-open-core" accessibilityRole="button" accessibilityLabel={CARD_LABEL} accessibilityState={{ disabled }}
-      disabled={disabled} style={[theme.button, { alignSelf: 'flex-start', maxWidth: '100%' }, disabled && theme.disabled]} onPress={requestCard}>
+    <Pressable ref={focusRef} testID="card-open-core" accessibilityRole="button" accessibilityLabel={CARD_LABEL} accessibilityState={{ disabled }}
+      disabled={disabled} style={[theme.button, { alignSelf: 'flex-start', maxWidth: '100%' }, disabled && theme.disabled]} onPress={() => { requestCard('core'); }}>
       <Text style={theme.text}>[ MODEL CARD ]</Text>
     </Pressable>
   </View>;

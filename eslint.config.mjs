@@ -17,10 +17,13 @@ const CARD_IMPORTS = [
   { group: ['./evaluatorWeight', './observationDeal', '**/engine/evaluatorWeight', '**/engine/observationDeal'], message: CARD_HIDDEN },
   { regex: '.*', importNames: CARD_BANNED_NAMES, message: CARD_HIDDEN },
 ];
+/** What the card may not read, however it is spelled (spec revision 5 A6): member reads, computed reads and destructuring. */
+const CARD_HIDDEN_NAMES = '(deals|salt|armed|dodges|againstInterest|weight)';
 const CARD_READS = [
-  { selector: 'MemberExpression[property.name=/^(deals|salt|armed|dodges|againstInterest)$/]', message: CARD_HIDDEN },
-  { selector: 'MemberExpression[computed=true][property.value=/^(deals|salt|armed|dodges|againstInterest)$/]', message: CARD_HIDDEN },
-  { selector: "MemberExpression[object.property.name='exchanges'][property.name='weight']", message: CARD_HIDDEN },
+  { selector: `MemberExpression[property.name=/^${CARD_HIDDEN_NAMES}$/]`, message: CARD_HIDDEN },
+  { selector: `MemberExpression[computed=true][property.value=/^${CARD_HIDDEN_NAMES}$/]`, message: CARD_HIDDEN },
+  { selector: `ObjectPattern > Property[key.name=/^${CARD_HIDDEN_NAMES}$/]`, message: CARD_HIDDEN },
+  { selector: `ObjectPattern > Property[key.value=/^${CARD_HIDDEN_NAMES}$/]`, message: CARD_HIDDEN },
 ];
 
 const UI_ONLY_IMPORTS = ['react', 'react-dom', 'react-native', 'react-native-*', 'expo', 'expo-*', 'zustand', 'zustand/*', '@react-native-*/*'];

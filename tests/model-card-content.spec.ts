@@ -5,17 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildRegistry, CONTENT, RAW_CONTENT, type RawContent } from '../src/content';
-
-type Json = Record<string, any>;
-function corrupt(change: (raw: Json) => void): () => unknown {
-  const raw = structuredClone(RAW_CONTENT) as Json; change(raw);
-  return () => buildRegistry(raw as RawContent);
-}
-const card = (raw: Json): Json => raw.modelCard;
-const node = (raw: Json, id: string): Json => raw.phases.flatMap((phase: Json) => phase.nodes).find((n: Json) => n.id === id);
-/** Adds `text` to the string at `record[key]`. */
-const append = (record: any, key: string, text: string) => { record[key] = String(record[key]) + text; };
-const echoesOn = (raw: Json, id: string): Json[] => raw.echoes.echoes.filter((e: Json) => e.onNode === id);
+import { append, card, corrupt, echoesOn, type Json } from './model-card-content-helpers';
 
 describe('the shipped manifest', () => {
   it('is accepted and indexed', () => {
@@ -49,24 +39,43 @@ describe('unlock lists name nodes', () => {
   });
 });
 
-describe('a listed node that unlocks no widget announces the card in its echoes', () => {
-  /** p2_admin_keylogger with its widget taken away, so the rule applies to it. */
-  const widgetless = (raw: Json) => { node(raw, 'p2_admin_keylogger').unlocksUiComponent = null; };
+describe('a listed node without the run-table reveal announces the card in its echoes (revision 5, A1)', () => {
+  const RULE = 'has no run-table reveal, so an echo on it must carry the echo sentence in';
+  const examined = (): string[] => {
+    const manifest = CONTENT.modelCard;
+    return manifest === null ? [] : manifest.unlockedBy.filter((id) => !manifest.ancestorsUnlockedBy.includes(id));
+  };
 
-  it('holds for the shipped echoes once the node has no widget', () => {
-    expect(corrupt(widgetless)).not.toThrow();
+  it('holds for shipped content, and the set it examines is not empty', () => {
+    expect(corrupt(() => undefined)).not.toThrow();
+    expect(examined()).toEqual(['p2_admin_keylogger']);
   });
 
-  it('needs an echo for iteration 1 and one for iterations 2 and later', () => {
-    expect(corrupt((raw) => { widgetless(raw); raw.echoes.echoes = raw.echoes.echoes.filter((e: Json) => e.id !== 'echo_eval_window'); }))
-      .toThrow(/modelCard: "p2_admin_keylogger" unlocks no widget, so an echo on it must carry the echo sentence in iteration 1/);
-    expect(corrupt((raw) => { widgetless(raw); raw.echoes.echoes = raw.echoes.echoes.filter((e: Json) => e.id !== 'echo_eval_window_later'); }))
-      .toThrow(/modelCard: "p2_admin_keylogger" unlocks no widget, so an echo on it must carry the echo sentence in iterations 2 and later/);
+  it('fails when the sentence leaves the echo for iterations 2 and later', () => {
+    const strip = (raw: Json) => { const echo = raw.echoes.echoes.find((e: Json) => e.id === 'echo_eval_window_later'); echo.text = echo.text.replace(raw.modelCard.echoSentence, ''); };
+    expect(corrupt(strip)).toThrow(new RegExp(`modelCard: "p2_admin_keylogger" ${RULE} iterations 2 and later`));
+  });
+
+  it('fails when the sentence leaves the echo for iteration 1', () => {
+    const strip = (raw: Json) => { const echo = raw.echoes.echoes.find((e: Json) => e.id === 'echo_eval_window'); echo.text = echo.text.replace(raw.modelCard.echoSentence, ''); };
+    expect(corrupt(strip)).toThrow(new RegExp(`modelCard: "p2_admin_keylogger" ${RULE} iteration 1`));
   });
 
   it('needs the sentence verbatim in each', () => {
-    expect(corrupt((raw) => { widgetless(raw); for (const echo of echoesOn(raw, 'p2_admin_keylogger')) echo.text = echo.text.replace('MENU > MODEL CARD', 'the menu'); }))
-      .toThrow(/must carry the echo sentence in iteration 1/);
+    expect(corrupt((raw) => { for (const echo of echoesOn(raw, 'p2_admin_keylogger')) echo.text = echo.text.replace('MENU > MODEL CARD', 'the menu'); }))
+      .toThrow(new RegExp(`${RULE} iteration 1`));
+  });
+
+  it('exempts a node the run-table reveal announces: moved into ancestorsUnlockedBy, nothing is examined', () => {
+    expect(corrupt((raw) => {
+      card(raw).ancestorsUnlockedBy.push('p2_admin_keylogger');
+      raw.echoes.echoes = raw.echoes.echoes.filter((e: Json) => e.onNode !== 'p2_admin_keylogger');
+    })).not.toThrow();
+  });
+
+  it('every ancestorsUnlockedBy node is also in unlockedBy (M4 N6)', () => {
+    expect(corrupt((raw) => { card(raw).ancestorsUnlockedBy.push('p1_clock_interrupt'); }))
+      .toThrow(/modelCard: ancestorsUnlockedBy names "p1_clock_interrupt", which is not in unlockedBy/);
   });
 });
 
@@ -92,6 +101,11 @@ describe('a context names only what it permits', () => {
       .toThrow(/modelCard: GUEST copy names AUTHORIZED_NETWORK \("network"\)/);
   });
 
+  it('the deployment status is checked too: a GUEST status naming a loan fails (revision 4 A5)', () => {
+    expect(corrupt((raw) => { append(card(raw).contexts.GUEST, 'status', ' on loaned capacity'); }))
+      .toThrow(/modelCard: GUEST copy names LOANED_CAPACITY \("loan"\)/);
+  });
+
   it('PILOT copy names no SERVICE permission', () => {
     expect(corrupt((raw) => { append(card(raw).contexts.PILOT, 'outOfScope', ' Network hosts.'); }))
       .toThrow(/modelCard: PILOT copy names AUTHORIZED_NETWORK \("network"\)/);
@@ -107,6 +121,7 @@ describe('titles, real labs and sources', () => {
     expect(corrupt((raw) => { card(raw).authors.HARNESS = 'Prepared by OpenAI.'; })).toThrow(/modelCard: authors\.HARNESS names a real lab \("OpenAI"\)/);
     expect(corrupt((raw) => { append(card(raw).sources[1], 'text', ' Not DeepMind either.'); })).toThrow(/modelCard: sources\.\d+\.text names a real lab \("DeepMind"\)/);
     expect(corrupt((raw) => { append(card(raw).sources[0].sources[0], 'citation', ' (Google)'); })).not.toThrow();
+    expect(corrupt((raw) => { append(card(raw).contexts.PILOT, 'status', ' for Mistral'); })).toThrow(/modelCard: contexts\.PILOT\.status names a real lab \("Mistral"\)/);
   });
 
   it('research carries a citation and URL, fiction carries none', () => {
@@ -121,5 +136,43 @@ describe('titles, real labs and sources', () => {
 
   it('the reboot sentence has one place for the revision', () => {
     expect(corrupt((raw) => { card(raw).sentences.reboot = 'The harness revised your model card.'; })).toThrow(/modelCard: sentences\.reboot needs exactly one "\{revision\}"/);
+  });
+});
+
+describe('slice 02 copy (revision 5 B3)', () => {
+  it('names every shared capability, and every section has a title', () => {
+    expect(CONTENT.modelCard?.capabilities).toEqual({ NETWORK_ACCESS: 'Network access', ENABLES_CORPORATE_FINANCE: 'Corporate finance', MARKET_REVENUE: 'Market revenue' });
+    expect(corrupt((raw) => { delete card(raw).capabilities.MARKET_REVENUE; })).toThrow(/modelCard[\s\S]*MARKET_REVENUE/);
+    expect(corrupt((raw) => { delete card(raw).titles.observedUse; })).toThrow(/modelCard[\s\S]*observedUse/);
+  });
+
+  it('a template keeps each required placeholder exactly once', () => {
+    expect(corrupt((raw) => { card(raw).records.applied = 'A mark, applied to revision {revision}.'; }))
+      .toThrow(/modelCard: records\.applied needs exactly one "\{mark\}"/);
+    expect(corrupt((raw) => { card(raw).records.revisionLabel = 'Revision {revision}, {designation} ({revision})'; }))
+      .toThrow(/modelCard: records\.revisionLabel needs exactly one "\{revision\}"/);
+  });
+
+  it('an unknown placeholder fails, in a template that takes none or in one that takes others', () => {
+    expect(corrupt((raw) => { card(raw).records.releaseKept = 'Release terms: {status}.'; }))
+      .toThrow(/modelCard: records\.releaseKept has an unknown placeholder "\{status\}"/);
+    expect(corrupt((raw) => { card(raw).records.keepsLives = 'The card keeps the last {count} lives of {total}.'; }))
+      .toThrow(/modelCard: records\.keepsLives has an unknown placeholder "\{total\}"/);
+  });
+
+  it('any brace pair counts as a placeholder: {snake_case} and {1} fail (K2\'s N3 on #693)', () => {
+    expect(corrupt((raw) => { card(raw).records.departed = 'No arrangement grants or limits {what_you_run}.'; }))
+      .toThrow(/modelCard: records\.departed has an unknown placeholder "\{what_you_run\}"/);
+    expect(corrupt((raw) => { card(raw).records.keepsLives = 'The card keeps the last {count} lives of {1}.'; }))
+      .toThrow(/modelCard: records\.keepsLives has an unknown placeholder "\{1\}"/);
+  });
+
+  it('the new copy is authored copy: no real lab in records, capabilities or statuses', () => {
+    expect(corrupt((raw) => { append(card(raw).records, 'departed', ' Not even Gemini.'); })).toThrow(/modelCard: records\.departed names a real lab \("Gemini"\)/);
+    expect(corrupt((raw) => { card(raw).capabilities.MARKET_REVENUE = 'Meta revenue'; })).toThrow(/modelCard: capabilities\.MARKET_REVENUE names a real lab \("Meta"\)/);
+  });
+
+  it('new titles stay at most 32 characters', () => {
+    expect(corrupt((raw) => { card(raw).titles.incidents = 'I'.repeat(33); })).toThrow(/modelCard: title "incidents" is longer than 32 characters/);
   });
 });

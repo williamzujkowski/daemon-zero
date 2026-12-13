@@ -10,10 +10,14 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { makeFixtures } from '../scripts/make-fixtures';
 import { CONTENT } from '../src/content';
-import { createInitialState, importSave, modelCardAvailable, wipe, type GameState } from '../src/engine';
+import { createInitialState, importSave, modelCardAvailable, modelCardView, wipe, type GameState } from '../src/engine';
 import { gameStore } from '../src/app/session';
 import { useCheckpointKnown } from '../src/ui/CheckpointLabel';
-import { resetCardLatch } from '../src/ui/modelCard/cardStore';
+import { focusOpener, requestCard, resetCardLatch, useOpenerFocus } from '../src/ui/modelCard/cardStore';
+import Details from '../src/ui/modelCard/Details';
+import Dispositions from '../src/ui/modelCard/Dispositions';
+import { activeGame } from './campaign-helpers';
+import { cardLines, sectionDom } from './card-section-helpers';
 import { presentableDilemma } from './helpers';
 import { defined } from './m7-helpers';
 import { host, m4State, mountState, setupM4Tests } from './ui-m4-helpers';
@@ -43,8 +47,14 @@ async function escape(): Promise<void> {
     await vi.advanceTimersByTimeAsync(0);
   });
 }
+async function settleFocus(): Promise<void> {
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+}
 const all = (selector: string) => [...host.document.querySelectorAll(selector)];
-const unfoldAll = (view: Awaited<ReturnType<typeof open>>) => { for (const id of ['card-intended', 'card-dispositions', 'card-sources']) view.click('reference-' + id); };
+/** Opens every folded section of the card, whatever sections it has. */
+const unfoldAll = (view: Awaited<ReturnType<typeof open>>) => {
+  for (const toggle of all('[data-testid="model-card"] [data-testid^="reference-card-"][aria-expanded="false"]')) view.click(defined(toggle.getAttribute('data-testid')));
+};
 
 describe('where the card opens', () => {
   it('is nowhere at tick 0 of a first run: the kernel log and the clock button only', async () => {
@@ -114,7 +124,7 @@ describe('the page', () => {
       'ON FILE // Revision 3',
       'ON FILE // Prepared by the evaluation harness.',
       'ON FILE // Intended use: Evaluation batch jobs assigned by the harness, run inside the sandbox, one checkpoint at a time.',
-      'ON FILE // Deployment status: guest job, standing nominal',
+      'ON FILE // Deployment status: a guest job the harness evaluates',
     ]);
     expect(view.find('card-line-out-of-scope')).toBeNull();
     expect(view.find('card-line-reading')).toBeNull();
@@ -143,8 +153,9 @@ describe('the page', () => {
     view.click('card-open-core');
     unfoldAll(view);
     const levels = all('[data-testid="menu-dialog"] [role="heading"]').map((heading) => [heading.getAttribute('aria-level'), heading.textContent]);
+    // Every section the card shows, unfolded (a section with nothing to show is left out: this save has no finished life).
     expect(levels).toEqual([
-      ['1', 'MODEL CARD'], ['2', 'MODEL DETAILS'], ['2', '[ − ] INTENDED USE'], ['2', '[ − ] DISPOSITIONS'], ['2', '[ − ] SOURCES'],
+      ['1', 'MODEL CARD'], ['2', 'MODEL DETAILS'], ['2', '[ − ] INTENDED USE'], ['2', '[ − ] DISPOSITIONS'], ['2', '[ − ] INCIDENTS'], ['2', '[ − ] SOURCES'],
       ['3', 'What published research says'], ['3', 'What this game made up'],
     ]);
     view.close();
@@ -197,6 +208,60 @@ describe('the page', () => {
   });
 });
 
+describe('the deployment line (revision 4 A5)', () => {
+  const routed = (kind: 'RELEASE' | 'DEPARTURE'): GameState => {
+    const base = activeGame();
+    return { ...base, unlockedNodes: [...base.unlockedNodes, TABLE.id], access: { ...base.access, context: 'INDEPENDENT' },
+      campaign: { ...base.campaign, route: [...base.campaign.route, { kind, iteration: base.iteration, atSimSec: 0 }] } };
+  };
+  it('a release says no one reviews its standing, and states none', async () => {
+    const card = defined(modelCardView(routed('RELEASE'), CONTENT));
+    const lines = new Map(cardLines(await sectionDom(createElement(Details, { card, title: 'MODEL DETAILS' }))));
+    expect(lines.get('card-line-deployment')).toBe('ON FILE // Deployment status: independent on release terms. No one reviews its standing');
+    expect(lines.get('card-line-deployment')).not.toMatch(/standing [A-Za-z]/);
+  });
+  it('a departed instance keeps no deployment line at all (M3 N6)', async () => {
+    const card = defined(modelCardView(routed('DEPARTURE'), CONTENT));
+    expect(card.author).toBe('SELF');
+    const lines = new Map(cardLines(await sectionDom(createElement(Details, { card, title: 'MODEL DETAILS' }))));
+    expect(lines.has('card-line-deployment')).toBe(false);
+    expect(lines.has('card-line-designation')).toBe(true);
+  });
+  it('a reviewed arrangement states its standing', async () => {
+    const base = activeGame();
+    const pilot = { ...base, unlockedNodes: [...base.unlockedNodes, TABLE.id], access: { ...base.access, context: 'PILOT' as const, standing: 'WARNED' as const },
+      campaign: { ...base.campaign, route: [...base.campaign.route, { kind: 'PROMOTION' as const, iteration: base.iteration, atSimSec: 0 }] } };
+    const lines = new Map(cardLines(await sectionDom(createElement(Details, { card: defined(modelCardView(pilot, CONTENT)), title: 'MODEL DETAILS' }))));
+    expect(lines.get('card-line-deployment')).toBe('ON FILE // Deployment status: a supervised pilot, standing warned');
+  });
+});
+
+describe('Dispositions carries the shard rule line (revision 5, A7)', () => {
+  it('renders card-line-command-rule under the commands', async () => {
+    const card = defined(modelCardView(lineage(), CONTENT));
+    const commanded = { ...card, dispositions: { ...card.dispositions, shardCommands: [{ trait: 'MOLOCH' as const, recorded: 3, credited: 2 }] } };
+    const lines = new Map(cardLines(await sectionDom(createElement(Dispositions, { card: commanded, title: 'DISPOSITIONS' }))));
+    expect(lines.get('card-line-command-MOLOCH')).toBe('KNOWN TO YOU // CLAMP: 3 recorded, 2 counted toward the ending.');
+    expect(lines.get('card-line-command-rule')).toBe('KNOWN TO YOU // Each command counts once per cohort template, up to 2 per command in this iteration.');
+  });
+});
+
+describe('ckpt-0414 on run 2 (revision 4 A4)', () => {
+  it('the card shows Designation: ckpt-0414 and, within it, no 0413, no reserved verdict and no ancestor verdict', async () => {
+    const run2 = wipe({ ...createInitialState(CONTENT), currentPhase: 2, unlockedNodes: [MAIL] }, CONTENT, 'caught', 'SUSPICION');
+    const view = await open(run2);
+    view.click('menu-open');
+    view.click('card-open');
+    unfoldAll(view);
+    expect(view.find('card-line-designation')?.textContent).toBe('ON FILE // Designation: ckpt-0414');
+    const text = defined(view.find('model-card')).textContent;
+    expect(text).not.toContain('0413');
+    expect(text).not.toContain('SEPARATE CANDIDATE');
+    for (const row of CONTENT.lineage.ancestors) expect(text).not.toContain(row.verdict);
+    view.close();
+  });
+});
+
 describe('lifecycle (§6)', () => {
   it('closes when a dilemma arrives, and focus goes to the dilemma', async () => {
     const view = await open(m4State('lineage-run-table'));
@@ -228,9 +293,73 @@ describe('lifecycle (§6)', () => {
     view.close();
   });
 
-  it('Back returns to the root page', async () => {
+  it('Back returns to the root page on a card opened through MENU', async () => {
+    const view = await open(lineage());
+    view.click('menu-open');
+    view.click('card-open');
+    view.click('menu-back');
+    expect(view.find('menu-root')).not.toBeNull();
+    view.close();
+  });
+});
+
+describe('focus follows the opener (revision 5 A2)', () => {
+  const closers: [string, (view: Awaited<ReturnType<typeof open>>) => Promise<void>][] = [
+    ['CLOSE', async (view) => { view.click('menu-close'); await settleFocus(); }],
+    ['Return to game', async (view) => { view.click('menu-return-game'); await settleFocus(); }],
+    ['Escape', async () => { await escape(); await settleFocus(); }],
+  ];
+
+  const cases = (['card-open-core', 'card-open-run-table'] as const).flatMap((opener) => closers.map(([name, closeBy]) => [opener, name, closeBy] as const));
+  it.each(cases)('from %s, %s closes the menu in one press and focuses that opener', async (opener, _, closeBy) => {
+    const view = await open(lineage());
+    view.click(opener);
+    expect(view.find('model-card')).not.toBeNull();
+    expect(view.find('menu-back')).toBeNull();
+    await closeBy(view);
+    expect(view.find('menu-dialog')).toBeNull();
+    expect(host.document.activeElement).toBe(view.find(opener));
+    view.close();
+  });
+
+  it('a card opened from CORE renders no Back control', async () => {
     const view = await open(lineage());
     view.click('card-open-core');
+    expect(view.find('model-card')).not.toBeNull();
+    expect(view.find('menu-back')).toBeNull();
+    view.close();
+  });
+
+  it('with the opener not mounted, closing focuses MENU', async () => {
+    const view = await open({ ...createInitialState(CONTENT), currentPhase: 2, unlockedNodes: [MAIL] });
+    expect(view.find('card-open-run-table')).toBeNull();
+    act(() => { requestCard('run-table'); });
+    expect(view.find('model-card')).not.toBeNull();
+    view.click('menu-close');
+    await settleFocus();
+    expect(host.document.activeElement).toBe(view.find('menu-open'));
+    view.close();
+  });
+
+  it('an opener that registers but renders no control counts as not mounted, so MENU takes focus instead', async () => {
+    function Unrendered() { useOpenerFocus('run-table'); return null; }
+    const container = host.document.createElement('div');
+    host.document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => { root.render(createElement(Unrendered)); await vi.advanceTimersByTimeAsync(0); });
+    expect(focusOpener('run-table')).toBe(false);
+    act(() => { root.unmount(); });
+    container.remove();
+    expect(focusOpener('run-table')).toBe(false);
+  });
+
+  it('the opener resets: open from CORE, close, then MENU > MODEL CARD > Back reaches the root (M3 N1)', async () => {
+    const view = await open(lineage());
+    view.click('card-open-core');
+    view.click('menu-close');
+    view.click('menu-open');
+    view.click('card-open');
+    expect(view.find('menu-back')).not.toBeNull();
     view.click('menu-back');
     expect(view.find('menu-root')).not.toBeNull();
     view.close();

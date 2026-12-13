@@ -144,4 +144,6 @@ export { observationReading, type BeliefSide, type ObservationReading } from './
 export { LEDGER_LIMIT, type FindCounts, type LedgerEntry, type ObservationRecord } from './observationState';
 export { leftReview } from './knowledge';
 export { modelCardAvailable, modelCardView, type ModelCardView } from './modelCard';
+export { earlierRows, type CardEvaluations, type CardIncidents, type CardRow, type CardRun, type IncidentRow } from './modelCardRuns';
+export { beyondPermission, type CardLimitations, type CardObservedUse, type MarkStatus, type ReleaseTerms } from './modelCardUse';
 export type { ModelCardAuthor } from '../content/schemaModelCard';

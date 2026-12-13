@@ -25,6 +25,12 @@ describe('composition from the save', () => {
     expect(keys(withWidgets('CYCLE_COUNTER_AND_RATE', 'RUN_TABLE'))).toEqual(['chrome.status', 'chrome.menu', 'hud.cycles', 'core.cycle']);
   });
 
+  it('the run table holds its model card control while the card is available (#690, M4 N7)', () => {
+    const owned = { ...withWidgets('RUN_TABLE'), unlockedNodes: ['p0_run_table'] };
+    expect(keys(owned)).toContain('runTable.card');
+    expect(keys(withWidgets('RUN_TABLE'))).not.toContain('runTable.card');
+  });
+
   it('reads conditions from the save: overheat, AEGIS urgency, the alert band, an omen', () => {
     const hot = { ...withWidgets('THERMAL_AND_SUSPICION_BARS'), thermal: CONTENT.balance.thermalThresholdForSuspicion + 1 };
     expect(keys(hot, { panes: ['SENSORS'] })).toContain('sensors.overheat');

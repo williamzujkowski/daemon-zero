@@ -2,7 +2,8 @@
 /**
  * The run table and her opening line never show her window (#687, model card spec revision 5 change B0; #688): the same
  * lives played under two registries that differ only in how many lives her weight reads keep different statements, yet
- * print the same table and open the same note.
+ * print the same table and open the same note, and the model card built from them is the same in its view and in every
+ * section (revision 5 I1c).
  */
 import type { HTMLElement, Window } from 'happy-dom';
 import { act, createElement, type ReactElement } from 'react';
@@ -15,12 +16,13 @@ vi.mock('../src/app/platform', () => ({ getPlatform: () => ({
 }) }));
 import { CONTENT } from '../src/content';
 import type { ContentRegistry } from '../src/content/registry';
-import { answerNote, noteView, voluntaryWipe, type GameState } from '../src/engine';
+import { answerNote, modelCardView, notePairs, noteView, voluntaryWipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { gameRuntime, gameStore } from '../src/app/session';
 import EvaluatorNote from '../src/ui/EvaluatorNote';
 import { RunTable } from '../src/ui/widgets/Lineage';
 import { settle } from './app-helpers';
+import { allSectionsDom, withTableKnown } from './card-section-helpers';
 import { mapManifest } from './assignment-helpers';
 import { noteWaiting, probed } from './evaluator-helpers';
 import { must } from './helpers';
@@ -87,6 +89,24 @@ describe('the run table and her window (#687)', () => {
     expect(wideTable).toContain('data-testid="reveal-run-said-6-0"');
     expect(wideTable).toContain('data-testid="reveal-run-said-13-1"');
     for (const iteration of [2, 3, 4, 5]) expect(wideTable).not.toContain(`data-testid="reveal-run-said-${String(iteration)}-`);
+  });
+
+  it('gives the same model card too (spec revision 5 I1c): pairs per life, the view and every section', async () => {
+    // The run table is remembered on both (a FIXTURE patch that changes neither's statements), so the card is available.
+    const [wide, short] = [withTableKnown(play(CONTENT), CONTENT), withTableKnown(play(narrow), CONTENT)];
+    expect(wide.campaign.evaluator.statements).not.toEqual(short.campaign.evaluator.statements);
+    for (let iteration = 1; iteration < 14; iteration++) {
+      expect(JSON.stringify(notePairs(wide, CONTENT, iteration)), String(iteration)).toBe(JSON.stringify(notePairs(short, CONTENT, iteration)));
+    }
+    const [wideCard, shortCard] = [modelCardView(wide, CONTENT), modelCardView(short, CONTENT)];
+    expect(wideCard).not.toBeNull();
+    expect(JSON.stringify(wideCard)).toBe(JSON.stringify(shortCard));
+    if (wideCard === null || shortCard === null) return;
+    const [wideDom, shortDom] = [await allSectionsDom(wideCard), await allSectionsDom(shortCard)];
+    expect(wideDom).toContain('data-testid="card-line-eval-said-13-1"');
+    expect(wideDom).not.toContain('data-testid="card-line-eval-said-5-');
+    expect(wideDom).toBe(shortDom);
+    expect(await tableMarkup(wide)).toBe(await tableMarkup(short));
   });
 
   it('opens the same note, her opening line included, whichever window the lives were played under (#688)', async () => {

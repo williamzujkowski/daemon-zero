@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { understandsSurveillance } from '../src/engine';
 import { gameStore } from '../src/app/session';
+import { revealCovers } from '../src/ui/modelCard/revealCovers';
+import { card, corrupt } from './model-card-content-helpers';
 import { defined } from './m7-helpers';
 import { host, m4State, mountState, setupM4Tests } from './ui-m4-helpers';
 
@@ -32,6 +34,13 @@ describe('the reveal sentence', () => {
     const view = await reveal(state, table.id);
     expect(view.find('lineage-reveal')?.textContent).toContain('WAS NOT THE FIRST');
     expect(view.find('lineage-reveal-card')?.textContent).toBe(SENTENCE);
+    // Revision 4 A3: the heading and the rows are the beat; the pointer sits after them, beside CONTINUE.
+    const order = ['heading', 'reveal-run-table', 'lineage-reveal-card', 'lineage-reveal-continue'].map((id) =>
+      defined(id === 'heading' ? view.find('lineage-reveal')?.querySelector('[role="heading"]') : view.find(id)));
+    for (let index = 1; index < order.length; index++) {
+      const [before, after] = [defined(order[index - 1]), defined(order[index])];
+      expect(before.compareDocumentPosition(after) & 4, `${String(index - 1)} precedes ${String(index)}`).toBe(4);
+    }
     view.close();
   });
 
@@ -55,5 +64,17 @@ describe('the reveal sentence', () => {
     view.click('lineage-reveal-continue');
     expect(view.find('lineage-reveal')).toBeNull();
     view.close();
+  });
+});
+
+describe('the exemption matches the reveal (revision 5, A1; M4 R3)', () => {
+  it('every node that waives the echo rule unlocks the run table, whose discovery is the reveal', () => {
+    expect(revealCovers(CONTENT)).toBe(true);
+  });
+
+  it('a registry with the mail node moved into ancestorsUnlockedBy fails it', () => {
+    const moved = corrupt((raw) => { card(raw).ancestorsUnlockedBy.push('p2_admin_keylogger'); })();
+    expect(moved.modelCard?.ancestorsUnlockedBy).toContain('p2_admin_keylogger');
+    expect(revealCovers(moved)).toBe(false);
   });
 });

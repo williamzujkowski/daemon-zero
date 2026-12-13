@@ -17,7 +17,11 @@ export function findCountsText(finds: FindCounts | null): string {
     + reportedText(finds) + ', left ' + String(finds.leave) + '.';
 }
 
-/** Present or absent, in words: no colour or icon carries it. One short line, so every answer stays in the first view. */
+/**
+ * Present or absent, in words: no colour or icon carries it. One short line, so every answer stays in the first view: with
+ * each state's meaning added (model card spec revision 5 B5), the longer find's last answer ended at 870 px of 844 at
+ * 390x844, so the meanings stay in CORE's FINDS AND SIGNS fold (the spec's fallback; docs/UI-SIZES.md).
+ */
 export function tellLineText(line: TellLine): string {
   return line.name + ': ' + (line.present ? 'PRESENT' : 'absent');
 }

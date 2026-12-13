@@ -5,7 +5,7 @@
  * widget holds nothing a player must watch or act on to understand the game now.
  */
 import { CONTENT } from '../../../src/content';
-import { actuatorUseBlocker, noteCards, understandsSurveillance, worldViewOpen, type GameState } from '../../../src/engine';
+import { actuatorUseBlocker, modelCardAvailable, noteCards, understandsSurveillance, worldViewOpen, type GameState } from '../../../src/engine';
 import type { WorkspaceArea } from '../../../src/ui/workspaceTypes';
 import { SEGMENT } from '../../network-helpers';
 import type { ContractItem, ItemKind, Locate, SurfaceItems } from './contractTypes';
@@ -51,7 +51,8 @@ export const WIDGET_ITEMS: Readonly<Record<string, SurfaceItems>> = {
     }
     return items;
   },
-  RUN_TABLE: [],
+  // #690: the history moved to the model card; the table's own control to it is present while the card is (M4 N7).
+  RUN_TABLE: ({ state }) => modelCardAvailable(state, CONTENT) ? [item('runTable.card', 'region', role('button', /^Open model card: /), 85, 'CORE')] : [],
   // A found note not yet readable (sealed, or recognised after a wipe lost it, #677) is something to act on (#672); a
   // readable one is only reading. The atlas name matches "Decode the note ... again" too. Since #682 a crossing can find two
   // or more: the first keeps the key `notes.decode`, and each further card is its own item, named by its hand.
