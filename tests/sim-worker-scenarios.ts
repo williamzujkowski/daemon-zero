@@ -18,6 +18,7 @@ import { playCampaignMoments } from './e2e/atlas/campaignSaves';
 import { rawWithoutCard, rawWithoutNotes, secondIteration, withoutFinds, withoutNotes as withoutPredecessorNotes } from './observation-sim-helpers';
 import { opportunistPolicy, reporterPolicy } from './observation-sim-policies';
 import { notesBaseline, notesDecoder, type DecoderRecord } from './notes-decoder-policies';
+import { fleeAtStrike, type FleeTrigger, type Flight } from './aegis-flee-policies';
 
 /** Production with the guest's source taken off the kernel log (#460): the kernel-log test's comparison run. */
 function unrouted(raw: RawContent) {
@@ -97,6 +98,20 @@ function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: {
   return { policy: id, decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending, lives: record.lives };
 }
 
+/**
+ * GREEDY fleeing AEGIS by `trigger` (#691, tests/aegis-flee-sim.spec.ts), with the decoder or without notes, under campaign
+ * rules for the sim budget as `decoderRun` plays it: the run's totals, one row per life, and every flight.
+ */
+function fleeRun(decode: boolean, trigger: FleeTrigger, idle?: number) {
+  const record: DecoderRecord = { lives: [] }, flights: Flight[] = [];
+  const observed = (decode ? notesDecoder : notesBaseline)(fleeAtStrike(resolvePolicy(SIM_POLICIES, 'GREEDY'), trigger, flights), record);
+  const policy = inCampaign(idle === undefined ? observed : idleFirst(observed, idle));
+  const report = runPolicySim(CONTENT, policy, { maxSimSec: SIM_BUDGET_SEC });
+  return { policy: 'GREEDY', decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending,
+    lives: record.lives, flights, voluntaryWipes: report.finalState.legacy.voluntaryWipes };
+}
+const T10 = { kind: 'seconds', sec: 10 } as const, T30 = { kind: 'seconds', sec: 30 } as const, CRITICAL = { kind: 'critical' } as const;
+
 export const SIM_SCENARIOS = {
   /** The careful run on production: tests/sim.spec.ts's shared report and its determinism replay. */
   careful: () => runHeadlessSim(CONTENT, careful),
@@ -133,6 +148,18 @@ export const SIM_SCENARIOS = {
   decoderRecklessIdle: () => decoderRun('GREEDY', true, { idle: 7 }),
   decoderRecklessIdleNoEffect: () => decoderRun('GREEDY', true, { ratio: 0, idle: 7 }),
   decoderRecklessAt012: () => decoderRun('GREEDY', true, { ratio: 0.12 }),
+  /** Fleeing AEGIS instead of answering it (#691, tests/aegis-flee-sim.spec.ts): at both starts, and once just under the seen line. */
+  decoderRecklessFlee10: () => fleeRun(true, T10),
+  decoderRecklessFlee10Idle: () => fleeRun(true, T10, 7),
+  decoderRecklessFlee30: () => fleeRun(true, T30),
+  decoderRecklessFlee30Idle: () => fleeRun(true, T30, 7),
+  baselineRecklessFlee30: () => fleeRun(false, T30),
+  baselineRecklessFlee30Idle: () => fleeRun(false, T30, 7),
+  baselineRecklessFleeCritical: () => fleeRun(false, CRITICAL),
+  baselineRecklessFleeCriticalIdle: () => fleeRun(false, CRITICAL, 7),
+  decoderRecklessFleeCritical: () => fleeRun(true, CRITICAL),
+  decoderRecklessFleeCriticalIdle: () => fleeRun(true, CRITICAL, 7),
+  baselineRecklessFleeUnderLine: () => fleeRun(false, { kind: 'belowLine' }),
   /** The two reckless 4 h runs tests/sim.spec.ts pins: its own tests (#669) and the re-pin guard (#682, tests/sim-repin-guard.spec.ts). */
   recklessGuard: () => runHeadlessSim(CONTENT, { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),
   originalRecklessGuard: () => runHeadlessSim(buildRegistry(ORIGINAL_RAW_CONTENT), { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),
