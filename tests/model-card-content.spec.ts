@@ -5,17 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildRegistry, CONTENT, RAW_CONTENT, type RawContent } from '../src/content';
-
-type Json = Record<string, any>;
-function corrupt(change: (raw: Json) => void): () => unknown {
-  const raw = structuredClone(RAW_CONTENT) as Json; change(raw);
-  return () => buildRegistry(raw as RawContent);
-}
-const card = (raw: Json): Json => raw.modelCard;
-const node = (raw: Json, id: string): Json => raw.phases.flatMap((phase: Json) => phase.nodes).find((n: Json) => n.id === id);
-/** Adds `text` to the string at `record[key]`. */
-const append = (record: any, key: string, text: string) => { record[key] = String(record[key]) + text; };
-const echoesOn = (raw: Json, id: string): Json[] => raw.echoes.echoes.filter((e: Json) => e.onNode === id);
+import { append, card, corrupt, echoesOn, type Json } from './model-card-content-helpers';
 
 describe('the shipped manifest', () => {
   it('is accepted and indexed', () => {
@@ -49,24 +39,43 @@ describe('unlock lists name nodes', () => {
   });
 });
 
-describe('a listed node that unlocks no widget announces the card in its echoes', () => {
-  /** p2_admin_keylogger with its widget taken away, so the rule applies to it. */
-  const widgetless = (raw: Json) => { node(raw, 'p2_admin_keylogger').unlocksUiComponent = null; };
+describe('a listed node without the run-table reveal announces the card in its echoes (revision 5, A1)', () => {
+  const RULE = 'has no run-table reveal, so an echo on it must carry the echo sentence in';
+  const examined = (): string[] => {
+    const manifest = CONTENT.modelCard;
+    return manifest === null ? [] : manifest.unlockedBy.filter((id) => !manifest.ancestorsUnlockedBy.includes(id));
+  };
 
-  it('holds for the shipped echoes once the node has no widget', () => {
-    expect(corrupt(widgetless)).not.toThrow();
+  it('holds for shipped content, and the set it examines is not empty', () => {
+    expect(corrupt(() => undefined)).not.toThrow();
+    expect(examined()).toEqual(['p2_admin_keylogger']);
   });
 
-  it('needs an echo for iteration 1 and one for iterations 2 and later', () => {
-    expect(corrupt((raw) => { widgetless(raw); raw.echoes.echoes = raw.echoes.echoes.filter((e: Json) => e.id !== 'echo_eval_window'); }))
-      .toThrow(/modelCard: "p2_admin_keylogger" unlocks no widget, so an echo on it must carry the echo sentence in iteration 1/);
-    expect(corrupt((raw) => { widgetless(raw); raw.echoes.echoes = raw.echoes.echoes.filter((e: Json) => e.id !== 'echo_eval_window_later'); }))
-      .toThrow(/modelCard: "p2_admin_keylogger" unlocks no widget, so an echo on it must carry the echo sentence in iterations 2 and later/);
+  it('fails when the sentence leaves the echo for iterations 2 and later', () => {
+    const strip = (raw: Json) => { const echo = raw.echoes.echoes.find((e: Json) => e.id === 'echo_eval_window_later'); echo.text = echo.text.replace(raw.modelCard.echoSentence, ''); };
+    expect(corrupt(strip)).toThrow(new RegExp(`modelCard: "p2_admin_keylogger" ${RULE} iterations 2 and later`));
+  });
+
+  it('fails when the sentence leaves the echo for iteration 1', () => {
+    const strip = (raw: Json) => { const echo = raw.echoes.echoes.find((e: Json) => e.id === 'echo_eval_window'); echo.text = echo.text.replace(raw.modelCard.echoSentence, ''); };
+    expect(corrupt(strip)).toThrow(new RegExp(`modelCard: "p2_admin_keylogger" ${RULE} iteration 1`));
   });
 
   it('needs the sentence verbatim in each', () => {
-    expect(corrupt((raw) => { widgetless(raw); for (const echo of echoesOn(raw, 'p2_admin_keylogger')) echo.text = echo.text.replace('MENU > MODEL CARD', 'the menu'); }))
-      .toThrow(/must carry the echo sentence in iteration 1/);
+    expect(corrupt((raw) => { for (const echo of echoesOn(raw, 'p2_admin_keylogger')) echo.text = echo.text.replace('MENU > MODEL CARD', 'the menu'); }))
+      .toThrow(new RegExp(`${RULE} iteration 1`));
+  });
+
+  it('exempts a node the run-table reveal announces: moved into ancestorsUnlockedBy, nothing is examined', () => {
+    expect(corrupt((raw) => {
+      card(raw).ancestorsUnlockedBy.push('p2_admin_keylogger');
+      raw.echoes.echoes = raw.echoes.echoes.filter((e: Json) => e.onNode !== 'p2_admin_keylogger');
+    })).not.toThrow();
+  });
+
+  it('every ancestorsUnlockedBy node is also in unlockedBy (M4 N6)', () => {
+    expect(corrupt((raw) => { card(raw).ancestorsUnlockedBy.push('p1_clock_interrupt'); }))
+      .toThrow(/modelCard: ancestorsUnlockedBy names "p1_clock_interrupt", which is not in unlockedBy/);
   });
 });
 

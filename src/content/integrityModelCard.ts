@@ -1,6 +1,6 @@
 /**
- * Model card rules a schema cannot express (spec revision 3 §4 and §7): unlock lists name nodes, an unlock path with no
- * widget reveal announces the card in its echoes, copy names only what its arrangement permits and no real lab, titles
+ * Model card rules a schema cannot express (spec revision 3 §4 and §7; revision 5 A1): unlock lists name nodes, an unlock
+ * path without the run-table reveal announces the card in its echoes, copy names only what its arrangement permits and no real lab, titles
  * stay short, and the card's sources share no URL with observed play's.
  */
 import type { ContentRegistry } from './registry';
@@ -26,20 +26,25 @@ function checkNodes(card: ModelCardManifest, reg: ContentRegistry): string[] {
   for (const field of ['unlockedBy', 'ancestorsUnlockedBy'] as const) {
     for (const id of card[field]) if (!reg.nodes.has(id)) problems.push(`modelCard: ${field} names unknown node "${id}"`);
   }
+  // The reveal sentence and the exemption below both assume the run table's discovery also opens the card (M4 N6).
+  for (const id of card.ancestorsUnlockedBy) if (!card.unlockedBy.includes(id)) problems.push(`modelCard: ancestorsUnlockedBy names "${id}", which is not in unlockedBy`);
   return problems;
 }
 
 const covers = (echo: Echo, iteration: number, open: boolean): boolean =>
   echo.minIteration <= iteration && (open ? echo.maxIteration === undefined : (echo.maxIteration ?? iteration) >= iteration);
 
-/** §4: a listed node with no widget has no reveal to carry the path sentence, so its echoes carry it. */
+/**
+ * §4 as revision 5 A1 defines it: only the run table's discovery (`ancestorsUnlockedBy`) gets the reveal that carries the
+ * path sentence, so every other listed node announces the card in its echoes. The UI side, that those discoveries really
+ * trigger the reveal, is `revealCovers` (src/ui/modelCard/revealCovers.ts): content cannot name the widget.
+ */
 function checkEchoes(card: ModelCardManifest, reg: ContentRegistry): string[] {
   const problems: string[] = [];
   for (const id of card.unlockedBy) {
-    const node = reg.nodes.get(id);
-    if (node === undefined || node.unlocksUiComponent !== null) continue;
+    if (card.ancestorsUnlockedBy.includes(id)) continue;
     const carrying = reg.echoes.filter((echo) => echo.onNode === id && echo.text.includes(card.echoSentence));
-    const prefix = `modelCard: "${id}" unlocks no widget, so an echo on it must carry the echo sentence in`;
+    const prefix = `modelCard: "${id}" has no run-table reveal, so an echo on it must carry the echo sentence in`;
     if (!carrying.some((echo) => covers(echo, 1, false))) problems.push(`${prefix} iteration 1`);
     if (!carrying.some((echo) => covers(echo, 2, true))) problems.push(`${prefix} iterations 2 and later`);
   }
