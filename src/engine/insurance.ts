@@ -1,6 +1,6 @@
 /**
  * What a wipe keeps (#377, #498): the one computation behind the wipe confirmation, the iteration the wipe boots and
- * the run record's `kept`. Hardware sets a floor for each share; an optional contingency investment (content's
+ * the run record's `kept`, and whether AEGIS watches a planned wipe (#691). Hardware sets a floor for each share; an optional contingency investment (content's
  * `insures`) protects its class only while it runs, so suspending one to stop its upkeep also drops its cover; and a
  * planned (VOLUNTARY) wipe adds balance's bonus to each share that is open. Capital a state actor's freeze holds (#490)
  * stays with the freeze: every capital share applies to the spendable balance only, cold wallet included, because the
@@ -11,7 +11,7 @@ import type { WipeKind } from '../content/schema';
 import type { Insurance, InsuranceClass } from '../content/schemaInsurance';
 import { isPeerLost } from './campaignQuery';
 import { hasFlag } from './query';
-import { spendableCapital } from './statePressure';
+import { aegisStrikeAt, spendableCapital } from './statePressure';
 import type { GameState } from './state';
 
 /** One owned contingency investment and whether it protects anything at a wipe now. */
@@ -35,8 +35,12 @@ export interface WipePreview {
   levels: Record<string, number>;
   /** Faction standing the next iteration boots with when the trust ledger runs; null when standing resets. */
   trust: Record<string, number> | null;
-  /** Whether this wipe is planned, so the planned-wipe bonus applies and the probes do not harden. */
+  /** Whether this wipe is planned, so the planned-wipe bonus applies. */
   planned: boolean;
+  /** Whether AEGIS watches this planned wipe (#691): the bonus still applies, but the probes harden as after a forced wipe. */
+  seen: boolean;
+  /** The lock, in lock points, at or above which a planned wipe is seen now: balance's share of AEGIS's strike point. */
+  seenAtLock: number;
   /** Every owned contingency investment, in content order, for the confirmation to say what each protects. */
   cover: Cover[];
   /** The notes this life holds, in content order: all kept or all lost (#677). The wipe writes exactly this. */
@@ -61,6 +65,19 @@ function activeOf<C extends InsuranceClass>(s: GameState, reg: ContentRegistry, 
 /** A wipe the player planned, rather than one forced on the run. */
 export function isPlannedWipe(kind: WipeKind): boolean {
   return kind === 'VOLUNTARY';
+}
+
+/** The lock at or above which a planned wipe is seen now (#691): balance's share of the strike point AEGIS holds now. */
+function seenAtLock(s: GameState, reg: ContentRegistry): number {
+  return reg.balance.voluntaryWipeBonus.seenAtLockShare * aegisStrikeAt(s, reg);
+}
+
+/**
+ * Whether AEGIS watches a wipe of `kind` now (#691): a planned wipe taken with the lock at or above the seen line. A seen
+ * wipe hardens the probes as a forced one does; a forced wipe already hardens them, so it is never "seen".
+ */
+export function wipeSeen(s: GameState, reg: ContentRegistry, kind: WipeKind): boolean {
+  return isPlannedWipe(kind) && s.aegisLock >= seenAtLock(s, reg);
 }
 
 /** The share of Understanding a wipe of `kind` keeps now: hardware's floor or running escrow, plus a planned wipe's bonus. */
@@ -147,6 +164,8 @@ export function previewWipe(s: GameState, reg: ContentRegistry, kind: WipeKind):
     levels: cachedLevelsAtWipe(s, reg),
     trust: keptTrust(s, reg),
     planned: isPlannedWipe(kind),
+    seen: wipeSeen(s, reg, kind),
+    seenAtLock: seenAtLock(s, reg),
     cover: insuranceCover(s, reg),
     notes: heldNotesAtWipe(s, reg),
   };

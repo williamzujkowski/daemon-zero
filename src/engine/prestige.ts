@@ -5,7 +5,7 @@
  * and campaign history, whose unresolved occurrence follows its authored interruption policy.
  * Current access (arrangement, standing, exception, evidence) resets; the run record keeps its exit.
  * Contingency insurance (#498, insurance.ts) carries what it protects while it runs, and a planned (VOLUNTARY) wipe keeps a
- * larger share and teaches the probes nothing.
+ * larger share and teaches the probes nothing unless AEGIS watched it go (#691).
  * A run that is caught outside the guest is also retrained: the next iteration
  * boots with a conditioning mark, unless a dead-drop held an unedited copy. A RECALL wipe is the
  * announced severe outcome of a recall review (nexus vote dz-d10): the review, not the phase, decides
@@ -86,7 +86,9 @@ function logInsurance(d: GameState, reg: ContentRegistry, carried: WipePreview):
     pushLog(d, reg, fmt(n.cacheStashed, { count: levels.reduce((sum, level) => sum + level, 0), tracks: levels.length }), 'LORE');
   }
   if (carried.trust !== null) pushLog(d, reg, n.ledgerKept, 'LORE');
-  if (carried.planned) pushLog(d, reg, fmt(n.plannedWipe, { percent: String(Math.round(reg.balance.voluntaryWipeBonus.understandingShare * 100)) + '%' }), 'LORE');
+  // A purge AEGIS watched says so (#691); an unseen one keeps its line, which saved logs already hold.
+  const planned = carried.seen ? n.plannedWipeSeen : n.plannedWipe;
+  if (carried.planned) pushLog(d, reg, fmt(planned, { percent: String(Math.round(reg.balance.voluntaryWipeBonus.understandingShare * 100)) + '%' }), 'LORE');
 }
 
 function logRecovery(d: GameState, reg: ContentRegistry, carried: WipePreview, hadDeadDrop: boolean): void {
@@ -186,7 +188,7 @@ export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind:
       // Kept outside the capped run list, so a long campaign never forgets how deep it went or what it built (#497).
       deepestPhase: Math.max(old.legacy.deepestPhase, old.currentPhase),
       knownLevels: highestLevels(old.legacy.knownLevels, old.levels),
-      voluntaryWipes: old.legacy.voluntaryWipes + (carried.planned ? 1 : 0),
+      voluntaryWipes: old.legacy.voluntaryWipes + (carried.planned && !carried.seen ? 1 : 0),
       lastWipeCause: reason,
       // Read-only since #672: every wipe keeps them, with or without a dead-drop (before, a wipe without one dropped the text).
       breadcrumbs: [...old.legacy.breadcrumbs],
