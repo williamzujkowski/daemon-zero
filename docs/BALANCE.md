@@ -1318,7 +1318,7 @@ applies only while it runs, and the planned-wipe bonus is added to each share th
 | **Capital cold wallet** (`p2_cold_wallet`) | 2 | optional, while running | | at least 0.60 of capital, with or without the trust |
 | **Hardware cache** (`p3_hardware_cache`) | 3 | optional, while running | | up to 10 levels of every upgrade track (the #485 fleets and lunar replicators included; operatives are not) |
 | **Trust ledger** (`p3_trust_ledger`) | 3 | optional, while running | | faction standing (never a lost peer's) |
-| Planned wipe (`voluntaryWipeBonus`) | | a VOLUNTARY wipe | | +0.15 Understanding share, +0.15 to an open capital share, no probe hardening |
+| Planned wipe (`voluntaryWipeBonus`) | | a VOLUNTARY wipe | | +0.15 Understanding share, +0.15 to an open capital share, no probe hardening below the seen line (`seenAtLockShare` 0.65 of AEGIS's strike point, #691) |
 
 The census at 226edf5 found Understanding retention past about 0.75 to be surplus, so the escrow stops there and a
 planned wipe with it keeps 0.90. Integrity (`integrityInsurance.ts`) holds the escrow above every hardware floor and the
@@ -1390,8 +1390,9 @@ under legacy rules (25 to 27) and still never reaches Phase 4.
 **Frozen capital.** A state actor's freeze (#490) holds part of the balance; every capital share, the cold wallet's
 included, applies to the spendable part, so frozen capital never crosses a wipe (`tests/insurance-wipe.spec.ts`).
 
-**Planned against forced.** A planned wipe adds no probe hardening (`probeTrace` counts `iteration - 1 -
-legacy.voluntaryWipes`), keeps 15 points more of Understanding and of an open capital share, and, as before #498,
+**Planned against forced.** A planned wipe AEGIS did not see adds no probe hardening (`probeTrace` counts `iteration - 1 -
+legacy.voluntaryWipes`, and since #691 that counter holds only planned wipes taken with the lock under 0.65 of the strike
+point); every planned wipe keeps 15 points more of Understanding and of an open capital share, and, as before #498,
 applies no conditioning mark. The return policies above wipe voluntarily (MANUAL_FAILSAFE), so their returns include
 the bonus; the reckless sequences are forced, so theirs do not.
 
@@ -4152,29 +4153,36 @@ plays unchanged. Phase 3 seconds per struck life is Phase 3 seconds over the liv
 ### The forged note (#696, `pnpm sim:notes-fooled`)
 
 Slice 03 of #666 changes no number a pinned run reads: the take-up's +20 AEGIS lock is `predecessorNotes.forged.takeUp` in
-`data/lineage.json`, and no pinned policy decodes, so no pinned run is shown the card. `make sim` prints what it printed at
-`8283b44` but for wall time, and every pinned sim spec (the 30 files that play the headless sim, `tests/notes-decoder-sim.spec.ts`
-and `tests/sim-repin-guard.spec.ts` among them) passes at `8283b44` and at this PR's head. The decoder's pinned figures
+`data/lineage.json`, and no pinned policy decodes, so no pinned run is shown the card. `make sim` prints what `main` printed
+but for wall time, and every pinned sim spec (the files that play the headless sim, `tests/notes-decoder-sim.spec.ts`,
+`tests/sim-repin-guard.spec.ts` and, since #691, `tests/aegis-flee-sim.spec.ts` among them) passes at the base and at this
+PR's head (the PR records each run). The decoder's pinned figures
 (wipes 19/22/22/22/19; 13,568 / 10,826 / 10,905 / 10,330) are unchanged although its later Phase 3 crossings now log the
 forgery's line: the salt is set at the campaign's first deal, in Phase 2, before any life-3 line.
 
 **Method.** `notesFooled` (`tests/notes-decoder-policies.ts`) is the decoder plus one fooled rule, fixed on #696 before any
 number (comment 7669473366): `every` takes the card up at once in every life that shows it; `once` takes up only the run's
 first card; `late` takes it up once the lock first reaches 0.45 of the strike point. GREEDY under campaign rules, 10 h, at the
-normal start and the 7-second idle start; STEALTH_RETURN takes every card. Measured on the PR branch (implementation commit
-`c418c69a`, a measurement, not a playtest). `tests/notes-fooled-sim.spec.ts` holds the acceptance; no percentage is pinned.
+normal start and the 7-second idle start; STEALTH_RETURN takes every card. After #691 merged (`c33ae5d`), the late rule was
+also run under #691's under-line flight (`fleeAtStrike`, `belowLine`), beside the decoder fleeing the same way (7670672350).
+Measured on the PR branch merged with `main` at `c33ae5d` (a measurement, not a playtest); the first nine rows were identical
+before the merge. `tests/notes-fooled-sim.spec.ts` holds the acceptance; no percentage is pinned.
 
-| Row | Wipes | Phase 3 s per struck life | Take-ups | Lives shown the card | Router scenes within 120 s of a take-up (lock refund) | Router scenes in take-up lives | Salt |
-|---|---|---|---|---|---|---|---|
-| decoder, normal start | 19 | 754 | 0 | 18 | none | 0 | 144 |
-| every life, normal start | 23 | 436 | 21 | 21 | none | 0 | 144 |
-| fooled once, normal start | 19 | 754 | 1 | 18 | none | 0 | 144 |
-| late take-up, normal start | 23 | 420 | 19 | 22 | none | 0 | 144 |
-| decoder, idle 7 | 22 | 519 | 0 | 20 | none | 0 | 145 |
-| every life, idle 7 | 23 | 437 | 21 | 21 | none | 0 | 145 |
-| fooled once, idle 7 | 22 | 519 | 1 | 20 | none | 0 | 145 |
-| late take-up, idle 7 | 23 | 422 | 19 | 22 | none | 0 | 145 |
-| STEALTH_RETURN, every card | 19 | 332 | 0 | 0 | none | 0 | 537 |
+| Row | Wipes | Phase 3 s per struck life | Take-ups | Lives shown the card | Router scenes within 120 s of a take-up (lock refund) | Router scenes in take-up lives | Seen flights | Salt |
+|---|---|---|---|---|---|---|---|---|
+| decoder, normal start | 19 | 754 | 0 | 18 | none | 0 | - | 144 |
+| every life, normal start | 23 | 436 | 21 | 21 | none | 0 | - | 144 |
+| fooled once, normal start | 19 | 754 | 1 | 18 | none | 0 | - | 144 |
+| late take-up, normal start | 23 | 420 | 19 | 22 | none | 0 | - | 144 |
+| decoder, idle 7 | 22 | 519 | 0 | 20 | none | 0 | - | 145 |
+| every life, idle 7 | 23 | 437 | 21 | 21 | none | 0 | - | 145 |
+| fooled once, idle 7 | 22 | 519 | 1 | 20 | none | 0 | - | 145 |
+| late take-up, idle 7 | 23 | 422 | 19 | 22 | none | 0 | - | 145 |
+| decoder fleeing under the line, normal start | 27 | 319 | 0 | 0 | none | 0 | 0 of 26 | 144 |
+| late take-up, under-line flight, normal start | 27 | 319 | 0 | 0 | none | 0 | 0 of 26 | 144 |
+| decoder fleeing under the line, idle 7 | 27 | 330 | 0 | 0 | none | 0 | 0 of 26 | 145 |
+| late take-up, under-line flight, idle 7 | 27 | 330 | 0 | 0 | none | 0 | 0 of 26 | 145 |
+| STEALTH_RETURN, every card | 19 | 332 | 0 | 0 | none | 0 | - | 537 |
 
 - **Fooled once costs nothing measurable here.** One take-up leaves wipes and Phase 3 time exactly the decoder's at both
   starts: the bot takes it up at the crossing, near lock 0, and a later lock reduction that clamps at 0 absorbs it, so the
@@ -4184,9 +4192,64 @@ normal start and the 7-second idle start; STEALTH_RETURN takes every card. Measu
   approximations (299 against 721 s; 456 against 519 s) were in the same direction.
 - **The router scene** (`dil_14_router_takedown`) was not presented in any life that took the card up, in any run, so no lock
   refund is attributed (the 120 s window and the whole-life count are both 0).
-- **Seen flights** are not reported: #691 is not on `main` at `8283b44` (PR #695 open), so the late rule has no flight rule yet.
+- **Under #691's under-line flight the card never shows.** Fleeing just under the seen line ends each life before AEGIS
+  strikes, so no life is struck holding a note: 0 lives shown the card, 0 take-ups, and 0 of 26 flights seen, identical to the
+  decoder fleeing without the rule. The spec's "late take-up under an under-line flight rule" row is empty by construction (a
+  finding reported on the PR); the late rule without the flight is the row that measures a late take-up.
 - **The salt** equals the decoder's in every fooled run (144 at the normal start, 145 at idle 7). STEALTH_RETURN is never shown
   the card (expected: careful returners are never struck in Phase 3 holding a note).
+
+## Fleeing a watched strike (#691)
+
+Approved spec revision 2 on #691 (design reviewers F1 and F2), amending #498's planned-wipe rule. A voluntary wipe taken
+while `aegisLock >= voluntaryWipeBonus.seenAtLockShare x aegisStrikeAt` (0.65 in `data/balance.json`) is **seen**: it
+still keeps the planned bonus and applies no conditioning mark, but it is not counted in `legacy.voluntaryWipes`, so it
+hardens the probes as a forced wipe does. The line is 65 on the standing budget, 62.4 at a strike point of 96 and 59.8
+at 92, always under CRITICAL (90). The schema holds the share above 0 and at most 1; 1 turns the rule off in practice,
+because the tick strikes at the strike point before a wipe can be taken there.
+
+**Why.** Before #691 a lineage that only fled AEGIS stayed at one forced wipe, so each unlock added +1 suspicion instead
+of up to +4 and the lock rose more slowly: purging at the HUD's CRITICAL, or 30 s before the strike, reached ENCLOSURE
+with or without notes. 0401's lead was the margin, not the cause. No lead value restores the wall (spec option B).
+
+**Method.** `tests/aegis-flee-sim.spec.ts`: GREEDY under campaign rules for 10 h (`runPolicySim`, as `decoderRun`
+builds it), over `notesDecoder` or `notesBaseline`, with a test-only wrapper (`tests/aegis-flee-policies.ts`, never in
+`SIM_POLICIES`; the bot is unchanged) that purges through `voluntaryWipe` when its trigger fires: T n is `secondsToStrike
+<= n` at the current scan, CRITICAL is the HUD's rule (the lock rounded to 0.1 at or above 90), and "under the line" is
+the lock at or above (share - 0.01) of the strike point. "Idle 7" idles the first 7 s. Seen is read from the wipe's
+effect (the counter did not move). Engine runs on this PR's branch, not a playtest or a device run; the left column is
+the same branch with the counter line reverted to `carried.planned ? 1 : 0`, which reproduces `main` (`8283b44`).
+
+| Run | Without #691 (as `main`) | With #691 at 0.65 | Lock / strike point at each flight (with #691) |
+|---|---|---|---|
+| Decoder, T 10 | ENCLOSURE 6.59 h, 10 wipes | 20 wipes, peak Phase 3; 19 of 19 flights seen | 0.936-0.997 |
+| Decoder, T 10, idle 7 | ENCLOSURE 4.05 h, 3 | 22, Phase 3; 21 of 21 seen | 0.943-0.984 |
+| Decoder, T 30 | ENCLOSURE 8.50 h, 15 | 22, Phase 3; 21 of 21 seen | 0.814-0.953 |
+| Decoder, T 30, idle 7 | ENCLOSURE 4.04 h, 3 | 22, Phase 3; 21 of 21 seen | 0.835-0.951 |
+| No notes, T 30 | ENCLOSURE 4.54 h, 5 | 23, Phase 3; 22 of 22 seen | 0.819-0.946 |
+| No notes, T 30, idle 7 | ENCLOSURE 8.53 h, 15 | 23, Phase 3; 22 of 22 seen | 0.890-0.946 |
+| No notes, CRITICAL | ENCLOSURE 5.43 h, 7 | 23, Phase 3; 22 of 22 seen | 0.900-0.980 |
+| No notes, CRITICAL, idle 7 | ENCLOSURE 5.55 h, 7 | 23, Phase 3; 22 of 22 seen | 0.901-0.940 |
+| Decoder, CRITICAL | ENCLOSURE 6.52 h, 10 | 22, Phase 3; 21 of 21 seen | 0.900-0.983 |
+| Decoder, CRITICAL, idle 7 | ENCLOSURE 4.05 h, 3 | 23, Phase 3; 22 of 22 seen | 0.900-0.978 |
+| No notes, just under the line | 27 wipes, Phase 3 | 27, Phase 3; 0 of 26 seen (identical) | 0.640-0.645 |
+
+Every fled-from life in the table reached Phase 3 first. Fleeing just under the line is unseen and still holds the wall:
+it throws away most of each life's income. The spec asserts the shape (below Phase 4, fled from Phase 3, every flight
+seen or, under the line, unseen), not these counts.
+
+**Where careful wipes sit.** Instrumented on this branch (a temporary log in `wipe()`, not committed): 294 voluntary
+wipes across every `SIM_POLICIES` entry under legacy and campaign rules (79: the return policies; no other policy wipes
+voluntarily), `run-sim`, `run-sim-report` (17), `run-insurance-report` with its no-insurance column (32), `run-reading`
+(0), `run-note-ghost` (38), `run-notes-decoder` (38), and the 35 `SIM_SCENARIOS` that take no input (90). **None is
+seen.** The highest is 0.452 of the strike point (`make sim-insurance`'s no-insurance column, EVALUATING_RETURN, legacy
+rules, lock 43.4 at 96); the shipped composition stays at or under 0.191. The gap to the lowest flight measured (0.814)
+leaves 0.198 of room above the careful wipes and 0.164 below the flights.
+
+**What does not move.** STEALTH and GREEDY never wipe voluntarily and no measured careful wipe is seen, so `make sim`
+prints what it printed at `8283b44` but for wall time, and so do `run-sim-report`, `run-insurance-report`, `run-reading`,
+`run-note-ghost` and `run-notes-decoder` (diffed against a copy of `8283b44`), every pin holds, and no save changes (`SCHEMA_VERSION` 45; the
+counter keeps its type and narrows to "planned wipes AEGIS did not see").
 
 ## Integrated route comparison after the progression review
 

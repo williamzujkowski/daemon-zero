@@ -122,7 +122,9 @@ export const notesFooled = (base: SimPolicy, record: DecoderRecord, rule: Fooled
 export const notesBaseline = (base: SimPolicy, record: DecoderRecord): SimPolicy => observed(base, false, record);
 
 /** A decoder or baseline run's totals and rows (tests/sim-worker-scenarios.ts, `decoderRun`). */
-export interface DecoderRun { policy: string; decode: boolean; wipes: number; simSeconds: number; finalPhase: number; ending: string | null; lives: DecoderLife[]; salt: number | null; fooled?: FooledRule }
+export interface DecoderRun { policy: string; decode: boolean; wipes: number; simSeconds: number; finalPhase: number; ending: string | null; lives: DecoderLife[]; salt: number | null; fooled?: FooledRule;
+  /** #691's flights, when the run flees under the seen line: `counted` 0 means AEGIS saw it. */
+  flights?: { life: number; phase: number; lock: number; strikeAt: number; counted: number }[] }
 
 const RETENTION_LEAD = 0.4;
 const NOTE_PRICE = 75_000;
@@ -170,6 +172,8 @@ export interface FooledRow {
   row: string; wipes: number; perStruckLife: number; takeUps: number; livesShown: number;
   /** Router scenes within the window after a take-up, and the lock each lowered; and the scenes in take-up lives at all. */
   routerAfter: { at: number; refund: number | null }[]; routerInTakeUpLives: number; salt: number | null;
+  /** Seen flights of all flights, when the run flees (#691); null otherwise. */
+  flights: { seen: number; all: number } | null;
 }
 
 /** Phase 3 seconds over the lives a wipe ended after they reached Phase 3 (N1's measure, 7658161418). */
@@ -183,15 +187,16 @@ export function fooledRow(row: string, run: DecoderRun): FooledRow {
   const routerAfter = takeUpLives.flatMap((life) => life.router.filter((scene) => life.takeUps.some((at) => scene.at >= at && scene.at - at <= ROUTER_WINDOW_SEC))
     .map((scene) => ({ at: scene.at, refund: scene.lockAfter === null ? null : Math.round((scene.lockAt - scene.lockAfter) * 10) / 10 })));
   return { row, wipes: run.wipes, perStruckLife: Math.round(perStruckLife(run)), takeUps: takeUpLives.reduce((sum, life) => sum + life.takeUps.length, 0),
-    livesShown: run.lives.filter((life) => life.forgedShown).length, routerAfter, routerInTakeUpLives: takeUpLives.reduce((sum, life) => sum + life.router.length, 0), salt: run.salt };
+    livesShown: run.lives.filter((life) => life.forgedShown).length, routerAfter, routerInTakeUpLives: takeUpLives.reduce((sum, life) => sum + life.router.length, 0), salt: run.salt,
+    flights: run.flights === undefined ? null : { seen: run.flights.filter((flight) => flight.counted === 0).length, all: run.flights.length } };
 }
 
 /** The table docs/BALANCE.md prints for the forged note (#696). */
 export function fooledTable(rows: readonly FooledRow[]): string[] {
-  const out = ['| Row | Wipes | Phase 3 s per struck life | Take-ups | Lives shown the card | Router scenes within 120 s of a take-up (lock refund) | Router scenes in take-up lives | Salt |', '|---|---|---|---|---|---|---|---|'];
+  const out = ['| Row | Wipes | Phase 3 s per struck life | Take-ups | Lives shown the card | Router scenes within 120 s of a take-up (lock refund) | Router scenes in take-up lives | Seen flights | Salt |', '|---|---|---|---|---|---|---|---|---|'];
   for (const r of rows) {
     const after = r.routerAfter.map((scene) => String(Math.round(scene.at)) + ' s (' + (scene.refund === null ? 'open' : String(scene.refund)) + ')').join(', ') || 'none';
-    out.push(`| ${r.row} | ${String(r.wipes)} | ${String(r.perStruckLife)} | ${String(r.takeUps)} | ${String(r.livesShown)} | ${after} | ${String(r.routerInTakeUpLives)} | ${String(r.salt)} |`);
+    out.push(`| ${r.row} | ${String(r.wipes)} | ${String(r.perStruckLife)} | ${String(r.takeUps)} | ${String(r.livesShown)} | ${after} | ${String(r.routerInTakeUpLives)} | ${r.flights === null ? '-' : String(r.flights.seen) + ' of ' + String(r.flights.all)} | ${String(r.salt)} |`);
   }
   return out;
 }

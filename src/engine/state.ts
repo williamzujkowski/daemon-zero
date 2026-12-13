@@ -222,7 +222,10 @@ export const GameStateSchema = z.strictObject({
     deepestPhase: count,
     /** The highest level any earlier iteration held of each track at its end (#497): levels below it are rediscovered. */
     knownLevels: z.record(z.string(), count),
-    /** Planned (VOLUNTARY) wipes (#498): the harness never saw them, so they add no probe hardening. */
+    /**
+     * Planned wipes AEGIS did not see (#498, #691): they add no probe hardening. Not derivable from `RunRecord.kind`, so no
+     * future migration may recount it from runs.
+     */
     voluntaryWipes: count,
     lastWipeCause: z.string().nullable(),
     /**

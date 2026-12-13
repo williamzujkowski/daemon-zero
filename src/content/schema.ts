@@ -525,6 +525,8 @@ export const NarrativeSchema = z.strictObject({
   offshoreIntact: z.string(),
   /** Contingency insurance at a wipe (#498): the hardware cache's stash, a level reinstalled, the trust ledger, a planned wipe. */
   cacheStashed: z.string().includes('{count}'), cacheRestored: z.string().includes('{name}'), ledgerKept: z.string(), plannedWipe: z.string().includes('{percent}'),
+  /** The planned-wipe line when AEGIS watched the purge (#691): it replaces plannedWipe, so the probes are said to harden. */
+  plannedWipeSeen: z.string().includes('{percent}'),
   /** Logged once when a later iteration reaches a phase again and receives its rebuild grant (#497). */
   rebuildGrant: z.string().includes('{phase}'),
   aegisShieldAbsorbed: z.string(),

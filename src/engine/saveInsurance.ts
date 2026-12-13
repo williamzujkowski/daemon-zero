@@ -15,6 +15,8 @@ function isRecord(value: unknown): value is RawSave {
  * v23: no earlier build had contingency insurance, so nothing is cached and every recorded carry-over kept no levels and
  * no standing, which is what those wipes did. Planned wipes are counted from the recorded runs: a history longer than
  * the record's cap may hold more, so this is a floor, and a floor only ever leaves the probes as hard as before or harder.
+ * Only pre-v23 saves, which predate the seen line (#691), are recounted: since then the counter holds planned wipes AEGIS
+ * did not see, which `RunRecord.kind` cannot tell apart, so no later step may recount it from runs.
  */
 export function migrateInsurance(save: RawSave): RawSave {
   const legacy = isRecord(save.legacy) ? save.legacy : {};

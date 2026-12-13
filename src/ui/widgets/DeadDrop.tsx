@@ -2,11 +2,11 @@ import { Pressable, Text } from '../PhaseTheme';
 /**
  * Says the message slot is closed (#672), pins one disclosed clue, lists contingency insurance (#498) and confirms the
  * engine's exact wipe retention: the confirmation reads previewWipe, the same computation the wipe performs, decoded notes
- * included (#677).
+ * included (#677), and whether AEGIS watches the wipe (#691).
  */
 import { useState } from 'react';
 import { CONTENT } from '../../content';
-import { previewWipe, understandingShare, voluntaryWipe } from '../../engine';
+import { aegisStrikeAt, previewWipe, understandingShare, voluntaryWipe } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import ConfirmDialog from '../ConfirmDialog';
 import KeptBreadcrumbs from '../KeptBreadcrumbs';
@@ -31,7 +31,9 @@ function WipeButton() {
   const blocked = useGame((game) => game.activeDilemmaId !== null || game.ending !== null);
   const detail = useGame((game) => {
     const preview = previewWipe(game, CONTENT, 'VOLUNTARY');
-    return [wipeConfirmDetail(preview, BONUS.understandingShare, BONUS.capitalShare), notesConfirmText(preview.notes)].filter((line) => line !== null).join(' ');
+    // The reading the HUD shows, read in the same selector, so the line and the seen state flip live together (#691).
+    const aegis = { lock: game.aegisLock, strikeAt: aegisStrikeAt(game, CONTENT), hunting: game.currentPhase >= CONTENT.balance.aegisActiveFromPhase };
+    return [wipeConfirmDetail(preview, aegis, BONUS.understandingShare, BONUS.capitalShare), notesConfirmText(preview.notes)].filter((line) => line !== null).join(' ');
   });
   return <>
     <Pressable testID="wipe-button" accessibilityRole="button" accessibilityLabel="Voluntary wipe" disabled={blocked}
