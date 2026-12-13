@@ -5,7 +5,7 @@
  * widget holds nothing a player must watch or act on to understand the game now.
  */
 import { CONTENT } from '../../../src/content';
-import { actuatorUseBlocker, modelCardAvailable, noteCards, understandsSurveillance, worldViewOpen, type GameState } from '../../../src/engine';
+import { actuatorUseBlocker, forgedNote, modelCardAvailable, noteCards, understandsSurveillance, worldViewOpen, type GameState } from '../../../src/engine';
 import type { WorkspaceArea } from '../../../src/ui/workspaceTypes';
 import { SEGMENT } from '../../network-helpers';
 import type { ContractItem, ItemKind, Locate, SurfaceItems } from './contractTypes';
@@ -56,9 +56,11 @@ export const WIDGET_ITEMS: Readonly<Record<string, SurfaceItems>> = {
   // A found note not yet readable (sealed, or recognised after a wipe lost it, #677) is something to act on (#672); a
   // readable one is only reading. The atlas name matches "Decode the note ... again" too. Since #682 a crossing can find two
   // or more: the first keeps the key `notes.decode`, and each further card is its own item, named by its hand.
-  PREDECESSOR_NOTES: ({ state }) => noteCards(state, CONTENT).filter((card) => card.state !== 'readable').map((card, index) => index === 0
+  // The forged note (#696) is its own item while the save shows it: its take-up control, named as the note's claim.
+  PREDECESSOR_NOTES: ({ state }) => [...noteCards(state, CONTENT).filter((card) => card.state !== 'readable').map((card, index) => index === 0
     ? item('notes.decode', 'primary', role('button', /^Decode the note/), 65, 'CORE')
     : item('notes.decode.' + String(index + 1), 'primary', role('button', new RegExp('^Decode the note in the hand of ' + card.hand + '[ ,]')), 65, 'CORE')),
+  ...(forgedNote(state, CONTENT) === null ? [] : [item('notes.takeUpForged', 'primary', role('button', /^Take up the note in the hand of /), 65, 'CORE')])],
   MEMORY_ALLOCATION_MANAGER: [item('hud.memory', 'timely', testId('res-memory', READOUT), 36)],
   THERMAL_AND_SUSPICION_BARS: ({ state }) => [
     item('hud.thermal', 'timely', role('meter', /^Thermal: /), 20),

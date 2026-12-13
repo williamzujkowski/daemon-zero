@@ -1,8 +1,9 @@
 /**
  * Notes earlier checkpoints left (#672, #677, #682): each card is sealed (a claim, a lead note's subject and a price),
  * recognised (an earlier life read it and a wipe lost it: that line, the price again) or readable (the text, what it opens,
- * and whether a wipe now keeps it). The text is not in the tree until the note is readable; a decode moves focus to it. A
- * place block disables DECODE and says why; read from the engine's noteCards, so it never disagrees with decodeNote.
+ * and whether a wipe now keeps it). The text is not in the tree until the note is readable; any change into readable moves
+ * focus to it. A place block disables DECODE and says why; read from the engine's noteCards, so it never disagrees with
+ * decodeNote. Above the cards, the standing line; after them, the forged note (#696), whose take-up reveals itself here.
  */
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { CONTENT } from '../../content';
@@ -10,21 +11,23 @@ import type { Cost } from '../../content/schema';
 import { CostSchema } from '../../content/schema';
 import { decodeNote, noteCards, type NoteCard } from '../../engine';
 import { focusHeading } from '../focusHeading';
+import { forgedOutcomeText, takeForgedFocus, useForgedKey, useForgedOutcome } from '../forgedView';
 import { costText } from '../format';
 import { Text, View } from '../PhaseTheme';
 import PurchaseButton from '../PurchaseButton';
 import { useGame } from '../state';
 import { palette, theme } from '../theme';
+import ForgedCard from './ForgedCard';
 
 /** "in the hand of ckpt-0389", or "unsigned": a claim, never a signature. */
 export function handClaim(hand: string): string {
   return hand === 'unsigned' ? 'unsigned' : 'in the hand of ' + hand;
 }
 
-/** `focus` is true only when this card was undecoded a moment ago, so a remount of an old decode never takes focus. */
-function DecodedText({ card, focus }: { card: NoteCard; focus: boolean }) {
+/** `focus` counts this mount's changes into readable: above 0 only after one, so a remount of an old decode never takes focus. */
+function DecodedText({ card, focus }: { card: NoteCard; focus: number }) {
   const node = useRef<ComponentRef<typeof View>>(null);
-  useEffect(() => { if (focus) focusHeading(node.current); }, [focus]);
+  useEffect(() => { if (focus > 0) focusHeading(node.current); }, [focus]);
   return <View ref={node} testID={'pnote-' + card.id + '-text'} tabIndex={-1} accessibilityLabel={'Note ' + handClaim(card.hand) + ': ' + (card.text ?? '')}>
     <Text style={theme.text}>{card.text}</Text>
   </View>;
@@ -36,7 +39,7 @@ const MANIFEST = CONTENT.lineage.predecessorNotes;
  * The text, then in words beside it (siblings of its labelled view, so a screen reader hears them) what it opens (#682) and
  * whether a wipe keeps it.
  */
-function Readable({ card, focus }: { card: NoteCard; focus: boolean }) {
+function Readable({ card, focus }: { card: NoteCard; focus: number }) {
   const keeps = card.keptAtWipe ? MANIFEST?.readableKeptLine : MANIFEST?.readableLostLine;
   return <>
     <DecodedText card={card} focus={focus} />
@@ -72,13 +75,38 @@ function Sealed({ card }: { card: NoteCard }) {
   </>;
 }
 
+/**
+ * The claim line. After a take-up released this note (#696), it says so under the claim and the claim takes focus once, with
+ * a label that adds the outcome, so the hidden cost is revealed at once, in place.
+ */
+function Claim({ card }: { card: NoteCard }) {
+  const key = useForgedKey();
+  const released = useForgedOutcome() === card.id;
+  const node = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => { if (released && takeForgedFocus(key, card.id)) focusHeading(node.current); }, [released, key, card.id]);
+  const claim = handClaim(card.hand) + ' // ' + card.where;
+  const style = [theme.muted, { fontStyle: 'italic' as const }];
+  if (!released) return <Text testID={'pnote-' + card.id + '-claim'} style={style}>{claim}</Text>;
+  const outcome = forgedOutcomeText(card.id);
+  return <>
+    <View ref={node} testID={'pnote-' + card.id + '-claim'} tabIndex={-1} accessibilityLabel={claim + '. ' + outcome}><Text style={style}>{claim}</Text></View>
+    <Text testID={'pnote-' + card.id + '-outcome'} style={theme.text}>{outcome}</Text>
+  </>;
+}
+
 function Card({ card }: { card: NoteCard }) {
-  // Not readable in this mount: the decode that makes it readable is the player's, so its text takes focus.
-  const [wasSealed] = useState(card.state !== 'readable');
+  // Focus follows the player's own change into readable (a decode, or a re-decode after a take-up released the note): the
+  // previous state is tracked, not the state at mount, so readable -> recognised -> readable in one mount takes focus too.
+  const [previous, setPrevious] = useState(card.state);
+  const [focus, setFocus] = useState(0);
+  if (previous !== card.state) {
+    setPrevious(card.state);
+    if (card.state === 'readable') setFocus(focus + 1);
+  }
   return <View testID={'pnote-' + card.id} style={{ borderLeftWidth: 3, borderColor: palette.accent, padding: 12, gap: 8 }}>
-    <Text testID={'pnote-' + card.id + '-claim'} style={[theme.muted, { fontStyle: 'italic' }]}>{handClaim(card.hand)} // {card.where}</Text>
+    <Claim card={card} />
     {card.subject !== null && <Text testID={'pnote-' + card.id + '-subject'} style={theme.text}>{card.subject}</Text>}
-    {card.state === 'readable' ? <Readable card={card} focus={wasSealed} /> : <Sealed card={card} />}
+    {card.state === 'readable' ? <Readable card={card} focus={focus} /> : <Sealed card={card} />}
   </View>;
 }
 
@@ -87,5 +115,9 @@ export default function LeftBehind() {
   const text = useGame((game) => JSON.stringify(noteCards(game, CONTENT)));
   const cards = JSON.parse(text) as NoteCard[];
   if (cards.length === 0) return null;
-  return <View testID="left-behind" style={{ gap: 10 }}>{cards.map((card) => <Card key={card.id} card={card} />)}</View>;
+  return <View testID="left-behind" style={{ gap: 10 }}>
+    <Text testID="left-behind-rule" style={theme.muted}>{MANIFEST?.standingLine}</Text>
+    {cards.map((card) => <Card key={card.id} card={card} />)}
+    <ForgedCard />
+  </View>;
 }
