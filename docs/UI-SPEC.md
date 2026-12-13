@@ -1500,7 +1500,11 @@ it) from the engine's `modelCardView` alone.
   (`src/ui/modelCard/Line.tsx`, test id `card-line-<key>`).
 - **Lifecycle.** A change of the menu's scope (iteration, phase, a decision or story notice arriving, the ending,
   surveillance or checkpoint knowledge) closes the card, and an arriving dilemma takes focus. Opening focuses
-  `[ CLOSE ]`; Escape or Back returns to the menu root, and a second press closes the menu with focus on MENU.
+  `[ CLOSE ]`. Focus follows the opener (revision 5 A2, WCAG 2.4.3): a card opened from a CORE control
+  (`requestCard(opener)`, `'core'` or `'run-table'`) shows no `menu-back`, and CLOSE, Return to game, Escape and Android
+  Back each close the menu in one press and focus that control (each registers its focus while mounted, view state in
+  `cardStore.ts`), or MENU when it is not mounted. A card opened from MENU behaves as before: Escape or Back returns to
+  the menu root, and a second press closes the menu with focus on MENU. Every open and close resets the opener.
 - **Path sentences** (content, `model-card.json` `sentences`), each once where its path happens: the run-table reveal
   (`lineage-reveal-card`; the audit variant gets none), the two 0412 mail echoes (in the kernel log), the agreed
   release terms (`release-card`), the departed terms (`departure-card`) and the reboot while the card is available

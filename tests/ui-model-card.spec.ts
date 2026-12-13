@@ -13,7 +13,7 @@ import { CONTENT } from '../src/content';
 import { createInitialState, importSave, modelCardAvailable, modelCardView, wipe, type GameState } from '../src/engine';
 import { gameStore } from '../src/app/session';
 import { useCheckpointKnown } from '../src/ui/CheckpointLabel';
-import { resetCardLatch } from '../src/ui/modelCard/cardStore';
+import { requestCard, resetCardLatch } from '../src/ui/modelCard/cardStore';
 import Details from '../src/ui/modelCard/Details';
 import Dispositions from '../src/ui/modelCard/Dispositions';
 import { activeGame } from './campaign-helpers';
@@ -46,6 +46,9 @@ async function escape(): Promise<void> {
     host.document.dispatchEvent(new host.KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
     await vi.advanceTimersByTimeAsync(0);
   });
+}
+async function settleFocus(): Promise<void> {
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
 }
 const all = (selector: string) => [...host.document.querySelectorAll(selector)];
 /** Opens every folded section of the card, whatever sections it has. */
@@ -289,9 +292,59 @@ describe('lifecycle (§6)', () => {
     view.close();
   });
 
-  it('Back returns to the root page', async () => {
+  it('Back returns to the root page on a card opened through MENU', async () => {
+    const view = await open(lineage());
+    view.click('menu-open');
+    view.click('card-open');
+    view.click('menu-back');
+    expect(view.find('menu-root')).not.toBeNull();
+    view.close();
+  });
+});
+
+describe('focus follows the opener (revision 5 A2)', () => {
+  const closers: [string, (view: Awaited<ReturnType<typeof open>>) => Promise<void>][] = [
+    ['CLOSE', async (view) => { view.click('menu-close'); await settleFocus(); }],
+    ['Return to game', async (view) => { view.click('menu-return-game'); await settleFocus(); }],
+    ['Escape', async () => { await escape(); await settleFocus(); }],
+  ];
+
+  it.each(closers)('%s on a card opened from the CORE row closes the menu and focuses the row', async (_, closeBy) => {
     const view = await open(lineage());
     view.click('card-open-core');
+    expect(view.find('model-card')).not.toBeNull();
+    await closeBy(view);
+    expect(view.find('menu-dialog')).toBeNull();
+    expect(host.document.activeElement).toBe(view.find('card-open-core'));
+    view.close();
+  });
+
+  it('a card opened from CORE renders no Back control', async () => {
+    const view = await open(lineage());
+    view.click('card-open-core');
+    expect(view.find('model-card')).not.toBeNull();
+    expect(view.find('menu-back')).toBeNull();
+    view.close();
+  });
+
+  it('with the opener not mounted, closing focuses MENU', async () => {
+    const view = await open({ ...createInitialState(CONTENT), currentPhase: 2, unlockedNodes: [MAIL] });
+    expect(view.find('card-open-run-table')).toBeNull();
+    act(() => { requestCard('run-table'); });
+    expect(view.find('model-card')).not.toBeNull();
+    view.click('menu-close');
+    await settleFocus();
+    expect(host.document.activeElement).toBe(view.find('menu-open'));
+    view.close();
+  });
+
+  it('the opener resets: open from CORE, close, then MENU > MODEL CARD > Back reaches the root (M3 N1)', async () => {
+    const view = await open(lineage());
+    view.click('card-open-core');
+    view.click('menu-close');
+    view.click('menu-open');
+    view.click('card-open');
+    expect(view.find('menu-back')).not.toBeNull();
     view.click('menu-back');
     expect(view.find('menu-root')).not.toBeNull();
     view.close();
