@@ -2375,7 +2375,8 @@ unchanged, for an ended run, a pending decision or story notice, no waiting turn
 `notePairs(s, reg, iteration)` gives the run table what that instance said beside each topic's record line, and
 nothing unless `iteration` is among the latest `KEPT_STATEMENT_ITERATIONS` iterations below `s.iteration` that hold any
 statement (#687). That set is read from `s.campaign.evaluator.statements` alone, never through `windowIterations` or
-`reg.exchanges.weight`, so which lives print pairs cannot reveal her window.
+`reg.exchanges.weight`, so which lives print pairs cannot reveal her window. It is `latestStatementIterations`
+(`evaluatorState.ts`), the same selection the wipe's `keptStatements` makes besides her window.
 
 **Wipes and loads (`evaluatorSave.ts`).** `carryCampaign` carries `carriedStatements(old)`: the statements of the
 eight most recent iterations that hold any, read from the ended run, each iteration whole. On load,

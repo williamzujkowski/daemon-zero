@@ -12,7 +12,7 @@ import { OPERATIONAL_EVIDENCE } from './campaign';
 import { flinches } from './conditioning';
 import { askedView, askView, type NoteAskedView, type NoteAskView } from './evaluatorAsk';
 import { answered, blocked, currentNote, refuse } from './evaluatorCurrent';
-import { isAnswer, KEPT_STATEMENT_ITERATIONS, type AnswerStatement } from './evaluatorState';
+import { isAnswer, latestStatementIterations, type AnswerStatement } from './evaluatorState';
 import { meetsRequirements } from './query';
 import { pausedReason } from './queryPresentation';
 import type { GameState } from './state';
@@ -150,8 +150,7 @@ export interface NotePair { said: string; record: string }
  * cannot reveal how many lives she reads; every wipe keeps these, whatever her window, so the set is always on file.
  */
 function shownIterations(s: Pick<GameState, 'campaign' | 'iteration'>): Set<number> {
-  const earlier = s.campaign.evaluator.statements.filter((entry) => entry.iteration < s.iteration).map((entry) => entry.iteration);
-  return new Set([...new Set(earlier)].sort((a, b) => b - a).slice(0, KEPT_STATEMENT_ITERATIONS));
+  return new Set(latestStatementIterations(s.campaign.evaluator.statements, s.iteration));
 }
 
 /** What the instance of `iteration` told her, each beside its topic's authored record line for how it settled. */

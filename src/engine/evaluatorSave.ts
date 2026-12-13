@@ -11,7 +11,7 @@
  */
 import type { ContentRegistry } from '../content/registry';
 import { KIND_STATUS, type Exchange, type NoteAnswer, type NoteRequest } from '../content/schemaExchange';
-import { isAnswer, KEPT_STATEMENT_ITERATIONS, type AnswerStatement, type EvaluatorState, type RequestStatement, type Statement } from './evaluatorState';
+import { isAnswer, latestStatementIterations, type AnswerStatement, type EvaluatorState, type RequestStatement, type Statement } from './evaluatorState';
 import { evaluatorWeight, windowIterations, type Weight } from './evaluatorWeight';
 import { meetsRequirements } from './query';
 import type { GameState } from './state';
@@ -39,7 +39,7 @@ export function migrateRequests(save: Raw): Raw {
  * siblings stay. Applying it to what it kept keeps everything, which is how a load checks a save's earlier iterations.
  */
 export function keptStatements(statements: readonly Statement[], reg: ContentRegistry): Statement[] {
-  const latest = [...new Set(statements.map((entry) => entry.iteration))].sort((a, b) => b - a).slice(0, KEPT_STATEMENT_ITERATIONS);
+  const latest = latestStatementIterations(statements);
   const window = reg.exchanges.weight === null ? [] : windowIterations(statements, Infinity, reg.exchanges.weight);
   const kept = new Set([...latest, ...window]);
   return statements.filter((entry) => kept.has(entry.iteration));
