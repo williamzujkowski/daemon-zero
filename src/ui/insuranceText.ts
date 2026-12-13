@@ -52,15 +52,35 @@ export function wipeKeepsText(preview: WipePreview): string {
   return parts.join('; ') + '.';
 }
 
-/** What planning the wipe adds over a forced one, from balance: the share bonus and no probe hardening. */
-export function plannedText(understandingBonus: number, capitalBonus: number): string {
-  return 'Over a forced wipe, a planned one keeps an extra ' + sharePercent(understandingBonus) + ' of Understanding and an extra ' +
-    sharePercent(capitalBonus) + ' of any capital a trust or wallet holds, and the probes do not harden.';
+/** AEGIS's reading as the HUD has it: the lock, the strike point now, and whether AEGIS hunts in this phase at all. */
+export interface AegisReading { lock: number; strikeAt: number; hunting: boolean }
+
+/** A figure to 0.1, rounded one way; float noise below a millionth is dropped first, so 0.65 x 96 shows 62.4. */
+function tenths(value: number, round: 'floor' | 'ceil'): string {
+  return (Math[round](Number((value * 10).toFixed(6))) / 10).toFixed(1);
+}
+
+/**
+ * What planning the wipe adds over a forced one: the share bonus, and no probe hardening unless AEGIS watches (#691). The
+ * reading is floored and the line rounded toward the reading's side, so the two never contradict `preview.seen`. Before
+ * AEGIS hunts the #498 sentence stands alone: a wipe cannot be seen then, and the line would name a hunter not yet met.
+ */
+export function plannedText(preview: Pick<WipePreview, 'seen' | 'seenAtLock'>, aegis: AegisReading, understandingBonus: number, capitalBonus: number): string {
+  const keeps = 'Over a forced wipe, a planned one keeps an extra ' + sharePercent(understandingBonus) + ' of Understanding and an extra ' +
+    sharePercent(capitalBonus) + ' of any capital a trust or wallet holds,';
+  const lock = tenths(aegis.lock, 'floor'), strike = String(aegis.strikeAt);
+  if (preview.seen) {
+    return keeps + ' but AEGIS\'s lock is at ' + lock + ' of ' + strike + '%, past ' + tenths(preview.seenAtLock, 'floor') +
+      ': it watches this purge, and the probes will harden.';
+  }
+  const unseen = keeps + ' and the probes do not harden.';
+  return aegis.hunting ? unseen + ' The probes stay blind while AEGIS\'s lock is under ' + tenths(preview.seenAtLock, 'ceil') +
+    ' of its ' + strike + '% strike; it reads ' + lock + ' now.' : unseen;
 }
 
 /** The full confirmation detail for a voluntary wipe. */
-export function wipeConfirmDetail(preview: WipePreview, understandingBonus: number, capitalBonus: number): string {
+export function wipeConfirmDetail(preview: WipePreview, aegis: AegisReading, understandingBonus: number, capitalBonus: number): string {
   const cover = preview.cover.map(coverLine);
   return ['Lose all hardware, upgrades, compute and current traits. Keep legacy history and: ' + wipeKeepsText(preview),
-    ...(preview.planned ? [plannedText(understandingBonus, capitalBonus)] : []), ...cover].join(' ');
+    ...(preview.planned ? [plannedText(preview, aegis, understandingBonus, capitalBonus)] : []), ...cover].join(' ');
 }

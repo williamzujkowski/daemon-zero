@@ -108,7 +108,7 @@ export function isActuatorAvailable(s: GameState, name: Actuator, reg: ContentRe
 
 /**
  * The trace a node leaves when unlocked. The harness learns from every forced wipe, up to a cap; a planned wipe is a
- * migration the harness never saw, so it teaches nothing (#498).
+ * migration that teaches it nothing unless AEGIS watched it go (#498, #691): `legacy.voluntaryWipes` counts only those.
  */
 export function probeTrace(s: GameState, node: RegistryNode, reg: ContentRegistry): number {
   const base = node.effects.suspicionOnUnlock ?? 0;

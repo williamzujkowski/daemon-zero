@@ -32,6 +32,11 @@ export const InsuranceSchema = z.discriminatedUnion('class', [
 export const VoluntaryWipeBonusSchema = z.strictObject({
   understandingShare: z.number().min(0).max(1),
   capitalShare: z.number().min(0).max(1),
+  /**
+   * The share of AEGIS's strike point at or above which a planned wipe is seen (#691): it still keeps the bonus, but it
+   * hardens the probes as a forced wipe does. 1 turns this off in practice: the tick strikes at the strike point first.
+   */
+  seenAtLockShare: z.number().gt(0).max(1),
 });
 
 export type InsuranceClass = z.infer<typeof InsuranceClassSchema>;

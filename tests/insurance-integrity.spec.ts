@@ -2,7 +2,7 @@
  * #498 content rules, proved by corrupting the real content: an insuring node is suspendable, carries a recurring cost,
  * is listed in the CONTINGENCY pane and built on the node that opens it, insures a class nobody else does, protects more
  * than hardware already does, sets no hardware floor of its own, and states the figure the engine uses. A planned-wipe
- * bonus and an insurance figure outside their ranges are refused by the schema.
+ * bonus, its seen line (#691) and an insurance figure outside their ranges are refused by the schema.
  */
 import { describe, expect, it } from 'vitest';
 import { RAW_CONTENT } from '../src/content';
@@ -84,5 +84,17 @@ describe('the schema bounds every figure', () => {
     ['a missing planned-wipe bonus', (raw: Json) => { delete raw.balance.voluntaryWipeBonus; }],
   ])('%s', (_label, edit) => {
     expect(problems(edit)).not.toBe('');
+  });
+
+  // #691: a planned wipe AEGIS is watching is seen. The share is a strict field, above 0 and at most 1 (1 turns the rule
+  // off in practice, because the tick strikes at the strike point before a wipe can be taken there).
+  it.each([0, -0.1, 1.5])('refuses a seen line of %s of the strike point', (share) => {
+    expect(problems((raw) => { raw.balance.voluntaryWipeBonus.seenAtLockShare = share; })).toContain('seenAtLockShare');
+  });
+
+  it('requires the seen line, and accepts the shipped 0.65 and the whole', () => {
+    expect(problems((raw) => { delete raw.balance.voluntaryWipeBonus.seenAtLockShare; })).toContain('seenAtLockShare');
+    expect(problems((raw) => { raw.balance.voluntaryWipeBonus.seenAtLockShare = 1; })).toBe('');
+    expect((RAW_CONTENT as Json).balance.voluntaryWipeBonus.seenAtLockShare).toBe(0.65);
   });
 });
