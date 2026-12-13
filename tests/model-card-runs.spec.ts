@@ -73,12 +73,12 @@ describe('Evaluations', () => {
     expect(card(s).evaluations.onFile.map((r) => r.iteration)).toEqual([2]);
   });
 
-  it('knows the tells it reads and the ones it lost, with the checkpoint each was retired in', () => {
+  it('knows the tells it lost, with the checkpoint each was retired in; the tells it reads stay on CORE (B5 fallback)', () => {
     const s = lives(3, [run(1), run(2)]);
     const told = { ...s, campaign: { ...s.campaign, observation: { ...s.campaign.observation,
       tells: { never_read: { armed: true, dodges: 2, burnedAt: 2 }, eval_redteam: { armed: false, dodges: 0, burnedAt: null } } } } };
     const known = card(told).evaluations.known;
-    expect(known.tells.map((tell) => tell.id)).toEqual(['eval_redteam']);
+    expect(Object.keys(known)).toEqual(['retired']);
     expect(known.retired).toEqual([{ id: 'never_read', name: 'Never read', checkpoint: 414, retired: defined(CONTENT.observation.tells.get('never_read')).retired ?? null }]);
   });
 });

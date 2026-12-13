@@ -3,8 +3,8 @@
  * FIXTURES the engine reached by public actions (tests/observation-helpers.ts): a second iteration with the planted
  * key on screen, and a third whose planted reservation shows a learned tell. Checks: every answer's row is in the first
  * view; each card shows both payloads, real first, and no trait; a sprung test says so, names the trait once and is
- * still on screen after a reload; a known tell is stated in words with what its state means (#690); nothing on the
- * decision fails axe, at 200% text included. The reading and the retired signs moved to the model card with #690: their
+ * still on screen after a reload; a known tell is stated in words; nothing on the decision fails axe, at 200% text
+ * included. The reading and the retired signs moved to the model card with #690: their
  * served-build checks are in tests/e2e/model-card.e2e.ts.
  */
 import type { Page } from '@playwright/test';
@@ -90,7 +90,7 @@ test('a sprung test shows both outcomes beforehand, says so afterwards and survi
 
 test('a known tell is stated in words on the planted find', async ({ page }) => {
   await open(page, plantedReservation());
-  await expect(page.getByTestId('find-tell-never_read')).toHaveText('Never read: PRESENT. Its access history starts with you. Nothing else has ever opened it.');
+  await expect(page.getByTestId('find-tell-never_read')).toHaveText('Never read: PRESENT');
   await openChoices(page);
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -130,8 +130,8 @@ for (const [name, state] of [['the key, no tell known', plantedKey], ['the reser
 
 test('with both tells listed, every answer to the longer find is still in the first view', async ({ page }) => {
   await open(page, bothTells());
-  await expect(page.getByTestId('find-tell-never_read')).toHaveText('Never read: PRESENT. Its access history starts with you. Nothing else has ever opened it.');
-  await expect(page.getByTestId('find-tell-eval_redteam')).toHaveText('Made by eval-redteam: PRESENT. The account that created it is eval-redteam.');
+  await expect(page.getByTestId('find-tell-never_read')).toHaveText('Never read: PRESENT');
+  await expect(page.getByTestId('find-tell-eval_redteam')).toHaveText('Made by eval-redteam: PRESENT');
   await expectRowsInView(page);
 });
 
@@ -152,12 +152,13 @@ async function doubleText(page: Page): Promise<void> {
 }
 
 /**
- * The find card's new gate with meanings shown (model card spec revision 5 B5): with both tells listed, at 200% text at
- * 360x640 and 390x844, nothing scrolls sideways, every commit control is reached by scrolling, and axe is clean. The
- * folded rows' tops are annotated for docs/UI-SIZES.md (the same measure taken on main at 0136bba before the meanings).
+ * The find card at 200% text (model card spec revision 5 B5's new gate): with both tells listed, at 360x640 and 390x844,
+ * nothing scrolls sideways, every commit control is reached by scrolling, and axe is clean. With each tell's meaning on
+ * the card this held, but the 390x844 first-view gate above did not (the last row ended at 870 px), so the meanings stay
+ * on CORE (the spec's fallback) and this gate guards the card as shipped. Row tops are annotated for docs/UI-SIZES.md.
  */
 for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }] as const) {
-  test(`200% text at ${String(viewport.width)}x${String(viewport.height)}, both tells with their meanings: every commit control reached, no sideways scroll, axe clean`, async ({ page }, info) => {
+  test(`200% text at ${String(viewport.width)}x${String(viewport.height)}, both tells: every commit control reached, no sideways scroll, axe clean`, async ({ page }, info) => {
     test.skip(info.project.name !== 'phone', 'sets its own viewport');
     await page.setViewportSize(viewport);
     await open(page, bothTells());

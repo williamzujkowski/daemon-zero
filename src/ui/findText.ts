@@ -18,13 +18,12 @@ export function findCountsText(finds: FindCounts | null): string {
 }
 
 /**
- * Present or absent, in words (no colour or icon carries it), then what that state means (spec revision 3 §5): the find
- * card is the only surface present at the decision. Measured with both tells shown (docs/UI-SIZES.md): every answer to the
- * longer find stays in the first view at 390x844 and 1440x900, and at 360x640 and 200% text every commit control is
- * reached with no sideways scroll.
+ * Present or absent, in words: no colour or icon carries it. One short line, so every answer stays in the first view: with
+ * each state's meaning added (model card spec revision 5 B5), the longer find's last answer ended at 870 px of 844 at
+ * 390x844, so the meanings stay in CORE's FINDS AND SIGNS fold (the spec's fallback; docs/UI-SIZES.md).
  */
 export function tellLineText(line: TellLine): string {
-  return line.name + ': ' + (line.present ? 'PRESENT. ' : 'absent. ') + line.meaning;
+  return line.name + ': ' + (line.present ? 'PRESENT' : 'absent');
 }
 
 const SIDE: Readonly<Record<BeliefSide, string>> = { shown: 'with a sign shown', notShown: 'with no sign shown' };

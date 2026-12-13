@@ -36,8 +36,9 @@ interface Measure { scroll: number; lastTop: number; firstPurchaseBottom: number
 /**
  * Measured on `main` at 0136bba (slice 01 and B0 merged; this spec's measure, run against that export: headless Chromium,
  * paused clock, initial scroll). `removed` is every child of CORE's run table that slice 02 takes away, each with the
- * table's 4 px gap: the ancestor rows, each life's row with its finds and pairs, the reserved row, the reading line and
- * the FINDS AND SIGNS fold (folded, as it starts).
+ * table's 4 px gap: the ancestor rows, each life's row with its finds and pairs, the reserved row and the reading line.
+ * The FINDS AND SIGNS fold stays (the B5 fallback: it keeps the signs read), so on signs-616 its measured 66 / 44 / 44 px
+ * and gap are not counted (main measured 477 / 436 / 281 with it).
  */
 const BASE: Readonly<Record<string, { scroll: number; lastTop: number; firstPurchaseBottom: number; removed: number }>> = {
   'life-3 360x640': { scroll: 3988, lastTop: 3857, firstPurchaseBottom: 1059, removed: 413 },
@@ -49,9 +50,9 @@ const BASE: Readonly<Record<string, { scroll: number; lastTop: number; firstPurc
   'it2-run-table 360x640': { scroll: 3160, lastTop: 3029, firstPurchaseBottom: 814, removed: 365 },
   'it2-run-table 390x844': { scroll: 3062, lastTop: 2950, firstPurchaseBottom: 814, removed: 346 },
   'it2-run-table 1440x900': { scroll: 2196, lastTop: 2136, firstPurchaseBottom: 753, removed: 210 },
-  'signs-616 360x640': { scroll: 2623, lastTop: 2473, firstPurchaseBottom: 616, removed: 477 },
-  'signs-616 390x844': { scroll: 2601, lastTop: 2489, firstPurchaseBottom: 692, removed: 436 },
-  'signs-616 1440x900': { scroll: 1694, lastTop: 1634, firstPurchaseBottom: 580, removed: 281 },
+  'signs-616 360x640': { scroll: 2623, lastTop: 2473, firstPurchaseBottom: 616, removed: 407 },
+  'signs-616 390x844': { scroll: 2601, lastTop: 2489, firstPurchaseBottom: 692, removed: 388 },
+  'signs-616 1440x900': { scroll: 1694, lastTop: 1634, firstPurchaseBottom: 580, removed: 233 },
 };
 
 /**
@@ -85,7 +86,7 @@ async function measure(page: Page): Promise<Measure> {
     const buttons = [...pane.querySelectorAll('[role="button"]')].map((button) => button.getBoundingClientRect().top);
     const unlock = doc.querySelector('[data-testid^="node-"][data-testid$="-unlock"]');
     const control = doc.querySelector('[data-testid="card-open-run-table"]');
-    const history = [...pane.querySelectorAll('[data-testid^="run-row-"]:not([data-testid="run-row-current"]), [data-testid^="run-finds-"], [data-testid^="run-said-"], [data-testid="observed-reading"], [data-testid="reference-observed-play"]')].length;
+    const history = [...pane.querySelectorAll('[data-testid^="run-row-"]:not([data-testid="run-row-current"]), [data-testid^="run-finds-"], [data-testid^="run-said-"], [data-testid="observed-reading"]')].length;
     return { scroll: box.scrollHeight, lastTop: Math.round(Math.max(...buttons) - origin + box.scrollTop),
       firstPurchaseBottom: Math.round(unlock?.getBoundingClientRect().bottom ?? NaN), history, added: control === null ? 0 : Math.round(control.getBoundingClientRect().height + 4) };
   });
@@ -110,7 +111,7 @@ for (const [name, stage] of Object.entries(STAGES)) {
       expect(now.added, key + ' what the slice adds').toBe(ADDED);
       // Net form (revision 5 B4): CORE shrinks by at least what slice 02 removed minus what it added.
       expect(now.scroll, key + ' CORE scroll height').toBeLessThanOrEqual(base.scroll - (base.removed - ADDED));
-      expect(now.history, key + ' no run history, reading or signs fold left on CORE').toBe(0);
+      expect(now.history, key + ' no run history or reading left on CORE').toBe(0);
     }
   });
 }
@@ -227,20 +228,21 @@ test('200% text at 360x640: MENU > MODEL CARD, every section open, no sideways s
 
 /**
  * Moved from observed-play.e2e.ts (revision 5 B8; revision 4 A7): on the 616 px save with signs known, the reading and
- * the retired list are on the card, not CORE, and both stay reachable at 360x640 and at 200% text.
+ * the retired list are on the card, and the signs still read stay folded on CORE (the B5 fallback); each stays
+ * reachable at 360x640 and at 200% text.
  */
-test('signs-616 at 360x640: the reading and the signs are on the card, reachable at 100% and 200% text, axe clean', async ({ page }, info) => {
+test('signs-616 at 360x640: the reading and the retired sign are on the card, reachable at 100% and 200% text, axe clean', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'sets its own 360x640 viewport');
   await open(page, STAGES['signs-616'] ?? { fixture: NOTE_FIXTURE }, { width: 360, height: 640 });
   await expect(page.getByTestId('observed-reading')).toHaveCount(0);
-  await expect(page.getByTestId('reference-observed-play')).toHaveCount(0);
+  await page.getByTestId('reference-observed-play').click();
+  await expect(page.getByTestId('observed-tell-eval_redteam')).toBeAttached();
+  await expect(page.getByTestId('observed-retired')).toHaveCount(0);
   await page.getByTestId('card-open-run-table').click();
   await page.getByTestId('reference-card-dispositions').click();
   await expect(page.getByTestId('card-line-observed-reading')).toContainText('With and without a sign: different.');
   await page.getByTestId('reference-card-evaluations').click();
   await expect(page.getByTestId('card-line-eval-retired-never_read')).toContainText('Never read, retired in ckpt-');
-  await expect(page.getByTestId('card-line-eval-tell-eval_redteam')).toBeAttached();
-  await expect(page.getByTestId('card-line-eval-tell-never_read')).toHaveCount(0);
   expect(await noSidewaysScroll(page)).toBeLessThanOrEqual(360);
   const audit = await axeReport(page);
   expect(audit.nativeTimers).toBe(true);

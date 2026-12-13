@@ -16,6 +16,7 @@ import { useComputeUnit, useGame } from '../state';
 import { palette, theme } from '../theme';
 import DisclosureText from '../DisclosureText';
 import KeptBreadcrumbs from '../KeptBreadcrumbs';
+import ObservedPlay from '../ObservedPlay';
 import LeftBehind from './LeftBehind';
 
 /** A run that ended under review is not a containment breach: the verdict follows its exit (dz-d11). */
@@ -84,8 +85,8 @@ function OpenCard() {
 
 /**
  * CORE's run table (spec revision 3 §8 slice 02; revision 5 B3, B4): the scale line counting every checkpoint before this
- * one, "(this is you)", what this instance retained and its receipts, and the control to the model card, whose Evaluations
- * and Incidents now hold the history. The reveal (`prefix="reveal-"`) keeps the full table.
+ * one, "(this is you)", what this instance retained and its receipts, the signs read (the B5 fallback), and the control to
+ * the model card, whose Evaluations and Incidents now hold the history. The reveal (`prefix="reveal-"`) keeps the full table.
  */
 export function RunTable({ prefix = '' }: { prefix?: string }) {
   const iteration = useGame((game) => game.iteration);
@@ -96,6 +97,8 @@ export function RunTable({ prefix = '' }: { prefix?: string }) {
     <Text testID="run-row-current" style={theme.heading}>{checkpointTag(current)}  {CONTENT.narrative.runVerdicts.RUNNING}  (this is you)</Text>
     <Reorientation />
     <FollowUpReceipts />
+    {/* The signs read stay here, folded, under the spec's fallback (revision 5 B5). */}
+    <ObservedPlay />
     <OpenCard />
   </View>;
 }

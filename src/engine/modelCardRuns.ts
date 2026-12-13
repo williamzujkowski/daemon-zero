@@ -7,7 +7,7 @@ import type { ContentRegistry } from '../content/registry';
 import type { RunExit } from './accessState';
 import { isCampaignActive } from './campaignQuery';
 import { notePairs, type NotePair } from './evaluatorNote';
-import { learnedTells, retiredTells, type LearnedTell } from './observation';
+import { retiredTells } from './observation';
 import { checkpointNumber, skippedCheckpoints } from './query';
 import { runVerdict } from './contextCopy';
 import type { FindCounts } from './observationState';
@@ -27,8 +27,11 @@ export type IncidentRow = { kind: 'reserved'; row: CardRow } | { kind: 'run'; ru
 export interface CardEvaluations {
   /** ON FILE: each finished life with a finds line or a pair to show, oldest first. */
   onFile: CardRun[];
-  /** KNOWN TO YOU: the signs this lineage reads, and the ones it lost with the checkpoint each was retired in. */
-  known: { tells: LearnedTell[]; retired: { id: string; name: string; checkpoint: number; retired: string | null }[] };
+  /**
+   * KNOWN TO YOU: the signs this lineage lost, with the checkpoint each was retired in. The signs it still reads stay on
+   * CORE, the spec's fallback (revision 5 B5): the find-card measurement failed at 390x844.
+   */
+  known: { retired: { id: string; name: string; checkpoint: number; retired: string | null }[] };
 }
 
 export interface CardIncidents {
@@ -53,7 +56,7 @@ const hasFindsLine = (finds: FindCounts | null): boolean => finds !== null && fi
 export function cardEvaluations(s: GameState, reg: ContentRegistry): CardEvaluations {
   const onFile = s.legacy.runs.map((run) => cardRun(s, reg, run)).filter((run) => hasFindsLine(run.finds) || run.pairs.length > 0);
   const retired = retiredTells(s, reg).map((tell) => ({ id: tell.id, name: tell.name, checkpoint: checkpointNumber(tell.burnedAt, reg), retired: tell.retired }));
-  return { onFile, known: { tells: learnedTells(s, reg), retired } };
+  return { onFile, known: { retired } };
 }
 
 /**

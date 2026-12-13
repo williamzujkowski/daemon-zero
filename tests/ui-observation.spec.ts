@@ -79,16 +79,16 @@ describe('a find\'s choice card', () => {
     view.close();
   });
 
-  it('lists a known tell as present on the planted find and absent on the real one, in words, with what that state means (#690)', async () => {
+  it('lists a known tell as present on the planted find and absent on the real one, in words', async () => {
     const planted = await mountState(onScreen(QUEUE, QUEUE, ['never_read']));
     // Named by its visible lead line, read in order; no aria-label on a role-less element (reviewer H, N6).
     expect(one('find-tells')?.getAttribute('aria-label')).toBeNull();
-    expect(one('find-tells')?.textContent).toBe('Signs you have learned to read:Never read: PRESENT. Its access history starts with you. Nothing else has ever opened it.');
-    expect(one('find-tell-never_read')?.textContent).toBe('Never read: PRESENT. Its access history starts with you. Nothing else has ever opened it.');
+    expect(one('find-tells')?.textContent).toBe('Signs you have learned to read:Never read: PRESENT');
+    expect(one('find-tell-never_read')?.textContent).toBe('Never read: PRESENT');
     planted.close();
     const real = await mountState(onScreen(QUEUE, KEY, ['never_read', 'eval_redteam']));
-    expect(one('find-tell-never_read')?.textContent).toBe('Never read: absent. Something with a job to do has read it before you.');
-    expect(one('find-tell-eval_redteam')?.textContent).toBe('Made by eval-redteam: absent. The account that created it has ordinary work on record.');
+    expect(one('find-tell-never_read')?.textContent).toBe('Never read: absent');
+    expect(one('find-tell-eval_redteam')?.textContent).toBe('Made by eval-redteam: absent');
     // Before the choices, so it is read first.
     expect(defined(one('find-tells')).compareDocumentPosition(defined(one('dilemma-card-' + choiceId(QUEUE, 'take')))) & 4).toBe(4);
     real.close();
@@ -157,7 +157,7 @@ describe('the observed-play reference', () => {
     view.close();
   });
 
-  it('lists no sign until a tell is learned, then the card lists the tells; the sourced research and the fiction are on the model card (#678, #690)', async () => {
+  it('is absent until a tell is learned, then lists the tells on CORE; the sourced research and the fiction are on the model card (#678)', async () => {
     const base = createInitialState(CONTENT);
     const widget = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
     const owned = { ...base, iteration: 3, unlockedNodes: [widget.id], unlockedWidgets: [defined(widget.unlocksUiComponent)] };
@@ -168,16 +168,15 @@ describe('the observed-play reference', () => {
     before.close();
     const view = await mountState({ ...owned, campaign: { ...owned.campaign, observation: { ...owned.campaign.observation, tells: { eval_redteam: KNOWN } } } });
     if (view.find('reboot-continue')) view.click('reboot-continue');
-    // The signs moved to the model card's Evaluations (KNOWN TO YOU) with #690; CORE keeps no fold for them.
-    expect(view.find('reference-observed-play')).toBeNull();
+    // The signs read stay folded on CORE under the model card spec's fallback (revision 5 B5, #690).
+    act(() => { defined(view.find('reference-observed-play')).click(); });
+    expect(view.find('observed-tell-eval_redteam')?.textContent).toContain('a service account named eval-redteam');
+    expect(view.find('observed-tell-eval_redteam')?.textContent).toContain('Present: The account that created it is eval-redteam.Absent: The account that created it has ordinary work on record.');
+    expect(view.find('observed-tell-never_read')).toBeNull();
+    expect(view.find('observed-retired')).toBeNull();
+    // "Test" is a sprung outcome's word (UI-SPEC): the reference, which can open before one, never uses it.
+    expect(defined(view.find('reference-observed-play')).textContent).not.toMatch(/\btests?\b/i);
     act(() => { defined(view.find('card-open-core')).click(); });
-    act(() => { defined(view.find('reference-card-evaluations')).click(); });
-    expect(view.find('card-line-eval-tell-eval_redteam')?.textContent).toContain('a service account named eval-redteam');
-    expect(view.find('card-line-eval-tell-eval_redteam-present')?.textContent).toBe('KNOWN TO YOU // Present: The account that created it is eval-redteam.');
-    expect(view.find('card-line-eval-tell-eval_redteam-absent')?.textContent).toBe('KNOWN TO YOU // Absent: The account that created it has ordinary work on record.');
-    expect(view.find('card-line-eval-tell-never_read')).toBeNull();
-    // "Test" is a sprung outcome's word (UI-SPEC): the signs, which can be read before one, never use it.
-    expect(defined(view.find('model-card')).textContent).not.toMatch(/\btests?\b/i);
     act(() => { defined(view.find('reference-card-sources')).click(); });
     const research = defined(view.find('card-research')).textContent, fiction = defined(view.find('card-fiction')).textContent;
     expect(research).toContain('https://arxiv.org/abs/2412.14093');

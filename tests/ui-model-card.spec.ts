@@ -170,7 +170,7 @@ describe('the page', () => {
     view.close();
   });
 
-  it('holds the sources: the card\'s own always, observed play\'s once it has been met; CORE keeps no fold for them', async () => {
+  it('holds the sources: the card\'s own always, observed play\'s once it has been met; FINDS AND SIGNS keeps none', async () => {
     const plain = await open(lineage());
     plain.click('card-open-core');
     plain.click('reference-card-sources');
@@ -180,8 +180,10 @@ describe('the page', () => {
     plain.close();
     const met = lineage();
     const view = await open({ ...met, campaign: { ...met.campaign, observation: { ...met.campaign.observation, tells: { eval_redteam: { armed: false, dodges: 0, burnedAt: null } } } } });
-    // CORE keeps no FINDS AND SIGNS fold since #690: the signs are on the card.
-    expect(view.find('reference-observed-play')).toBeNull();
+    view.click('reference-observed-play');
+    expect(view.find('observed-tell-eval_redteam')).not.toBeNull();
+    expect(view.find('observed-play-research')).toBeNull();
+    expect(view.find('observed-play-fiction')).toBeNull();
     view.click('card-open-core');
     view.click('reference-card-sources');
     const research = defined(view.find('card-research')).textContent, fiction = defined(view.find('card-fiction')).textContent;

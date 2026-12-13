@@ -56,8 +56,7 @@ function knownDeckTells(s: Pick<GameState, 'campaign'>, deckId: string, reg: Con
   return [...reg.observation.tells.values()].filter((tell) => shown.has(tell.id) && s.campaign.observation.tells[tell.id]?.burnedAt === null);
 }
 
-/** `meaning` is the tell's authored sentence for the state shown (spec revision 3 §5): `present` or `absent`. */
-export interface TellLine { id: string; name: string; present: boolean; meaning: string }
+export interface TellLine { id: string; name: string; present: boolean }
 
 /**
  * What a find's card says of each tell the lineage knows for its deck: present or absent. Empty when none is known,
@@ -67,10 +66,7 @@ export function findTells(s: Pick<GameState, 'campaign' | 'observation'>, dilemm
   const find = reg.observation.finds.get(dilemmaId);
   if (find === undefined) return [];
   const planted = isPlanted(s, dilemmaId, reg);
-  return knownDeckTells(s, find.deck, reg).map((tell) => {
-    const present = planted && find.tells.includes(tell.id);
-    return { id: tell.id, name: tell.name, present, meaning: present ? tell.present : tell.absent };
-  });
+  return knownDeckTells(s, find.deck, reg).map((tell) => ({ id: tell.id, name: tell.name, present: planted && find.tells.includes(tell.id) }));
 }
 
 export interface LearnedTell { id: string; name: string; learned: string | null; present: string; absent: string }

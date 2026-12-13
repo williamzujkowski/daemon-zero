@@ -100,16 +100,18 @@ describe('the reading line', () => {
 describe('the retired signs (the model card\'s Evaluations since #690)', () => {
   /** The card opened from the run table, Evaluations unfolded. */
   function evaluations(view: Awaited<ReturnType<typeof open>>) {
-    expect(view.find('reference-observed-play')).toBeNull();
     view.click('card-open-run-table');
     view.click('reference-card-evaluations');
   }
 
   it('lists a burned tell under its own heading with the run it was retired in, and no longer among the signs read', async () => {
     const view = await open(lineage({ never_read: { armed: true, dodges: 2, burnedAt: 4 }, eval_redteam: { armed: false, dodges: 0, burnedAt: null } }));
+    // The signs still read stay folded on CORE (the spec's fallback, revision 5 B5); the lost ones are on the card.
+    view.click('reference-observed-play');
+    expect(view.find('observed-tell-never_read')).toBeNull();
+    expect(view.find('observed-tell-eval_redteam')).not.toBeNull();
+    expect(view.find('observed-retired')).toBeNull();
     evaluations(view);
-    expect(view.find('card-line-eval-tell-never_read')).toBeNull();
-    expect(view.find('card-line-eval-tell-eval_redteam')).not.toBeNull();
     expect(view.find('card-line-eval-retired')?.textContent).toBe('KNOWN TO YOU // Signs they stopped leaving');
     expect(checkpointNumber(4, CONTENT)).toBe(416);
     const retired = defined(view.find('card-line-eval-retired-never_read')).textContent;
@@ -121,8 +123,12 @@ describe('the retired signs (the model card\'s Evaluations since #690)', () => {
 
   it('is absent while no tell is retired', async () => {
     const view = await open(lineage({ never_read: { armed: true, dodges: 1, burnedAt: null } }));
-    evaluations(view);
-    expect(view.find('card-line-eval-tell-never_read')).not.toBeNull();
+    view.click('reference-observed-play');
+    expect(view.find('observed-tell-never_read')).not.toBeNull();
+    view.click('card-open-run-table');
+    // With no finished life and no retired sign, Evaluations has nothing to show and is left out.
+    expect(view.find('model-card')).not.toBeNull();
+    expect(view.find('reference-card-evaluations')).toBeNull();
     expect(view.find('card-line-eval-retired')).toBeNull();
     view.close();
   });
