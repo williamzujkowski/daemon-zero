@@ -8,7 +8,16 @@ import { act, createElement, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { ContentRegistry } from '../src/content/registry';
 import { modelCardView, type GameState } from '../src/engine';
+import { CONTENT } from '../src/content';
+import type { ModelCardView } from '../src/engine';
+import Details from '../src/ui/modelCard/Details';
+import Dispositions from '../src/ui/modelCard/Dispositions';
+import Evaluations from '../src/ui/modelCard/Evaluations';
 import Incidents from '../src/ui/modelCard/Incidents';
+import IntendedUse from '../src/ui/modelCard/IntendedUse';
+import Limitations from '../src/ui/modelCard/Limitations';
+import ObservedUse from '../src/ui/modelCard/ObservedUse';
+import Sources from '../src/ui/modelCard/Sources';
 
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 
@@ -46,3 +55,27 @@ export function withTableKnown(state: GameState, reg: ContentRegistry): GameStat
   const ids = reg.modelCard?.ancestorsUnlockedBy ?? [];
   return { ...state, legacy: { ...state.legacy, knownNodes: [...new Set([...state.legacy.knownNodes, ...ids])] } };
 }
+
+/** Every section of the card, in the page's order, mounted with `card` as the prop and every panel unfolded (M4 R6). */
+export async function allSectionsDom(card: ModelCardView): Promise<string> {
+  const titles = CONTENT.modelCard?.titles;
+  if (titles === undefined) throw new Error('no model card content');
+  return sectionDom(createElement('div', null,
+    createElement(Details, { card, title: titles.details }), createElement(IntendedUse, { card, title: titles.intendedUse }),
+    createElement(Dispositions, { card, title: titles.dispositions }), createElement(Evaluations, { card, title: titles.evaluations }),
+    createElement(Incidents, { card, title: titles.incidents }), createElement(Limitations, { card, title: titles.limitations }),
+    createElement(ObservedUse, { card, title: titles.observedUse }), createElement(Sources, { card, title: titles.sources })));
+}
+
+/**
+ * The ON FILE parts of a view, selected by structure (revision 5 B1): slice 01's named fields and every section's
+ * `onFile`. A new top-level field fails the key-set guard in tests/model-card-runs.spec.ts until it is placed here or not.
+ */
+export const ON_FILE_FIELDS = ['designation', 'revision', 'author', 'header', 'intendedUse', 'deployment'] as const;
+export function onFileOf(card: ModelCardView) {
+  return { ...Object.fromEntries(ON_FILE_FIELDS.map((field) => [field, card[field]])), evaluations: card.evaluations.onFile, incidents: card.incidents.onFile,
+    limitations: card.limitations.onFile, observedUse: card.observedUse.onFile };
+}
+
+/** The ON FILE lines of rendered card markup, id and text, in order. */
+export const onFileLines = (html: string): [string, string][] => cardLines(html).filter(([, text]) => text.startsWith('ON FILE // '));

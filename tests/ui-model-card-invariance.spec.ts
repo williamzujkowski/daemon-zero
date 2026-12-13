@@ -7,8 +7,9 @@
  * section unfolded wherever the difference is in the save. I3 (a Report on a planted and a real deal) is in
  * tests/ui-observation-tells.spec.ts, beside the screen test it extends.
  *
- * Slice 01 renders Details, Intended use, Dispositions with the reading, and Sources. The per-run Evaluations (verdicts,
- * finds, said/record pairs) and incidents arrive in slice 02, which extends I1, I2, I4 and I5 to them.
+ * Slice 02 (#690) adds Evaluations, Incidents, Limitations and Observed use; I4 here unfolds them too. The DOM-level I1
+ * and I2, I3 across the wipe, I5 for marks, I6-I8 are in tests/ui-model-card-records.spec.ts, and I1c in
+ * tests/ui-run-table-window.spec.ts.
  */
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
@@ -32,7 +33,8 @@ async function cardDom(state: GameState): Promise<string> {
   const view = await mountState(state, { width: 390, height: 844 });
   if (view.find('reboot-continue')) view.click('reboot-continue');
   view.click('card-open-core');
-  for (const id of ['card-intended', 'card-dispositions', 'card-sources']) view.click('reference-' + id);
+  // Every section the card shows, slice 02's included (revision 5 B6: I4 applies to every new section).
+  for (const toggle of [...host.document.querySelectorAll('[data-testid="model-card"] [data-testid^="reference-card-"][aria-expanded="false"]')]) view.click(defined(toggle.getAttribute('data-testid')));
   const html = defined(view.find('model-card')).outerHTML;
   view.close();
   return html;

@@ -308,13 +308,15 @@ describe('focus follows the opener (revision 5 A2)', () => {
     ['Escape', async () => { await escape(); await settleFocus(); }],
   ];
 
-  it.each(closers)('%s on a card opened from the CORE row closes the menu and focuses the row', async (_, closeBy) => {
+  const cases = (['card-open-core', 'card-open-run-table'] as const).flatMap((opener) => closers.map(([name, closeBy]) => [opener, name, closeBy] as const));
+  it.each(cases)('from %s, %s closes the menu in one press and focuses that opener', async (opener, _, closeBy) => {
     const view = await open(lineage());
-    view.click('card-open-core');
+    view.click(opener);
     expect(view.find('model-card')).not.toBeNull();
+    expect(view.find('menu-back')).toBeNull();
     await closeBy(view);
     expect(view.find('menu-dialog')).toBeNull();
-    expect(host.document.activeElement).toBe(view.find('card-open-core'));
+    expect(host.document.activeElement).toBe(view.find(opener));
     view.close();
   });
 

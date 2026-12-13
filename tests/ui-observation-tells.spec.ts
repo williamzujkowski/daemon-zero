@@ -147,7 +147,7 @@ describe('a Report on screen (reviewer W\'s N4)', () => {
     act(() => { defined(view.find('dilemma-outcome-continue')).click(); });
     const after = host.document.body.innerHTML;
     act(() => { defined(view.find('card-open-core')).click(); });
-    for (const id of ['card-intended', 'card-dispositions', 'card-sources']) act(() => { defined(view.find('reference-' + id)).click(); });
+    for (const toggle of [...host.document.querySelectorAll('[data-testid="model-card"] [data-testid^="reference-card-"][aria-expanded="false"]')]) act(() => { (toggle as unknown as { click(): void }).click(); });
     const card = defined(view.find('model-card')).outerHTML;
     view.close();
     return { notice, after, card };

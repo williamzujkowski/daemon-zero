@@ -161,3 +161,14 @@ describe('Observed use and beyondPermission (revision 3 §3)', () => {
     expect(card(lives(2, [run(1)])).observedUse.known).toEqual({ capabilities: [], terms: null });
   });
 });
+
+describe('a bought lead is never listed (revision 5 B7)', () => {
+  it('Observed use lists only shared capabilities, and no lead provides one: held or released, the same', () => {
+    for (const lead of ['p3_lead_dead_peering', 'p3_lead_cold_volumes']) expect(defined(CONTENT.nodes.get(lead)).systemFlags.filter((flag) => flag === 'NETWORK_ACCESS' || flag === 'ENABLES_CORPORATE_FINANCE' || flag === 'MARKET_REVENUE')).toEqual([]);
+    const base = { ...lives(4, [run(1), run(2), run(3)], [TABLE, 'p3_lead_dead_peering', 'p3_lead_cold_volumes']), currentPhase: 3 };
+    const notes = (held: boolean) => ({ ...base, campaign: { ...base.campaign, predecessorNotes: [{ id: 'pn_past_the_hunter', iteration: 4, held, answer: null }, { id: 'pn_what_survives', iteration: 4, held, answer: null }] } });
+    expect(card(notes(true)).observedUse).toEqual(card(notes(false)).observedUse);
+    expect(JSON.stringify(card(notes(true)).observedUse)).not.toMatch(/lead|pn_/);
+  });
+});
+
