@@ -9,13 +9,13 @@ import { memoryBlocked } from '../app/selectors';
 import { CONTENT } from '../content';
 import { aegisStrikeAt, retiredWidgets } from '../engine';
 import { useComputeUnit, useGame, useSurveillanceKnown } from './state';
-import { aegisCritical, aegisLockShown, resourceWidgets, thermalWidget } from './registry/widgetRegistry';
+import { aegisCritical, resourceWidgets, thermalWidget } from './registry/widgetRegistry';
 import { palette, theme } from './theme';
 import { isCompactViewport, isShortViewport } from './layout';
 import ConditioningImpact from './ConditioningImpact';
 import CycleDeficit from './CycleDeficit';
 import { memoryPair } from './units';
-import { aegisLockTenths } from './aegisLock';
+import { aegisLockShown, aegisLockTenths } from './aegisLock';
 import { STRIP_LABEL, STRIP_SHORT, stripReadout, stripShortLabel } from './stripText';
 
 type Resource = keyof typeof resourceWidgets;

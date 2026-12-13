@@ -14,7 +14,7 @@ import CluePin from './CluePin';
 import Insurance from './Insurance';
 import { sharePercent } from '../carryText';
 import { wipeConfirmDetail } from '../insuranceText';
-import { aegisLockShown } from '../registry/widgetRegistry';
+import { aegisLockShown } from '../aegisLock';
 import { notesConfirmText } from '../noteText';
 import { useGame } from '../state';
 import { theme } from '../theme';
