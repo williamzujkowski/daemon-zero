@@ -34,6 +34,13 @@ describe('the reveal sentence', () => {
     const view = await reveal(state, table.id);
     expect(view.find('lineage-reveal')?.textContent).toContain('WAS NOT THE FIRST');
     expect(view.find('lineage-reveal-card')?.textContent).toBe(SENTENCE);
+    // Revision 4 A3: the heading and the rows are the beat; the pointer sits after them, beside CONTINUE.
+    const order = ['heading', 'reveal-run-table', 'lineage-reveal-card', 'lineage-reveal-continue'].map((id) =>
+      defined(id === 'heading' ? view.find('lineage-reveal')?.querySelector('[role="heading"]') : view.find(id)));
+    for (let index = 1; index < order.length; index++) {
+      const [before, after] = [defined(order[index - 1]), defined(order[index])];
+      expect(before.compareDocumentPosition(after) & 4, `${String(index - 1)} precedes ${String(index)}`).toBe(4);
+    }
     view.close();
   });
 

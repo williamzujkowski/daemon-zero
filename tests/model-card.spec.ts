@@ -113,6 +113,18 @@ describe('the ancestors wait for the run table (M1 R1)', () => {
   });
 });
 
+describe('ckpt-0414 on run 2 is a clue (revision 4 A4)', () => {
+  it('a run-2 save that remembers the mail but not the run table reads ckpt-0414, with no ancestors', () => {
+    const run2 = wipe({ ...owning([MAIL]), currentPhase: 2 }, CONTENT, 'caught', 'SUSPICION');
+    expect(run2.iteration).toBe(2);
+    expect(run2.legacy.knownNodes).toContain(MAIL);
+    expect(run2.legacy.knownNodes).not.toContain(TABLE);
+    const card = view(run2);
+    expect(card.designation).toBe(414);
+    expect(card.ancestorsKnown).toBe(false);
+  });
+});
+
 describe('KNOWN TO YOU and REFERENCE', () => {
   it('carries the dispositions and the reading exactly as their CORE sources state them', () => {
     const s = owning([TABLE]);

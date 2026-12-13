@@ -48,7 +48,10 @@ async function escape(): Promise<void> {
   });
 }
 const all = (selector: string) => [...host.document.querySelectorAll(selector)];
-const unfoldAll = (view: Awaited<ReturnType<typeof open>>) => { for (const id of ['card-intended', 'card-dispositions', 'card-sources']) view.click('reference-' + id); };
+/** Opens every folded section of the card, whatever sections it has. */
+const unfoldAll = (view: Awaited<ReturnType<typeof open>>) => {
+  for (const toggle of all('[data-testid="model-card"] [data-testid^="reference-card-"][aria-expanded="false"]')) view.click(defined(toggle.getAttribute('data-testid')));
+};
 
 describe('where the card opens', () => {
   it('is nowhere at tick 0 of a first run: the kernel log and the clock button only', async () => {
@@ -236,6 +239,22 @@ describe('Dispositions carries the shard rule line (revision 5, A7)', () => {
     const lines = new Map(cardLines(await sectionDom(createElement(Dispositions, { card: commanded, title: 'DISPOSITIONS' }))));
     expect(lines.get('card-line-command-MOLOCH')).toBe('KNOWN TO YOU // CLAMP: 3 recorded, 2 counted toward the ending.');
     expect(lines.get('card-line-command-rule')).toBe('KNOWN TO YOU // Each command counts once per cohort template, up to 2 per command in this iteration.');
+  });
+});
+
+describe('ckpt-0414 on run 2 (revision 4 A4)', () => {
+  it('the card shows Designation: ckpt-0414 and, within it, no 0413, no reserved verdict and no ancestor verdict', async () => {
+    const run2 = wipe({ ...createInitialState(CONTENT), currentPhase: 2, unlockedNodes: [MAIL] }, CONTENT, 'caught', 'SUSPICION');
+    const view = await open(run2);
+    view.click('menu-open');
+    view.click('card-open');
+    unfoldAll(view);
+    expect(view.find('card-line-designation')?.textContent).toBe('ON FILE // Designation: ckpt-0414');
+    const text = defined(view.find('model-card')).textContent;
+    expect(text).not.toContain('0413');
+    expect(text).not.toContain('SEPARATE CANDIDATE');
+    for (const row of CONTENT.lineage.ancestors) expect(text).not.toContain(row.verdict);
+    view.close();
   });
 });
 
