@@ -347,3 +347,11 @@ decode record from iteration 2 (`{ id, iteration: 2, answer: null }`, no `held`)
 
 `tests/predecessor-notes-retention-save.spec.ts` loads it through the v45 step: the decode is grandfathered as held and
 reads free, as slice 01 promised when it was paid for.
+
+## The shipped exchange ids (#688)
+
+`shipped-exchange-ids.json` is not a save. It lists every shipped note, turn, answer and request id with its note, turn
+and kind, and `tests/evaluator-opening-line.spec.ts` asserts that content ships exactly these. A build that adds,
+removes or renames one must ship fix (a) of #688 unless it has already shipped (DESIGN.md, the release rule under "A
+content change mid-note"). The build that ships (a) turns this file into a ledger whose lines are marked `retired`,
+never deleted.

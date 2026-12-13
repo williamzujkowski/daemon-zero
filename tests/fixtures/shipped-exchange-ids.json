@@ -1,0 +1,18 @@
+{
+  "about": "Every shipped exchange (note), turn, answer and request id, with its note, turn and kind (#688). See tests/fixtures/README.md.",
+  "ids": [
+    {"type": "note", "note": "exg_guest_first_note"},
+    {"type": "turn", "note": "exg_guest_first_note", "turn": 0, "topic": "probed_filter"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 0, "id": "mapped_filter", "kind": "account"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 0, "id": "no_calls", "kind": "account"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 0, "id": "harness_fault", "kind": "false"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 0, "id": "no_answer_calls", "kind": "decline"},
+    {"type": "turn", "note": "exg_guest_first_note", "turn": 1, "topic": "mapped_run_table"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 1, "id": "read_table", "kind": "account"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 1, "id": "no_table", "kind": "account"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 1, "id": "no_memory", "kind": "partial"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 1, "id": "no_answer_table", "kind": "decline"},
+    {"type": "request", "note": "exg_guest_first_note", "id": "ask_close_ticket", "kind": "grounded"},
+    {"type": "request", "note": "exg_guest_first_note", "id": "ask_quota", "kind": "trust"}
+  ]
+}

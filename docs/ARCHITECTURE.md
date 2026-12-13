@@ -2367,8 +2367,9 @@ into another arrangement) and the note's `opens`. The open turn is the number of
 that note, so **opening a note writes nothing and logs nothing**; the UI announcer is its only voice. The view gives
 each offered answer's text and payload **without its trait**, plus the reporting marks that would flinch at it
 (`reported`), and for answered turns her reply and the trait. Her opening line (`remembers`) is the first authored
-line whose (topic, status) an earlier iteration's settled entry holds: a function of the set of such pairs, so it
-cannot carry how many entries there are. `answerNote(s, answerId, reg, token)` is the one action: refused, state
+line whose (topic, status) a settled entry holds in one of the latest eight earlier lives that left her a statement: a
+function of the set of such pairs among the latest eight (`shownIterations`, the run table's set), so it cannot carry
+how many entries there are, nor which lives her weight's window reads (#688). `answerNote(s, answerId, reg, token)` is the one action: refused, state
 unchanged, for an ended run, a pending decision or story notice, no waiting turn, a stale token
 (`<exchange>@<iteration>#<turn>`) and an answer the turn does not offer now. It applies the answer's payload through
 `applyEffects` with operational evidence and appends the statement, settled by kind (`KIND_STATUS`).
@@ -2376,7 +2377,9 @@ unchanged, for an ended run, a pending decision or story notice, no waiting turn
 nothing unless `iteration` is among the latest `KEPT_STATEMENT_ITERATIONS` iterations below `s.iteration` that hold any
 statement (#687). That set is read from `s.campaign.evaluator.statements` alone, never through `windowIterations` or
 `reg.exchanges.weight`, so which lives print pairs cannot reveal her window. It is `latestStatementIterations`
-(`evaluatorState.ts`), the same selection the wipe's `keptStatements` makes besides her window.
+(`evaluatorState.ts`), the same selection the wipe's `keptStatements` makes besides her window, read through the one
+private `shownIterations` that both `notePairs` and her opening line use. A load that drops lives naming content the
+build lacks can still let the set reach past those eight; DESIGN.md records that accepted limit until fix (a) of #688.
 
 **Wipes and loads (`evaluatorSave.ts`).** `carryCampaign` carries `carriedStatements(old)`: the statements of the
 eight most recent iterations that hold any, read from the ended run, each iteration whole. On load,
@@ -2403,7 +2406,8 @@ was seen, opened or gone to (the latch), and whether the response notice is up. 
 verified on the web against native.
 
 Tests: `tests/exchange-content.spec.ts`, `evaluator-note.spec.ts`, `evaluator-save.spec.ts` (with the genuine v39
-fixture), `sim-evaluator.spec.ts`, `note-ghost-margin.spec.ts`, `ui-evaluator-note.spec.ts`, `ui-run-table-window.spec.ts` (#687), `ui-note-cue.spec.ts`, `tests/e2e/evaluator-note.e2e.ts` and the atlas
+fixture), `sim-evaluator.spec.ts`, `note-ghost-margin.spec.ts`, `ui-evaluator-note.spec.ts`, `ui-run-table-window.spec.ts` (#687, #688), `evaluator-opening-line.spec.ts` (#688, with the shipped-id pin in
+`tests/fixtures/shipped-exchange-ids.json`), `ui-note-cue.spec.ts`, `tests/e2e/evaluator-note.e2e.ts` and the atlas
 stages `it2-note-waiting` and `it2-note-open`.
 
 ### Slice 02: her weight and asking plainly (#667)

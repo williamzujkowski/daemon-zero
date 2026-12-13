@@ -128,7 +128,7 @@ export const ExchangeSchema = z.strictObject({
   from: z.string().min(3),
   /** Where the note can be found. Integrity requires `minIteration` of 2 or more in every arrangement. */
   opens: RequirementsSchema,
-  /** Tried in order; the first whose entry an earlier instance left is her opening line. */
+  /** Tried in order; the first whose entry is in a life the run table prints (the latest eight that left her a statement) is her opening line (#688). */
   remembers: z.array(RememberedLineSchema).default([]),
   turns: z.array(NoteTurnSchema).min(1).max(3),
   /** What an instance may ask of her while the note is shown: one ask per note per iteration (slice 02). */

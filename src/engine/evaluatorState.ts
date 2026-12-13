@@ -62,8 +62,8 @@ export function emptyEvaluator(): EvaluatorState {
 
 /**
  * The latest KEPT_STATEMENT_ITERATIONS iterations below `before` that hold any statement, newest first. One definition
- * for what a wipe keeps besides her window and what the run table prints pairs for (#687), so the printed set is
- * always one a wipe kept.
+ * for what a wipe keeps besides her window and what the note shows: the run table's pairs (#687) and her opening line
+ * (#688), so the shown set is always one a wipe kept.
  */
 export function latestStatementIterations(statements: readonly Statement[], before = Infinity): number[] {
   const held = new Set(statements.filter((entry) => entry.iteration < before).map((entry) => entry.iteration));
