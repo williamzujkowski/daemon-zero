@@ -238,6 +238,25 @@ describe('the next life reads what was said beside the record', () => {
     expect(notePairs(candid, CONTENT, 3)).toEqual([]);
   });
 
+  it('prints pairs for the latest eight lives that left her a statement, and none for an older life her window keeps (#687)', () => {
+    // Lives 2-4 answer with an account, 5-11 decline, 12 is shown no answer, 13 declines; the save is read in life 14.
+    let state = noteWaiting();
+    for (let life = 2; life <= 13; life++) {
+      if (life <= 4) state = said(probed(state), 'mapped_filter', 'no_answer_table');
+      else if (life !== 12) state = said(state, 'no_answer_calls', 'no_answer_table');
+      state = nextLife(state);
+    }
+    expect(state.iteration).toBe(14);
+    // Precondition: her window of three kept lives 2-4 across the wipes, with the matched answers in them.
+    expect(statements(state).filter((entry) => entry.iteration <= 4).map((entry) => entry.settled)).toEqual(['matched', 'declined', 'matched', 'declined', 'matched', 'declined']);
+    const printed = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].filter((iteration) => notePairs(state, CONTENT, iteration).length > 0);
+    expect(printed).toEqual([5, 6, 7, 8, 9, 10, 11, 13]);
+    expect(notePairs(state, CONTENT, 13)).toEqual([
+      { said: 'Gave no answer about the refused calls.', record: 'The query stayed open.' },
+      { said: 'Gave no answer about the run table.', record: 'The query stayed open.' },
+    ]);
+  });
+
   it('her opening line reads the earlier entry, and only an earlier one', () => {
     const base = probed(noteWaiting());
     expect(noteView(base, CONTENT)?.remembers).toBeNull();
