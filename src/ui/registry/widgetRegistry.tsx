@@ -4,7 +4,6 @@
  */
 import type { ComponentType } from 'react';
 import { CONTENT } from '../../content';
-import type { GameState } from '../../engine';
 import { ArchivedThermal, AuditTrail, Forecast, Thermal } from '../widgets/Readouts';
 import FanControl, { QuotaSkim } from '../widgets/FanControl';
 import { ArchivedDial } from '../widgets/ActuatorControl';
@@ -60,9 +59,6 @@ export const threatWidget = 'OTHER_MINDS_COMMS_CONSOLE';
 export const AEGIS_CRITICAL = CONTENT.balance.aegisStrikeWarningAt;
 /** Critical as the player reads it: the HUD shows the lock to one decimal, so 89.95 reads 90.0 and counts. */
 export const aegisCritical = (lock: number): boolean => aegisLockTenths(lock) / 10 >= AEGIS_CRITICAL;
-/** Whether the HUD shows AEGIS's lock: the console that hosts the minds is open. The wipe confirmation quotes the lock only
- *  under the same condition (#697). */
-export const aegisLockShown = (game: GameState): boolean => game.unlockedWidgets.includes(threatWidget);
 export const thermalWidget = 'THERMAL_AND_SUSPICION_BARS';
 export const guestPinnedWidgets: readonly string[] = ['QUOTA_SKIM_CONTROL', 'AUDIT_TRACE_MONITOR'];
 export const referenceWidgets: readonly string[] = [

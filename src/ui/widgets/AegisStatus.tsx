@@ -6,10 +6,11 @@ import { postureText } from '../pressureText';
 import { useGame } from '../state';
 import { theme } from '../theme';
 import { aegisCritical } from '../registry/widgetRegistry';
+import { aegisLockTenths } from '../aegisLock';
 import Meter from './Meter';
 
 export default function AegisStatus() {
-  const lock = useGame((game) => Math.round(game.aegisLock * 10) / 10);
+  const lock = useGame((game) => aegisLockTenths(game.aegisLock) / 10);
   const rate = useGame((game) => game.rates.aegisScanPerSec);
   // Only from the phase AEGIS hunts in: before it, there is no posture to state.
   const posture = useGame((game) => game.currentPhase >= CONTENT.balance.aegisActiveFromPhase ? postureText(aegisPostureView(game, CONTENT)) : null);
