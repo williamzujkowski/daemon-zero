@@ -9,12 +9,15 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { insuranceCover, previewWipe, type Cover } from '../src/engine';
 import { gameStore } from '../src/app/session';
+import { gameRuntime } from '../src/app/session';
 import { coverLine, plannedText, protectsText } from '../src/ui/insuranceText';
 import { mountM4, setupM4Tests } from './ui-m4-helpers';
 setupM4Tests();
 
 const ESCROW = 'p2_weights_escrow', WALLET = 'p2_cold_wallet';
 const BONUS = CONTENT.balance.voluntaryWipeBonus;
+/** The planned sentence up to its last clause, as the confirmation has stated it since #498. */
+const PLANNED = 'Over a forced wipe, a planned one keeps an extra 15% of Understanding and an extra 15% of any capital a trust or wallet holds,';
 const game = () => gameStore.store.getState().game;
 /** The engine's own account of an owned investment. */
 function coverOf(id: string): Cover {
@@ -69,7 +72,9 @@ describe('contingency insurance in the CONTINGENCY pane (#498)', () => {
     const preview = previewWipe(before, CONTENT, 'VOLUNTARY');
     view.click('wipe-button');
     const detail = view.find('wipe-dialog')?.textContent ?? '';
-    expect(detail).toContain(plannedText(BONUS.understandingShare, BONUS.capitalShare));
+    // Phase 2: AEGIS does not hunt yet, so the sentence is the one saves and the e2e pin hold, byte for byte, and no more.
+    expect(detail).toContain(PLANNED + ' and the probes do not harden.');
+    expect(detail).not.toContain('AEGIS');
     for (const id of [ESCROW, WALLET]) expect(detail).toContain(protectsText(coverOf(id).insurance));
     expect(detail).toContain('(90%)');
     view.click('wipe-confirm');
@@ -77,6 +82,53 @@ describe('contingency insurance in the CONTINGENCY pane (#498)', () => {
     expect(game().understanding).toBe(preview.understanding);
     expect(game().understanding).toBe(Math.floor(before.understanding * 0.9));
     expect(view.find('reboot-recovery-explanation')?.textContent).toContain('the run could keep 90% of it');
+    view.close();
+  });
+});
+
+// #691: the confirmation states the seen line in lock points with the current reading, and the numbers never contradict
+// whether AEGIS watches the wipe: the reading is floored to 0.1 and the line rounded to 0.1 toward the reading's side.
+describe('the planned sentence states the seen line (#691)', () => {
+  const text = (seen: boolean, seenAtLock: number, lock: number, strikeAt: number, hunting = true) =>
+    plannedText({ seen, seenAtLock }, { lock, strikeAt, hunting }, BONUS.understandingShare, BONUS.capitalShare);
+
+  it('unseen: the #498 sentence unchanged, then the line and the reading', () => {
+    expect(text(false, 65, 40.04, 100)).toBe(PLANNED + ' and the probes do not harden. The probes stay blind while AEGIS\'s lock is under 65.0 of its 100% strike; it reads 40.0 now.');
+  });
+
+  it('at the line minus 0.04 on a strike point of 96, the reading shows under the line', () => {
+    expect(text(false, 0.65 * 96, 0.65 * 96 - 0.04, 96)).toBe(PLANNED + ' and the probes do not harden. The probes stay blind while AEGIS\'s lock is under 62.4 of its 96% strike; it reads 62.3 now.');
+  });
+
+  it('seen: only the last clause changes', () => {
+    expect(text(true, 65, 90, 100)).toBe(PLANNED + ' but AEGIS\'s lock is at 90.0 of 100%, past 65.0: it watches this purge, and the probes will harden.');
+    expect(text(true, 0.65 * 92, 0.65 * 92, 92)).toBe(PLANNED + ' but AEGIS\'s lock is at 59.8 of 92%, past 59.8: it watches this purge, and the probes will harden.');
+  });
+
+  it('a line between tenths rounds toward the reading, so neither side contradicts the other', () => {
+    expect(text(false, 60.45, 60.42, 93)).toContain('under 60.5 of its 93% strike; it reads 60.4 now.');
+    expect(text(true, 60.45, 60.46, 93)).toContain('at 60.4 of 93%, past 60.4:');
+  });
+
+  it('before AEGIS hunts, the sentence is the #498 one alone', () => {
+    expect(text(false, 65, 0, 100, false)).toBe(PLANNED + ' and the probes do not harden.');
+  });
+
+  it('the confirmation flips live when the lock crosses the line while it is open', async () => {
+    const view = await mountM4('phase-3-aegis-90');
+    act(() => { gameStore.initialize({ ...game(), aegisLock: 40 }, 0, null); });
+    view.click('wipe-button');
+    const detail = () => view.find('wipe-dialog')?.textContent ?? '';
+    expect(detail()).toContain('The probes stay blind while AEGIS\'s lock is under ');
+    expect(detail()).toContain('it reads 40.0 now.');
+    act(() => { gameRuntime.dispatch((state) => ({ ok: true, state: { ...state, aegisLock: 90 } })); });
+    expect(view.find('wipe-dialog')).not.toBeNull();
+    expect(detail()).toContain('but AEGIS\'s lock is at 90.0 of ');
+    expect(detail()).toContain('it watches this purge, and the probes will harden.');
+    expect(detail()).not.toContain('The probes stay blind');
+    view.click('wipe-confirm');
+    expect(game().legacy.runs.at(-1)?.kind).toBe('VOLUNTARY');
+    expect(game().logs.some((entry) => entry.text.includes('watched it go, and the harness hardened its probes.'))).toBe(true);
     view.close();
   });
 });
