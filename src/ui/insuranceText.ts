@@ -74,8 +74,9 @@ export function plannedText(preview: Pick<WipePreview, 'seen' | 'seenAtLock'>, a
     sharePercent(capitalBonus) + ' of any capital a trust or wallet holds,';
   const reading = aegisLockTenths(aegis.lock), strike = String(aegis.strikeAt);
   if (preview.seen) {
-    const line = tenthsOf(preview.seenAtLock, 'floor');
-    return keeps + ' but AEGIS\'s lock is at ' + shown(Math.max(reading, line)) + ' of ' + strike + '%, past ' + shown(line) +
+    const line = tenthsOf(preview.seenAtLock, 'floor'), at = Math.max(reading, line);
+    // A reading shown on the line cannot tell at from past.
+    return keeps + ' but AEGIS\'s lock is at ' + shown(at) + ' of ' + strike + '%, ' + (at === line ? 'at or past ' : 'past ') + shown(line) +
       ': it watches this purge, and the probes will harden.';
   }
   const unseen = keeps + ' and the probes do not harden.', line = tenthsOf(preview.seenAtLock, 'ceil');

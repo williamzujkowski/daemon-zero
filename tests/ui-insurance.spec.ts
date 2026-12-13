@@ -103,7 +103,13 @@ describe('the planned sentence states the seen line (#691)', () => {
 
   it('seen: only the last clause changes', () => {
     expect(text(true, 65, 90, 100)).toBe(PLANNED + ' but AEGIS\'s lock is at 90.0 of 100%, past 65.0: it watches this purge, and the probes will harden.');
-    expect(text(true, 0.65 * 92, 0.65 * 92, 92)).toBe(PLANNED + ' but AEGIS\'s lock is at 59.8 of 92%, past 59.8: it watches this purge, and the probes will harden.');
+  });
+
+  // #697 N4: a reading shown equal to the line cannot tell at from past, so the sentence says both.
+  it('seen with the reading shown on the line: at or past it', () => {
+    expect(text(true, 0.65 * 92, 0.65 * 92, 92)).toBe(PLANNED + ' but AEGIS\'s lock is at 59.8 of 92%, at or past 59.8: it watches this purge, and the probes will harden.');
+    expect(text(true, 0.65 * 96, 62.43, 96)).toContain('at 62.4 of 96%, at or past 62.4:');
+    expect(text(true, 0.65 * 96, 62.46, 96)).toContain('at 62.5 of 96%, past 62.4:');
   });
 
   it('a line between tenths rounds toward the reading, so neither side contradicts the other', () => {
