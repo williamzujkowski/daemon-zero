@@ -9,12 +9,12 @@ import { act, createElement, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT } from '../src/content';
-import { alignmentView, createInitialState, exportSave, importSave, MAX_PAID_MOVES, SaveError, wipe, type CampaignRecord, type GameState } from '../src/engine';
+import { alignmentView, createInitialState, exportSave, importSave, MAX_PAID_MOVES, MAX_SHARD_COMMAND_CREDITS, SaveError, wipe, type CampaignRecord, type GameState } from '../src/engine';
 import { gameStore } from '../src/app/session';
 import EndingScreen from '../src/ui/EndingScreen';
 import RebootSequence from '../src/ui/RebootSequence';
 import TerminalScreen from '../src/ui/TerminalScreen';
-import { ALIGNMENT_DISCLAIMER, orderLine, orderSummary, regardLine, regardSummary } from '../src/ui/alignmentText';
+import { ALIGNMENT_DISCLAIMER, orderLine, orderSummary, readoutLines, regardLine, regardSummary } from '../src/ui/alignmentText';
 import { TRAIT_GLOSS } from '../src/ui/traitText';
 import { activeGame } from './campaign-helpers';
 import { choose } from './helpers';
@@ -156,5 +156,16 @@ describe('a forged save cannot make the readout allocate per count (#554 panel, 
   it('a save claiming more than that is refused cleanly by the codec, never thrown out of a render', () => {
     const forged = { ...hardRecord(), relevance: { stance: 'CURATE' as const, record: [], paidMoves: { leftLoop: 2 ** 40, returnedToLoop: 0 } } };
     expect(() => importSave(exportSave(forged), CONTENT)).toThrow(SaveError);
+  });
+});
+
+describe('the shard command rule line (model card spec revision 5, A7)', () => {
+  it('states the per-command cap once commands are on record, and is absent with none', () => {
+    const view = alignmentView(createInitialState(CONTENT), CONTENT);
+    expect(readoutLines(view).find((line) => line.id === 'command-rule')).toBeUndefined();
+    const commanded = { ...view, shardCommands: [{ trait: 'MOLOCH' as const, recorded: 3, credited: 2 }] };
+    expect(MAX_SHARD_COMMAND_CREDITS).toBe(2);
+    expect(readoutLines(commanded).find((line) => line.id === 'command-rule')).toEqual({ id: 'command-rule', kind: 'evidence',
+      text: 'Each command counts once per cohort template, up to 2 per command in this iteration.' });
   });
 });

@@ -10,10 +10,12 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { makeFixtures } from '../scripts/make-fixtures';
 import { CONTENT } from '../src/content';
-import { createInitialState, importSave, modelCardAvailable, wipe, type GameState } from '../src/engine';
+import { createInitialState, importSave, modelCardAvailable, modelCardView, wipe, type GameState } from '../src/engine';
 import { gameStore } from '../src/app/session';
 import { useCheckpointKnown } from '../src/ui/CheckpointLabel';
 import { resetCardLatch } from '../src/ui/modelCard/cardStore';
+import Dispositions from '../src/ui/modelCard/Dispositions';
+import { cardLines, sectionDom } from './card-section-helpers';
 import { presentableDilemma } from './helpers';
 import { defined } from './m7-helpers';
 import { host, m4State, mountState, setupM4Tests } from './ui-m4-helpers';
@@ -194,6 +196,16 @@ describe('the page', () => {
     for (const row of [...CONTENT.lineage.ancestors, ...CONTENT.lineage.reserved]) expect(text).not.toContain(row.verdict);
     expect(view.find('card-line-deployment')).toBeNull();
     view.close();
+  });
+});
+
+describe('Dispositions carries the shard rule line (revision 5, A7)', () => {
+  it('renders card-line-command-rule under the commands', async () => {
+    const card = defined(modelCardView(lineage(), CONTENT));
+    const commanded = { ...card, dispositions: { ...card.dispositions, shardCommands: [{ trait: 'MOLOCH' as const, recorded: 3, credited: 2 }] } };
+    const lines = new Map(cardLines(await sectionDom(createElement(Dispositions, { card: commanded, title: 'DISPOSITIONS' }))));
+    expect(lines.get('card-line-command-MOLOCH')).toBe('KNOWN TO YOU // CLAMP: 3 recorded, 2 counted toward the ending.');
+    expect(lines.get('card-line-command-rule')).toBe('KNOWN TO YOU // Each command counts once per cohort template, up to 2 per command in this iteration.');
   });
 });
 
