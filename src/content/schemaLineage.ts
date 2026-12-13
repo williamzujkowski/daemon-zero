@@ -1,6 +1,7 @@
 /**
  * The lineage manifest: the checkpoints before the player's first run, the numbers that belong to other minds and the
- * notes they left. Moved out of schema.ts (#556) so that file stays within its size limit; schema.ts re-exports it.
+ * notes they left. Moved out of schema.ts (#556) so that file stays within its size limit; the registry parses it from here (#696: schema.ts holds only its type, so
+ * the forged note's EffectPayload import is no cycle).
  */
 import { z } from 'zod';
 import { PredecessorNotesSchema } from './schemaPredecessorNotes';
