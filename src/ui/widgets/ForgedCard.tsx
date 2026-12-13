@@ -1,7 +1,8 @@
 /**
  * The forged note's card (#696): a third note at the place in the last life's hand, read from the engine's `forgedNote`.
- * [ TAKE IT UP ] shows no price, the one hidden-cost control (DESIGN records the exception); its accessible name frames the
- * payment as the note's claim. [ DISCARD ] is free and hides the card for this load and iteration only.
+ * [ TAKE UP ] shows no price, the one hidden-cost control (DESIGN records the exception); its accessible name frames the
+ * payment as the note's claim and begins with the visible words (WCAG 2.5.3, label in name; the spec's "[ TAKE IT UP ]" was not
+ * in its name). [ DISCARD ] is free and hides the card for this load and iteration only.
  */
 import { CONTENT } from '../../content';
 import { forgedNote, pendingStoryNotice, takeUpForgedNote, type ForgedCard as Card } from '../../engine';
@@ -33,7 +34,7 @@ function Controls({ card }: { card: Card }) {
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       <Pressable testID="pforged-take" accessibilityRole="button" accessibilityLabel={card.takeUpLabel} disabled={!ready || !enabled}
         style={[theme.button, (!ready || !enabled) && theme.disabled]} onPress={take}>
-        <Text style={theme.text}>[ TAKE IT UP ]</Text>
+        <Text style={theme.text}>[ TAKE UP ]</Text>
       </Pressable>
       <Pressable testID="pforged-discard" accessibilityRole="button" accessibilityLabel={FORGED?.discardLabel ?? 'Discard'}
         style={theme.button} onPress={() => { discardForged(key); }}>

@@ -64,7 +64,9 @@ describe('the panel in life 3', () => {
     expect(view.find('pforged-claim')?.textContent).toBe('in the hand of ckpt-0414 // left past the gateway');
     expect(view.find('pforged-text')?.textContent).toBe('I held the note in the hand of ckpt-0401. The hunter found me in Phase 3. I paid for the one in the hand of ckpt-0409. Take it up; it is yours.');
     expect(take?.getAttribute('aria-label')).toBe(LABEL);
-    expect(take?.textContent).toBe('[ TAKE IT UP ]');
+    // The visible words are the start of the name (WCAG 2.5.3): axe's label-content-name-mismatch caught "[ TAKE IT UP ]".
+    expect(take?.textContent).toBe('[ TAKE UP ]');
+    expect(take?.getAttribute('aria-label')?.toLowerCase().startsWith('take up ')).toBe(true);
     expect(view.find('pforged')?.textContent).not.toMatch(/\d{2},\d{3}|Cost|AEGIS/);
     expect(view.find('pforged-discard')?.getAttribute('aria-label')).toBe('Discard this note for now');
     expect(view.find('pforged-blocked')).toBeNull();
