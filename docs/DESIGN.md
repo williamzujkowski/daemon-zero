@@ -1128,6 +1128,17 @@ next instance reads both on the run table.
   "The one before you told me about its calls" is not shipped for that reason.
 - **The record.** `campaign.evaluator.statements`, kept by whole iteration: a wipe keeps the eight most recent
   iterations that hold statements. Start Fresh clears it. No requirement anywhere reads the file.
+- **The run table shows only the latest eight lives that left her a statement (#687).** A life's said/record pairs
+  print under its row only while it is among the eight most recent finished iterations that hold any statement
+  (`KEPT_STATEMENT_ITERATIONS`). The set is read from the statements alone, never from her weight's window: a wipe also
+  keeps every life her window reads (slice 02), so before this rule a player who answered for four lives and then
+  declined for eight saw run 1 keep or lose its pairs by the window's size, and with it which lives her weight reads.
+  The rule is "no truncation or selection of lives that depends on her weight's window". Every wipe keeps those eight,
+  so what is shown is always on file; her weight and what a wipe keeps are unchanged. This changes the evaluator-voice
+  design shipped in PR #663 (`2888bd0`). It was approved as change B0 of model card spec revision 5 on #675 (spec
+  comment 7664394353; design approvals by reviewers M3, 7664367642, and M4, 7664387931; the leak was found in M3's
+  record 7664256182). Her opening line still reads any kept earlier iteration, window-kept ones included; that is
+  out of scope here and tracked as its own issue.
 
 ### What slice 02 ships (#667)
 
