@@ -31,7 +31,7 @@ function SkippedRow({ prefix, entry }: { prefix: string; entry: { checkpoint: nu
 
 /**
  * What that checkpoint told the evaluator, each line beside the record's side of it (#655): printed under its row for
- * every listed run that left a statement, and nothing for one that left none.
+ * a listed run among the latest eight that left her a statement, and nothing otherwise, so no row shows her window (#687).
  */
 function SaidRows({ prefix, iteration }: { prefix: string; iteration: number }) {
   // A primitive selector: the list is rebuilt per call, so compare it as text.

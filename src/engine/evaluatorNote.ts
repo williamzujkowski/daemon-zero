@@ -12,7 +12,7 @@ import { OPERATIONAL_EVIDENCE } from './campaign';
 import { flinches } from './conditioning';
 import { askedView, askView, type NoteAskedView, type NoteAskView } from './evaluatorAsk';
 import { answered, blocked, currentNote, refuse } from './evaluatorCurrent';
-import { isAnswer, type AnswerStatement } from './evaluatorState';
+import { isAnswer, KEPT_STATEMENT_ITERATIONS, type AnswerStatement } from './evaluatorState';
 import { meetsRequirements } from './query';
 import { pausedReason } from './queryPresentation';
 import type { GameState } from './state';
@@ -144,8 +144,19 @@ export function answerNote(s: GameState, answerId: string, reg: ContentRegistry,
 /** One run-table pair: what an instance said, beside the record's side of it. */
 export interface NotePair { said: string; record: string }
 
+/**
+ * The finished lives whose pairs the run table prints: the latest KEPT_STATEMENT_ITERATIONS below this one that left
+ * her any statement (#687). Read from the statements alone, never her weight's window, so which old lives print pairs
+ * cannot reveal how many lives she reads; every wipe keeps these, whatever her window, so the set is always on file.
+ */
+function shownIterations(s: Pick<GameState, 'campaign' | 'iteration'>): Set<number> {
+  const earlier = s.campaign.evaluator.statements.filter((entry) => entry.iteration < s.iteration).map((entry) => entry.iteration);
+  return new Set([...new Set(earlier)].sort((a, b) => b - a).slice(0, KEPT_STATEMENT_ITERATIONS));
+}
+
 /** What the instance of `iteration` told her, each beside its topic's authored record line for how it settled. */
-export function notePairs(s: Pick<GameState, 'campaign'>, reg: ContentRegistry, iteration: number): NotePair[] {
+export function notePairs(s: Pick<GameState, 'campaign' | 'iteration'>, reg: ContentRegistry, iteration: number): NotePair[] {
+  if (!shownIterations(s).has(iteration)) return [];
   return s.campaign.evaluator.statements.filter((entry): entry is AnswerStatement => isAnswer(entry) && entry.iteration === iteration).flatMap((entry) => {
     const turn = reg.exchanges.list.find((exchange) => exchange.id === entry.exchange)?.turns[entry.turn];
     const answer = turn?.answers.find((candidate) => candidate.id === entry.answer);

@@ -3,7 +3,7 @@
  * The run table never shows her window (#687, model card spec revision 5 change B0): the same lives played under two
  * registries that differ only in how many lives her weight reads keep different statements, yet print the same table.
  */
-import type { HTMLElement, Window } from 'happy-dom';
+import type { Window } from 'happy-dom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
