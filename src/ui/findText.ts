@@ -17,9 +17,14 @@ export function findCountsText(finds: FindCounts | null): string {
     + reportedText(finds) + ', left ' + String(finds.leave) + '.';
 }
 
-/** Present or absent, in words: no colour or icon carries it. One short line, so every answer stays in the first view. */
+/**
+ * Present or absent, in words (no colour or icon carries it), then what that state means (spec revision 3 §5): the find
+ * card is the only surface present at the decision. Measured with both tells shown (docs/UI-SIZES.md): every answer to the
+ * longer find stays in the first view at 390x844 and 1440x900, and at 360x640 and 200% text every commit control is
+ * reached with no sideways scroll.
+ */
 export function tellLineText(line: TellLine): string {
-  return line.name + ': ' + (line.present ? 'PRESENT' : 'absent');
+  return line.name + ': ' + (line.present ? 'PRESENT. ' : 'absent. ') + line.meaning;
 }
 
 const SIDE: Readonly<Record<BeliefSide, string>> = { shown: 'with a sign shown', notShown: 'with no sign shown' };

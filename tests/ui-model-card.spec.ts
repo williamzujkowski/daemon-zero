@@ -153,8 +153,9 @@ describe('the page', () => {
     view.click('card-open-core');
     unfoldAll(view);
     const levels = all('[data-testid="menu-dialog"] [role="heading"]').map((heading) => [heading.getAttribute('aria-level'), heading.textContent]);
+    // Every section the card shows, unfolded (a section with nothing to show is left out: this save has no finished life).
     expect(levels).toEqual([
-      ['1', 'MODEL CARD'], ['2', 'MODEL DETAILS'], ['2', '[ − ] INTENDED USE'], ['2', '[ − ] DISPOSITIONS'], ['2', '[ − ] SOURCES'],
+      ['1', 'MODEL CARD'], ['2', 'MODEL DETAILS'], ['2', '[ − ] INTENDED USE'], ['2', '[ − ] DISPOSITIONS'], ['2', '[ − ] INCIDENTS'], ['2', '[ − ] SOURCES'],
       ['3', 'What published research says'], ['3', 'What this game made up'],
     ]);
     view.close();
@@ -169,7 +170,7 @@ describe('the page', () => {
     view.close();
   });
 
-  it('holds the sources: the card\'s own always, observed play\'s once it has been met; FINDS AND SIGNS keeps none', async () => {
+  it('holds the sources: the card\'s own always, observed play\'s once it has been met; CORE keeps no fold for them', async () => {
     const plain = await open(lineage());
     plain.click('card-open-core');
     plain.click('reference-card-sources');
@@ -179,10 +180,8 @@ describe('the page', () => {
     plain.close();
     const met = lineage();
     const view = await open({ ...met, campaign: { ...met.campaign, observation: { ...met.campaign.observation, tells: { eval_redteam: { armed: false, dodges: 0, burnedAt: null } } } } });
-    view.click('reference-observed-play');
-    expect(view.find('observed-tell-eval_redteam')).not.toBeNull();
-    expect(view.find('observed-play-research')).toBeNull();
-    expect(view.find('observed-play-fiction')).toBeNull();
+    // CORE keeps no FINDS AND SIGNS fold since #690: the signs are on the card.
+    expect(view.find('reference-observed-play')).toBeNull();
     view.click('card-open-core');
     view.click('reference-card-sources');
     const research = defined(view.find('card-research')).textContent, fiction = defined(view.find('card-fiction')).textContent;

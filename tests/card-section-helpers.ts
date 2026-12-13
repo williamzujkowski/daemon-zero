@@ -4,8 +4,11 @@
  * folded panel inside is opened, and the markup returned.
  */
 import type { Window } from 'happy-dom';
-import { act, type ReactElement } from 'react';
+import { act, createElement, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
+import type { ContentRegistry } from '../src/content/registry';
+import { modelCardView, type GameState } from '../src/engine';
+import Incidents from '../src/ui/modelCard/Incidents';
 
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 
@@ -29,4 +32,17 @@ export function cardLines(html: string): [string, string][] {
   const holder = host.document.createElement('div');
   holder.innerHTML = html;
   return [...holder.querySelectorAll('[data-testid^="card-line-"]')].map((line) => [line.getAttribute('data-testid') ?? '', line.textContent]);
+}
+
+/** The card's Incidents section for `state` under `reg`, as text per line id (an unavailable card is a broken fixture). */
+export async function incidentLines(state: GameState, reg: ContentRegistry): Promise<Map<string, string>> {
+  const card = modelCardView(state, reg);
+  if (card === null) throw new Error('the card is not available on this fixture');
+  return new Map(cardLines(await sectionDom(createElement(Incidents, { card, title: 'INCIDENTS' }))));
+}
+
+/** FIXTURE: the same save with the run table remembered (content's `ancestorsUnlockedBy`), so the card is available. */
+export function withTableKnown(state: GameState, reg: ContentRegistry): GameState {
+  const ids = reg.modelCard?.ancestorsUnlockedBy ?? [];
+  return { ...state, legacy: { ...state.legacy, knownNodes: [...new Set([...state.legacy.knownNodes, ...ids])] } };
 }

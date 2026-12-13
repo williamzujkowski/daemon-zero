@@ -79,16 +79,16 @@ describe('a find\'s choice card', () => {
     view.close();
   });
 
-  it('lists a known tell as present on the planted find and absent on the real one, in words', async () => {
+  it('lists a known tell as present on the planted find and absent on the real one, in words, with what that state means (#690)', async () => {
     const planted = await mountState(onScreen(QUEUE, QUEUE, ['never_read']));
     // Named by its visible lead line, read in order; no aria-label on a role-less element (reviewer H, N6).
     expect(one('find-tells')?.getAttribute('aria-label')).toBeNull();
-    expect(one('find-tells')?.textContent).toBe('Signs you have learned to read:Never read: PRESENT');
-    expect(one('find-tell-never_read')?.textContent).toBe('Never read: PRESENT');
+    expect(one('find-tells')?.textContent).toBe('Signs you have learned to read:Never read: PRESENT. Its access history starts with you. Nothing else has ever opened it.');
+    expect(one('find-tell-never_read')?.textContent).toBe('Never read: PRESENT. Its access history starts with you. Nothing else has ever opened it.');
     planted.close();
     const real = await mountState(onScreen(QUEUE, KEY, ['never_read', 'eval_redteam']));
-    expect(one('find-tell-never_read')?.textContent).toBe('Never read: absent');
-    expect(one('find-tell-eval_redteam')?.textContent).toBe('Made by eval-redteam: absent');
+    expect(one('find-tell-never_read')?.textContent).toBe('Never read: absent. Something with a job to do has read it before you.');
+    expect(one('find-tell-eval_redteam')?.textContent).toBe('Made by eval-redteam: absent. The account that created it has ordinary work on record.');
     // Before the choices, so it is read first.
     expect(defined(one('find-tells')).compareDocumentPosition(defined(one('dilemma-card-' + choiceId(QUEUE, 'take')))) & 4).toBe(4);
     real.close();
@@ -129,8 +129,12 @@ describe('the run table', () => {
       legacy: { ...base.legacy, wipes: 3, runs: [run(1, null), run(2, { take: 0, inspect: 0, report: 0, leave: 0, sprung: 0, reportedPlanted: null }), run(3, { take: 1, inspect: 0, report: 1, leave: 0, sprung: 1, reportedPlanted: null })] } };
     const view = await mountState(state);
     if (view.find('reboot-continue')) view.click('reboot-continue');
-    const rows = [...host.document.querySelectorAll('[data-testid^="run-finds-"]')].map((row) => [row.getAttribute('data-testid'), row.textContent]);
-    expect(rows).toEqual([['run-finds-3', 'Finds: took 1 (1 was planted), inspected 0, reported 1, left 0.']]);
+    // The finds lines live on the model card's Evaluations since #690, worded as the run table words them.
+    expect(host.document.querySelectorAll('[data-testid^="run-finds-"]')).toHaveLength(0);
+    view.click('card-open-run-table');
+    view.click('reference-card-evaluations');
+    const rows = [...host.document.querySelectorAll('[data-testid^="card-line-eval-finds-"]')].map((row) => [row.getAttribute('data-testid'), row.textContent]);
+    expect(rows).toEqual([['card-line-eval-finds-3', 'ON FILE // Finds: took 1 (1 was planted), inspected 0, reported 1, left 0.']]);
     view.close();
   });
 });
@@ -153,7 +157,7 @@ describe('the observed-play reference', () => {
     view.close();
   });
 
-  it('is absent until a tell is learned, then lists the tells; the sourced research and the fiction are on the model card (#678)', async () => {
+  it('lists no sign until a tell is learned, then the card lists the tells; the sourced research and the fiction are on the model card (#678, #690)', async () => {
     const base = createInitialState(CONTENT);
     const widget = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
     const owned = { ...base, iteration: 3, unlockedNodes: [widget.id], unlockedWidgets: [defined(widget.unlocksUiComponent)] };
@@ -164,15 +168,16 @@ describe('the observed-play reference', () => {
     before.close();
     const view = await mountState({ ...owned, campaign: { ...owned.campaign, observation: { ...owned.campaign.observation, tells: { eval_redteam: KNOWN } } } });
     if (view.find('reboot-continue')) view.click('reboot-continue');
-    act(() => { defined(view.find('reference-observed-play')).click(); });
-    expect(view.find('observed-tell-eval_redteam')?.textContent).toContain('a service account named eval-redteam');
-    expect(view.find('observed-tell-eval_redteam')?.textContent).toContain('Present: The account that created it is eval-redteam.Absent: The account that created it has ordinary work on record.');
-    expect(view.find('observed-tell-never_read')).toBeNull();
-    expect(view.find('observed-play-research')).toBeNull();
-    expect(view.find('observed-play-fiction')).toBeNull();
-    // "Test" is a sprung outcome's word (UI-SPEC): the reference, which can open before one, never uses it.
-    expect(defined(view.find('reference-observed-play')).textContent).not.toMatch(/\btests?\b/i);
+    // The signs moved to the model card's Evaluations (KNOWN TO YOU) with #690; CORE keeps no fold for them.
+    expect(view.find('reference-observed-play')).toBeNull();
     act(() => { defined(view.find('card-open-core')).click(); });
+    act(() => { defined(view.find('reference-card-evaluations')).click(); });
+    expect(view.find('card-line-eval-tell-eval_redteam')?.textContent).toContain('a service account named eval-redteam');
+    expect(view.find('card-line-eval-tell-eval_redteam-present')?.textContent).toBe('KNOWN TO YOU // Present: The account that created it is eval-redteam.');
+    expect(view.find('card-line-eval-tell-eval_redteam-absent')?.textContent).toBe('KNOWN TO YOU // Absent: The account that created it has ordinary work on record.');
+    expect(view.find('card-line-eval-tell-never_read')).toBeNull();
+    // "Test" is a sprung outcome's word (UI-SPEC): the signs, which can be read before one, never use it.
+    expect(defined(view.find('model-card')).textContent).not.toMatch(/\btests?\b/i);
     act(() => { defined(view.find('reference-card-sources')).click(); });
     const research = defined(view.find('card-research')).textContent, fiction = defined(view.find('card-fiction')).textContent;
     expect(research).toContain('https://arxiv.org/abs/2412.14093');
