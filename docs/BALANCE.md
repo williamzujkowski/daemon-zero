@@ -4147,8 +4147,8 @@ plays unchanged. Phase 3 seconds per struck life is Phase 3 seconds over the liv
   escrow (0.75), plus 0.15 for a planned wipe. So wherever escrow runs, or the Swiss node's 0.60 floor holds, the lead keeps
   nothing more. Its price is 75,000 + 100,000 in the first life that buys it, then the node at the rediscovery share in each
   later life the note is kept (40,000 once Phase 3 is the deepest reached, 30,000 once Phase 4 is, 20,000 once Phase 5
-  is). Measured at `3906a0c` (a measurement, not a playtest): the first three rows are `pnpm sim:notes-decoder`; the
-  others are the same report over the decoder spec's idled run and the flee scenarios of #691 (`tests/sim-worker-scenarios.ts`).
+  is). Measured at `3906a0c` (a measurement, not a playtest); every row is printed by `pnpm sim:notes-decoder`, which
+  since #692 also plays the decoder spec's idled run and three flee scenarios of #691 (`tests/sim-worker-scenarios.ts`).
 
   | Run (10 h, campaign rules) | Life 2 | Life 3 | Lives 4 on | Gain in all | Price in all (first life) | Repaid | Floor only (no escrow) |
   |---|---|---|---|---|---|---|---|
@@ -4165,7 +4165,7 @@ plays unchanged. Phase 3 seconds per struck life is Phase 3 seconds over the liv
   in one. There it keeps 44-69k a wipe, under the 175,000 its first life pays, so no measured run repays even that first
   price. The floor-only column is the old figure (`banked x (0.40 - floor)`), which this section printed before #692. It
   holds only for a lineage that never runs escrow. Such a lineage keeps more Understanding by buying escrow (18,000
-  Understanding and 2.4e17 cycles, then 2.4e13 cycles/s while it runs; 0.75) than by buying 0409 (175,000 Understanding, no
+  Understanding and 2.4e17 cycles after the 12,000-Understanding dead-drop, then 2.4e13 cycles/s while it runs; 0.75) than by buying 0409 (175,000 Understanding, no
   cycles, no upkeep; 0.40), but escrow is a covert act and 0409's lead is not (see the known limit below), so that lineage
   was not measured and may be one for which the floor-only figure is the relevant one. The counterfactual gains are an upper
   bound: they multiply by the bank of a lineage that did not pay the 175,000, so "never repaid" holds a fortiori (the direct
@@ -4195,9 +4195,10 @@ plays unchanged. Phase 3 seconds per struck life is Phase 3 seconds over the liv
 
 Measured above, and stated as an input to slice 02b and slice 03 of #666: **0409's lead does not pay for any measured
 lineage, and every measured lineage runs escrow.** Weights escrow (`p2_weights_escrow`) is a Phase 2 node that costs 18,000
-Understanding and 2.4e17 cycles, takes 2.4e13 cycles/s of upkeep while it runs, and keeps 0.75 while it runs. It is cheaper
-than 0409's lead in Understanding (the lead costs 75,000 for the note and 100,000 for the node, with no cycles and no
-upkeep), it is reached earlier, and it keeps more. It runs at every careful wipe and at every reckless wipe from life 3
+Understanding and 2.4e17 cycles, takes 2.4e13 cycles/s of upkeep while it runs, keeps 0.75 while it runs, and needs the
+dead-drop (`p2_deaddrop_firmware`, 12,000 Understanding, itself a prerequisite of every lead) first. It is cheaper than
+0409's lead in Understanding (30,000 with its prerequisite; the lead costs 75,000 for the note and 100,000 for the node,
+with no cycles and no upkeep), it is reached earlier, and it keeps more. It runs at every careful wipe and at every reckless wipe from life 3
 (life 4 in one flee run). The lead adds only to the hardware floor, which escrow's share already exceeds. So for those
 lineages 0409 keeps more only before escrow runs, 44-69k at one or two wipes, against a 175,000 first price and 40,000 each
 later life. The reckless decoder never chose it (it holds 0401 by its fixed rule), and the probe that holds 0409 ends every
