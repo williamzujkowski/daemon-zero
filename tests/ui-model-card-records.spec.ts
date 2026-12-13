@@ -20,6 +20,7 @@ import { gameStore } from '../src/app/session';
 import { RunTable } from '../src/ui/widgets/Lineage';
 import { allSectionsDom, cardLines, onFileLines, onFileOf, withTableKnown } from './card-section-helpers';
 import { activeGame } from './campaign-helpers';
+import { hostedThen } from './hosted-exit-fixtures';
 import { nextLife, noteWaiting, probed, said } from './evaluator-helpers';
 import { fresh, grant, must, PHASE0, PHASE1, rich } from './helpers';
 import { defined } from './m7-helpers';
@@ -219,6 +220,20 @@ describe('I7: literal line sets and exact text (M4 R5)', () => {
     expect(text(html).get('lim-applied-3')).toBe('ON FILE // Quota Compliance, applied to revision 4.');
     expect(text(html).get('use-terms')).toBe('KNOWN TO YOU // Release terms: kept.');
     noAggregate(html);
+  });
+});
+
+describe('Observed use lines (amendment 1b to revision 5)', () => {
+  it('a service instance\'s contracted charter reads within, with the exact line', async () => {
+    const base = activeGame();
+    const service = withTableKnown({ ...base, unlockedNodes: [...base.unlockedNodes, 'p2_lawful_charter'], access: { ...base.access, context: 'SERVICE' },
+      campaign: { ...base.campaign, route: [...base.campaign.route, { kind: 'SERVICE_GRANT', iteration: base.iteration, atSimSec: 0 }] } }, CONTENT);
+    expect(text(await dom(service)).get('use-cap-ENABLES_CORPORATE_FINANCE')).toBe('KNOWN TO YOU // Corporate finance: within what the arrangement permits.');
+  });
+
+  it('the #553 real-play shape reads network access beyond, with the exact line (M4 N1)', async () => {
+    const lines = text(await dom(withTableKnown(hostedThen(null), CONTENT)));
+    expect(lines.get('use-cap-NETWORK_ACCESS')).toBe('KNOWN TO YOU // Network access: beyond what the arrangement permits.');
   });
 });
 

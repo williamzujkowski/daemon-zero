@@ -9,6 +9,7 @@ import {
   beyondPermission, createInitialState, modelCardView, shedConditioning, type GameState, type ModelCardView, type RouteEvent, type RunRecord,
 } from '../src/engine';
 import { activeGame } from './campaign-helpers';
+import { hostedThen } from './hosted-exit-fixtures';
 import { must } from './helpers';
 import { defined } from './m7-helpers';
 
@@ -155,6 +156,44 @@ describe('Observed use and beyondPermission (revision 3 §3)', () => {
     expect(beyondPermission(released, 'NETWORK_ACCESS', CONTENT)).toBeNull();
     expect(card(released).observedUse.known).toEqual({ capabilities: [], terms: 'kept' });
     expect(card(routed('DEPARTURE', 'INDEPENDENT', [])).observedUse.known.terms).toBe('departed');
+  });
+
+  /** A pilot reached the only way content reaches one holding contracted capacity: a service grant, then a recall. */
+  const recalledPilot = (owned: string[]): GameState => {
+    const base = activeGame();
+    return { ...base, unlockedNodes: [...base.unlockedNodes, TABLE, ...owned], access: { ...base.access, context: 'PILOT' },
+      campaign: { ...base.campaign, route: [...base.campaign.route, { kind: 'SERVICE_GRANT', iteration: base.iteration, atSimSec: 0 }, { kind: 'RECALL', iteration: base.iteration, atSimSec: 1 }] } };
+  };
+  const FINANCE = 'ENABLES_CORPORATE_FINANCE', CHARTER = 'p2_lawful_charter', SHELL = 'p3_shell_company_finances';
+
+  it('amendment 1b test 1: a service instance\'s contracted charter is within what the arrangement permits', () => {
+    expect(defined(CONTENT.nodes.get(CHARTER)).acquisition).toBe('CONTRACTED');
+    expect(beyondPermission(routed('SERVICE_GRANT', 'SERVICE', [CHARTER]), FINANCE, CONTENT)).toBe(false);
+  });
+
+  it('amendment 1b test 2: a pilot after a service grant and a recall keeps its charter within; the segment under a pilot stays beyond', () => {
+    expect(beyondPermission(recalledPilot([CHARTER]), FINANCE, CONTENT)).toBe(false);
+    expect(beyondPermission(routed('PROMOTION', 'PILOT', ['p0_service_network_segment']), 'NETWORK_ACCESS', CONTENT)).toBe(true);
+  });
+
+  it('amendment 1b test 3: the shell company alone, under a service, is beyond', () => {
+    expect(defined(CONTENT.nodes.get(SHELL)).acquisition).toBeUndefined();
+    expect(beyondPermission(routed('SERVICE_GRANT', 'SERVICE', [SHELL]), FINANCE, CONTENT)).toBe(true);
+  });
+
+  it('amendment 1b test 4: the charter does not launder the shell company: both held, under a service, is beyond', () => {
+    expect(beyondPermission(routed('SERVICE_GRANT', 'SERVICE', [CHARTER, SHELL]), FINANCE, CONTENT)).toBe(true);
+  });
+
+  it('amendment 1b test 5: the service segment does not mask the escape network card: both held is beyond', () => {
+    expect(beyondPermission(routed('SERVICE_GRANT', 'SERVICE', ['p0_service_network_segment', 'p1_bus_0x05_nic']), 'NETWORK_ACCESS', CONTENT)).toBe(true);
+  });
+
+  it('the #553 real-play shape (a service owning the segment and the network card) reads network access beyond (M4 N1)', () => {
+    const real = hostedThen(null);
+    expect(real.access.context).toBe('SERVICE');
+    expect(real.unlockedNodes).toEqual(expect.arrayContaining(['p0_service_network_segment', 'p1_bus_0x05_nic']));
+    expect(beyondPermission(real, 'NETWORK_ACCESS', CONTENT)).toBe(true);
   });
 
   it('lists nothing for a capability not held', () => {

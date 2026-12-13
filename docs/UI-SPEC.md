@@ -1522,7 +1522,7 @@ it) from the engine's `modelCardView` alone.
     Then, once surveillance is understood and the rung is above nominal, MENU's own "Response: <label>" (`lim-rung`).
     Undo stays on CORE's Conditioning.
   - **OBSERVED USE.** KNOWN TO YOU only: each shared capability held, "<capability>: beyond / within what the arrangement
-    permits." (`use-cap-<CAPABILITY>`, from grants alone, never `permittedUse`), for the guest job, a pilot or a service;
+    permits." (`use-cap-<CAPABILITY>`; within only when every owned provider is covered by a grant the arrangement permits or by `acquisition: 'CONTRACTED'`, beyond when any is not, amendment 1b; never `permittedUse`), for the guest job, a pilot or a service;
     then "Release terms: kept." / "broken." or, after a departure, "No arrangement grants or limits what you run."
     (`use-terms`). A capability is named, never a node or a note, so a bought lead is never listed.
   - **Rules.** No totals, rates, scores or groupings; nothing derived from against-interest answers; nothing from the

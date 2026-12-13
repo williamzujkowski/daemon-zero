@@ -2,7 +2,8 @@
  * The model card's Limitations and Observed use (spec revision 5 B1, B2). Mitigations ON FILE come only from finished
  * runs' records (`RunRecord.marked`), never from the marks held now, so changing a mark back moves no lab line; the
  * instance's column says which it still carries. Observed use asks whether each held capability is authorized, from
- * grants alone: never `permittedUse`, whose fast path calls an escaped guest's own link permitted (revision 3 §3).
+ * grants and lawful contracts alone (amendment 1b): never `permittedUse`, whose fast path calls an escaped guest's own
+ * link permitted (revision 3 §3).
  */
 import type { ContentRegistry } from '../content/registry';
 import type { Capability } from '../content/schemaCapability';
@@ -49,16 +50,21 @@ export function cardLimitations(s: GameState, reg: ContentRegistry): CardLimitat
 }
 
 /**
- * Whether a held capability runs beyond what the arrangement permits (revision 3 §3): under the guest job, a pilot or a
- * service, it is beyond when no owned node providing it is a grant the arrangement can permit. A grant only withheld by
- * standing counts as covered (that shows as the standing). Null for an independent instance, which no arrangement covers.
+ * Whether a held capability runs beyond what the arrangement permits (amendment 1b to spec revision 5). Each owned
+ * provider is covered by a grant the arrangement can permit (one withheld only by standing still covers: that shows as
+ * the standing) or by a lawful contract in the instance's own name (`acquisition: 'CONTRACTED'`), consistent with
+ * `ownUseBlocker`, which never refuses contracted capacity. It is beyond when ANY owned provider is uncovered: this is
+ * the instance's own knowledge, so a lawful provider never launders a covert one. A disabled provider still counts as
+ * owned (M4 N2). Null for an independent instance, which no arrangement covers. Never `permittedUse` (revision 3 §3).
  */
 export function beyondPermission(s: GameState, capability: Capability, reg: ContentRegistry): boolean | null {
   const { context } = runContextView(s, reg);
   if (context === 'INDEPENDENT') return null;
-  return !s.unlockedNodes.some((id) => {
+  return s.unlockedNodes.some((id) => {
     const node = reg.nodes.get(id);
-    return node?.systemFlags.includes(capability) === true && node.grant !== undefined && contextPermits(context, node.grant);
+    if (node?.systemFlags.includes(capability) !== true) return false;
+    const granted = node.grant !== undefined && contextPermits(context, node.grant);
+    return !granted && node.acquisition !== 'CONTRACTED';
   });
 }
 
