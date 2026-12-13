@@ -32,7 +32,7 @@ const run = (name: Name): FleeRun => {
 beforeAll(async () => {
   for (let at = 0; at < NAMES.length; at += 2) {
     const pair = NAMES.slice(at, at + 2);
-    const played = await Promise.all(pair.map((name) => playInWorker(name) as Promise<FleeRun>));
+    const played = await Promise.all(pair.map(async (name): Promise<FleeRun> => playInWorker(name)));
     pair.forEach((name, index) => { const result = played[index]; if (result !== undefined) runs.set(name, result); });
   }
 }, SLOW_MS);
