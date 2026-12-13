@@ -11,7 +11,9 @@ import { insuranceCover, previewWipe, type Cover } from '../src/engine';
 import { gameRuntime, gameStore } from '../src/app/session';
 import { coverLine, plannedText, protectsText } from '../src/ui/insuranceText';
 import { threatWidget } from '../src/ui/registry/widgetRegistry';
-import { mountM4, setupM4Tests } from './ui-m4-helpers';
+import { aegisLockTenths } from '../src/ui/aegisLock';
+import { mountM4, mountState, setupM4Tests } from './ui-m4-helpers';
+import { grant, onHost, PHASE1, PHASE2 } from './helpers';
 setupM4Tests();
 
 const ESCROW = 'p2_weights_escrow', WALLET = 'p2_cold_wallet';
@@ -19,6 +21,8 @@ const BONUS = CONTENT.balance.voluntaryWipeBonus;
 /** The planned sentence up to its last clause, as the confirmation has stated it since #498. */
 const PLANNED = 'Over a forced wipe, a planned one keeps an extra 15% of Understanding and an extra 15% of any capital a trust or wallet holds,';
 const game = () => gameStore.store.getState().game;
+/** Phase 3 at the botnet, before the beacon opens the minds console (built once: about a second of public actions). */
+const EARLY_PHASE_3 = grant(onHost(), ...PHASE1, ...PHASE2, 'p3_botnet_mesh');
 /** The engine's own account of an owned investment. */
 function coverOf(id: string): Cover {
   const cover = insuranceCover(game(), CONTENT).find((entry) => entry.node.id === id);
@@ -97,8 +101,9 @@ describe('the planned sentence states the seen line (#691)', () => {
     expect(text(false, 65, 40.04, 100)).toBe(PLANNED + ' and the probes do not harden. The probes stay blind while AEGIS\'s lock is under 65.0 of its 100% strike; it reads 40.0 now.');
   });
 
-  it('at the line minus 0.04 on a strike point of 96, the reading shows under the line', () => {
-    expect(text(false, 0.65 * 96, 0.65 * 96 - 0.04, 96)).toBe(PLANNED + ' and the probes do not harden. The probes stay blind while AEGIS\'s lock is under 62.4 of its 96% strike; it reads 62.3 now.');
+  // #699 (T1 N1 on #698): within half a tenth under the line the HUD shows the line itself, so the dialog quotes no other number.
+  it('at the line minus 0.04 on a strike point of 96, the reading is just under the line the HUD shows', () => {
+    expect(text(false, 0.65 * 96, 0.65 * 96 - 0.04, 96)).toBe(PLANNED + ' and the probes do not harden. The probes stay blind while AEGIS\'s lock is under 62.4 of its 96% strike; it reads just under 62.4 now.');
   });
 
   it('seen: only the last clause changes', () => {
@@ -118,13 +123,24 @@ describe('the planned sentence states the seen line (#691)', () => {
   });
 
   // #697 N1: within a millionth of the line, both sides used to show the same tenth ("under 62.4 … it reads 62.4 now").
-  it('at the literal line on a strike point of 96, unseen reads one tenth under it', () => {
-    expect(text(false, 0.65 * 96, 62.4, 96)).toContain('under 62.4 of its 96% strike; it reads 62.3 now.');
-    expect(text(false, 0.65 * 100, 64.999999, 100)).toContain('under 65.0 of its 100% strike; it reads 64.9 now.');
-    expect(text(false, 0.65 * 92, 59.8, 92)).toContain('under 59.8 of its 92% strike; it reads 59.7 now.');
+  // #699: there the reading is "just under" the line, never a tenth the HUD does not show.
+  it('at the literal line on a strike point of 96, unseen reads just under it', () => {
+    expect(text(false, 0.65 * 96, 62.4, 96)).toContain('under 62.4 of its 96% strike; it reads just under 62.4 now.');
+    expect(text(false, 0.65 * 100, 64.999999, 100)).toContain('under 65.0 of its 100% strike; it reads just under 65.0 now.');
+    expect(text(false, 0.65 * 92, 59.8, 92)).toContain('under 59.8 of its 92% strike; it reads just under 59.8 now.');
   });
 
-  it('never contradicts seen: at strike points 100, 96 and 92, at the line and either side of it', () => {
+  // #699: the band is [line - 0.05, line) at all three strike points; a tenth or more under it, the reading is a number.
+  it('just under the line, the unseen reading names the line; further under, the HUD\'s tenth', () => {
+    const lines = { 100: '65.0', 96: '62.4', 92: '59.8' } as const, below = { 100: '64.9', 96: '62.3', 92: '59.7' } as const;
+    for (const strikeAt of [100, 96, 92] as const) {
+      const line = 0.65 * strikeAt, blind = ' and the probes do not harden. The probes stay blind while AEGIS\'s lock is under ' + lines[strikeAt] + ' of its ' + String(strikeAt) + '% strike; it reads ';
+      for (const offset of [1e-9, 1e-6, 0.04, 0.05]) expect(text(false, line, line - offset, strikeAt)).toBe(PLANNED + blind + 'just under ' + lines[strikeAt] + ' now.');
+      for (const offset of [0.06, 0.1]) expect(text(false, line, line - offset, strikeAt)).toBe(PLANNED + blind + below[strikeAt] + ' now.');
+    }
+  });
+
+  it('never contradicts seen and quotes only the HUD\'s reading: at strike points 100, 96 and 92, at the line and either side of it', () => {
     // Each pattern captures the reading and the line, in the order the sentence states them.
     const numbers = (sentence: string, pattern: RegExp) => {
       const match = pattern.exec(sentence);
@@ -139,9 +155,18 @@ describe('the planned sentence states the seen line (#691)', () => {
         if (seen) {
           const { reading, line: shown } = numbers(sentence, /lock is at (?<reading>\d+\.\d) of \d+%, (?:at or )?past (?<line>\d+\.\d):/);
           expect(reading, sentence).toBeGreaterThanOrEqual(shown);
+          expect(reading, sentence).toBe(aegisLockTenths(lock) / 10);
         } else {
-          const { line: shown, reading } = numbers(sentence, /under (?<line>\d+\.\d) of its \d+% strike; it reads (?<reading>\d+\.\d) now\./);
-          expect(reading, sentence).toBeLessThan(shown);
+          const near = /under (?<line>\d+\.\d) of its \d+% strike; it reads just under (?<reading>\d+\.\d) now\./.exec(sentence)?.groups;
+          if (near) {
+            // "just under" the line: the HUD shows the line itself, so the dialog names it and no other number.
+            expect(near.reading, sentence).toBe(near.line);
+            expect(aegisLockTenths(lock) / 10, sentence).toBe(Number(near.line));
+          } else {
+            const { line: shown, reading } = numbers(sentence, /under (?<line>\d+\.\d) of its \d+% strike; it reads (?<reading>\d+\.\d) now\./);
+            expect(reading, sentence).toBeLessThan(shown);
+            expect(reading, sentence).toBe(aegisLockTenths(lock) / 10);
+          }
         }
       }
     }
@@ -174,9 +199,11 @@ describe('the planned sentence states the seen line (#691)', () => {
   });
 
   it('in Phase 3 before the HUD shows the lock, the confirmation quotes no lock until AEGIS watches', async () => {
-    const view = await mountM4('phase-3-aegis-90');
-    const hidden = (lock: number) => ({ ...game(), aegisLock: lock, unlockedWidgets: game().unlockedWidgets.filter((id) => id !== threatWidget) });
-    act(() => { gameStore.initialize(hidden(40), 0, null); });
+    // #699 (T2 N2 on #698): early Phase 3 reached through public actions, before the beacon opens the console, so the
+    // state is one play and a reload both hold. Only the lock is a FIXTURE patch.
+    expect(EARLY_PHASE_3.currentPhase).toBe(3);
+    expect(EARLY_PHASE_3.unlockedWidgets).not.toContain(threatWidget);
+    const view = await mountState({ ...EARLY_PHASE_3, aegisLock: 40 });
     expect(view.find('aegis-hud')).toBeNull();
     view.click('wipe-button');
     const detail = () => view.find('wipe-dialog')?.textContent ?? '';

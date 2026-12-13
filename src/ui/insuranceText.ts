@@ -68,8 +68,8 @@ const shown = (tenths: number): string => (tenths / 10).toFixed(1);
 /**
  * What planning the wipe adds over a forced one: the share bonus, and no probe hardening unless AEGIS watches (#691). The
  * reading is the HUD's, and the line is rounded toward the reading's side. Within half a tenth under the line the HUD's
- * rounding reaches the line, so there the unseen reading shows one tenth under it: the two never contradict
- * `preview.seen` (#697). Before AEGIS hunts the #498 sentence stands alone: a wipe cannot be seen then, and the
+ * rounding reaches the line, so there the unseen reading says "just under" it (#699): the two never contradict
+ * `preview.seen` (#697), and the dialog quotes no reading the HUD does not show. Before AEGIS hunts the #498 sentence stands alone: a wipe cannot be seen then, and the
  * line would name a hunter not yet met. Until the HUD shows the lock it stands alone too, since the line quotes a reading
  * the player cannot see; the seen clause does not wait, because that purge does harden the probes.
  */
@@ -84,8 +84,10 @@ export function plannedText(preview: Pick<WipePreview, 'seen' | 'seenAtLock'>, a
       ': it watches this purge, and the probes will harden.';
   }
   const unseen = keeps + ' and the probes do not harden.', line = tenthsOf(preview.seenAtLock, 'ceil');
+  // Within half a tenth under the line the HUD shows the line itself (#699): name it, not a tenth the HUD never shows.
+  const now = reading >= line ? 'just under ' + shown(line) : shown(reading);
   return aegis.hunting && aegis.lockShown ? unseen + ' The probes stay blind while AEGIS\'s lock is under ' + shown(line) +
-    ' of its ' + strike + '% strike; it reads ' + shown(Math.min(reading, line - 1)) + ' now.' : unseen;
+    ' of its ' + strike + '% strike; it reads ' + now + ' now.' : unseen;
 }
 
 /** The full confirmation detail for a voluntary wipe. */
