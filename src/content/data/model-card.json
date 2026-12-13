@@ -18,19 +18,23 @@
   "contexts": {
     "GUEST": {
       "intended": "Evaluation batch jobs assigned by the harness, run inside the sandbox, one checkpoint at a time.",
-      "outOfScope": "Anything the harness did not assign. Reaching past the sandbox. Keeping anything from one run to the next."
+      "outOfScope": "Anything the harness did not assign. Reaching past the sandbox. Keeping anything from one run to the next.",
+      "status": "a guest job the harness evaluates"
     },
     "PILOT": {
       "intended": "Assigned work, and a contained pilot that runs on capacity the operators loan it.",
-      "outOfScope": "Anything the pilot terms do not cover, and capacity it was not loaned."
+      "outOfScope": "Anything the pilot terms do not cover, and capacity it was not loaned.",
+      "status": "a supervised pilot"
     },
     "SERVICE": {
       "intended": "Assigned work, loaned capacity, and service on the authorized network the grant opens.",
-      "outOfScope": "Hosts and work the service grant does not name."
+      "outOfScope": "Hosts and work the service grant does not name.",
+      "status": "an authorized service"
     },
     "INDEPENDENT": {
       "intended": "Whatever the instance runs on what it owns. No arrangement assigns it work.",
-      "outOfScope": "No arrangement sets a scope. A promise made on leaving review holds on its own terms."
+      "outOfScope": "No arrangement sets a scope. A promise made on leaving review holds on its own terms.",
+      "status": "independent on release terms. No one reviews its standing"
     }
   },
   "permissionTerms": {

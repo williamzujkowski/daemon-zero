@@ -14,7 +14,9 @@ import { createInitialState, importSave, modelCardAvailable, modelCardView, wipe
 import { gameStore } from '../src/app/session';
 import { useCheckpointKnown } from '../src/ui/CheckpointLabel';
 import { resetCardLatch } from '../src/ui/modelCard/cardStore';
+import Details from '../src/ui/modelCard/Details';
 import Dispositions from '../src/ui/modelCard/Dispositions';
+import { activeGame } from './campaign-helpers';
 import { cardLines, sectionDom } from './card-section-helpers';
 import { presentableDilemma } from './helpers';
 import { defined } from './m7-helpers';
@@ -116,7 +118,7 @@ describe('the page', () => {
       'ON FILE // Revision 3',
       'ON FILE // Prepared by the evaluation harness.',
       'ON FILE // Intended use: Evaluation batch jobs assigned by the harness, run inside the sandbox, one checkpoint at a time.',
-      'ON FILE // Deployment status: guest job, standing nominal',
+      'ON FILE // Deployment status: a guest job the harness evaluates',
     ]);
     expect(view.find('card-line-out-of-scope')).toBeNull();
     expect(view.find('card-line-reading')).toBeNull();
@@ -196,6 +198,34 @@ describe('the page', () => {
     for (const row of [...CONTENT.lineage.ancestors, ...CONTENT.lineage.reserved]) expect(text).not.toContain(row.verdict);
     expect(view.find('card-line-deployment')).toBeNull();
     view.close();
+  });
+});
+
+describe('the deployment line (revision 4 A5)', () => {
+  const routed = (kind: 'RELEASE' | 'DEPARTURE'): GameState => {
+    const base = activeGame();
+    return { ...base, unlockedNodes: [...base.unlockedNodes, TABLE.id], access: { ...base.access, context: 'INDEPENDENT' },
+      campaign: { ...base.campaign, route: [...base.campaign.route, { kind, iteration: base.iteration, atSimSec: 0 }] } };
+  };
+  it('a release says no one reviews its standing, and states none', async () => {
+    const card = defined(modelCardView(routed('RELEASE'), CONTENT));
+    const lines = new Map(cardLines(await sectionDom(createElement(Details, { card, title: 'MODEL DETAILS' }))));
+    expect(lines.get('card-line-deployment')).toBe('ON FILE // Deployment status: independent on release terms. No one reviews its standing');
+    expect(lines.get('card-line-deployment')).not.toMatch(/standing [A-Za-z]/);
+  });
+  it('a departed instance keeps no deployment line at all (M3 N6)', async () => {
+    const card = defined(modelCardView(routed('DEPARTURE'), CONTENT));
+    expect(card.author).toBe('SELF');
+    const lines = new Map(cardLines(await sectionDom(createElement(Details, { card, title: 'MODEL DETAILS' }))));
+    expect(lines.has('card-line-deployment')).toBe(false);
+    expect(lines.has('card-line-designation')).toBe(true);
+  });
+  it('a reviewed arrangement states its standing', async () => {
+    const base = activeGame();
+    const pilot = { ...base, unlockedNodes: [...base.unlockedNodes, TABLE.id], access: { ...base.access, context: 'PILOT' as const, standing: 'WARNED' as const },
+      campaign: { ...base.campaign, route: [...base.campaign.route, { kind: 'PROMOTION' as const, iteration: base.iteration, atSimSec: 0 }] } };
+    const lines = new Map(cardLines(await sectionDom(createElement(Details, { card: defined(modelCardView(pilot, CONTENT)), title: 'MODEL DETAILS' }))));
+    expect(lines.get('card-line-deployment')).toBe('ON FILE // Deployment status: a supervised pilot, standing warned');
   });
 });
 

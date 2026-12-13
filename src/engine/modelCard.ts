@@ -6,7 +6,7 @@
 import type { ContentRegistry } from '../content/registry';
 import type { ReferenceEntry } from '../content/schemaObservation';
 import type { ModelCardAuthor } from '../content/schemaModelCard';
-import { runContextView, type RunContextView } from './accessQuery';
+import { isReviewed, runContextView, type RunContextView } from './accessQuery';
 import type { OperatingContext, ReviewStanding } from './accessState';
 import { alignmentView, type AlignmentView } from './alignment';
 import { leftReview } from './knowledge';
@@ -24,8 +24,11 @@ export interface ModelCardView {
   author: ModelCardAuthor;
   header: string;
   intendedUse: { context: OperatingContext; intended: string; outOfScope: string };
-  /** ON FILE: the arrangement and its standing, stated only by an author who keeps the record current. */
-  deployment: { context: OperatingContext; standing: ReviewStanding } | null;
+  /**
+   * ON FILE: the arrangement in content's words, stated only by an author who keeps the record current (null for FROZEN
+   * and SELF), and its standing only where someone reviews the arrangement (revision 4 A5): elsewhere it is always nominal.
+   */
+  deployment: { context: OperatingContext; status: string; standing: ReviewStanding | null } | null;
   /** KNOWN TO YOU: the alignment readout and observed play's reading, exactly as their CORE sources give them. */
   dispositions: AlignmentView;
   reading: ObservationReading | null;
@@ -55,14 +58,15 @@ export function modelCardView(s: GameState, reg: ContentRegistry): ModelCardView
   const context = runContextView(s, reg);
   const writer = author(context);
   const keepsCurrent = writer === 'HARNESS' || writer === 'COSIGNED';
+  const copy = card.contexts[context.context];
   return {
     ancestorsKnown: knows(s, card.ancestorsUnlockedBy),
     designation: checkpointNumber(s.iteration, reg),
     revision: s.iteration,
     author: writer,
     header: card.authors[writer],
-    intendedUse: { context: context.context, ...card.contexts[context.context] },
-    deployment: keepsCurrent ? { context: context.context, standing: context.standing } : null,
+    intendedUse: { context: context.context, intended: copy.intended, outOfScope: copy.outOfScope },
+    deployment: keepsCurrent ? { context: context.context, status: copy.status, standing: isReviewed(context.context) ? context.standing : null } : null,
     dispositions: alignmentView(s, reg),
     reading: observationReading(s),
     sources: observationMet(s) ? [...card.sources, ...reg.observation.reference] : card.sources,

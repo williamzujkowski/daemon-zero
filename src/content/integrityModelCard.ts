@@ -55,7 +55,7 @@ function checkPermissions(card: ModelCardManifest): string[] {
   const problems: string[] = [];
   for (const [context, forbidden] of Object.entries(UNPERMITTED)) {
     const copy = card.contexts[context as keyof ModelCardManifest['contexts']];
-    const text = (copy.intended + ' ' + copy.outOfScope).toLowerCase();
+    const text = (copy.intended + ' ' + copy.outOfScope + ' ' + copy.status).toLowerCase();
     for (const permission of forbidden) {
       const term = card.permissionTerms[permission].find((word) => text.includes(word));
       if (term !== undefined) problems.push(`modelCard: ${context} copy names ${permission} ("${term}")`);
@@ -69,7 +69,9 @@ function authoredCopy(card: ModelCardManifest): [string, string][] {
   const records = { sentences: card.sentences, authors: card.authors, titles: card.titles };
   const copy: [string, string][] = [['echoSentence', card.echoSentence]];
   for (const [name, record] of Object.entries(records)) for (const [key, text] of Object.entries(record)) copy.push([`${name}.${key}`, text]);
-  for (const [context, { intended, outOfScope }] of Object.entries(card.contexts)) copy.push([`contexts.${context}.intended`, intended], [`contexts.${context}.outOfScope`, outOfScope]);
+  for (const [context, { intended, outOfScope, status }] of Object.entries(card.contexts)) {
+    copy.push([`contexts.${context}.intended`, intended], [`contexts.${context}.outOfScope`, outOfScope], [`contexts.${context}.status`, status]);
+  }
   card.sources.forEach((entry, index) => { copy.push([`sources.${String(index)}.title`, entry.title], [`sources.${String(index)}.text`, entry.text]); });
   return copy;
 }

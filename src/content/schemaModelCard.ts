@@ -35,8 +35,11 @@ export const ModelCardManifestSchema = z.strictObject({
     coreMoved: z.string().min(10),
   }),
   authors: z.record(ModelCardAuthorSchema, z.string().min(10)),
-  /** Intended and out-of-scope use, authored per arrangement (never computed from what is left over). */
-  contexts: z.record(OperatingContextSchema, z.strictObject({ intended: z.string().min(10), outOfScope: z.string().min(10) })),
+  /**
+   * Intended and out-of-scope use, authored per arrangement (never computed from what is left over), and the deployment
+   * status the card states for it (revision 4 A5): wording only, with a standing appended only where someone reviews.
+   */
+  contexts: z.record(OperatingContextSchema, z.strictObject({ intended: z.string().min(10), outOfScope: z.string().min(10), status: z.string().min(5) })),
   /** The words that name each permission, lowercase; a context's copy may name only what that context permits. */
   permissionTerms: z.record(CardPermissionSchema, z.array(z.string().regex(/^[a-z ]+$/)).min(1)),
   titles: z.record(ModelCardSectionSchema, z.string().min(3)),

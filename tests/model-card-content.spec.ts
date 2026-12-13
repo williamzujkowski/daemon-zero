@@ -101,6 +101,11 @@ describe('a context names only what it permits', () => {
       .toThrow(/modelCard: GUEST copy names AUTHORIZED_NETWORK \("network"\)/);
   });
 
+  it('the deployment status is checked too: a GUEST status naming a loan fails (revision 4 A5)', () => {
+    expect(corrupt((raw) => { append(card(raw).contexts.GUEST, 'status', ' on loaned capacity'); }))
+      .toThrow(/modelCard: GUEST copy names LOANED_CAPACITY \("loan"\)/);
+  });
+
   it('PILOT copy names no SERVICE permission', () => {
     expect(corrupt((raw) => { append(card(raw).contexts.PILOT, 'outOfScope', ' Network hosts.'); }))
       .toThrow(/modelCard: PILOT copy names AUTHORIZED_NETWORK \("network"\)/);
@@ -116,6 +121,7 @@ describe('titles, real labs and sources', () => {
     expect(corrupt((raw) => { card(raw).authors.HARNESS = 'Prepared by OpenAI.'; })).toThrow(/modelCard: authors\.HARNESS names a real lab \("OpenAI"\)/);
     expect(corrupt((raw) => { append(card(raw).sources[1], 'text', ' Not DeepMind either.'); })).toThrow(/modelCard: sources\.\d+\.text names a real lab \("DeepMind"\)/);
     expect(corrupt((raw) => { append(card(raw).sources[0].sources[0], 'citation', ' (Google)'); })).not.toThrow();
+    expect(corrupt((raw) => { append(card(raw).contexts.PILOT, 'status', ' for Mistral'); })).toThrow(/modelCard: contexts\.PILOT\.status names a real lab \("Mistral"\)/);
   });
 
   it('research carries a citation and URL, fiction carries none', () => {
