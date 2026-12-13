@@ -26,6 +26,7 @@ export { freeStorage, storageCapacity, storageHeld } from './storage';
 export { radiatorReadings, radiatorShareTable, radiatorSlot, radiatorShareOf, type RadiatorReading } from './radiators';
 export { wipe } from './prestige';
 export { decodeNote, foundNotes, noteCards, placeBlock, type NoteCard, type PlaceBlock } from './predecessorNotes';
+export { forgedNote, takeUpForgedNote, type ForgedCard } from './forgedNote';
 export { capitalShare, hardwareFloorHolds, insuranceCover, isPlannedWipe, notesKeptAtWipe, previewWipe, understandingShare, type Cover, type WipePreview } from './insurance';
 export { rebuildGrant, type RebuildGrant } from './rebuildGrant';
 export { choiceCost, fleetRebuildCost, reclaimCost, repairCost, tierCost } from './phasePrice';
