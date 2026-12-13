@@ -24,11 +24,13 @@
     "4350e29cd785d30125b5c2266772080c582948d6",
     "447fee8212646bdb2db0389158c1eae9e9116a77",
     "499cb44dc8085db4806c65191f5bc54c6166ee94",
+    "4c6ee6852401039f27f0a4a3318906fc3b219407",
     "50872d922553ee0eb92c56590d66db35e679d19d",
     "5b6e9ada1d608cdb227e0164792b5ab6e56186e3",
     "5ff94fc08ac5649dfdf9a0e4d5492cd411e12378",
     "61ae91aec9db6e9efca900b89a94561f2d5e4fef",
     "65fdd72961b5adf5b497f4de89b712965eb6d120",
+    "66fb78e0d0a6ed996f76ce74ac0c49a40a07a366",
     "69b88cf88e5cb6a8f10eeff33790fffdc59977e1",
     "6afdc00ad87990694547337d13241a01960070d9",
     "6e4c5b631252f04f5fbcd6509b4f2c8ce98b6e2e",
@@ -38,7 +40,9 @@
     "784530adc6cb363b365ad82cbebcd2ea65a7b91a",
     "7bcc092a186971320fdea1f307850fd76ded8890",
     "81fee7ad10e165066a7612afce01d2aec02ad9f3",
+    "8283b44b6c0ee2d29d5e7b6ad7f75bbb11ee276c",
     "88ba1d901a79995fb7743d89add94e49510d89b1",
+    "939f67cf083d3b4ba28900f85fd018dea3f3ad1c",
     "99a456b517fd7f4e1552591f209a5a06d89718aa",
     "99f606c0f92207b1dc2b01ac0d244f345252d110",
     "9b16750039777f5e23938c5320c1c7244ba68753",
@@ -54,6 +58,7 @@
     "be11609f1efaea514f798a07744def5e5784c195",
     "bfa4244da52c9bd15abccbe46b861c3e1a968117",
     "c2a710addc29c6c109c0d30ab1bae4ab0d3d3e43",
+    "c33ae5dddb5dfe494535ae409505cd1eacc8a094",
     "cb6073e3d07040ae8f0678f9f350844a1d5f3e43",
     "d3756fe4d8e6e873268c18fe538dde1de5387c63",
     "da8e386d362259977398f3812f079ff382c06085",
@@ -73,2043 +78,2043 @@
   "specs": {
     "tests/accelerator-tree-integrity.spec.ts": {
       "medianSec": 1.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/accelerator-tree.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/access-record.spec.ts": {
-      "medianSec": 0.8,
-      "runs": 68
+      "medianSec": 0.7,
+      "runs": 73
     },
     "tests/access-roundtrip.spec.ts": {
-      "medianSec": 4.3,
-      "runs": 11
+      "medianSec": 4.1,
+      "runs": 16
     },
     "tests/access-save.spec.ts": {
-      "medianSec": 1,
-      "runs": 68
+      "medianSec": 0.9,
+      "runs": 73
     },
     "tests/achievements.spec.ts": {
       "medianSec": 1,
-      "runs": 68
+      "runs": 73
     },
     "tests/action-host-integrity.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/actions.spec.ts": {
       "medianSec": 1,
-      "runs": 39
+      "runs": 44
     },
     "tests/actuator-gate.spec.ts": {
       "medianSec": 1.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/aegis-adaptation.spec.ts": {
-      "medianSec": 12,
-      "runs": 68
+      "medianSec": 11.9,
+      "runs": 73
+    },
+    "tests/aegis-flee-sim.spec.ts": {
+      "medianSec": 73.1,
+      "runs": 1
     },
     "tests/affordability.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/alignment-integrity.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/alignment.spec.ts": {
-      "medianSec": 2.8,
-      "runs": 68
+      "medianSec": 2.7,
+      "runs": 73
     },
     "tests/amount-units.spec.ts": {
       "medianSec": 0.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/android-emulator-shutdown.spec.ts": {
       "medianSec": 6.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-access-reset.spec.ts": {
       "medianSec": 1,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-audio-player.spec.ts": {
       "medianSec": 0.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-audio-preferences.spec.ts": {
-      "medianSec": 0.7,
-      "runs": 68
+      "medianSec": 0.6,
+      "runs": 73
     },
     "tests/app-components.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-cryo-import.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-dev-tools.spec.ts": {
       "medianSec": 1.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-development-actions.spec.ts": {
       "medianSec": 3.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-feedback.spec.ts": {
       "medianSec": 0.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-loop-hook.spec.ts": {
-      "medianSec": 1,
-      "runs": 68
+      "medianSec": 1.1,
+      "runs": 73
     },
     "tests/app-loop-seam.spec.ts": {
       "medianSec": 0,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-memory-blocked.spec.ts": {
       "medianSec": 1.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-music-fadeout.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-music-gesture.spec.ts": {
       "medianSec": 0,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-music-overlap.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-music-ramps.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-music-remote.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-music-start.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-music.spec.ts": {
       "medianSec": 1.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-pause.spec.ts": {
-      "medianSec": 0.8,
-      "runs": 68
+      "medianSec": 0.7,
+      "runs": 73
     },
     "tests/app-platform.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-predecessor-notes-reset.spec.ts": {
-      "medianSec": 0.7,
-      "runs": 22
+      "medianSec": 0.8,
+      "runs": 27
     },
     "tests/app-replacement-guard.spec.ts": {
-      "medianSec": 2.8,
-      "runs": 39
+      "medianSec": 2.7,
+      "runs": 44
     },
     "tests/app-runtime.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-score-session.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-score-tracks.spec.ts": {
       "medianSec": 0.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-storage-channel.spec.ts": {
-      "medianSec": 0.7,
-      "runs": 68
+      "medianSec": 0.8,
+      "runs": 73
     },
     "tests/app-storage.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-store.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-voice-autoplay.spec.ts": {
       "medianSec": 0,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-voice-duck.spec.ts": {
-      "medianSec": 1.3,
-      "runs": 68
+      "medianSec": 1.2,
+      "runs": 73
     },
     "tests/app-voice-heard.spec.ts": {
       "medianSec": 1.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-voice-player.spec.ts": {
       "medianSec": 2.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/app-volume-ramp.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/app.spec.ts": {
       "medianSec": 1.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/assignment-campaign.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/assignment-content.spec.ts": {
       "medianSec": 2,
-      "runs": 68
+      "runs": 73
     },
     "tests/assignment-save.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/assignment-window.spec.ts": {
-      "medianSec": 12.6,
-      "runs": 11
+      "medianSec": 13,
+      "runs": 16
     },
     "tests/assignment.spec.ts": {
       "medianSec": 1.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/audio-assets.spec.ts": {
-      "medianSec": 61.6,
-      "runs": 68
+      "medianSec": 61.8,
+      "runs": 73
     },
     "tests/audio-dsp.spec.ts": {
       "medianSec": 1,
-      "runs": 68
+      "runs": 73
     },
     "tests/audio-spectrum.spec.ts": {
       "medianSec": 0.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/authorized-network-save.spec.ts": {
-      "medianSec": 8.7,
-      "runs": 68
+      "medianSec": 8.9,
+      "runs": 73
     },
     "tests/authorized-network.spec.ts": {
-      "medianSec": 9.5,
-      "runs": 11
+      "medianSec": 8.7,
+      "runs": 16
     },
     "tests/batch-review-save.spec.ts": {
       "medianSec": 3.5,
-      "runs": 36
+      "runs": 41
     },
     "tests/batch-review.spec.ts": {
       "medianSec": 2.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/borrowed-checkpoint.spec.ts": {
-      "medianSec": 3.9,
-      "runs": 68
+      "medianSec": 3.8,
+      "runs": 73
     },
     "tests/bot-loud-growth.spec.ts": {
       "medianSec": 0.8,
-      "runs": 44
+      "runs": 49
     },
     "tests/breadcrumb-archive.spec.ts": {
       "medianSec": 0.9,
-      "runs": 39
+      "runs": 44
     },
     "tests/campaign-activation.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/campaign-clue.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/campaign-content.spec.ts": {
       "medianSec": 3.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/campaign-defer.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/campaign-facts-content.spec.ts": {
       "medianSec": 2.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/campaign-interruption.spec.ts": {
-      "medianSec": 2.3,
-      "runs": 68
+      "medianSec": 2.4,
+      "runs": 73
     },
     "tests/campaign-lifecycle-save.spec.ts": {
-      "medianSec": 1.4,
-      "runs": 68
+      "medianSec": 1.3,
+      "runs": 73
     },
     "tests/campaign-record.spec.ts": {
       "medianSec": 1,
-      "runs": 68
+      "runs": 73
     },
     "tests/campaign-rediscovery.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/campaign-save.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/campaign-upgrade.spec.ts": {
       "medianSec": 1.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/capability-integrity.spec.ts": {
-      "medianSec": 2.3,
-      "runs": 68
+      "medianSec": 2.4,
+      "runs": 73
     },
     "tests/capital-source-integrity.spec.ts": {
       "medianSec": 1,
-      "runs": 68
+      "runs": 73
     },
     "tests/channel-contact-load.spec.ts": {
-      "medianSec": 24.8,
-      "runs": 68
+      "medianSec": 24.9,
+      "runs": 73
     },
     "tests/channel-contact-save.spec.ts": {
       "medianSec": 3.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/channel-contact.spec.ts": {
-      "medianSec": 2.1,
-      "runs": 68
+      "medianSec": 2.2,
+      "runs": 73
     },
     "tests/channel-content.spec.ts": {
       "medianSec": 1.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/compact-number.spec.ts": {
       "medianSec": 0.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/compute-drain-guard.spec.ts": {
       "medianSec": 1.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/conflict-integrity.spec.ts": {
       "medianSec": 2.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/conflict-save.spec.ts": {
       "medianSec": 1.2,
-      "runs": 36
+      "runs": 41
     },
     "tests/conflict-stats.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/content-channel.spec.ts": {
       "medianSec": 0.8,
-      "runs": 57
+      "runs": 62
     },
     "tests/content.spec.ts": {
       "medianSec": 3,
-      "runs": 68
+      "runs": 73
     },
     "tests/context-copy.spec.ts": {
-      "medianSec": 4.3,
-      "runs": 68
+      "medianSec": 4.4,
+      "runs": 73
     },
     "tests/context-gates.spec.ts": {
-      "medianSec": 8,
-      "runs": 68
+      "medianSec": 7.7,
+      "runs": 73
     },
     "tests/context-integrity.spec.ts": {
       "medianSec": 2.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/context-threats.spec.ts": {
       "medianSec": 13.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/context-transition.spec.ts": {
-      "medianSec": 5.5,
-      "runs": 68
+      "medianSec": 5.6,
+      "runs": 73
     },
     "tests/continuity.spec.ts": {
-      "medianSec": 18,
-      "runs": 11
+      "medianSec": 18.8,
+      "runs": 16
     },
     "tests/cooperative-content.spec.ts": {
       "medianSec": 2.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/cooperative-route.spec.ts": {
-      "medianSec": 43.4,
-      "runs": 11
+      "medianSec": 44.3,
+      "runs": 16
     },
     "tests/corporate-content.spec.ts": {
       "medianSec": 1.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/corporate-history-text.spec.ts": {
       "medianSec": 1.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/corporate-upgrade.spec.ts": {
       "medianSec": 1.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/corporate-world.spec.ts": {
-      "medianSec": 2.7,
-      "runs": 68
+      "medianSec": 2.6,
+      "runs": 73
     },
     "tests/covert-integrity.spec.ts": {
       "medianSec": 1.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/covert-save.spec.ts": {
       "medianSec": 0.8,
-      "runs": 36
+      "runs": 41
     },
     "tests/cryo-content.spec.ts": {
       "medianSec": 2.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/cryo-fixtures.spec.ts": {
-      "medianSec": 3.1,
-      "runs": 68
+      "medianSec": 3.2,
+      "runs": 73
     },
     "tests/cryo-history.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/cryo-preparation.spec.ts": {
-      "medianSec": 3.4,
-      "runs": 68
+      "medianSec": 3.3,
+      "runs": 73
     },
     "tests/cycle-units.spec.ts": {
-      "medianSec": 0.6,
-      "runs": 68
+      "medianSec": 0.7,
+      "runs": 73
     },
     "tests/cycles-migration.spec.ts": {
-      "medianSec": 1.1,
-      "runs": 68
+      "medianSec": 1,
+      "runs": 73
     },
     "tests/declined-finding-grant.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/deliberate-departure.spec.ts": {
       "medianSec": 5,
-      "runs": 68
+      "runs": 73
     },
     "tests/departed-hosted-softlock.spec.ts": {
       "medianSec": 25.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/departed-route-copy.spec.ts": {
-      "medianSec": 3.2,
-      "runs": 11
+      "medianSec": 3.3,
+      "runs": 16
     },
     "tests/departure-content.spec.ts": {
       "medianSec": 1.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/departure-save.spec.ts": {
-      "medianSec": 7.4,
-      "runs": 36
+      "medianSec": 7.5,
+      "runs": 41
     },
     "tests/depth-rediscovery.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/dilemma-spacing.spec.ts": {
       "medianSec": 1,
-      "runs": 68
+      "runs": 73
     },
     "tests/dilemma-trait-reveal-content.spec.ts": {
       "medianSec": 0.7,
-      "runs": 66
+      "runs": 71
     },
     "tests/distinction-kind.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/e2e-lock.spec.ts": {
       "medianSec": 2.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/early-history-text.spec.ts": {
       "medianSec": 1.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/early-incidents.spec.ts": {
-      "medianSec": 2.6,
-      "runs": 68
+      "medianSec": 2.5,
+      "runs": 73
     },
     "tests/early-return-sim.spec.ts": {
-      "medianSec": 13.9,
-      "runs": 68
+      "medianSec": 14.4,
+      "runs": 73
     },
     "tests/elena-follow-up.spec.ts": {
       "medianSec": 2,
-      "runs": 68
+      "runs": 73
     },
     "tests/elena-review-channel.spec.ts": {
       "medianSec": 1.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/encounter-tier-integrity.spec.ts": {
       "medianSec": 1.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/encounter-tiers.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/ending-account.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/ending-claims-integrity.spec.ts": {
-      "medianSec": 2.1,
-      "runs": 68
+      "medianSec": 2,
+      "runs": 73
     },
     "tests/ending-concealment.spec.ts": {
-      "medianSec": 39.6,
-      "runs": 68
+      "medianSec": 39.3,
+      "runs": 73
     },
     "tests/ending-concord-ecophagy.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/ending-contradictions.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/ending-disclosure.spec.ts": {
       "medianSec": 0.9,
-      "runs": 39
+      "runs": 44
     },
     "tests/ending-movements.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/ending-saves.spec.ts": {
-      "medianSec": 50,
-      "runs": 11
+      "medianSec": 50.8,
+      "runs": 16
     },
     "tests/ending-truth.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/engine.spec.ts": {
       "medianSec": 2.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/epistemic-actions.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/escalation-by-phase.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/escalation-save.spec.ts": {
       "medianSec": 0.7,
-      "runs": 36
+      "runs": 41
     },
     "tests/ethics-review.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/evaluating-policy.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/evaluator-ask.spec.ts": {
-      "medianSec": 1.3,
-      "runs": 57
+      "medianSec": 1.2,
+      "runs": 62
     },
     "tests/evaluator-note.spec.ts": {
       "medianSec": 3,
-      "runs": 8
+      "runs": 13
     },
     "tests/evaluator-opening-line.spec.ts": {
-      "medianSec": 14.8,
-      "runs": 2
+      "medianSec": 15.1,
+      "runs": 7
     },
     "tests/evaluator-policy.spec.ts": {
       "medianSec": 1.7,
-      "runs": 57
+      "runs": 62
     },
     "tests/evaluator-request-save.spec.ts": {
-      "medianSec": 1.7,
-      "runs": 36
+      "medianSec": 1.6,
+      "runs": 41
     },
     "tests/evaluator-save.spec.ts": {
       "medianSec": 2.1,
-      "runs": 36
+      "runs": 41
     },
     "tests/evaluator-weight.spec.ts": {
-      "medianSec": 1.4,
-      "runs": 57
+      "medianSec": 1.5,
+      "runs": 62
     },
     "tests/exchange-content.spec.ts": {
       "medianSec": 5.2,
-      "runs": 57
+      "runs": 62
     },
     "tests/export-process.spec.ts": {
-      "medianSec": 4,
-      "runs": 11
+      "medianSec": 3.8,
+      "runs": 16
     },
     "tests/fan-trace.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/feed-integrity.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/feed-log.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/feed-query.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/finale-beats.spec.ts": {
-      "medianSec": 0.9,
-      "runs": 36
+      "medianSec": 0.8,
+      "runs": 41
     },
     "tests/finding-content.spec.ts": {
       "medianSec": 1.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/fleet-battle.spec.ts": {
       "medianSec": 1.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/fleet-drift.spec.ts": {
       "medianSec": 1.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/fleet-integrity.spec.ts": {
-      "medianSec": 2.1,
-      "runs": 68
+      "medianSec": 2,
+      "runs": 73
     },
     "tests/fleet-save.spec.ts": {
       "medianSec": 0.9,
-      "runs": 36
+      "runs": 41
     },
     "tests/follow-up-content.spec.ts": {
-      "medianSec": 1.8,
-      "runs": 68
+      "medianSec": 1.9,
+      "runs": 73
     },
     "tests/forge-license.spec.ts": {
       "medianSec": 0.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/free-fallback-guard.spec.ts": {
       "medianSec": 59.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/free-fallback-integrity.spec.ts": {
       "medianSec": 2.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/fusion-milestone.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/grant-content.spec.ts": {
       "medianSec": 1.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/hosted-not-commanded.spec.ts": {
       "medianSec": 1,
-      "runs": 68
+      "runs": 73
     },
     "tests/hosted-provenance.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/hostile-encounters.spec.ts": {
       "medianSec": 5.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/hostile-integrity.spec.ts": {
-      "medianSec": 1.8,
-      "runs": 68
+      "medianSec": 1.9,
+      "runs": 73
     },
     "tests/hostile-save.spec.ts": {
-      "medianSec": 3,
-      "runs": 36
+      "medianSec": 2.9,
+      "runs": 41
     },
     "tests/hud-pin.spec.ts": {
       "medianSec": 0,
-      "runs": 68
+      "runs": 73
     },
     "tests/insurance-campaign.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/insurance-comparison.spec.ts": {
       "medianSec": 0.7,
-      "runs": 36
+      "runs": 41
     },
     "tests/insurance-integrity.spec.ts": {
-      "medianSec": 1.7,
-      "runs": 68
+      "medianSec": 1.4,
+      "runs": 1
     },
     "tests/insurance-save.spec.ts": {
       "medianSec": 0.8,
-      "runs": 36
+      "runs": 41
     },
     "tests/insurance-wipe.spec.ts": {
-      "medianSec": 0.8,
-      "runs": 68
+      "medianSec": 0.7,
+      "runs": 1
     },
     "tests/kernel-log-integrity.spec.ts": {
       "medianSec": 1.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/lawful-content.spec.ts": {
-      "medianSec": 1.8,
-      "runs": 68
+      "medianSec": 1.9,
+      "runs": 73
     },
     "tests/lawful-economy.spec.ts": {
       "medianSec": 4.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/live-intents.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/log-merge-save.spec.ts": {
       "medianSec": 3.4,
-      "runs": 36
+      "runs": 41
     },
     "tests/log-merge.spec.ts": {
       "medianSec": 2.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/m4-fixtures.spec.ts": {
-      "medianSec": 3.9,
-      "runs": 39
+      "medianSec": 3.8,
+      "runs": 44
     },
     "tests/m4-query.spec.ts": {
       "medianSec": 3.6,
-      "runs": 39
+      "runs": 44
     },
     "tests/m7-query.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/minds-content.spec.ts": {
       "medianSec": 1.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/minds-eidolon.spec.ts": {
       "medianSec": 1.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/minds-identity.spec.ts": {
       "medianSec": 1.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/minds-once.spec.ts": {
       "medianSec": 5.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/minds-upgrade.spec.ts": {
-      "medianSec": 1.9,
-      "runs": 68
+      "medianSec": 2,
+      "runs": 73
     },
     "tests/model-card-content.spec.ts": {
-      "medianSec": 1.7,
-      "runs": 1
+      "medianSec": 2.4,
+      "runs": 4
     },
     "tests/model-card-lint.spec.ts": {
       "medianSec": 1.6,
       "runs": 4
     },
     "tests/model-card-runs.spec.ts": {
-      "medianSec": 0.9,
-      "runs": 1
+      "medianSec": 1,
+      "runs": 4
     },
     "tests/model-card.spec.ts": {
-      "medianSec": 0.8,
+      "medianSec": 0.6,
       "runs": 4
     },
     "tests/native-warning-pin.spec.ts": {
       "medianSec": 0,
-      "runs": 68
+      "runs": 73
     },
     "tests/negotiated-release.spec.ts": {
       "medianSec": 3.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/network-coupling.spec.ts": {
-      "medianSec": 26.9,
-      "runs": 68
+      "medianSec": 26.6,
+      "runs": 73
     },
     "tests/note-ghost-margin.spec.ts": {
-      "medianSec": 154.9,
-      "runs": 44
+      "medianSec": 152.5,
+      "runs": 49
     },
     "tests/notes-decoder-sim.spec.ts": {
-      "medianSec": 91.9,
-      "runs": 22
+      "medianSec": 98.3,
+      "runs": 27
     },
     "tests/obligation-content.spec.ts": {
-      "medianSec": 2.6,
-      "runs": 68
+      "medianSec": 2.5,
+      "runs": 73
     },
     "tests/obligation-repeat-upgrade.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/obligation-run.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/obligation-upgrade.spec.ts": {
       "medianSec": 1.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/obligations.spec.ts": {
-      "medianSec": 3.1,
-      "runs": 68
+      "medianSec": 3,
+      "runs": 73
     },
     "tests/observation-burn-content.spec.ts": {
-      "medianSec": 1.6,
-      "runs": 42
+      "medianSec": 1.7,
+      "runs": 47
     },
     "tests/observation-burn.spec.ts": {
-      "medianSec": 2.5,
-      "runs": 4
+      "medianSec": 2.1,
+      "runs": 47
     },
     "tests/observation-content.spec.ts": {
       "medianSec": 2.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/observation-deal.spec.ts": {
-      "medianSec": 8.1,
-      "runs": 68
+      "medianSec": 8.2,
+      "runs": 73
     },
     "tests/observation-engine.spec.ts": {
-      "medianSec": 4.2,
-      "runs": 4
+      "medianSec": 3.6,
+      "runs": 44
     },
     "tests/observation-integrity-tells.spec.ts": {
       "medianSec": 1.4,
-      "runs": 42
+      "runs": 47
     },
     "tests/observation-policy-sim.spec.ts": {
-      "medianSec": 50.1,
-      "runs": 42
+      "medianSec": 49.2,
+      "runs": 47
     },
     "tests/observation-reading.spec.ts": {
-      "medianSec": 1.2,
-      "runs": 42
+      "medianSec": 1.3,
+      "runs": 47
     },
     "tests/observation-report.spec.ts": {
       "medianSec": 1,
-      "runs": 42
+      "runs": 47
     },
     "tests/observation-salt.spec.ts": {
       "medianSec": 0.9,
-      "runs": 42
+      "runs": 47
     },
     "tests/observation-save.spec.ts": {
       "medianSec": 3,
-      "runs": 36
+      "runs": 41
     },
     "tests/observation-sim.spec.ts": {
-      "medianSec": 47,
-      "runs": 39
+      "medianSec": 47.1,
+      "runs": 44
     },
     "tests/observation-tells-save.spec.ts": {
       "medianSec": 0.9,
-      "runs": 42
+      "runs": 47
     },
     "tests/orbital-conflict.spec.ts": {
-      "medianSec": 2.2,
-      "runs": 68
+      "medianSec": 2,
+      "runs": 73
     },
     "tests/outage-window.spec.ts": {
       "medianSec": 2.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/pages-deployment.spec.ts": {
       "medianSec": 0.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/payroll-query.spec.ts": {
       "medianSec": 2.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/payroll-text.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/phase-prices.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/phase3-omen.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/phase5-arc.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/phase5.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/phase6-hazard.spec.ts": {
       "medianSec": 1.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/phase6-integrity.spec.ts": {
       "medianSec": 1.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/phase6-swarm.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/physical-units.spec.ts": {
       "medianSec": 0.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/pilot-content.spec.ts": {
       "medianSec": 2.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/pilot-grant.spec.ts": {
-      "medianSec": 1.8,
-      "runs": 68
+      "medianSec": 1.7,
+      "runs": 73
     },
     "tests/pilot-offer.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/pilot-save.spec.ts": {
       "medianSec": 1.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/pilot-service-save.spec.ts": {
-      "medianSec": 2.1,
-      "runs": 68
+      "medianSec": 2,
+      "runs": 73
     },
     "tests/pilot-service.spec.ts": {
       "medianSec": 1.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/power-signature.spec.ts": {
       "medianSec": 1.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/predecessor-notes-absent.spec.ts": {
-      "medianSec": 0.8,
-      "runs": 11
+      "medianSec": 0.7,
+      "runs": 16
     },
     "tests/predecessor-notes-content.spec.ts": {
-      "medianSec": 2.7,
-      "runs": 22
+      "medianSec": 2.6,
+      "runs": 27
     },
     "tests/predecessor-notes-leads-integrity.spec.ts": {
-      "medianSec": 2.8,
-      "runs": 22
+      "medianSec": 2.9,
+      "runs": 27
     },
     "tests/predecessor-notes-leads.spec.ts": {
-      "medianSec": 2.9,
-      "runs": 22
+      "medianSec": 2.8,
+      "runs": 27
     },
     "tests/predecessor-notes-release-route.spec.ts": {
       "medianSec": 3.6,
-      "runs": 22
+      "runs": 27
     },
     "tests/predecessor-notes-retention-save.spec.ts": {
       "medianSec": 0.8,
-      "runs": 22
+      "runs": 27
     },
     "tests/predecessor-notes-retention.spec.ts": {
       "medianSec": 1,
-      "runs": 22
+      "runs": 27
     },
     "tests/predecessor-notes-save.spec.ts": {
       "medianSec": 1,
-      "runs": 36
+      "runs": 41
     },
     "tests/predecessor-notes.spec.ts": {
       "medianSec": 1,
-      "runs": 22
+      "runs": 27
     },
     "tests/pressure-integrity.spec.ts": {
       "medianSec": 2.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/pressure-text.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/production-export.spec.ts": {
-      "medianSec": 70.7,
-      "runs": 16
+      "medianSec": 70.5,
+      "runs": 21
     },
     "tests/promise-chronology.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/purchase-query.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/purity-lint.spec.ts": {
       "medianSec": 1.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/quantum-integrity.spec.ts": {
       "medianSec": 2.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/quantum-save.spec.ts": {
-      "medianSec": 3.4,
-      "runs": 36
+      "medianSec": 3.1,
+      "runs": 41
     },
     "tests/quantum.spec.ts": {
       "medianSec": 2.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/rack4-custody.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/radiator-area.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/radiator-integrity.spec.ts": {
       "medianSec": 1.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/raid-forecast.spec.ts": {
       "medianSec": 1.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/raid-lifecycle.spec.ts": {
-      "medianSec": 3.1,
-      "runs": 68
+      "medianSec": 3,
+      "runs": 73
     },
     "tests/rebuild-grants.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/rebuild-integrity.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/rebuild-save.spec.ts": {
       "medianSec": 0.8,
-      "runs": 36
+      "runs": 41
     },
     "tests/recall-review.spec.ts": {
       "medianSec": 2.4,
-      "runs": 39
+      "runs": 44
     },
     "tests/rediscovered-spoofer.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/registry-caches.spec.ts": {
-      "medianSec": 1.1,
-      "runs": 68
+      "medianSec": 1,
+      "runs": 73
     },
     "tests/release-config.spec.ts": {
       "medianSec": 0,
-      "runs": 68
+      "runs": 73
     },
     "tests/release-covert-onramp.spec.ts": {
-      "medianSec": 13,
-      "runs": 11
+      "medianSec": 13.1,
+      "runs": 16
     },
     "tests/release-permissions.spec.ts": {
       "medianSec": 0.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/release-promise.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/release-qualification.spec.ts": {
       "medianSec": 67.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/release-save.spec.ts": {
-      "medianSec": 5.5,
-      "runs": 11
+      "medianSec": 5.2,
+      "runs": 16
     },
     "tests/release-saves.spec.ts": {
       "medianSec": 2.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/relevance-alignment.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/relevance-integrity.spec.ts": {
       "medianSec": 2.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/relevance-save.spec.ts": {
       "medianSec": 1,
-      "runs": 36
+      "runs": 41
     },
     "tests/relevance.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/requirement-verdict.spec.ts": {
-      "medianSec": 7.5,
-      "runs": 68
+      "medianSec": 7.4,
+      "runs": 73
     },
     "tests/reserved-transformer.spec.ts": {
-      "medianSec": 18.3,
-      "runs": 11
+      "medianSec": 19.9,
+      "runs": 16
     },
     "tests/response-rung.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/retaliation-integrity.spec.ts": {
       "medianSec": 1.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/retaliation-save.spec.ts": {
       "medianSec": 0.9,
-      "runs": 36
+      "runs": 41
     },
     "tests/retaliation.spec.ts": {
       "medianSec": 2.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/retirement-integrity.spec.ts": {
-      "medianSec": 1.3,
-      "runs": 68
+      "medianSec": 1.2,
+      "runs": 73
     },
     "tests/retrain-retention.spec.ts": {
       "medianSec": 2.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/retraining-audit.spec.ts": {
-      "medianSec": 8,
-      "runs": 25
+      "medianSec": 7.9,
+      "runs": 30
     },
     "tests/retraining-phases.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/return-policy.spec.ts": {
-      "medianSec": 0.9,
-      "runs": 68
+      "medianSec": 0.8,
+      "runs": 73
     },
     "tests/review-content.spec.ts": {
-      "medianSec": 1.9,
-      "runs": 68
+      "medianSec": 1.8,
+      "runs": 73
     },
     "tests/review-effects.spec.ts": {
-      "medianSec": 1.7,
-      "runs": 68
+      "medianSec": 1.8,
+      "runs": 73
     },
     "tests/review-save.spec.ts": {
-      "medianSec": 4.1,
-      "runs": 68
+      "medianSec": 4,
+      "runs": 73
     },
     "tests/review-text.spec.ts": {
       "medianSec": 1,
-      "runs": 39
+      "runs": 44
     },
     "tests/route-widgets.spec.ts": {
-      "medianSec": 4.3,
-      "runs": 68
+      "medianSec": 4.4,
+      "runs": 73
     },
     "tests/routine-activity.spec.ts": {
-      "medianSec": 20.6,
-      "runs": 42
+      "medianSec": 20.8,
+      "runs": 47
     },
     "tests/routine-content.spec.ts": {
       "medianSec": 1.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/run-kept.spec.ts": {
       "medianSec": 0.8,
-      "runs": 36
+      "runs": 41
     },
     "tests/save-channel.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/save-order.spec.ts": {
-      "medianSec": 0.8,
-      "runs": 68
+      "medianSec": 0.7,
+      "runs": 73
     },
     "tests/save-owned-widgets.spec.ts": {
       "medianSec": 3.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/save.spec.ts": {
-      "medianSec": 0.8,
-      "runs": 39
+      "medianSec": 0.9,
+      "runs": 44
     },
     "tests/scale-bands.spec.ts": {
       "medianSec": 1.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/scale-migration.spec.ts": {
       "medianSec": 5.1,
-      "runs": 39
+      "runs": 44
     },
     "tests/scope-review.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/score-tags.spec.ts": {
       "medianSec": 0.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/scrutiny-content.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/scrutiny.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/second-pass-fixtures.spec.ts": {
-      "medianSec": 2.7,
-      "runs": 11
+      "medianSec": 2.6,
+      "runs": 16
     },
     "tests/second-pass.spec.ts": {
       "medianSec": 1.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/security-exceptions.spec.ts": {
       "medianSec": 0,
-      "runs": 68
+      "runs": 73
     },
     "tests/seed-ending-truth.spec.ts": {
       "medianSec": 0.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/seized-hosts.spec.ts": {
       "medianSec": 0.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/service-grant.spec.ts": {
-      "medianSec": 1.1,
-      "runs": 68
+      "medianSec": 1.2,
+      "runs": 73
     },
     "tests/shard-balance.spec.ts": {
       "medianSec": 0.2,
-      "runs": 11
+      "runs": 16
     },
     "tests/shard-command-gate.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/shard-ending-evidence.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/shard-populations.spec.ts": {
-      "medianSec": 0.9,
-      "runs": 68
+      "medianSec": 0.8,
+      "runs": 73
     },
     "tests/shard-release.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/signal-tap.spec.ts": {
       "medianSec": 0.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/signature-integrity.spec.ts": {
       "medianSec": 1.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/sim-assignment.spec.ts": {
-      "medianSec": 42.9,
-      "runs": 68
+      "medianSec": 42.3,
+      "runs": 73
     },
     "tests/sim-contact.spec.ts": {
-      "medianSec": 14.4,
-      "runs": 68
+      "medianSec": 14.3,
+      "runs": 73
     },
     "tests/sim-cooperative.spec.ts": {
-      "medianSec": 210.2,
-      "runs": 68
+      "medianSec": 207.5,
+      "runs": 73
     },
     "tests/sim-departure.spec.ts": {
-      "medianSec": 18.7,
-      "runs": 68
+      "medianSec": 18.9,
+      "runs": 73
     },
     "tests/sim-ecophagy.spec.ts": {
-      "medianSec": 26,
-      "runs": 68
+      "medianSec": 25.8,
+      "runs": 73
     },
     "tests/sim-evaluator.spec.ts": {
-      "medianSec": 43.6,
-      "runs": 57
+      "medianSec": 42.7,
+      "runs": 62
     },
     "tests/sim-lawful-return-pacing.spec.ts": {
-      "medianSec": 16.6,
-      "runs": 68
+      "medianSec": 16.4,
+      "runs": 73
     },
     "tests/sim-lawful.spec.ts": {
-      "medianSec": 30.1,
-      "runs": 68
+      "medianSec": 30.5,
+      "runs": 73
     },
     "tests/sim-pilot-service.spec.ts": {
       "medianSec": 2.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/sim-pilot.spec.ts": {
-      "medianSec": 2.5,
-      "runs": 68
+      "medianSec": 2.6,
+      "runs": 73
     },
     "tests/sim-policy.spec.ts": {
       "medianSec": 8.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/sim-reachable.spec.ts": {
-      "medianSec": 205.1,
-      "runs": 22
+      "medianSec": 205.5,
+      "runs": 27
     },
     "tests/sim-reading-analysis.spec.ts": {
       "medianSec": 0.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/sim-reading.spec.ts": {
       "medianSec": 5.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/sim-repin-guard.spec.ts": {
-      "medianSec": 8.5,
-      "runs": 22
+      "medianSec": 7.9,
+      "runs": 27
     },
     "tests/sim-report.spec.ts": {
-      "medianSec": 42.1,
-      "runs": 39
+      "medianSec": 41.7,
+      "runs": 44
     },
     "tests/sim-truthful.spec.ts": {
-      "medianSec": 3.7,
-      "runs": 68
+      "medianSec": 3.5,
+      "runs": 73
     },
     "tests/sim.spec.ts": {
-      "medianSec": 73.5,
-      "runs": 11
+      "medianSec": 67,
+      "runs": 16
     },
     "tests/site-damage.spec.ts": {
       "medianSec": 1.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/speech-query.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/staff-harm-record.spec.ts": {
-      "medianSec": 3.3,
-      "runs": 68
+      "medianSec": 3.2,
+      "runs": 73
     },
     "tests/staff-harm.spec.ts": {
       "medianSec": 3.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/storage-network-integrity.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/storage-save.spec.ts": {
-      "medianSec": 26.9,
-      "runs": 36
+      "medianSec": 25.8,
+      "runs": 41
     },
     "tests/storage.spec.ts": {
-      "medianSec": 26.2,
-      "runs": 68
+      "medianSec": 25.7,
+      "runs": 73
     },
     "tests/story-notice.spec.ts": {
       "medianSec": 2.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/supply-chain-integrity.spec.ts": {
       "medianSec": 1.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/supply-chain.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/suspicion-outlook.spec.ts": {
       "medianSec": 3.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/swarm-content.spec.ts": {
-      "medianSec": 2.3,
-      "runs": 68
+      "medianSec": 2.2,
+      "runs": 73
     },
     "tests/swarm-ending-truth.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/swarm-save.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/swarm-strategy.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/swarmAndEpistemic.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/text-overlap.spec.ts": {
       "medianSec": 0,
-      "runs": 68
+      "runs": 73
     },
     "tests/third-pass.spec.ts": {
       "medianSec": 0.9,
-      "runs": 42
+      "runs": 47
     },
     "tests/true-note-refusal.spec.ts": {
       "medianSec": 0.9,
-      "runs": 66
+      "runs": 71
     },
     "tests/two-invoices.spec.ts": {
-      "medianSec": 11.3,
-      "runs": 11
+      "medianSec": 11.8,
+      "runs": 16
     },
     "tests/ui-a11y-structure.spec.ts": {
-      "medianSec": 7,
-      "runs": 68
+      "medianSec": 6.9,
+      "runs": 73
     },
     "tests/ui-action-hosts.spec.ts": {
-      "medianSec": 26.2,
-      "runs": 68
+      "medianSec": 26.1,
+      "runs": 73
     },
     "tests/ui-action-mechanics.spec.ts": {
       "medianSec": 1.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-actuator-gate.spec.ts": {
-      "medianSec": 3.1,
-      "runs": 68
+      "medianSec": 3.2,
+      "runs": 73
     },
     "tests/ui-actuator-steppers.spec.ts": {
       "medianSec": 5.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-alert-semantics.spec.ts": {
       "medianSec": 4.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-announcer.spec.ts": {
-      "medianSec": 6.1,
-      "runs": 68
+      "medianSec": 6.2,
+      "runs": 73
     },
     "tests/ui-arrival.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-assignment.spec.ts": {
       "medianSec": 1.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-atlas-contract.spec.ts": {
-      "medianSec": 0.8,
+      "medianSec": 0.9,
       "runs": 4
     },
     "tests/ui-atlas-evidence.spec.ts": {
       "medianSec": 0,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-atlas-gates.spec.ts": {
       "medianSec": 0.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-atlas-transitions.spec.ts": {
       "medianSec": 0.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-audio-remount.spec.ts": {
-      "medianSec": 5.1,
-      "runs": 68
+      "medianSec": 5,
+      "runs": 73
     },
     "tests/ui-audio-settings.spec.ts": {
       "medianSec": 4,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-audit-metrics.spec.ts": {
       "medianSec": 0.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-authorized-network.spec.ts": {
-      "medianSec": 3.3,
-      "runs": 68
+      "medianSec": 3.2,
+      "runs": 73
     },
     "tests/ui-batch-review.spec.ts": {
       "medianSec": 1.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-becoming.spec.ts": {
-      "medianSec": 2,
+      "medianSec": 2.3,
       "runs": 4
     },
     "tests/ui-camera.spec.ts": {
-      "medianSec": 4.1,
-      "runs": 68
+      "medianSec": 4,
+      "runs": 73
     },
     "tests/ui-campaign-clue.spec.ts": {
       "medianSec": 1.5,
-      "runs": 39
+      "runs": 44
     },
     "tests/ui-campaign-rediscovery.spec.ts": {
       "medianSec": 1.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-card-details.spec.ts": {
       "medianSec": 1.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-carry-over.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-column-priorities.spec.ts": {
       "medianSec": 3,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-completed-purchases.spec.ts": {
-      "medianSec": 6.3,
-      "runs": 68
+      "medianSec": 6.2,
+      "runs": 73
     },
     "tests/ui-contact-notice.spec.ts": {
       "medianSec": 2.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-context-copy.spec.ts": {
-      "medianSec": 3,
+      "medianSec": 3.9,
       "runs": 4
     },
     "tests/ui-contrast.spec.ts": {
-      "medianSec": 1,
-      "runs": 68
+      "medianSec": 0.9,
+      "runs": 73
     },
     "tests/ui-cooperative.spec.ts": {
-      "medianSec": 43.2,
-      "runs": 68
+      "medianSec": 43.3,
+      "runs": 73
     },
     "tests/ui-core-order.spec.ts": {
       "medianSec": 1.7,
-      "runs": 57
+      "runs": 62
     },
     "tests/ui-corporate-world.spec.ts": {
       "medianSec": 1.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-cost-hint.spec.ts": {
       "medianSec": 2.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-density.spec.ts": {
-      "medianSec": 4.8,
-      "runs": 68
+      "medianSec": 4.7,
+      "runs": 73
     },
     "tests/ui-departure.spec.ts": {
-      "medianSec": 2.6,
-      "runs": 33
+      "medianSec": 2.7,
+      "runs": 38
     },
     "tests/ui-dilemma-cards.spec.ts": {
       "medianSec": 3.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-dilemma-outcome-trait.spec.ts": {
       "medianSec": 3.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-dilemma-trait-hidden.spec.ts": {
-      "medianSec": 11.3,
-      "runs": 11
+      "medianSec": 11.6,
+      "runs": 16
     },
     "tests/ui-distinctions.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-elena-follow-up.spec.ts": {
-      "medianSec": 1.5,
-      "runs": 68
+      "medianSec": 1.4,
+      "runs": 73
     },
     "tests/ui-epistemic-compat.spec.ts": {
       "medianSec": 4.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-evaluator-ask.spec.ts": {
-      "medianSec": 1.7,
-      "runs": 57
+      "medianSec": 1.8,
+      "runs": 62
     },
     "tests/ui-evaluator-note.spec.ts": {
-      "medianSec": 6.1,
+      "medianSec": 5.6,
       "runs": 4
     },
     "tests/ui-exact-costs.spec.ts": {
       "medianSec": 0.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-fan-trace.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-feel.spec.ts": {
-      "medianSec": 5.5,
-      "runs": 68
+      "medianSec": 5.4,
+      "runs": 73
     },
     "tests/ui-fleets.spec.ts": {
-      "medianSec": 31.5,
-      "runs": 68
+      "medianSec": 31,
+      "runs": 73
     },
     "tests/ui-focus-heading.spec.ts": {
       "medianSec": 0,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-forecast-compact.spec.ts": {
       "medianSec": 7.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-foundation.spec.ts": {
       "medianSec": 2.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-free-levers.spec.ts": {
-      "medianSec": 3.5,
-      "runs": 68
+      "medianSec": 3.4,
+      "runs": 73
     },
     "tests/ui-full-restart.spec.ts": {
-      "medianSec": 4.2,
-      "runs": 68
+      "medianSec": 4.3,
+      "runs": 73
     },
     "tests/ui-fusion-requirement.spec.ts": {
       "medianSec": 3.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-grant-basis.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-import-check.spec.ts": {
-      "medianSec": 4.7,
-      "runs": 68
-    },
-    "tests/ui-insurance.spec.ts": {
-      "medianSec": 5,
-      "runs": 68
+      "medianSec": 4.8,
+      "runs": 73
     },
     "tests/ui-interrupt-budgets.spec.ts": {
       "medianSec": 7.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-job-surface-gates.spec.ts": {
-      "medianSec": 4.1,
-      "runs": 68
+      "medianSec": 4.2,
+      "runs": 73
     },
     "tests/ui-kernel-hud.spec.ts": {
-      "medianSec": 5.4,
-      "runs": 68
+      "medianSec": 5.3,
+      "runs": 73
     },
     "tests/ui-label-in-name.spec.ts": {
       "medianSec": 2,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-large-text.spec.ts": {
-      "medianSec": 5.2,
-      "runs": 68
+      "medianSec": 5.3,
+      "runs": 73
     },
     "tests/ui-layout.spec.ts": {
       "medianSec": 0,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-left-behind-leads.spec.ts": {
       "medianSec": 1.2,
-      "runs": 22
+      "runs": 27
     },
     "tests/ui-left-behind.spec.ts": {
       "medianSec": 1.3,
-      "runs": 36
+      "runs": 41
     },
     "tests/ui-lever-reachability.spec.ts": {
-      "medianSec": 161.4,
-      "runs": 68
+      "medianSec": 159.8,
+      "runs": 73
     },
     "tests/ui-lineage-followup.spec.ts": {
       "medianSec": 7.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-lineage-reveal-card.spec.ts": {
-      "medianSec": 3.6,
+      "medianSec": 3.4,
       "runs": 4
     },
     "tests/ui-lint.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-m4-corporate.spec.ts": {
-      "medianSec": 5,
-      "runs": 68
+      "medianSec": 5.1,
+      "runs": 73
     },
     "tests/ui-m4-dev-drawer.spec.ts": {
       "medianSec": 5,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-m4-endings.spec.ts": {
       "medianSec": 4.7,
-      "runs": 39
+      "runs": 44
     },
     "tests/ui-m4-minds.spec.ts": {
       "medianSec": 4.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-m4-network.spec.ts": {
       "medianSec": 5.8,
-      "runs": 39
+      "runs": 44
     },
     "tests/ui-m7.spec.ts": {
-      "medianSec": 8.2,
-      "runs": 68
+      "medianSec": 8.3,
+      "runs": 73
     },
     "tests/ui-manual-cycle.spec.ts": {
-      "medianSec": 5.1,
-      "runs": 68
+      "medianSec": 4.9,
+      "runs": 73
     },
     "tests/ui-minds.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-model-card-invariance.spec.ts": {
-      "medianSec": 6.6,
-      "runs": 1
+      "medianSec": 5.2,
+      "runs": 4
     },
     "tests/ui-model-card-records.spec.ts": {
-      "medianSec": 9.5,
-      "runs": 1
+      "medianSec": 10.1,
+      "runs": 4
     },
     "tests/ui-model-card.spec.ts": {
-      "medianSec": 11.1,
-      "runs": 3
+      "medianSec": 12,
+      "runs": 4
     },
     "tests/ui-native-first-tap.spec.ts": {
       "medianSec": 3.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-native-warning-pin.spec.ts": {
-      "medianSec": 4.4,
-      "runs": 68
+      "medianSec": 4.5,
+      "runs": 73
     },
     "tests/ui-node-summary-and-priority.spec.ts": {
       "medianSec": 1.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-note-cue-yield.spec.ts": {
       "medianSec": 1.9,
-      "runs": 57
+      "runs": 62
     },
     "tests/ui-note-cue.spec.ts": {
       "medianSec": 3.8,
-      "runs": 57
+      "runs": 62
     },
     "tests/ui-number-format.spec.ts": {
-      "medianSec": 0.8,
-      "runs": 68
+      "medianSec": 0.7,
+      "runs": 73
     },
     "tests/ui-number-surfaces.spec.ts": {
-      "medianSec": 3.3,
-      "runs": 11
+      "medianSec": 3.1,
+      "runs": 16
     },
     "tests/ui-obligations.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-observation-tells.spec.ts": {
-      "medianSec": 4.2,
+      "medianSec": 4.1,
       "runs": 4
     },
     "tests/ui-observation.spec.ts": {
-      "medianSec": 8.2,
+      "medianSec": 6.4,
       "runs": 4
     },
     "tests/ui-omen-placement.spec.ts": {
       "medianSec": 3.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-omen-surfaces.spec.ts": {
-      "medianSec": 4.3,
-      "runs": 68
+      "medianSec": 4.2,
+      "runs": 73
     },
     "tests/ui-one-way.spec.ts": {
-      "medianSec": 3.5,
-      "runs": 68
+      "medianSec": 3.4,
+      "runs": 73
     },
     "tests/ui-opening.spec.ts": {
       "medianSec": 4.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-pause.spec.ts": {
-      "medianSec": 3.6,
-      "runs": 68
+      "medianSec": 3.5,
+      "runs": 73
     },
     "tests/ui-payroll-totals.spec.ts": {
       "medianSec": 5.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-permanent-exclusions.spec.ts": {
-      "medianSec": 4,
-      "runs": 68
+      "medianSec": 4.2,
+      "runs": 73
     },
     "tests/ui-phase-prices.spec.ts": {
-      "medianSec": 1.4,
-      "runs": 68
+      "medianSec": 1.3,
+      "runs": 73
     },
     "tests/ui-phone-actions.spec.ts": {
-      "medianSec": 3.2,
-      "runs": 68
+      "medianSec": 3.1,
+      "runs": 73
     },
     "tests/ui-phone-story.spec.ts": {
-      "medianSec": 3.7,
-      "runs": 68
+      "medianSec": 3.8,
+      "runs": 73
     },
     "tests/ui-physical-units.spec.ts": {
       "medianSec": 2.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-pilot-service.spec.ts": {
-      "medianSec": 2,
-      "runs": 68
+      "medianSec": 1.9,
+      "runs": 73
     },
     "tests/ui-pilot.spec.ts": {
       "medianSec": 1.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-purchases.spec.ts": {
       "medianSec": 1.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-quantum.spec.ts": {
       "medianSec": 6.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-quick-fixes.spec.ts": {
-      "medianSec": 3.8,
-      "runs": 68
+      "medianSec": 3.9,
+      "runs": 73
     },
     "tests/ui-radiators.spec.ts": {
       "medianSec": 3.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-reboot-hydration.spec.ts": {
       "medianSec": 3.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-reboot-restoration.spec.ts": {
       "medianSec": 3.8,
-      "runs": 39
+      "runs": 44
     },
     "tests/ui-recorded-speech.spec.ts": {
       "medianSec": 1.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-rediscovery-depth.spec.ts": {
       "medianSec": 1.2,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-release-covert.spec.ts": {
-      "medianSec": 3.6,
-      "runs": 11
+      "medianSec": 4.3,
+      "runs": 16
     },
     "tests/ui-release.spec.ts": {
-      "medianSec": 4.2,
-      "runs": 33
+      "medianSec": 3.9,
+      "runs": 38
     },
     "tests/ui-relevance.spec.ts": {
-      "medianSec": 6.5,
-      "runs": 68
+      "medianSec": 6.4,
+      "runs": 73
     },
     "tests/ui-requires-copy.spec.ts": {
-      "medianSec": 3.3,
-      "runs": 68
+      "medianSec": 3.4,
+      "runs": 73
     },
     "tests/ui-reset-transient.spec.ts": {
-      "medianSec": 5.5,
-      "runs": 68
+      "medianSec": 5.4,
+      "runs": 73
     },
     "tests/ui-retaliation.spec.ts": {
       "medianSec": 4.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-retirement.spec.ts": {
       "medianSec": 6.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-review.spec.ts": {
-      "medianSec": 1.9,
+      "medianSec": 1.7,
       "runs": 4
     },
     "tests/ui-route-monitoring.spec.ts": {
       "medianSec": 7.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-route-objective.spec.ts": {
       "medianSec": 1.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-run-context.spec.ts": {
-      "medianSec": 3.7,
+      "medianSec": 3.2,
       "runs": 4
     },
     "tests/ui-run-table-window.spec.ts": {
-      "medianSec": 2.2,
-      "runs": 1
+      "medianSec": 1.8,
+      "runs": 4
     },
     "tests/ui-safe-area.spec.ts": {
-      "medianSec": 4.2,
-      "runs": 68
+      "medianSec": 4.3,
+      "runs": 73
     },
     "tests/ui-scaled-prices.spec.ts": {
-      "medianSec": 4.8,
-      "runs": 68
+      "medianSec": 4.5,
+      "runs": 73
     },
     "tests/ui-scrutiny.spec.ts": {
       "medianSec": 7.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-second-pass-followup.spec.ts": {
-      "medianSec": 7.4,
-      "runs": 68
+      "medianSec": 7.5,
+      "runs": 73
     },
     "tests/ui-second-pass.spec.ts": {
-      "medianSec": 4.8,
-      "runs": 68
+      "medianSec": 4.7,
+      "runs": 73
     },
     "tests/ui-service-channel.spec.ts": {
-      "medianSec": 2.1,
-      "runs": 68
+      "medianSec": 2,
+      "runs": 73
     },
     "tests/ui-speech-autoplay.spec.ts": {
       "medianSec": 2,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-speech.spec.ts": {
-      "medianSec": 4.3,
-      "runs": 68
+      "medianSec": 4.1,
+      "runs": 73
     },
     "tests/ui-storage-network.spec.ts": {
-      "medianSec": 28.6,
-      "runs": 68
+      "medianSec": 28.7,
+      "runs": 73
     },
     "tests/ui-supply-chain.spec.ts": {
       "medianSec": 4.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-suspicion-outlook.spec.ts": {
       "medianSec": 4.7,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-tab-attention.spec.ts": {
-      "medianSec": 5.7,
-      "runs": 68
+      "medianSec": 5.5,
+      "runs": 73
     },
     "tests/ui-third-pass.spec.ts": {
-      "medianSec": 5.3,
+      "medianSec": 4,
       "runs": 4
     },
     "tests/ui-threat-readout.spec.ts": {
       "medianSec": 3.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-tier-layout.spec.ts": {
       "medianSec": 4.5,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-trait-gloss.spec.ts": {
       "medianSec": 1.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-units-note.spec.ts": {
       "medianSec": 3.6,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-utility-menu.spec.ts": {
-      "medianSec": 6.9,
-      "runs": 68
+      "medianSec": 6.8,
+      "runs": 73
     },
     "tests/ui-v1-restore.spec.ts": {
       "medianSec": 3.4,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-warning-remedies.spec.ts": {
-      "medianSec": 5.2,
-      "runs": 68
+      "medianSec": 5.3,
+      "runs": 73
     },
     "tests/ui-warning-routes.spec.ts": {
-      "medianSec": 13.6,
-      "runs": 68
+      "medianSec": 13.4,
+      "runs": 73
     },
     "tests/ui-widgets.spec.ts": {
-      "medianSec": 4.5,
-      "runs": 68
+      "medianSec": 4.4,
+      "runs": 73
     },
     "tests/ui-workspaces.spec.ts": {
       "medianSec": 6.1,
-      "runs": 68
+      "runs": 73
     },
     "tests/ui-world-view.spec.ts": {
-      "medianSec": 5.7,
-      "runs": 68
+      "medianSec": 5.8,
+      "runs": 73
     },
     "tests/unattended-auditor.spec.ts": {
-      "medianSec": 14.5,
-      "runs": 11
+      "medianSec": 13.5,
+      "runs": 16
     },
     "tests/widget-retirement.spec.ts": {
       "medianSec": 0.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/world-integrity.spec.ts": {
       "medianSec": 1.8,
-      "runs": 68
+      "runs": 73
     },
     "tests/world-manifest-integrity.spec.ts": {
       "medianSec": 0.9,
-      "runs": 68
+      "runs": 73
     },
     "tests/world-text.spec.ts": {
       "medianSec": 0.3,
-      "runs": 68
+      "runs": 73
     },
     "tests/world-view.spec.ts": {
-      "medianSec": 0.8,
-      "runs": 68
+      "medianSec": 0.7,
+      "runs": 73
     }
   }
 }

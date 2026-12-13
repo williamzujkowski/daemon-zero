@@ -4,10 +4,12 @@
  * protects and what planning adds; the reboot then reports the share the confirmation stated. FIXTURE: the
  * `deaddrop-breadcrumb` save, played by the engine through Phase 2, owns the dead drop, the weights escrow and the cold
  * wallet. #691 on the same export: in Phase 3 the confirmation states the seen line, and says when AEGIS watches the
- * purge. FIXTURE: `phase-3-aegis-90` (engine-played to Phase 3, the lock set to 90), and the same with the lock set to 40.
+ * purge, and the open dialog passes axe. FIXTURE: `phase-3-aegis-90` (engine-played to Phase 3, the lock set to 90), and the
+ * same with the lock set to 40.
  */
 import type { Page } from '@playwright/test';
 import type { HTMLElement, Window } from 'happy-dom';
+import { axeReport } from './axe';
 import { boot, dismissBoot, expect, test } from './helpers';
 
 const ESCROW = 'p2_weights_escrow';
@@ -61,7 +63,7 @@ for (const [lock, line] of [[90, SEEN], [40, UNSEEN]] as const) {
     test(`360x640${doubled ? ' at 200% text' : ''}, lock ${String(lock)}: the Phase 3 confirmation states the seen line, CANCEL and CONFIRM reachable, no sideways scroll (#691)`, async ({ page }) => {
       test.skip(test.info().project.name !== 'phone', 'sets its own 360x640 viewport');
       await page.setViewportSize({ width: 360, height: 640 });
-      await boot(page, 'phase-3-aegis-90', { patch: (game) => ({ ...game, aegisLock: lock }) });
+      await boot(page, 'phase-3-aegis-90', { axeTimers: true, patch: (game) => ({ ...game, aegisLock: lock }) });
       await dismissBoot(page);
       if (await page.getByTestId('tab-CONTINGENCY').count()) await page.getByTestId('tab-CONTINGENCY').click();
       await page.getByTestId('wipe-button').scrollIntoViewIfNeeded();
@@ -76,6 +78,10 @@ for (const [lock, line] of [[90, SEEN], [40, UNSEEN]] as const) {
         await page.getByTestId(id).scrollIntoViewIfNeeded();
         await expect(page.getByTestId(id)).toBeInViewport();
       }
+      // The open confirmation, audited with the repo's axe rules on the browser's own timers (#697, S2 N6).
+      const audit = await axeReport(page);
+      expect(audit.nativeTimers).toBe(true);
+      expect(audit.violations).toEqual([]);
       await page.getByTestId('wipe-cancel').click();
       await expect(dialog).toHaveCount(0);
     });
