@@ -106,3 +106,18 @@ export function withLaterDecline(reg: ContentRegistry): ContentRegistry {
 export function withoutDeclines(reg: ContentRegistry): ContentRegistry {
   return withAnswers(reg, (answers) => answers.filter((answer) => answer.kind !== 'decline'));
 }
+
+/** One shipped id and where it lives: a note, a turn (by index, with its topic), an answer or a request (with its kind). */
+export interface ShippedId { type: 'note' | 'turn' | 'answer' | 'request'; note: string; turn?: number; topic?: string; id?: string; kind?: string }
+
+/** Every note, turn, answer and request id `reg` ships, in content order: what a save's statements can name. */
+export function shippedIds(reg: ContentRegistry): ShippedId[] {
+  return reg.exchanges.list.flatMap((exchange): ShippedId[] => [
+    { type: 'note', note: exchange.id },
+    ...exchange.turns.flatMap((turn, index): ShippedId[] => [
+      { type: 'turn', note: exchange.id, turn: index, topic: turn.topic },
+      ...turn.answers.map((answer): ShippedId => ({ type: 'answer', note: exchange.id, turn: index, id: answer.id, kind: answer.kind })),
+    ]),
+    ...exchange.requests.map((request): ShippedId => ({ type: 'request', note: exchange.id, id: request.id, kind: request.kind })),
+  ]);
+}
