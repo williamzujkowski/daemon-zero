@@ -8,9 +8,9 @@ import { act } from 'react';
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { insuranceCover, previewWipe, type Cover } from '../src/engine';
-import { gameStore } from '../src/app/session';
-import { gameRuntime } from '../src/app/session';
+import { gameRuntime, gameStore } from '../src/app/session';
 import { coverLine, plannedText, protectsText } from '../src/ui/insuranceText';
+import { threatWidget } from '../src/ui/registry/widgetRegistry';
 import { mountM4, setupM4Tests } from './ui-m4-helpers';
 setupM4Tests();
 
@@ -90,8 +90,8 @@ describe('contingency insurance in the CONTINGENCY pane (#498)', () => {
 // whether AEGIS watches the wipe: the reading is the HUD's (nearest 0.1, #697), held to its side of the line, and the line
 // is rounded to 0.1 toward the reading's side.
 describe('the planned sentence states the seen line (#691)', () => {
-  const text = (seen: boolean, seenAtLock: number, lock: number, strikeAt: number, hunting = true) =>
-    plannedText({ seen, seenAtLock }, { lock, strikeAt, hunting }, BONUS.understandingShare, BONUS.capitalShare);
+  const text = (seen: boolean, seenAtLock: number, lock: number, strikeAt: number, hunting = true, lockShown = true) =>
+    plannedText({ seen, seenAtLock }, { lock, strikeAt, hunting, lockShown }, BONUS.understandingShare, BONUS.capitalShare);
 
   it('unseen: the #498 sentence unchanged, then the line and the reading', () => {
     expect(text(false, 65, 40.04, 100)).toBe(PLANNED + ' and the probes do not harden. The probes stay blind while AEGIS\'s lock is under 65.0 of its 100% strike; it reads 40.0 now.');
@@ -165,6 +165,36 @@ describe('the planned sentence states the seen line (#691)', () => {
 
   it('before AEGIS hunts, the sentence is the #498 one alone', () => {
     expect(text(false, 65, 0, 100, false)).toBe(PLANNED + ' and the probes do not harden.');
+  });
+
+  // #697 N2: the unseen sentence quotes the lock, so it waits for the HUD to show it; the seen clause never waits.
+  it('while the HUD hides the lock, unseen is the #498 sentence alone and seen still says AEGIS watches', () => {
+    expect(text(false, 65, 40, 100, true, false)).toBe(PLANNED + ' and the probes do not harden.');
+    expect(text(true, 65, 90, 100, true, false)).toBe(PLANNED + ' but AEGIS\'s lock is at 90.0 of 100%, past 65.0: it watches this purge, and the probes will harden.');
+  });
+
+  it('in Phase 3 before the HUD shows the lock, the confirmation quotes no lock until AEGIS watches', async () => {
+    const view = await mountM4('phase-3-aegis-90');
+    const hidden = (lock: number) => ({ ...game(), aegisLock: lock, unlockedWidgets: game().unlockedWidgets.filter((id) => id !== threatWidget) });
+    act(() => { gameStore.initialize(hidden(40), 0, null); });
+    expect(view.find('aegis-hud')).toBeNull();
+    view.click('wipe-button');
+    const detail = () => view.find('wipe-dialog')?.textContent ?? '';
+    expect(detail()).toContain(PLANNED + ' and the probes do not harden.');
+    expect(detail()).not.toContain('AEGIS');
+    act(() => { gameRuntime.dispatch((state) => ({ ok: true, state: { ...state, aegisLock: 90 } })); });
+    expect(view.find('aegis-hud')).toBeNull();
+    expect(detail()).toContain('but AEGIS\'s lock is at 90.0 of 100%, past 65.0: it watches this purge');
+    view.close();
+  });
+
+  it('before Phase 3 the sentence stays the #498 one, even with the console a route unlocked', async () => {
+    const view = await mountM4('deaddrop-breadcrumb');
+    act(() => { gameStore.initialize({ ...game(), unlockedWidgets: [...game().unlockedWidgets, threatWidget] }, 0, null); });
+    view.click('wipe-button');
+    expect(view.find('wipe-dialog')?.textContent).toContain(PLANNED + ' and the probes do not harden. ');
+    expect(view.find('wipe-dialog')?.textContent).not.toContain('AEGIS');
+    view.close();
   });
 
   it('the confirmation flips live when the lock crosses the line while it is open', async () => {

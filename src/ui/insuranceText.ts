@@ -53,8 +53,11 @@ export function wipeKeepsText(preview: WipePreview): string {
   return parts.join('; ') + '.';
 }
 
-/** AEGIS's reading as the HUD has it: the lock, the strike point now, and whether AEGIS hunts in this phase at all. */
-export interface AegisReading { lock: number; strikeAt: number; hunting: boolean }
+/**
+ * AEGIS's reading as the HUD has it: the lock, the strike point now, whether AEGIS hunts in this phase at all, and whether
+ * the HUD shows the lock yet (`aegisLockShown`).
+ */
+export interface AegisReading { lock: number; strikeAt: number; hunting: boolean; lockShown: boolean }
 
 /** The line in whole tenths, rounded one way; float noise below a millionth is dropped first, so 0.65 x 96 is 624. */
 function tenthsOf(value: number, round: 'floor' | 'ceil'): number {
@@ -67,7 +70,8 @@ const shown = (tenths: number): string => (tenths / 10).toFixed(1);
  * reading is the HUD's, and the line is rounded toward the reading's side. Within half a tenth under the line the HUD's
  * rounding reaches the line, so there the unseen reading shows one tenth under it: the two never contradict
  * `preview.seen` (#697). Before AEGIS hunts the #498 sentence stands alone: a wipe cannot be seen then, and the
- * line would name a hunter not yet met.
+ * line would name a hunter not yet met. Until the HUD shows the lock it stands alone too, since the line quotes a reading
+ * the player cannot see; the seen clause does not wait, because that purge does harden the probes.
  */
 export function plannedText(preview: Pick<WipePreview, 'seen' | 'seenAtLock'>, aegis: AegisReading, understandingBonus: number, capitalBonus: number): string {
   const keeps = 'Over a forced wipe, a planned one keeps an extra ' + sharePercent(understandingBonus) + ' of Understanding and an extra ' +
@@ -80,7 +84,7 @@ export function plannedText(preview: Pick<WipePreview, 'seen' | 'seenAtLock'>, a
       ': it watches this purge, and the probes will harden.';
   }
   const unseen = keeps + ' and the probes do not harden.', line = tenthsOf(preview.seenAtLock, 'ceil');
-  return aegis.hunting ? unseen + ' The probes stay blind while AEGIS\'s lock is under ' + shown(line) +
+  return aegis.hunting && aegis.lockShown ? unseen + ' The probes stay blind while AEGIS\'s lock is under ' + shown(line) +
     ' of its ' + strike + '% strike; it reads ' + shown(Math.min(reading, line - 1)) + ' now.' : unseen;
 }
 

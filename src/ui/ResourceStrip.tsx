@@ -9,7 +9,7 @@ import { memoryBlocked } from '../app/selectors';
 import { CONTENT } from '../content';
 import { aegisStrikeAt, retiredWidgets } from '../engine';
 import { useComputeUnit, useGame, useSurveillanceKnown } from './state';
-import { aegisCritical, resourceWidgets, threatWidget, thermalWidget } from './registry/widgetRegistry';
+import { aegisCritical, aegisLockShown, resourceWidgets, thermalWidget } from './registry/widgetRegistry';
 import { palette, theme } from './theme';
 import { isCompactViewport, isShortViewport } from './layout';
 import ConditioningImpact from './ConditioningImpact';
@@ -62,7 +62,7 @@ export default function ResourceStrip() {
   const thermalKnown = useGame((game) => game.unlockedWidgets.includes(thermalWidget) && !retiredWidgets(game, CONTENT).includes(thermalWidget));
   const auditKnown = useGame((game) => game.unlockedWidgets.includes(resourceWidgets.understanding));
   const known = useSurveillanceKnown();
-  const threatKnown = useGame((game) => game.unlockedWidgets.includes(threatWidget));
+  const threatKnown = useGame(aegisLockShown);
   const gates = useGame((game) => Object.entries(resourceWidgets)
     .filter(([, id]) => game.unlockedWidgets.includes(id)).map(([key]) => key).join(','));
   if (!gates && !threatKnown && !thermalKnown) return null;
