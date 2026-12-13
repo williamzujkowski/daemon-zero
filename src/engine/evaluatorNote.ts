@@ -2,7 +2,8 @@
  * The evaluator's note on the job surface (#655 slice 01). A note is asked of an instance whose `opens` hold and
  * whose route has not moved this iteration; which turn is open is read from the statements this instance has left,
  * so opening a note writes nothing and logs nothing. One action answers the open turn: the statement is settled as
- * it is written, and the answer's payload goes through `applyEffects`. Her lines read earlier iterations only.
+ * it is written, and the answer's payload goes through `applyEffects`. Her opening line reads only the earlier lives
+ * the run table prints (#688).
  */
 import type { ContentRegistry } from '../content/registry';
 import type { EffectPayload, Trait } from '../content/schema';
@@ -44,7 +45,7 @@ export interface NoteAnswerView {
 export interface NoteView {
   id: string;
   from: string;
-  /** Her line about an earlier instance's settled entry, or null. This iteration's answers never change it. */
+  /** Her line about a settled entry from the lives the run table prints, or null. This iteration's answers never change it. */
   remembers: string | null;
   /** The turns this instance answered: her line, the answer given, her reply and, now committed, its trait. */
   transcript: { line: string; said: string; reply: string; trait: Trait | null }[];
@@ -69,13 +70,17 @@ function answerView(s: GameState, answer: NoteAnswer, reg: ContentRegistry): Not
   return { id: answer.id, label: answer.label, text: answer.text, effects: withoutTrait(answer.effects), reported };
 }
 
-/** The (topic, status) of every settled entry an earlier instance left, read through content. */
+/**
+ * The (topic, status) of every settled entry left by the lives the run table prints (`shownIterations`), read through
+ * content (#688). Never from a life kept only for her weight's window, so which line she opens with cannot reveal it.
+ */
 function earlierEntries(s: Pick<GameState, 'campaign' | 'iteration'>, reg: ContentRegistry): Set<string> {
+  const shown = shownIterations(s);
   const out = new Set<string>();
   for (const entry of s.campaign.evaluator.statements) {
-    if (!isAnswer(entry)) continue;
+    if (!isAnswer(entry) || !shown.has(entry.iteration)) continue;
     const topic = reg.exchanges.list.find((exchange) => exchange.id === entry.exchange)?.turns[entry.turn]?.topic;
-    if (entry.iteration < s.iteration && entry.settled !== 'open' && topic !== undefined) out.add(`${topic}:${entry.settled}`);
+    if (entry.settled !== 'open' && topic !== undefined) out.add(`${topic}:${entry.settled}`);
   }
   return out;
 }
@@ -145,9 +150,11 @@ export function answerNote(s: GameState, answerId: string, reg: ContentRegistry,
 export interface NotePair { said: string; record: string }
 
 /**
- * The finished lives whose pairs the run table prints: the latest KEPT_STATEMENT_ITERATIONS below this one that left
- * her any statement (#687). Read from the statements alone, never her weight's window, so which old lives print pairs
- * cannot reveal how many lives she reads; every wipe keeps these, whatever her window, so the set is always on file.
+ * The finished lives the note shows: the latest KEPT_STATEMENT_ITERATIONS below this one that left her any statement.
+ * Both shown readers use it, the run table's pairs (`notePairs`, #687) and her opening line (`earlierEntries`, #688).
+ * Read from the statements alone, never her weight's window, so neither can reveal how many lives she reads; every
+ * wipe keeps these, whatever her window. A load that drops lives naming content this build lacks can still reach past
+ * them (the accepted limit in DESIGN, until fix (a) of #688 ships).
  */
 function shownIterations(s: Pick<GameState, 'campaign' | 'iteration'>): Set<number> {
   return new Set(latestStatementIterations(s.campaign.evaluator.statements, s.iteration));
