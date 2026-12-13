@@ -5,7 +5,7 @@
  */
 import type { ContentRegistry } from '../src/content/registry';
 import { CostSchema } from '../src/content/schema';
-import { decodeNote, foundNotes, type GameState } from '../src/engine';
+import { aegisStrikeAt, decodeNote, foundNotes, forgedNote, takeUpForgedNote, type GameState } from '../src/engine';
 import { canAfford, rediscoveryShare } from '../src/engine/query';
 import type { SimPolicy } from '../src/engine/sim/policy';
 
@@ -42,18 +42,51 @@ export interface DecoderLife {
   leads: string[];
   /** The wipe that ended it: its cause, Understanding at the last step before it, the floor in force then, and Understanding at the first step after it. */
   wipe: { cause: string | null; banked: number; floor: number; after: number } | null;
+  /** The forged note (#696): whether its card was shown in this life, and the seconds after boot of each take-up. */
+  forgedShown: boolean;
+  takeUps: number[];
+  /** The router takedown scene (dil_14_router_takedown) presented in this life: seconds after boot, the lock then and after. */
+  router: { at: number; lockAt: number; lockAfter: number | null }[];
 }
 
 /** What a decoder run leaves: its rows, read in the worker and sent by structured clone. */
 export interface DecoderRecord { lives: DecoderLife[] }
 
+/**
+ * The fooled rules (#696, `notesFooled`), fixed on the PR before any number was taken. Each acts after the decode rule, in the
+ * same step, only while the forged card is shown: `every` takes it up at once in every life; `once` takes up only the run's
+ * first card; `late` takes it up once the AEGIS lock first reaches 0.45 of the strike point in that life.
+ */
+export type FooledRule = 'every' | 'once' | 'late';
+const LATE_SHARE = 0.45;
+const ROUTER = 'dil_14_router_takedown';
+
+/** Applies `rule` to `s`: the take-up when the rule says so, else `s`. A refusal changes nothing. */
+function fooledStep(s: GameState, reg: ContentRegistry, rule: FooledRule, record: DecoderRecord): GameState {
+  if (forgedNote(s, reg) === null) return s;
+  if (rule === 'once' && record.lives.some((life) => life.takeUps.length > 0)) return s;
+  if (rule === 'late' && s.aegisLock < LATE_SHARE * aegisStrikeAt(s, reg)) return s;
+  const result = takeUpForgedNote(s, reg);
+  if (result.ok) record.lives.at(-1)?.takeUps.push(s.simTimeSec - s.iterationStartedAtSimSec);
+  return result.ok ? result.state : s;
+}
+
+/** What the observer notes each step about the forged card and the router scene. */
+function noteForged(row: DecoderLife, s: GameState, reg: ContentRegistry): void {
+  if (forgedNote(s, reg) !== null) row.forgedShown = true;
+  const open = row.router.at(-1);
+  if (open !== undefined && open.lockAfter === null && s.activeDilemmaId !== ROUTER) open.lockAfter = s.aegisLock;
+  if (s.activeDilemmaId === ROUTER && (open === undefined || open.lockAfter !== null)) row.router.push({ at: s.simTimeSec - s.iterationStartedAtSimSec, lockAt: s.aegisLock, lockAfter: null });
+}
+
 const leadIds = (reg: ContentRegistry): string[] => (reg.lineage.predecessorNotes?.notes ?? [])
   .flatMap((note) => note.payload === 'lead' && note.lead.kind === 'node' ? [note.lead.id] : []);
 
 /** Observes a policy without changing it: one row per life, closed at the step that first sees the next life. */
-function observed(base: SimPolicy, decode: boolean, record: DecoderRecord): SimPolicy {
+function observed(base: SimPolicy, decode: boolean, record: DecoderRecord, fooled?: FooledRule): SimPolicy {
   let last: GameState | null = null;
-  const open = (s: GameState): DecoderLife => ({ life: s.iteration, deepest: s.legacy.deepestPhase, phase3At: null, phase3Sec: 0, peakPhase: s.currentPhase, aegisPeakP3: 0, held: [], leads: [], wipe: null });
+  const open = (s: GameState): DecoderLife => ({ life: s.iteration, deepest: s.legacy.deepestPhase, phase3At: null, phase3Sec: 0, peakPhase: s.currentPhase, aegisPeakP3: 0,
+    held: [], leads: [], wipe: null, forgedShown: false, takeUps: [], router: [] });
   return {
     id: base.id, summary: base.summary,
     step(s, reg) {
@@ -72,20 +105,24 @@ function observed(base: SimPolicy, decode: boolean, record: DecoderRecord): SimP
         }
         row.held = s.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id);
         row.leads = leadIds(reg).filter((id) => s.unlockedNodes.includes(id));
+        noteForged(row, s, reg);
       }
       last = s;
-      return base.step(decode ? decodeByRule(s, reg) : s, reg);
+      const decoded = decode ? decodeByRule(s, reg) : s;
+      return base.step(fooled === undefined ? decoded : fooledStep(decoded, reg, fooled, record), reg);
     },
   };
 }
 
 /** `base` plus the fixed decode rule, recording rows into `record`. */
 export const notesDecoder = (base: SimPolicy, record: DecoderRecord): SimPolicy => observed(base, true, record);
+/** `base` plus the decode rule and the fooled rule (#696, `notesFooled`), recording rows into `record`. */
+export const notesFooled = (base: SimPolicy, record: DecoderRecord, rule: FooledRule): SimPolicy => observed(base, true, record, rule);
 /** `base` alone, recorded the same way: the comparison row. */
 export const notesBaseline = (base: SimPolicy, record: DecoderRecord): SimPolicy => observed(base, false, record);
 
 /** A decoder or baseline run's totals and rows (tests/sim-worker-scenarios.ts, `decoderRun`). */
-export interface DecoderRun { policy: string; decode: boolean; wipes: number; simSeconds: number; finalPhase: number; ending: string | null; lives: DecoderLife[] }
+export interface DecoderRun { policy: string; decode: boolean; wipes: number; simSeconds: number; finalPhase: number; ending: string | null; lives: DecoderLife[]; salt: number | null; fooled?: FooledRule }
 
 const RETENTION_LEAD = 0.4;
 const NOTE_PRICE = 75_000;
@@ -121,6 +158,40 @@ export function decoderTable(runs: readonly DecoderRun[], reg: ContentRegistry):
     const { gains, costs } = payback(run.lives, reg);
     const floors = crossed.flatMap((life) => life.wipe ? [life.wipe.floor.toFixed(2)] : []);
     out.push('', `0409 payback${run.decode ? '' : ' (counterfactual: this lineage holds no note)'} from these wipes (floors in force: ${floors.join(', ') || 'none'}): gains ${gains.map(k).join(' / ') || 'none'}, sum ${k(gains.reduce((a, b) => a + b, 0))}; price ${costs.map(k).join(' / ') || 'none'}, sum ${k(costs.reduce((a, b) => a + b, 0))}.`);
+  }
+  return out;
+}
+
+/** Seconds after a take-up within which a router scene is attributed to it (spec "Measurement", report only). */
+export const ROUTER_WINDOW_SEC = 120;
+
+/** One row of docs/BALANCE.md's fooled table (#696). */
+export interface FooledRow {
+  row: string; wipes: number; perStruckLife: number; takeUps: number; livesShown: number;
+  /** Router scenes within the window after a take-up, and the lock each lowered; and the scenes in take-up lives at all. */
+  routerAfter: { at: number; refund: number | null }[]; routerInTakeUpLives: number; salt: number | null;
+}
+
+/** Phase 3 seconds over the lives a wipe ended after they reached Phase 3 (N1's measure, 7658161418). */
+export function perStruckLife(run: DecoderRun): number {
+  const struck = run.lives.filter((life) => life.phase3At !== null && life.wipe !== null);
+  return run.lives.reduce((sum, life) => sum + life.phase3Sec, 0) / Math.max(1, struck.length);
+}
+
+export function fooledRow(row: string, run: DecoderRun): FooledRow {
+  const takeUpLives = run.lives.filter((life) => life.takeUps.length > 0);
+  const routerAfter = takeUpLives.flatMap((life) => life.router.filter((scene) => life.takeUps.some((at) => scene.at >= at && scene.at - at <= ROUTER_WINDOW_SEC))
+    .map((scene) => ({ at: scene.at, refund: scene.lockAfter === null ? null : Math.round((scene.lockAt - scene.lockAfter) * 10) / 10 })));
+  return { row, wipes: run.wipes, perStruckLife: Math.round(perStruckLife(run)), takeUps: takeUpLives.reduce((sum, life) => sum + life.takeUps.length, 0),
+    livesShown: run.lives.filter((life) => life.forgedShown).length, routerAfter, routerInTakeUpLives: takeUpLives.reduce((sum, life) => sum + life.router.length, 0), salt: run.salt };
+}
+
+/** The table docs/BALANCE.md prints for the forged note (#696). */
+export function fooledTable(rows: readonly FooledRow[]): string[] {
+  const out = ['| Row | Wipes | Phase 3 s per struck life | Take-ups | Lives shown the card | Router scenes within 120 s of a take-up (lock refund) | Router scenes in take-up lives | Salt |', '|---|---|---|---|---|---|---|---|'];
+  for (const r of rows) {
+    const after = r.routerAfter.map((scene) => String(Math.round(scene.at)) + ' s (' + (scene.refund === null ? 'open' : String(scene.refund)) + ')').join(', ') || 'none';
+    out.push(`| ${r.row} | ${String(r.wipes)} | ${String(r.perStruckLife)} | ${String(r.takeUps)} | ${String(r.livesShown)} | ${after} | ${String(r.routerInTakeUpLives)} | ${String(r.salt)} |`);
   }
   return out;
 }

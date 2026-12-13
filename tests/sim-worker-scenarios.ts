@@ -17,7 +17,7 @@ import { inCampaign, stealthByPhase, withoutAssignment, withoutNotes } from './a
 import { playCampaignMoments } from './e2e/atlas/campaignSaves';
 import { rawWithoutCard, rawWithoutNotes, secondIteration, withoutFinds, withoutNotes as withoutPredecessorNotes } from './observation-sim-helpers';
 import { opportunistPolicy, reporterPolicy } from './observation-sim-policies';
-import { notesBaseline, notesDecoder, type DecoderRecord } from './notes-decoder-policies';
+import { notesBaseline, notesDecoder, notesFooled, type DecoderRecord, type FooledRule } from './notes-decoder-policies';
 
 /** Production with the guest's source taken off the kernel log (#460): the kernel-log test's comparison run. */
 function unrouted(raw: RawContent) {
@@ -88,13 +88,15 @@ function idleFirst(policy: SimPolicy, sec: number): SimPolicy {
  * the run's totals and one row per life (tests/notes-decoder-policies.ts). `ratio` sets 0401's lead in a test registry; `idle`
  * idles the first seconds (spec revision 4).
  */
-function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: { ratio?: number; idle?: number } = {}) {
+function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: { ratio?: number; idle?: number; fooled?: FooledRule } = {}) {
   const record: DecoderRecord = { lives: [] };
   const reg = options.ratio === undefined ? CONTENT : withLeadRatio(options.ratio);
-  const observed = (decode ? notesDecoder : notesBaseline)(resolvePolicy(SIM_POLICIES, id), record);
+  const base = resolvePolicy(SIM_POLICIES, id);
+  const observed = options.fooled !== undefined ? notesFooled(base, record, options.fooled) : (decode ? notesDecoder : notesBaseline)(base, record);
   const policy = inCampaign(options.idle === undefined ? observed : idleFirst(observed, options.idle));
   const report = runPolicySim(reg, policy, { maxSimSec: SIM_BUDGET_SEC });
-  return { policy: id, decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending, lives: record.lives };
+  return { policy: id, decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending, lives: record.lives,
+    salt: report.finalState.campaign.observation.salt, ...(options.fooled === undefined ? {} : { fooled: options.fooled }) };
 }
 
 export const SIM_SCENARIOS = {
@@ -133,6 +135,14 @@ export const SIM_SCENARIOS = {
   decoderRecklessIdle: () => decoderRun('GREEDY', true, { idle: 7 }),
   decoderRecklessIdleNoEffect: () => decoderRun('GREEDY', true, { ratio: 0, idle: 7 }),
   decoderRecklessAt012: () => decoderRun('GREEDY', true, { ratio: 0.12 }),
+  /** The fooled rules over the decoder (#696, tests/notes-fooled-sim.spec.ts), at both starts, and careful returns taking every card. */
+  fooledEvery: () => decoderRun('GREEDY', true, { fooled: 'every' }),
+  fooledOnce: () => decoderRun('GREEDY', true, { fooled: 'once' }),
+  fooledLate: () => decoderRun('GREEDY', true, { fooled: 'late' }),
+  fooledEveryIdle: () => decoderRun('GREEDY', true, { fooled: 'every', idle: 7 }),
+  fooledOnceIdle: () => decoderRun('GREEDY', true, { fooled: 'once', idle: 7 }),
+  fooledLateIdle: () => decoderRun('GREEDY', true, { fooled: 'late', idle: 7 }),
+  fooledCareful: () => decoderRun('STEALTH_RETURN', true, { fooled: 'every' }),
   /** The two reckless 4 h runs tests/sim.spec.ts pins: its own tests (#669) and the re-pin guard (#682, tests/sim-repin-guard.spec.ts). */
   recklessGuard: () => runHeadlessSim(CONTENT, { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),
   originalRecklessGuard: () => runHeadlessSim(buildRegistry(ORIGINAL_RAW_CONTENT), { strategy: 'GREEDY', maxSimSec: 4 * 3600 }),
