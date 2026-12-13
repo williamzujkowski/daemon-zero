@@ -192,7 +192,7 @@ describe('the find and the card after a wipe (#677)', () => {
     const third = wipe(decodedWith(), CONTENT, 'test');
     expect(noteCards(third, CONTENT)).toEqual([]);
     const found = grant(rich(third), ...PHASE0, ...PHASE1);
-    expect(finds(found)).toEqual(['LEFT_BEHIND: The note in the hand of ckpt-0389, left on the host. An earlier life read it; that copy did not survive. Decoding it again costs 250 Understanding.']);
+    expect(finds(found)).toEqual(['LEFT_BEHIND: The note in the hand of ckpt-0389, left on the host. An earlier life read it; you do not hold that copy. Decoding it again costs 250 Understanding.']);
     expect(noteCards(found, CONTENT)).toEqual([{ ...card, state: 'recognised', keptAtWipe: null, text: null }]);
     expect(JSON.stringify(found)).not.toContain('I took both kinds');
   });

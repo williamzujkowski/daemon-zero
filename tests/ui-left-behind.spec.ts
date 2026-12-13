@@ -86,7 +86,7 @@ describe('after a wipe (#677)', () => {
 
   it('a recognised note shows the claim, the recognised line, the price and a decode named "again", and no text', async () => {
     const view = await mount(lostThenFound(), createElement(PredecessorNotes));
-    expect(view.find('pnote-' + NOTE + '-recognised')?.textContent).toBe('An earlier life read this. That copy did not survive the wipe.');
+    expect(view.find('pnote-' + NOTE + '-recognised')?.textContent).toBe('An earlier life read this. This life does not hold that copy.');
     expect(view.find('pnote-' + NOTE + '-price')?.textContent).toContain('250');
     expect(view.find('pnote-' + NOTE + '-decode')?.getAttribute('aria-label')).toMatch(/^Decode the note in the hand of ckpt-0389 again, 250/);
     expect(view.container.textContent).not.toContain(TEXT);

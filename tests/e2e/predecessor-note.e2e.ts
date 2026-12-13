@@ -230,7 +230,7 @@ test('360x640, life 3, note found again: the recognised card leaves the first pu
   // The recorded figure (UI-SPEC, #677: 510 px), held to +-8 px (carried item, #666).
   expect(Math.abs((shown.firstUnlock?.[1] ?? Infinity) - 510)).toBeLessThanOrEqual(8);
   expect(shown.scrollWidth).toBeLessThanOrEqual(361);
-  await expect(page.getByTestId(CARD + '-recognised')).toHaveText('An earlier life read this. That copy did not survive the wipe.');
+  await expect(page.getByTestId(CARD + '-recognised')).toHaveText('An earlier life read this. This life does not hold that copy.');
   await expect(page.getByTestId(CARD + '-text')).toHaveCount(0);
 });
 
