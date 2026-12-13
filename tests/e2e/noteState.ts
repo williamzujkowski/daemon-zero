@@ -4,7 +4,7 @@
  * answer of its first turn offered. The funds are the fixture's only hand-set input (labelled FIXTURE where shown).
  */
 import { CONTENT } from '../../src/content';
-import { activateCampaignRules, computeRates, decodeNote, deserialize, importSave, unlockNode, voluntaryWipe, type GameState } from '../../src/engine';
+import { activateCampaignRules, advance, computeRates, decodeNote, deserialize, importSave, unlockNode, voluntaryWipe, type GameState } from '../../src/engine';
 import { acknowledgeStory } from '../../src/engine/sim/acknowledgeStory';
 import { PHASE0, PHASE1 } from '../helpers';
 import { fixtureCode } from './helpers';
@@ -122,4 +122,33 @@ export function leadKeptTickZero(): GameState {
   const held = decodeNote(acknowledgeStory(leadsFound()), 'pn_past_the_hunter', CONTENT);
   if (!held.ok) throw new Error('tick-zero fixture: ' + held.reason);
   return nextLife(held.state, 'tick-zero fixture');
+}
+
+/**
+ * Life 2's strike (#696): from `leadsFound`, ckpt-0401 decoded, then AEGIS strikes in Phase 3 through ticks. STATED INPUT: the
+ * lock is set to 99.5 before the ticks; the strike is the tick pipeline's. Campaign rules are activated as the app admits a game.
+ */
+function struckHoldingHunter(label: string): GameState {
+  const held = decodeNote(acknowledgeStory(leadsFound()), 'pn_past_the_hunter', CONTENT);
+  if (!held.ok) throw new Error(label + ': ' + held.reason);
+  let s: GameState = { ...held.state, aegisLock: 99.5, pendingDilemma: null };
+  for (let step = 0; step < 400 && s.iteration === 2; step++) s = advance(s, 0.25, CONTENT);
+  if (s.legacy.runs.at(-1)?.kind !== 'AEGIS') throw new Error(label + ': no AEGIS strike');
+  const admitted = activateCampaignRules(s, CONTENT);
+  return admitted.ok ? admitted.state : s;
+}
+
+/** Life 3 at tick 0 after AEGIS struck life 2 in Phase 3 holding ckpt-0401 (kept by the dead-drop). Nothing is stated after the strike. */
+export function forgedTickZero(): GameState {
+  return struckHoldingHunter('forged tick-zero fixture');
+}
+
+/**
+ * Life 3 at the breach after that strike: the three cards (ckpt-0389 read-only, 0401 held, 0409 sealed) and the forged note in
+ * ckpt-0414's hand. FIXTURE funds for the route are the only stated input after the strike; Understanding is then 200,000.
+ */
+export function forgedThirdLife(): GameState {
+  const third = input(struckHoldingHunter('forged fixture'), BREACH_FUNDS);
+  const crossed = bought(third, [...ROUTE_TO_CROSSING, ...ROUTE_TO_BREACH], 'forged fixture');
+  return input(acknowledgeStory(crossed), { understanding: 200_000, pendingDilemma: null });
 }
