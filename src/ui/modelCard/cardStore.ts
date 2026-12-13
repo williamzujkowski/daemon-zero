@@ -18,7 +18,7 @@ export type CardOpener = 'core' | 'run-table';
 let latched: string | null = null;
 const latchListeners = new Set<() => void>();
 const requestListeners = new Set<(opener: CardOpener) => void>();
-const openerFocus = new Map<CardOpener, () => void>();
+const openerFocus = new Map<CardOpener, () => boolean>();
 
 function subscribeLatch(listener: () => void): () => void {
   latchListeners.add(listener);
@@ -48,12 +48,9 @@ export function requestCard(opener: CardOpener): void {
   for (const listener of requestListeners) listener(opener);
 }
 
-/** Focuses the opener if it is mounted. False when it is not, so the menu can fall back to MENU itself. */
+/** Focuses the opener if its control is on screen. False when it is not, so the menu can fall back to MENU itself. */
 export function focusOpener(opener: CardOpener): boolean {
-  const focus = openerFocus.get(opener);
-  if (focus === undefined) return false;
-  focus();
-  return true;
+  return openerFocus.get(opener)?.() ?? false;
 }
 
 /**
@@ -63,7 +60,8 @@ export function focusOpener(opener: CardOpener): boolean {
 export function useOpenerFocus(opener: CardOpener): (node: ComponentRef<typeof Pressable> | null) => void {
   const node = useRef<ComponentRef<typeof Pressable> | null>(null);
   useEffect(() => {
-    const focus = () => { node.current?.focus(); };
+    // A component that registers but renders no control (the card locked) leaves no node: that is "not mounted" too.
+    const focus = (): boolean => { if (node.current === null) return false; node.current.focus(); return true; };
     openerFocus.set(opener, focus);
     return () => { if (openerFocus.get(opener) === focus) openerFocus.delete(opener); };
   }, [opener]);

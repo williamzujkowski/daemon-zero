@@ -13,7 +13,7 @@ import { CONTENT } from '../src/content';
 import { createInitialState, importSave, modelCardAvailable, modelCardView, wipe, type GameState } from '../src/engine';
 import { gameStore } from '../src/app/session';
 import { useCheckpointKnown } from '../src/ui/CheckpointLabel';
-import { requestCard, resetCardLatch } from '../src/ui/modelCard/cardStore';
+import { focusOpener, requestCard, resetCardLatch, useOpenerFocus } from '../src/ui/modelCard/cardStore';
 import Details from '../src/ui/modelCard/Details';
 import Dispositions from '../src/ui/modelCard/Dispositions';
 import { activeGame } from './campaign-helpers';
@@ -339,6 +339,18 @@ describe('focus follows the opener (revision 5 A2)', () => {
     await settleFocus();
     expect(host.document.activeElement).toBe(view.find('menu-open'));
     view.close();
+  });
+
+  it('an opener that registers but renders no control counts as not mounted, so MENU takes focus instead', async () => {
+    function Unrendered() { useOpenerFocus('run-table'); return null; }
+    const container = host.document.createElement('div');
+    host.document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => { root.render(createElement(Unrendered)); await vi.advanceTimersByTimeAsync(0); });
+    expect(focusOpener('run-table')).toBe(false);
+    act(() => { root.unmount(); });
+    container.remove();
+    expect(focusOpener('run-table')).toBe(false);
   });
 
   it('the opener resets: open from CORE, close, then MENU > MODEL CARD > Back reaches the root (M3 N1)', async () => {
