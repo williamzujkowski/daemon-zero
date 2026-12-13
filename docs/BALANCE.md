@@ -4168,7 +4168,7 @@ normal start and the 7-second idle start; STEALTH_RETURN takes every card. With 
 way (7672173021, after reviewer U1's B1 on PR #700; `tests/notes-fooled-flight-sim.spec.ts`). The last two table rows are the
 earlier rule (7670672350), which flees in every life. "Hardening wipes" are wipes not counted in `legacy.voluntaryWipes`.
 Measured on the PR branch merged with `main` (a measurement, not a playtest); the first nine rows were identical before the
-merges. `tests/notes-fooled-sim.spec.ts` holds the acceptance; no percentage is pinned.
+merges. The acceptance is in `tests/notes-fooled-sim.spec.ts` (normal start, STEALTH_RETURN), `tests/notes-fooled-idle-sim.spec.ts` (idle 7) and `tests/notes-fooled-flight-sim.spec.ts` (#691's flight), split so each setup hook keeps headroom; no percentage is pinned.
 
 | Row | Wipes | Hardening wipes | Phase 3 s per struck life | Take-ups | Lives shown the card | Router scenes within 120 s of a take-up (lock refund) | Router scenes in take-up lives | Seen flights | Salt |
 |---|---|---|---|---|---|---|---|---|---|
