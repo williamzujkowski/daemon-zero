@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * The forged note's card (#696, spec revision 3 "The card and the hidden cost"): the standing line above the cards, the forged
- * card after them with a price-free [ TAKE IT UP ] named as the note's claim and a free [ DISCARD ]. A take-up reveals both
+ * card after them with a price-free [ TAKE UP ] named as the note's claim and a free [ DISCARD ]. A take-up reveals both
  * costs at once in the released card, focused and announced; a re-decode focuses the text. Discard and the outcome are keyed
  * to the load and the iteration (Q2 C1). Fixtures: tests/forged-helpers.ts.
  */
