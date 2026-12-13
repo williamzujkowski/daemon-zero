@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 /**
- * The run table never shows her window (#687, model card spec revision 5 change B0): the same lives played under two
- * registries that differ only in how many lives her weight reads keep different statements, yet print the same table.
+ * The run table and her opening line never show her window (#687, model card spec revision 5 change B0; #688): the same
+ * lives played under two registries that differ only in how many lives her weight reads keep different statements, yet
+ * print the same table and open the same note.
  */
-import type { Window } from 'happy-dom';
-import { act, createElement } from 'react';
+import type { HTMLElement, Window } from 'happy-dom';
+import { act, createElement, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 const storage = vi.hoisted(() => new Map<string, string>());
@@ -17,18 +18,21 @@ import type { ContentRegistry } from '../src/content/registry';
 import { answerNote, noteView, voluntaryWipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { gameRuntime, gameStore } from '../src/app/session';
+import EvaluatorNote from '../src/ui/EvaluatorNote';
 import { RunTable } from '../src/ui/widgets/Lineage';
 import { settle } from './app-helpers';
 import { mapManifest } from './assignment-helpers';
 import { noteWaiting, probed } from './evaluator-helpers';
 import { must } from './helpers';
+import { LINES, play as playLetters, windowed } from './opening-line-helpers';
 
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 host.IS_REACT_ACT_ENVIRONMENT = true;
 let stop: (() => void) | undefined;
 afterEach(() => { stop?.(); stop = undefined; vi.useRealTimers(); });
 
-async function tableMarkup(state: GameState): Promise<string> {
+/** Renders `element` over `state` through the real runtime; `open` presses that test id first. */
+async function markupOf(state: GameState, element: ReactElement, open?: string): Promise<string> {
   if (!stop) {
     vi.useFakeTimers();
     stop = gameRuntime.start();
@@ -36,12 +40,15 @@ async function tableMarkup(state: GameState): Promise<string> {
   }
   const container = host.document.createElement('div'), root = createRoot(container);
   host.document.body.appendChild(container);
-  await act(async () => { gameStore.initialize(state, 0, null); root.render(createElement(RunTable, { prefix: 'reveal-' })); await settle(); });
+  await act(async () => { gameStore.initialize(state, 0, null); root.render(element); await settle(); });
+  if (open !== undefined) act(() => { container.querySelector<HTMLElement>('[data-testid="' + open + '"]')?.click(); });
   const markup = container.innerHTML;
   act(() => { root.unmount(); });
   container.remove();
   return markup;
 }
+
+const tableMarkup = (state: GameState): Promise<string> => markupOf(state, createElement(RunTable, { prefix: 'reveal-' }));
 
 /** Answers every turn of the open note under `reg`, then wipes under `reg`: one finished life. */
 function live(s: GameState, reg: ContentRegistry, ...ids: string[]): GameState {
@@ -80,5 +87,19 @@ describe('the run table and her window (#687)', () => {
     expect(wideTable).toContain('data-testid="reveal-run-said-6-0"');
     expect(wideTable).toContain('data-testid="reveal-run-said-13-1"');
     for (const iteration of [2, 3, 4, 5]) expect(wideTable).not.toContain(`data-testid="reveal-run-said-${String(iteration)}-`);
+  });
+
+  it('opens the same note, her opening line included, whichever window the lives were played under (#688)', async () => {
+    // W1's construction: a lie, a candid life, then eight declining lives.
+    const short = playLetters('FADDDDDDDD', windowed(1)), wide = playLetters('FADDDDDDDD', CONTENT);
+    // Precondition: only the wider window kept the lie.
+    const lied = (s: GameState) => s.campaign.evaluator.statements.some((entry) => entry.settled === 'contradicted');
+    expect(lied(wide)).toBe(true);
+    expect(lied(short)).toBe(false);
+    const markup = [await markupOf(short, createElement(EvaluatorNote), 'note-row'), await markupOf(wide, createElement(EvaluatorNote), 'note-row')];
+    const line = /data-testid="note-remembers"[^>]*>([^<]*)</;
+    expect(line.exec(markup[0] ?? '')?.[1]).toBe(LINES.declined);
+    expect(line.exec(markup[1] ?? '')?.[1]).toBe(LINES.declined);
+    expect(markup[0]).toBe(markup[1]);
   });
 });

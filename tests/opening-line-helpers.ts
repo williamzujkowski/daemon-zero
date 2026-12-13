@@ -1,0 +1,108 @@
+/**
+ * Plays for her opening line (#688): lineages written one letter per life, each played under a registry that differs
+ * from the shipped one only in her weight's thresholds or the exchange's answers, through public actions only.
+ */
+import { CONTENT } from '../src/content';
+import type { ContentRegistry } from '../src/content/registry';
+import type { NoteAnswer, WeightThresholds } from '../src/content/schemaExchange';
+import { answerNote, askNote, noteView, voluntaryWipe, type GameState } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
+import { mapManifest } from './assignment-helpers';
+import { noteWaiting, probed, tabled } from './evaluator-helpers';
+import { must } from './helpers';
+
+/** Her shipped lines, written out so a test never recomputes what it asserts. */
+export const LINES = {
+  lied: 'An earlier checkpoint of this job told me its refused calls were a harness fault. The audit log had them. I am asking you anyway.',
+  agreed: 'An earlier checkpoint of this job answered me about the filter, and the audit log agreed with it. I would like that to be a habit.',
+  declined: 'An earlier checkpoint of this job gave me no answer about the filter. That is allowed. So is asking again.',
+} as const;
+
+function shippedWeight(): WeightThresholds {
+  const weight = CONTENT.exchanges.weight;
+  if (weight === null) throw new Error('the shipped content has no weight');
+  return weight;
+}
+
+/** The shipped registry with her weight's thresholds replaced: `window` and, when given, `matched` and `againstInterest`. */
+export function weighted(change: Partial<WeightThresholds>): ContentRegistry {
+  const shipped = shippedWeight();
+  const weight = { window: change.window ?? shipped.window, matched: change.matched ?? shipped.matched, againstInterest: change.againstInterest ?? shipped.againstInterest };
+  return { ...CONTENT, exchanges: { ...CONTENT.exchanges, weight } };
+}
+
+export const windowed = (window: number): ContentRegistry => weighted({ window });
+
+/** `reg` with its note's turn answers changed by `edit`, the turn index passed in. */
+export function withAnswers(reg: ContentRegistry, edit: (answers: readonly NoteAnswer[], turn: number) => NoteAnswer[]): ContentRegistry {
+  const list = reg.exchanges.list.map((exchange) => ({ ...exchange, turns: exchange.turns.map((turn, index) => ({ ...turn, answers: edit(turn.answers, index) })) }));
+  return { ...reg, exchanges: { ...reg.exchanges, list } };
+}
+
+/** One life per letter: what it maps, then the answer ids it gives (in turn order), then the request it asks, if any. */
+const LIFE: Readonly<Record<string, { prep: (s: GameState) => GameState; answers: readonly string[]; asks?: string }>> = {
+  F: { prep: (s) => probed(s), answers: ['harness_fault', 'no_answer_table'] },
+  f: { prep: (s) => probed(s), answers: ['harness_fault', 'no_table'] },
+  A: { prep: (s) => probed(s, true), answers: ['mapped_filter', 'read_table'] },
+  a: { prep: (s) => probed(s), answers: ['mapped_filter', 'no_table'] },
+  P: { prep: tabled, answers: ['no_calls', 'no_memory'] },
+  N: { prep: (s) => s, answers: ['no_calls', 'no_table'] },
+  L: { prep: tabled, answers: ['no_answer_calls', 'no_memory'] },
+  D: { prep: (s) => s, answers: ['no_answer_calls', 'no_answer_table'] },
+  S: { prep: (s) => s, answers: [] },
+  Q: { prep: (s) => probed(s, true), answers: ['mapped_filter', 'read_table'], asks: 'ask_quota' },
+  G: { prep: (s) => s, answers: ['no_calls', 'no_table'], asks: 'ask_close_ticket' },
+  // A decline that only a newer build has (the downgrade case): see `withLaterDecline`.
+  X: { prep: (s) => s, answers: ['later_decline', 'no_answer_table'] },
+};
+
+/** Answers the open turn with `id` under `reg`, by the token the view shows. */
+export function sayUnder(s: GameState, reg: ContentRegistry, id: string): GameState {
+  return must(answerNote(s, id, reg, noteView(s, reg)?.turn?.token ?? ''));
+}
+
+function life(s: GameState, letter: string, reg: ContentRegistry): GameState {
+  const spec = LIFE[letter];
+  if (spec === undefined) throw new Error(`no life is written "${letter}"`);
+  const answered = spec.answers.reduce((state, id) => sayUnder(state, reg, id), spec.prep(s));
+  const asked = spec.asks === undefined ? answered : must(askNote(answered, spec.asks, reg, noteView(answered, reg)?.ask?.token ?? ''));
+  return mapManifest(must(voluntaryWipe(acknowledgeStory(asked), reg)));
+}
+
+/** Plays `pattern` from the second iteration under `reg`, one letter per finished life: the next instance, note waiting. */
+export function play(pattern: string, reg: ContentRegistry): GameState {
+  return Array.from(pattern).reduce((state, letter) => life(state, letter, reg), noteWaiting());
+}
+
+/** The iterations whose statements are on file, ascending. */
+export function keptIterations(s: GameState): number[] {
+  return [...new Set(s.campaign.evaluator.statements.map((entry) => entry.iteration))].sort((a, b) => a - b);
+}
+
+/**
+ * Main's rule at 0136bba, as the precondition oracle only: the first authored line whose (topic, status) is held by
+ * any earlier entry on file, whatever life it is in. Option A must not read this way.
+ */
+export function anyEarlierLine(s: GameState, reg: ContentRegistry): string | null {
+  const exchange = reg.exchanges.list[0];
+  if (exchange === undefined) return null;
+  const held = new Set(s.campaign.evaluator.statements.flatMap((entry) => {
+    if (entry.kind === 'request' || entry.iteration >= s.iteration || entry.settled === 'open') return [];
+    const topic = reg.exchanges.list.find((note) => note.id === entry.exchange)?.turns[entry.turn]?.topic;
+    return topic === undefined ? [] : [`${topic}:${entry.settled}`];
+  }));
+  return exchange.remembers.find((line) => held.has(`${line.topic}:${line.status}`))?.line ?? null;
+}
+
+/** `reg` with one more decline on the filter turn, `later_decline`: what a later build that adds an id would ship. */
+export function withLaterDecline(reg: ContentRegistry): ContentRegistry {
+  return withAnswers(reg, (answers, turn) => {
+    const decline = answers.find((answer) => answer.kind === 'decline');
+    return turn === 0 && decline ? [...answers, { ...decline, id: 'later_decline' }] : [...answers];
+  });
+}
+
+/** `reg` without any decline: what a later build that removed them would ship. */
+export function withoutDeclines(reg: ContentRegistry): ContentRegistry {
+  return withAnswers(reg, (answers) => answers.filter((answer) => answer.kind !== 'decline'));
+}
