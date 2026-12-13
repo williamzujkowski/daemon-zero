@@ -22,11 +22,12 @@ export const ModelCardSectionSchema = z.enum(['details', 'intendedUse', 'disposi
 const template = z.string().min(5);
 /**
  * Slice 02's line templates (revision 5 B3). Each `{name}` is filled at render; which placeholders each template must
- * hold is integrity's table (integrityModelCard.ts), so a template can neither drop one nor invent one.
+ * hold is integrity's table (integrityModelCard.ts), so a template can neither drop one nor invent one. There is no heading
+ * for the signs read: under the B5 fallback they stay on CORE, so the card never says it.
  */
 export const ModelCardRecordsSchema = z.strictObject({
   revisionLabel: template, keepsLives: template, applied: template, carried: template, changedBack: template, carriedEarlier: template,
-  deepest: template, remembered: template, tellsHeading: template, retiredHeading: template, beyond: template, within: template,
+  deepest: template, remembered: template, retiredHeading: template, beyond: template, within: template,
   releaseKept: template, releaseBroken: template, departed: template,
 });
 

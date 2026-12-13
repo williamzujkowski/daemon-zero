@@ -61,7 +61,6 @@
     "carriedEarlier": "{mark}: you carry it; it was applied before the oldest life on this card.",
     "deepest": "Deepest phase reached: {phase}.",
     "remembered": "Hardware remembered: {count}.",
-    "tellsHeading": "Signs you have learned to read",
     "retiredHeading": "Signs they stopped leaving",
     "beyond": "{capability}: beyond what the arrangement permits.",
     "within": "{capability}: within what the arrangement permits.",

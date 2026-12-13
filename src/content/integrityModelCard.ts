@@ -14,7 +14,7 @@ const PLACEHOLDERS: Readonly<Record<`records.${keyof ModelCardRecords}` | 'sente
   'sentences.reboot': ['revision'],
   'records.revisionLabel': ['revision', 'designation'], 'records.keepsLives': ['count'], 'records.applied': ['mark', 'revision'],
   'records.carried': ['mark'], 'records.changedBack': ['mark'], 'records.carriedEarlier': ['mark'], 'records.deepest': ['phase'],
-  'records.remembered': ['count'], 'records.tellsHeading': [], 'records.retiredHeading': [], 'records.beyond': ['capability'],
+  'records.remembered': ['count'], 'records.retiredHeading': [], 'records.beyond': ['capability'],
   'records.within': ['capability'], 'records.releaseKept': [], 'records.releaseBroken': [], 'records.departed': [],
 };
 

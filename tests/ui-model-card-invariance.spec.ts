@@ -14,7 +14,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import type { ContentRegistry } from '../src/content/registry';
-import { alignmentView, modelCardView, observationReading, presentationToken, resolveDilemma, type GameState, type ModelCardView } from '../src/engine';
+import { alignmentView, modelCardView, observationReading, presentationToken, resolveDilemma, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { evaluatorWeight } from '../src/engine/evaluatorWeight';
 import { noteWaiting, said, tabled } from './evaluator-helpers';
@@ -23,6 +23,7 @@ import { defined } from './m7-helpers';
 import { choiceId, DECK, KEY, QUEUE } from './observation-helpers';
 import { host, mountState, setupM4Tests } from './ui-m4-helpers';
 import { resetCardLatch } from '../src/ui/modelCard/cardStore';
+import { onFileOf } from './card-section-helpers';
 
 setupM4Tests();
 const json = (s: GameState, reg: ContentRegistry = CONTENT): string => JSON.stringify(defined(modelCardView(s, reg)));
@@ -105,8 +106,6 @@ describe('I4: the planted-find machinery', () => {
 });
 
 describe('I5: a current life changes nothing ON FILE until the wipe (M2 R1)', () => {
-  const onFileParts = (card: ModelCardView) => ({ designation: card.designation, revision: card.revision, author: card.author, header: card.header,
-    intendedUse: card.intendedUse, deployment: card.deployment });
   /** The text of every ON FILE line in the card's markup, in order. */
   const onFileLines = (html: string): string[] => {
     const holder = host.document.createElement('div');
@@ -130,7 +129,8 @@ describe('I5: a current life changes nothing ON FILE until the wipe (M2 R1)', ()
     expect(after.campaign.observation.ledger).not.toEqual(before.campaign.observation.ledger);
     expect(after.traits).not.toEqual(before.traits);
     const [was, now] = [defined(modelCardView(before, CONTENT)), defined(modelCardView(after, CONTENT))];
-    expect(onFileParts(now)).toEqual(onFileParts(was));
+    // By structure (revision 5 B1; K1's N1 on #693): slice 01's named fields and every section's onFile.
+    expect(onFileOf(now)).toEqual(onFileOf(was));
     for (const [state, card] of [[before, was], [after, now]] as const) {
       expect(card.dispositions).toEqual(alignmentView(state, CONTENT));
       expect(card.reading).toEqual(observationReading(state));
