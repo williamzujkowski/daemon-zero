@@ -88,7 +88,7 @@ function authoredCopy(card: ModelCardManifest): [string, string][] {
 /** Every `{name}` in authored copy is one its template declares, and each declared one appears exactly once. */
 function placeholderProblems(path: string, text: string): string[] {
   const required: readonly string[] = (PLACEHOLDERS as Readonly<Record<string, readonly string[]>>)[path] ?? [];
-  const found = [...text.matchAll(/\{([a-zA-Z]+)\}/g)].map((match) => match[1] ?? '');
+  const found = [...text.matchAll(/\{([^{}]+)\}/g)].map((match) => match[1] ?? '');
   const problems = [...new Set(found.filter((name) => !required.includes(name)))].map((name) => `modelCard: ${path} has an unknown placeholder "{${name}}"`);
   for (const name of required) if (found.filter((entry) => entry === name).length !== 1) problems.push(`modelCard: ${path} needs exactly one "{${name}}"`);
   return problems;

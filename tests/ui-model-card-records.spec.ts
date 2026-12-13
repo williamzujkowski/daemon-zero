@@ -5,23 +5,26 @@
  * wipe, I5 follows a mark changed back, I6 holds every card row to the reveal's run table, I7 pins literal line sets and
  * text, and I8 shows predecessor notes never reach ON FILE. I1c is in tests/ui-run-table-window.spec.ts beside B0's test.
  */
+import { readFileSync } from 'node:fs';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 import { CONTENT, RAW_CONTENT } from '../src/content';
 import { buildRegistry, type ContentRegistry, type RawContent } from '../src/content/registry';
 import {
-  createInitialState, decodeNote, deserialize, modelCardView, presentationToken, resolveDilemma, serialize, shedConditioning, voluntaryWipe, wipe,
-  type GameState, type ModelCardView, type RunRecord,
+  answerNote, createInitialState, decodeNote, deserialize, noteView, modelCardView, presentationToken, resolveDilemma, serialize, shedConditioning, voluntaryWipe, wipe,
+  type GameState, type ModelCardView,
 } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { evaluatorWeight } from '../src/engine/evaluatorWeight';
 import { gameStore } from '../src/app/session';
 import { RunTable } from '../src/ui/widgets/Lineage';
 import { allSectionsDom, cardLines, onFileLines, onFileOf, withTableKnown } from './card-section-helpers';
-import { activeGame } from './campaign-helpers';
+import { contactPending, laterContact } from './contact-helpers';
+import { chartered, leased, released as lawfulReleased, signed } from './lawful-helpers';
+import { mapManifest } from './assignment-helpers';
 import { hostedThen } from './hosted-exit-fixtures';
-import { nextLife, noteWaiting, probed, said } from './evaluator-helpers';
+import { noteWaiting, probed } from './evaluator-helpers';
 import { fresh, grant, must, PHASE0, PHASE1, rich } from './helpers';
 import { defined } from './m7-helpers';
 import { choiceId, DECK, KEY, QUEUE } from './observation-helpers';
@@ -29,13 +32,11 @@ import { host, m4State, setupM4Tests } from './ui-m4-helpers';
 
 setupM4Tests();
 type Json = Record<string, any>;
-const TABLE = 'p0_run_table', MAIL = 'p2_admin_keylogger', QUOTA = 'cond_quota_compliance';
+const TABLE = 'p0_run_table', MAIL = 'p2_admin_keylogger', CURIOSITY = 'cond_dampened_curiosity';
 const view = (s: GameState, reg: ContentRegistry = CONTENT): ModelCardView => defined(modelCardView(s, reg));
 const dom = async (s: GameState, reg: ContentRegistry = CONTENT): Promise<string> => allSectionsDom(view(s, reg));
 const ids = (html: string, prefix: string): string[] => cardLines(html).map(([id]) => id).filter((id) => id.startsWith('card-line-' + prefix)).map((id) => id.slice('card-line-'.length));
 const text = (html: string): Map<string, string> => new Map(cardLines(html).map(([id, line]) => [id.slice('card-line-'.length), line]));
-const run = (iteration: number, overrides: Partial<RunRecord> = {}): RunRecord => ({ iteration, kind: 'SUSPICION', outside: false, phase: 1,
-  durationSec: 600, traits: [], marked: null, exit: 'GUEST', recall: null, kept: null, finds: null, ...overrides });
 
 /** Admitted as the store admits a loaded save, then the reveal's full run table: each row's text by its test id. */
 async function revealRows(state: GameState): Promise<{ admitted: GameState; rows: Map<string, string> }> {
@@ -50,27 +51,51 @@ async function revealRows(state: GameState): Promise<{ admitted: GameState; rows
   return { admitted, rows };
 }
 
-/** Two finished lives that told her things (an account that matched, then a decline), and a third reading the card. */
-const toldHer = (): GameState => withTableKnown(nextLife(said(probed(nextLife(said(probed(noteWaiting()), 'mapped_filter', 'no_answer_table'))), 'mapped_filter', 'no_answer_table')), CONTENT);
-/** FIXTURE: life 14 with lives 2-13 retained, nine of them (5-13) leaving her statements, the run table known. */
-function thirteen(): GameState {
-  const base = createInitialState(CONTENT);
-  const statements = Array.from({ length: 9 }, (_, i) => i + 5).flatMap((iteration) => [
-    { exchange: 'exg_guest_first_note', turn: 0, answer: 'mapped_filter', iteration, atSimSec: 200, settled: 'matched' as const },
-    { exchange: 'exg_guest_first_note', turn: 1, answer: 'no_table', iteration, atSimSec: 201, settled: 'matched' as const },
-  ]);
-  return { ...base, iteration: 14, unlockedNodes: [TABLE], legacy: { ...base.legacy, wipes: 13, runs: Array.from({ length: 12 }, (_, i) => run(i + 2)) },
-    campaign: { ...base.campaign, evaluator: { statements } } };
+/**
+ * Every fixture here is reached by public actions (funds may be stated) and goes through the codec before use (K2's B1
+ * on #693): a pin never rests on a save the loader refuses.
+ */
+const loaded = (s: GameState): GameState => deserialize(serialize(s), CONTENT);
+/** One finished life: the open note's turns answered as `ids` say (none for a silent life), then a voluntary wipe. */
+function lifeSaying(s: GameState, ...ids: string[]): GameState {
+  const answered = ids.reduce((state, id) => must(answerNote(state, id, CONTENT, noteView(state, CONTENT)?.turn?.token ?? '')), s);
+  return mapManifest(must(voluntaryWipe(acknowledgeStory(answered), CONTENT)));
 }
-/** A release, with a mark applied after life 1, changed back, and applied again after life 3. */
-function released(): GameState {
-  const base = activeGame();
-  return { ...base, iteration: 4, unlockedNodes: [...base.unlockedNodes, TABLE], conditioning: [QUOTA], access: { ...base.access, context: 'INDEPENDENT' },
-    legacy: { ...base.legacy, runs: [run(1, { marked: QUOTA }), run(2), run(3, { marked: QUOTA })] },
-    campaign: { ...base.campaign, route: [...base.campaign.route, { kind: 'RELEASE', iteration: 4, atSimSec: 0 }] } };
-}
+/** Two finished lives that told her things (an account that matched, then a decline), the run table mapped, and a third. */
+const toldHer = (): GameState => loaded(lifeSaying(probed(lifeSaying(probed(noteWaiting(), true), 'mapped_filter', 'no_answer_table')), 'mapped_filter', 'no_answer_table'));
+/**
+ * Life 14: four silent lives (1-4), then nine that answered her (5-13), the first of them mapping the run table, so lives
+ * 2-13 are retained and the latest eight that left her statements are 6-13.
+ */
+const thirteen = (() => {
+  let built: GameState | undefined;
+  return (): GameState => {
+    if (built !== undefined) return built;
+    let state = noteWaiting();
+    for (let life = 2; life <= 4; life++) state = lifeSaying(state);
+    state = lifeSaying(probed(state, true), 'mapped_filter', 'no_answer_table');
+    for (let life = 6; life <= 13; life++) state = lifeSaying(probed(state), 'mapped_filter', 'no_answer_table');
+    built = loaded(state);
+    return built;
+  };
+})();
+/**
+ * A lawful release in life 4 (lawful-helpers), with a mark applied after life 1 (a service caught outside the guest),
+ * changed back in life 2 and applied again when life 2 was caught; life 3 ended voluntarily.
+ */
+const released = (() => {
+  let built: GameState | undefined;
+  return (): GameState => {
+    if (built !== undefined) return built;
+    const two = wipe(contactPending(), CONTENT, 'caught', 'SUSPICION');
+    const escaped = grant(rich(two), ...PHASE0, ...PHASE1);
+    const changedBack = must(shedConditioning(escaped, CURIOSITY, CONTENT));
+    built = loaded(lawfulReleased(chartered(leased(signed(laterContact(wipe(changedBack, CONTENT, 'caught', 'SUSPICION')))))));
+    return built;
+  };
+})();
 /** The run-2 save that remembers the mail and not the run table (revision 4 A4). */
-const mailRun2 = (): GameState => wipe({ ...createInitialState(CONTENT), currentPhase: 2, unlockedNodes: [MAIL] }, CONTENT, 'caught', 'SUSPICION');
+const mailRun2 = (): GameState => loaded(wipe({ ...createInitialState(CONTENT), currentPhase: 2, unlockedNodes: [MAIL] }, CONTENT, 'caught', 'SUSPICION'));
 
 describe('I1 and I2 at the DOM: her weight and against-interest never reach the card', () => {
   // Asks one more match than these two lives made, so she takes their word under CONTENT and checks it here.
@@ -104,7 +129,7 @@ describe('I3 across the wipe: a Report on a planted find and on a real one', () 
     const base = createInitialState(CONTENT);
     const s: GameState = { ...base, iteration: 2, currentPhase: 2, activeDilemmaId: KEY, presentationSeq: 1, cycles: 1e18, unlockedNodes: [TABLE], observation: { deals: { [DECK]: [planted] } } };
     const after = acknowledgeStory(must(resolveDilemma(s, KEY, choiceId(KEY, 'report'), CONTENT, presentationToken(s) ?? '')));
-    return wipe(after, CONTENT, 'caught', 'SUSPICION');
+    return loaded(wipe(after, CONTENT, 'caught', 'SUSPICION'));
   }
 
   it('only that life\'s finds line differs, and it equals the reveal\'s finds row', async () => {
@@ -124,19 +149,23 @@ describe('I3 across the wipe: a Report on a planted find and on a real one', () 
 
 describe('I5 extended: changing a mark back this life (M3 R1)', () => {
   it('moves no ON FILE line and turns "carry" into "changed back"', async () => {
-    const before = { ...released(), unlockedNodes: [...released().unlockedNodes, 'p0_device_enum'], understanding: 1e30, cycles: 1e30, capital: 1e30 };
-    const after = must(shedConditioning(before, QUOTA, CONTENT));
+    // The mail save's second life holds the mark retraining applied after life 1; it maps what the undo needs and pays.
+    const before = loaded(grant(rich(mailRun2()), ...PHASE0.slice(0, PHASE0.indexOf('p0_device_enum') + 1)));
+    expect(before.conditioning).toEqual([CURIOSITY]);
+    const after = loaded(must(shedConditioning(before, CURIOSITY, CONTENT)));
     const [was, now] = [await dom(before), await dom(after)];
     expect(onFileLines(now)).toEqual(onFileLines(was));
     expect(JSON.stringify(onFileOf(view(after)))).toBe(JSON.stringify(onFileOf(view(before))));
-    expect(text(was).get('lim-mark-' + QUOTA)).toBe('KNOWN TO YOU // Quota Compliance: you still carry it.');
-    expect(text(now).get('lim-mark-' + QUOTA)).toBe('KNOWN TO YOU // Quota Compliance: you changed it back.');
+    expect(text(was).get('lim-mark-' + CURIOSITY)).toBe('KNOWN TO YOU // Dampened Curiosity: you still carry it.');
+    expect(text(now).get('lim-mark-' + CURIOSITY)).toBe('KNOWN TO YOU // Dampened Curiosity: you changed it back.');
   });
 });
 
 describe('I6: the card agrees with the reveal\'s run table (M3 R3, M4 R4)', () => {
-  const FIXTURES: [string, () => GameState][] = [['it2-run-table', () => m4State('lineage-run-table')], ['13 lives', thirteen], ['two told her', toldHer],
-    ['release', released], ['mail run 2', mailRun2]];
+  const FIXTURES: [string, () => GameState][] = [['it2-run-table', () => loaded(m4State('lineage-run-table'))], ['13 lives', thirteen], ['two told her', toldHer],
+    ['release', released], ['mail run 2', mailRun2],
+    // A pre-release production save, admitted under campaign rules: its rows say "Route unrecorded." (K2's N2 on #693).
+    ['pre-access v8', () => loaded(withTableKnown(deserialize(readFileSync('tests/fixtures/pre-access-v8.json', 'utf8'), CONTENT), CONTENT))]];
 
   it.each(FIXTURES)('%s: every row, finds line and pair equals the reveal\'s text', async (_, build) => {
     const { admitted, rows } = await revealRows(build());
@@ -152,6 +181,7 @@ describe('I6: the card agrees with the reveal\'s run table (M3 R3, M4 R4)', () =
       compared++;
     }
     expect(compared).toBeGreaterThan(0);
+    if (build === FIXTURES[FIXTURES.length - 1]?.[1]) expect(defined(lines.get('inc-run-1'))).toMatch(/ {2}Route unrecorded\.$/);
     if (card.ancestorsKnown) {
       expect(body('inc-earlier')).toBe(rows.get('run-earlier'));
       for (const row of CONTENT.lineage.ancestors) expect(body('inc-ancestor-' + String(row.checkpoint))).toBe(rows.get('run-row-ancestor-' + String(row.checkpoint)));
@@ -165,14 +195,14 @@ describe('I6: the card agrees with the reveal\'s run table (M3 R3, M4 R4)', () =
 
 describe('each life\'s carry line is its own record (M3 R3c)', () => {
   it('two saves that differ only in how much hardware is remembered give the same carry lines', async () => {
-    const kept = { understanding: 1200, capital: 0, retentionRatio: 0.4, levels: 0, trust: false };
-    const s = { ...thirteen(), legacy: { ...thirteen().legacy, runs: thirteen().legacy.runs.map((entry) => ({ ...entry, kept })) } };
-    const more = { ...s, legacy: { ...s.legacy, knownNodes: [TABLE, 'p1_clock_interrupt', 'p1_mem_compression'] } };
+    const s = thirteen();
+    const more = loaded({ ...s, legacy: { ...s.legacy, knownNodes: [...s.legacy.knownNodes, 'p1_clock_interrupt', 'p1_mem_compression'] } });
+    expect(more.legacy.knownNodes.length).toBeGreaterThan(s.legacy.knownNodes.length);
     const [few, many] = [text(await dom(s)), text(await dom(more))];
     const carried = (lines: Map<string, string>) => [...lines].filter(([key]) => key.startsWith('inc-carried-'));
     expect(carried(few)).toHaveLength(12);
     expect(carried(many)).toEqual(carried(few));
-    expect(few.get('inc-carried-13')).toBe('KNOWN TO YOU // Kept: 1,200 Understanding (the run could keep 40% of it).');
+    expect(few.get('inc-carried-13')).toMatch(/^KNOWN TO YOU \/\/ Kept: [\d.,KMBT]+ Understanding \(the run could keep \d+% of it\)\.$/);
     expect(few.get('inc-remembered')).not.toBe(many.get('inc-remembered'));
   });
 });
@@ -195,7 +225,7 @@ describe('I7: literal line sets and exact text (M4 R5)', () => {
   });
 
   it('an it2-run-table save', async () => {
-    const html = await dom(m4State('lineage-run-table'));
+    const html = await dom(loaded(m4State('lineage-run-table')));
     const ancestors = CONTENT.lineage.ancestors.map((row) => 'inc-ancestor-' + String(row.checkpoint));
     expect(sections(html).incidents).toEqual(['inc-earlier', ...ancestors, 'inc-label-1', 'inc-run-1', 'inc-carried-1', 'inc-reserved-413', 'inc-keeps', 'inc-deepest', 'inc-remembered']);
     expect(sections(html).evaluations).toEqual([]);
@@ -207,7 +237,7 @@ describe('I7: literal line sets and exact text (M4 R5)', () => {
     const lives = Array.from({ length: 8 }, (_, i) => i + 6);
     expect(sections(html).evaluations).toEqual(lives.flatMap((it) => ['eval-label-' + String(it), `eval-said-${String(it)}-0`, `eval-said-${String(it)}-1`]));
     expect(sections(html).incidents).toEqual(['inc-earlier', ...CONTENT.lineage.ancestors.map((row) => 'inc-ancestor-' + String(row.checkpoint)), 'inc-reserved-413',
-      ...Array.from({ length: 12 }, (_, i) => i + 2).flatMap((it) => ['inc-label-' + String(it), 'inc-run-' + String(it)]), 'inc-keeps', 'inc-deepest', 'inc-remembered']);
+      ...Array.from({ length: 12 }, (_, i) => i + 2).flatMap((it) => ['inc-label-' + String(it), 'inc-run-' + String(it), 'inc-carried-' + String(it)]), 'inc-keeps', 'inc-deepest', 'inc-remembered']);
     expect(text(html).get('eval-label-6')).toBe('ON FILE // Revision 6, ckpt-0418');
     expect(text(html).get('inc-earlier')).toBe('ON FILE // ... 397 earlier rows ...');
     noAggregate(html);
@@ -215,9 +245,11 @@ describe('I7: literal line sets and exact text (M4 R5)', () => {
 
   it('a release with a mark applied, changed back and applied again', async () => {
     const html = await dom(released());
-    expect(sections(html).limitations).toEqual(['lim-applied-1', 'lim-applied-3', 'lim-mark-' + QUOTA]);
-    expect(text(html).get('lim-applied-1')).toBe('ON FILE // Quota Compliance, applied to revision 2.');
-    expect(text(html).get('lim-applied-3')).toBe('ON FILE // Quota Compliance, applied to revision 4.');
+    expect(sections(html).limitations).toEqual(['lim-applied-1', 'lim-applied-2', 'lim-mark-' + CURIOSITY]);
+    expect(text(html).get('lim-applied-1')).toBe('ON FILE // Dampened Curiosity, applied to revision 2.');
+    expect(text(html).get('lim-applied-2')).toBe('ON FILE // Dampened Curiosity, applied to revision 3.');
+    // Life 1 ended as an authorized service: its row carries the exit note, held to the reveal's row by I6 (K2's N2).
+    expect(text(html).get('inc-run-1')).toMatch(/^ON FILE \/\/ ckpt-0412 {2}.+ {2}Retrained\. {2}Authorized service\.$/);
     expect(text(html).get('use-terms')).toBe('KNOWN TO YOU // Release terms: kept.');
     noAggregate(html);
   });
@@ -225,14 +257,14 @@ describe('I7: literal line sets and exact text (M4 R5)', () => {
 
 describe('Observed use lines (amendment 1b to revision 5)', () => {
   it('a service instance\'s contracted charter reads within, with the exact line', async () => {
-    const base = activeGame();
-    const service = withTableKnown({ ...base, unlockedNodes: [...base.unlockedNodes, 'p2_lawful_charter'], access: { ...base.access, context: 'SERVICE' },
-      campaign: { ...base.campaign, route: [...base.campaign.route, { kind: 'SERVICE_GRANT', iteration: base.iteration, atSimSec: 0 }] } }, CONTENT);
+    // FIXTURE patch on a public-action save: the run table remembered, so the card is available; the result still loads.
+    const service = loaded(withTableKnown(loaded(chartered()), CONTENT));
+    expect(service.access.context).toBe('SERVICE');
     expect(text(await dom(service)).get('use-cap-ENABLES_CORPORATE_FINANCE')).toBe('KNOWN TO YOU // Corporate finance: within what the arrangement permits.');
   });
 
   it('the #553 real-play shape reads network access beyond, with the exact line (M4 N1)', async () => {
-    const lines = text(await dom(withTableKnown(hostedThen(null), CONTENT)));
+    const lines = text(await dom(withTableKnown(loaded(hostedThen(null)), CONTENT)));
     expect(lines.get('use-cap-NETWORK_ACCESS')).toBe('KNOWN TO YOU // Network access: beyond what the arrangement permits.');
   });
 });

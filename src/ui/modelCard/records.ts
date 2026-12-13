@@ -8,7 +8,7 @@ import { checkpointTag } from '../runRows';
 
 export function record(key: keyof ModelCardRecords, values: Readonly<Record<string, string | number>> = {}): string {
   const template = CONTENT.modelCard?.records[key] ?? '';
-  return template.replace(/\{([a-zA-Z]+)\}/g, (whole, name: string) => { const value = values[name]; return value === undefined ? whole : String(value); });
+  return template.replace(/\{([^{}]+)\}/g, (whole, name: string) => { const value = values[name]; return value === undefined ? whole : String(value); });
 }
 
 /** "Revision N, ckpt-NNNN": the label Evaluations and Incidents share, so a life reads the same in both (M3 N3). */

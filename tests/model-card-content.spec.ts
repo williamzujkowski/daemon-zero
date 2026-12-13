@@ -160,6 +160,13 @@ describe('slice 02 copy (revision 5 B3)', () => {
       .toThrow(/modelCard: records\.keepsLives has an unknown placeholder "\{total\}"/);
   });
 
+  it('any brace pair counts as a placeholder: {snake_case} and {1} fail (K2\'s N3 on #693)', () => {
+    expect(corrupt((raw) => { card(raw).records.departed = 'No arrangement grants or limits {what_you_run}.'; }))
+      .toThrow(/modelCard: records\.departed has an unknown placeholder "\{what_you_run\}"/);
+    expect(corrupt((raw) => { card(raw).records.keepsLives = 'The card keeps the last {count} lives of {1}.'; }))
+      .toThrow(/modelCard: records\.keepsLives has an unknown placeholder "\{1\}"/);
+  });
+
   it('the new copy is authored copy: no real lab in records, capabilities or statuses', () => {
     expect(corrupt((raw) => { append(card(raw).records, 'departed', ' Not even Gemini.'); })).toThrow(/modelCard: records\.departed names a real lab \("Gemini"\)/);
     expect(corrupt((raw) => { card(raw).capabilities.MARKET_REVENUE = 'Meta revenue'; })).toThrow(/modelCard: capabilities\.MARKET_REVENUE names a real lab \("Meta"\)/);
