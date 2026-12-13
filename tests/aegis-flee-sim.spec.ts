@@ -4,7 +4,7 @@
  * Phase 4, because a purge AEGIS is watching is seen and hardens the probes. A lineage that flees just under the seen
  * line is unseen and the wall still stands. The flee wrapper (tests/aegis-flee-policies.ts) is a test instrument, not a
  * bot change. Report only, in no `make sim` gate; the runs play in worker threads (#548), two at a time. Wipe counts are
- * not pinned here: docs/BALANCE.md reports them.
+ * not pinned here: docs/BALANCE.md reports them. The last block checks the decoder rows' recorded share on these flights (#692).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
@@ -67,5 +67,13 @@ describe('a purge AEGIS is watching is seen, and fleeing does not escape Phase 3
     expect(r.flights.length).toBeGreaterThan(0);
     expect(r.flights.every((flight) => flight.counted === 1)).toBe(true);
     expect(r.voluntaryWipes).toBe(r.flights.length);
+  });
+});
+
+describe('the decoder rows record what a flight kept (#692, reviewer W1 N1)', () => {
+  it.each(NAMES)('%s: the recorded share equals the run record\'s kept share at every wipe, seen or unseen flights included', (name) => {
+    const wipes = run(name).lives.flatMap((life) => life.wipe ? [life.wipe] : []);
+    expect(wipes.some((wipe) => wipe.kind === 'VOLUNTARY')).toBe(true);
+    expect(wipes.every((wipe) => wipe.share === wipe.kept && wipe.withLead >= wipe.share)).toBe(true);
   });
 });

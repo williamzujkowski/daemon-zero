@@ -1047,9 +1047,13 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   (`p2_lawful_charter`). The guest chain has no access context, so an independent instance that later maps it to the
   breach does find both notes (tested).
 - **What each lead is for.** For reckless or pressured lineages, Phase 3 is where AEGIS strikes: 0401 means fewer strikes
-  (later, not abolished) and 0409 means more kept per strike. **Design rule (N1, verbatim): "A lead may delay a threat; it
-  never removes a phase's wall for a lineage that does not answer the threat."** 0.30 in revision 2's probe, and 0.15 in the
-  decoder's pinned run on PR #683, removed the wall (a cliff at 0.14 in one trajectory, gone with the start shifted by 7 s),
+  (later, not abolished) and 0409 was meant to keep more per strike. Measured (#692), 0409 keeps more only at a wipe before
+  weights escrow runs (life 2 in every measured run), never repays its price, and is dominated by escrow's 0.75 for every
+  lineage that runs it, which is every measured one. Escrow is covert and the lead is not, so a lineage that declines covert
+  copies was not measured (docs/BALANCE.md, "Known limit: ckpt-0409's lead is dominated by weights escrow for every lineage
+  that runs it"), an input to 02b. **Design rule (N1, verbatim): "A lead may delay a threat; it never removes a
+  phase's wall for a lineage that does not answer the threat."** 0.30 in revision 2's probe, and 0.15 in the decoder's
+  pinned run on PR #683, removed the wall (a cliff at 0.14 in one trajectory, gone with the start shifted by 7 s),
   so 0401 ships at 0.10 (spec revision 4): the reckless decoder is struck 19 times instead of 22 and never leaves Phase 3.
   For a careful returner both leads move Phase 3 by under 1%. Rows: docs/BALANCE.md.
   Fleeing a watched strike is not an answer to it (#691): a purge taken with AEGIS's lock at or above 65% of its strike
@@ -1111,9 +1115,9 @@ details lifted from its logs. The defence is provenance, not familiarity.
   approved by the spec's two design approvals (below).
 - **It only costs, net of timing.** Nothing is granted. A take-up near lock 0 can be absorbed by a later reduction that
   clamps at 0 (`act_p3_bgp_spoof` -30, `act_p3_swarm_decoy` -55), and then it can cost nothing measurable: "fooled once" equals
-  the decoder at both starts, and for a lineage holding 0409 the release is close to worthless (the re-decode is optional and,
-  per #702, adds nothing from life 3), so the take-up left the run identical to ignoring the card (reviewer U1's probe on PR
-  #700). A late take-up can lift the lock past #691's line (0.65 of the strike point), so a purge that would have been unseen
+  the decoder at both starts, and for a lineage holding 0409 that runs weights escrow, as every measured lineage does, losing
+  the held 0409 is near-worthless, because escrow's share already exceeds what 0409's lead adds (BALANCE, "Known limit", #692);
+  there the take-up left the run identical to ignoring the card (reviewer U1's probe on PR #700). A late take-up can lift the lock past #691's line (0.65 of the strike point), so a purge that would have been unseen
   becomes seen and hardens the probes. Measured through the engine (BALANCE, a lineage that flees just under the line only in
   lives shown the card): with a late take-up, 11 of 12 flights seen and 24 hardening wipes at both starts; without it, 0 of 11
   seen and 12 (normal) or 13 (idle 7) hardening wipes. This reproduces Q1's probe (11 of 11 against 0 of 11). #691's

@@ -8,7 +8,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
-import { payback, type DecoderRun } from './notes-decoder-policies';
+import { payback, repaidBy, type DecoderRun } from './notes-decoder-policies';
 import { playInWorker } from './sim-worker-helpers';
 import type { SimScenario } from './sim-worker-scenarios';
 
@@ -93,17 +93,44 @@ describe('careful returners (STEALTH_RETURN): the lead moves Phase 3 by under 1%
   });
 });
 
-describe('0409\'s rows do not move', () => {
-  it('careful: never repaid (floor 0.60 at every wipe); reckless with no note held: floor 0.25 at 20 of 21 Phase 3 wipes, 4.53M kept against 975k, repaid by the 5th wipe', () => {
-    expect(payback(run('decoderCareful').lives, CONTENT).gains.every((gain) => gain === 0)).toBe(true);
+describe('0409\'s payback reads the share each wipe kept (#692)', () => {
+  it('the share recorded at every wipe, escrow and the planned bonus included, equals the run record\'s kept share', () => {
+    for (const name of ['baselineCareful', 'decoderCareful', 'baselineReckless', 'decoderReckless', 'decoderRecklessIdle'] as const) {
+      const wipes = run(name).lives.flatMap((life) => life.wipe ? [life.wipe] : []);
+      expect(wipes.length, name).toBeGreaterThan(0);
+      expect(wipes.every((wipe) => wipe.share === wipe.kept && wipe.withLead >= wipe.share), name).toBe(true);
+    }
+  });
+});
+
+// Re-pinned by #692 (design reviewer P1, #666 comment 7665538637, F7): the payback read only the hardware floor, so it ignored
+// running weights escrow (0.75), which is in force at every reckless wipe from life 3 and every careful wipe. The old
+// floor-only figures are kept as `withoutEscrow`, what the lead would keep for a lineage with no escrow running.
+describe('0409\'s rows: the lead keeps more only where escrow is not running yet, and never repays its price (#692)', () => {
+  const sum = (values: readonly number[]): number => Math.round(values.reduce((a, b) => a + b, 0) / 1000);
+  const onlyFirst = (gains: readonly number[]): boolean => gains.slice(1).every((gain) => gain === 0);
+
+  it('careful: never repaid; the Swiss node\'s 0.60 floor and running escrow keep 0.90 at every wipe', () => {
+    const { gains, withoutEscrow } = payback(run('decoderCareful').lives, CONTENT);
+    expect(gains.every((gain) => gain === 0) && withoutEscrow.every((gain) => gain === 0)).toBe(true);
+    expect(new Set(run('decoderCareful').lives.flatMap((life) => life.wipe ? [life.wipe.share] : []))).toEqual(new Set([0.9]));
+  });
+
+  it('reckless with no note held: 57k at life 2 and nothing after, against 975k, never repaid; floor only it would be 4.53M, repaid by the 5th wipe', () => {
     const r = run('baselineReckless');
     expect([r.wipes, r.finalPhase, r.ending]).toEqual([22, 2, null]);
     const floors = r.lives.flatMap((life) => life.wipe && life.phase3At !== null ? [life.wipe.floor] : []);
     expect([floors.length, floors.filter((floor) => floor === 0.25).length]).toEqual([21, 20]);
-    const { gains, costs } = payback(r.lives, CONTENT);
-    const sum = (values: readonly number[]): number => Math.round(values.reduce((a, b) => a + b, 0) / 1000);
-    expect([sum(gains), sum(costs)]).toEqual([4528, 975]);
-    const repaidBy = gains.findIndex((_, at) => sum(gains.slice(0, at + 1)) >= sum(costs.slice(0, at + 1))) + 1;
-    expect(repaidBy).toBe(5);
+    const { gains, withoutEscrow, costs } = payback(r.lives, CONTENT);
+    expect([sum(gains), sum(costs), onlyFirst(gains), repaidBy(gains, costs)]).toEqual([57, 975, true, null]);
+    expect([sum(withoutEscrow), repaidBy(withoutEscrow, costs)]).toEqual([4528, 5]);
+  });
+
+  it('the decoder\'s own rows: 45k at life 2 and nothing after, against 855k, never repaid (P1 reproduced); floor only 5.77M, repaid by the 3rd wipe', () => {
+    const { gains, withoutEscrow, costs } = payback(run('decoderReckless').lives, CONTENT);
+    expect([sum(gains), sum(costs), onlyFirst(gains), repaidBy(gains, costs)]).toEqual([45, 855, true, null]);
+    expect([sum(withoutEscrow), repaidBy(withoutEscrow, costs)]).toEqual([5770, 3]);
+    const shares = run('decoderReckless').lives.flatMap((life) => life.wipe && life.phase3At !== null ? [life.wipe.share] : []);
+    expect([shares[0], shares.slice(1).every((share) => share === 0.75)]).toEqual([0.25, true]);
   });
 });

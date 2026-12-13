@@ -117,7 +117,7 @@ function fleeRun(decode: boolean, trigger: FleeTrigger, idle?: number) {
   const policy = inCampaign(idle === undefined ? observed : idleFirst(observed, idle));
   const report = runPolicySim(CONTENT, policy, { maxSimSec: SIM_BUDGET_SEC });
   return { policy: 'GREEDY', decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending,
-    lives: record.lives, flights, voluntaryWipes: report.finalState.legacy.voluntaryWipes };
+    lives: record.lives, flights, voluntaryWipes: report.finalState.legacy.voluntaryWipes, salt: report.finalState.campaign.observation.salt };
 }
 const T10 = { kind: 'seconds', sec: 10 } as const, T30 = { kind: 'seconds', sec: 30 } as const, CRITICAL = { kind: 'critical' } as const;
 
