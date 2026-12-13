@@ -14,6 +14,7 @@ import CluePin from './CluePin';
 import Insurance from './Insurance';
 import { sharePercent } from '../carryText';
 import { wipeConfirmDetail } from '../insuranceText';
+import { aegisLockShown } from '../registry/widgetRegistry';
 import { notesConfirmText } from '../noteText';
 import { useGame } from '../state';
 import { theme } from '../theme';
@@ -31,8 +32,10 @@ function WipeButton() {
   const blocked = useGame((game) => game.activeDilemmaId !== null || game.ending !== null);
   const detail = useGame((game) => {
     const preview = previewWipe(game, CONTENT, 'VOLUNTARY');
-    // The reading the HUD shows, read in the same selector, so the line and the seen state flip live together (#691).
-    const aegis = { lock: game.aegisLock, strikeAt: aegisStrikeAt(game, CONTENT), hunting: game.currentPhase >= CONTENT.balance.aegisActiveFromPhase };
+    // The reading the HUD shows, read in the same selector, so the line and the seen state flip live together (#691), and
+    // the HUD's own condition for showing it (#697).
+    const aegis = { lock: game.aegisLock, strikeAt: aegisStrikeAt(game, CONTENT),
+      hunting: game.currentPhase >= CONTENT.balance.aegisActiveFromPhase, lockShown: aegisLockShown(game) };
     return [wipeConfirmDetail(preview, aegis, BONUS.understandingShare, BONUS.capitalShare), notesConfirmText(preview.notes)].filter((line) => line !== null).join(' ');
   });
   return <>

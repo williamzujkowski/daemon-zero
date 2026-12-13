@@ -71,6 +71,17 @@ describe('what a seen wipe changes, and what it does not (#691)', () => {
     expect(probeTrace(must(voluntaryWipe(capped, reg)), probe, reg)).toBe(before);
   });
 
+  // #697 (S2 N3): the cap case above passes whether or not a seen wipe counts; one wipe short of the cap, it must count.
+  it('one wipe short of the cap, a seen wipe takes the trace to exactly the cap; an unseen one leaves it', () => {
+    const { probeHardeningMax: max, probeHardeningPerWipe: perWipe } = reg.balance;
+    expect(max % perWipe).toBe(0);
+    const short = (lock: number) => ({ ...hunted(0, lock), iteration: 1 + max / perWipe - 1 });
+    const base = probe.effects.suspicionOnUnlock ?? 0;
+    expect(probeTrace(short(90), probe, reg)).toBe(base + max - perWipe);
+    expect(probeTrace(must(voluntaryWipe(short(90), reg)), probe, reg)).toBe(base + max);
+    expect(probeTrace(must(voluntaryWipe(short(40), reg)), probe, reg)).toBe(base + max - perWipe);
+  });
+
   it('keeps the planned bonus and applies no conditioning mark, as an unseen planned wipe does', () => {
     const watched = { ...hunted(0, 90), understanding: 100_000 };
     const preview = previewWipe(watched, reg, 'VOLUNTARY');
