@@ -4,7 +4,6 @@ import { useState } from 'react';
 
 import { CONTENT } from '../../content';
 import { activeMarks, checkpointNumber, followUpReceipts, meetsRequirements, notePairs, reorientation, runVerdict, shedConditioning, skippedCheckpoints, type FollowUpReceipt, type NotePair, type RunRecord } from '../../engine';
-import { CARD_LABEL } from '../modelCard/CoreCardRow';
 import { requestCard, useCardAvailable, useOpenerFocus } from '../modelCard/cardStore';
 import { ancestorText, checkpointTag, earlierRowsText, pairText, runRowText } from '../runRows';
 import { useUtilityScope } from '../useUtilityMenu';
@@ -68,13 +67,16 @@ function FullTable({ prefix }: { prefix: string }) {
   </View>;
 }
 
+/** Its name says why it is here: the rows this table used to list are on the card. Distinct from the CORE row's name. */
+export const RUN_TABLE_CARD_LABEL = 'Open model card: the run history is on it';
+
 /** The run table's control for the model card, while the card is available (revision 5 B3, M4 N7); focus comes back here. */
 function OpenCard() {
   const available = useCardAvailable();
   const { disabled } = useUtilityScope();
   const focusRef = useOpenerFocus('run-table');
   if (!available) return null;
-  return <Pressable ref={focusRef} testID="card-open-run-table" accessibilityRole="button" accessibilityLabel={CARD_LABEL} accessibilityState={{ disabled }}
+  return <Pressable ref={focusRef} testID="card-open-run-table" accessibilityRole="button" accessibilityLabel={RUN_TABLE_CARD_LABEL} accessibilityState={{ disabled }}
     disabled={disabled} style={[theme.button, { alignSelf: 'flex-start', maxWidth: '100%' }, disabled && theme.disabled]} onPress={() => { requestCard('run-table'); }}>
     <Text style={theme.text}>[ OPEN MODEL CARD ]</Text>
   </Pressable>;

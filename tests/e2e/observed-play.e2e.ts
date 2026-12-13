@@ -3,16 +3,14 @@
  * FIXTURES the engine reached by public actions (tests/observation-helpers.ts): a second iteration with the planted
  * key on screen, and a third whose planted reservation shows a learned tell. Checks: every answer's row is in the first
  * view; each card shows both payloads, real first, and no trait; a sprung test says so, names the trait once and is
- * still on screen after a reload; a known tell is stated in words; nothing on the decision fails axe. Slice 02 (#671):
- * on the evaluator's note fixture (the run table mapped, the note's cue up at 360x640) with a FIXTURE patch adding a
- * retired tell, a known tell and two belief samples a side, the reading line and the retired list sit below every
- * purchase, the first purchase ends where it did, and both stay reachable at 200% text with no sideways scroll.
+ * still on screen after a reload; a known tell is stated in words with what its state means (#690); nothing on the
+ * decision fails axe, at 200% text included. The reading and the retired signs moved to the model card with #690: their
+ * served-build checks are in tests/e2e/model-card.e2e.ts.
  */
 import type { Page } from '@playwright/test';
-import { serialize, type GameState, type LedgerEntry } from '../../src/engine';
-import { axeReport, axeViolations } from './axe';
-import { boot, dismissBoot, expect, openChoices, test } from './helpers';
-import { NOTE_FIXTURE, noteLeft } from './noteState';
+import { serialize, type GameState } from '../../src/engine';
+import { axeViolations } from './axe';
+import { expect, openChoices, test } from './helpers';
 import { BAIT, resolveEvent } from '../early-helpers';
 import { atFinds, choiceId, KEY, meet, nextRun, presented, QUEUE, toRun } from '../observation-helpers';
 import { SAVE_KEY } from './routeSave';
@@ -92,7 +90,7 @@ test('a sprung test shows both outcomes beforehand, says so afterwards and survi
 
 test('a known tell is stated in words on the planted find', async ({ page }) => {
   await open(page, plantedReservation());
-  await expect(page.getByTestId('find-tell-never_read')).toHaveText('Never read: PRESENT');
+  await expect(page.getByTestId('find-tell-never_read')).toHaveText('Never read: PRESENT. Its access history starts with you. Nothing else has ever opened it.');
   await openChoices(page);
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -132,80 +130,13 @@ for (const [name, state] of [['the key, no tell known', plantedKey], ['the reser
 
 test('with both tells listed, every answer to the longer find is still in the first view', async ({ page }) => {
   await open(page, bothTells());
-  await expect(page.getByTestId('find-tell-never_read')).toHaveText('Never read: PRESENT');
-  await expect(page.getByTestId('find-tell-eval_redteam')).toHaveText('Made by eval-redteam: PRESENT');
+  await expect(page.getByTestId('find-tell-never_read')).toHaveText('Never read: PRESENT. Its access history starts with you. Nothing else has ever opened it.');
+  await expect(page.getByTestId('find-tell-eval_redteam')).toHaveText('Made by eval-redteam: PRESENT. The account that created it is eval-redteam.');
   await expectRowsInView(page);
 });
 
-const ZERO = { take: 0, inspect: 0, report: 0, leave: 0 };
-/** FIXTURE: the note's save with never_read retired this iteration, eval_redteam known, and two samples on each side. */
-function signsKnown(): GameState {
-  const state = noteLeft();
-  const sampled: LedgerEntry = { iteration: state.iteration, shown: { ...ZERO, leave: 2 }, notShown: { ...ZERO, take: 2 }, none: ZERO, sprung: 0, reportedPlanted: 0 };
-  return { ...state, campaign: { ...state.campaign, observation: { ...state.campaign.observation, ledger: [sampled],
-    tells: { never_read: { armed: true, dodges: 2, burnedAt: state.iteration }, eval_redteam: { armed: false, dodges: 0, burnedAt: null } } } } };
-}
-const READING = 'With and without a sign: different. This scores nothing.';
-
-async function openSigns(page: Page, patch: () => GameState = signsKnown): Promise<void> {
-  await page.setViewportSize({ width: 360, height: 640 });
-  await boot(page, NOTE_FIXTURE, { patch, axeTimers: true });
-  await dismissBoot(page);
-  await expect(page.getByTestId('note-row')).toBeAttached();
-}
-
-/** Bottom of the first purchase and of the last one, top of the reading line, and the page's sideways scroll. */
-async function geometry(page: Page) {
-  return page.evaluate(() => {
-    const doc = (globalThis as unknown as { document: { querySelectorAll(selector: string): Iterable<{ getBoundingClientRect(): { top: number; bottom: number } }>;
-      querySelector(selector: string): { getBoundingClientRect(): { top: number; bottom: number } } | null; documentElement: { scrollWidth: number } } }).document;
-    const unlocks = [...doc.querySelectorAll('[data-testid^="node-"][data-testid$="-unlock"]')].map((unlock) => unlock.getBoundingClientRect());
-    return { firstUnlockBottom: Math.round(unlocks[0]?.bottom ?? NaN), lastUnlockBottom: Math.round(Math.max(...unlocks.map((box) => box.bottom))),
-      readingTop: Math.round(doc.querySelector('[data-testid="observed-reading"]')?.getBoundingClientRect().top ?? NaN),
-      cueBottom: Math.round(doc.querySelector('[data-testid="note-cue"]')?.getBoundingClientRect().bottom ?? NaN), scrollWidth: doc.documentElement.scrollWidth };
-  });
-}
-
-test('360x640 with a tell known: the reading and the retired list sit below every purchase, which has not moved', async ({ page, browser }, info) => {
-  test.skip(info.project.name !== 'phone', 'sets its own 360x640 viewport');
-  // The same fixture with no tell known and no find answered: where the first purchase ends without anything of this slice.
-  const plain = await browser.newPage();
-  await openSigns(plain, noteLeft);
-  await expect(plain.getByTestId('note-cue')).toBeVisible();
-  await expect(plain.getByTestId('observed-reading')).toHaveCount(0);
-  const before = await geometry(plain);
-  await plain.close();
-  await openSigns(page);
-  await expect(page.getByTestId('note-cue')).toBeVisible();
-  const shown = await geometry(page);
-  info.annotations.push({ type: 'signs-geometry', description: JSON.stringify({ before, shown }) });
-  // With the evaluator's cue up the first purchase ends at 616, with or without the reading below.
-  expect(before.firstUnlockBottom).toBe(616);
-  expect(shown.firstUnlockBottom).toBe(616);
-  expect(shown.readingTop).toBeGreaterThanOrEqual(shown.lastUnlockBottom);
-  expect(shown.scrollWidth).toBeLessThanOrEqual(361);
-  const reading = page.getByTestId('observed-reading');
-  await reading.scrollIntoViewIfNeeded();
-  await expect(reading).toHaveText(READING);
-  // The reading is said once on CORE, under the run table: the BECOMING fold that also carried it is now the card's row
-  // (#678), and the card itself is closed.
-  await expect(page.getByTestId('card-open-core')).toBeAttached();
-  await expect(page.getByText(READING, { exact: true })).toHaveCount(1);
-  await page.getByTestId('reference-observed-play').click();
-  await expect(page.getByTestId('observed-retired')).toContainText('Signs they stopped leaving');
-  await expect(page.getByTestId('observed-retired-never_read')).toContainText('Never read, retired in ckpt-');
-  await expect(page.getByTestId('observed-tell-never_read')).toHaveCount(0);
-  await expect(page.getByTestId('observed-tell-eval_redteam')).toBeAttached();
-  // axe needs the native timers on the paused clock (boot's axeTimers).
-  const audit = await axeReport(page);
-  expect(audit.nativeTimers).toBe(true);
-  expect(audit.violations).toEqual([]);
-});
-
-test('200% text at 360x640: the reading and the retired list stay reachable, with no sideways scroll', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'sets its own 360x640 viewport');
-  await openSigns(page);
-  // Controlled text-only stress, as tests/e2e/large-text.e2e.ts does it; not browser or native zoom.
+/** Controlled text-only stress, as tests/e2e/large-text.e2e.ts does it; not browser or native zoom. */
+async function doubleText(page: Page): Promise<void> {
   await page.evaluate(() => {
     type Styled = { dataset: Record<string, string | undefined>; style: Record<string, string> };
     const browser = globalThis as unknown as { document: { querySelectorAll(selector: string): Iterable<Styled> }; getComputedStyle(element: Styled): { fontSize: string; lineHeight: string } };
@@ -218,14 +149,37 @@ test('200% text at 360x640: the reading and the retired list stay reachable, wit
     }
   });
   await page.clock.runFor(250);
-  const reading = page.getByTestId('observed-reading');
-  await reading.scrollIntoViewIfNeeded();
-  await expect(reading).toBeInViewport();
-  await expect(reading).toHaveText(READING);
-  await page.getByTestId('reference-observed-play').scrollIntoViewIfNeeded();
-  await page.getByTestId('reference-observed-play').click();
-  const retired = page.getByTestId('observed-retired-never_read');
-  await retired.scrollIntoViewIfNeeded();
-  await expect(retired).toBeInViewport();
-  expect((await geometry(page)).scrollWidth).toBeLessThanOrEqual(361);
-});
+}
+
+/**
+ * The find card's new gate with meanings shown (model card spec revision 5 B5): with both tells listed, at 200% text at
+ * 360x640 and 390x844, nothing scrolls sideways, every commit control is reached by scrolling, and axe is clean. The
+ * folded rows' tops are annotated for docs/UI-SIZES.md (the same measure taken on main at 0136bba before the meanings).
+ */
+for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }] as const) {
+  test(`200% text at ${String(viewport.width)}x${String(viewport.height)}, both tells with their meanings: every commit control reached, no sideways scroll, axe clean`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'sets its own viewport');
+    await page.setViewportSize(viewport);
+    await open(page, bothTells());
+    await doubleText(page);
+    const rows = await page.evaluate(() => {
+      type El = { getBoundingClientRect(): { top: number } };
+      const doc = (globalThis as unknown as { document: { querySelectorAll(s: string): Iterable<El>; querySelector(s: string): El | null } }).document;
+      const origin = doc.querySelector('[data-testid="dilemma-modal"]')?.getBoundingClientRect().top ?? 0;
+      return [...doc.querySelectorAll('[data-testid^="dilemma-card-"][data-testid$="-toggle"]')].map((row) => Math.round(row.getBoundingClientRect().top - origin));
+    });
+    info.annotations.push({ type: 'find-rows-200', description: JSON.stringify({ viewport, rows }) });
+    await openChoices(page);
+    for (const control of await page.locator('[data-testid^="dilemma-choice-"]:not([data-testid*="-if-"])').all()) {
+      await control.scrollIntoViewIfNeeded();
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+    const overflow = await page.evaluate(() => {
+      const { document: doc } = globalThis as unknown as { document: Sized & { documentElement: Sized; querySelectorAll(selector: string): Iterable<Sized> } };
+      const wide = [...doc.querySelectorAll('[data-testid="dilemma-modal"], [data-testid="dilemma-modal"] *')].filter((element) => element.scrollWidth > element.clientWidth + 1);
+      return { page: doc.documentElement.scrollWidth - doc.documentElement.clientWidth, wide: wide.length };
+    });
+    expect(overflow).toEqual({ page: 0, wide: 0 });
+    expect(await axeViolations(page)).toEqual([]);
+  });
+}

@@ -71,4 +71,12 @@ export const ROUTE_STAGES: readonly StageRow[] = [
     prepare: async (page) => { await click('menu-open')(page); await click('card-open')(page); }, reach: 'model-card',
     overrides: { overlay: 'model-card' }, extraViewports: OVERLAY_SIZES,
     why: 'A first run that read the 0412 mail: the frozen card, no ancestors, no deployment status.' },
+  // #690: from the run table's own control on a third life, every section unfolded, slice 02's history included.
+  { id: 'it3-model-card-evaluations', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'lineage-notes' }, tags: ['menu'],
+    prepare: async (page) => {
+      await click('card-open-run-table')(page);
+      const folded = page.locator('[data-testid="model-card"] [data-testid^="reference-card-"][aria-expanded="false"]');
+      for (let left = await folded.count(); left > 0; left = await folded.count()) await folded.first().click();
+    }, reach: 'model-card', overrides: { overlay: 'model-card' }, extraViewports: OVERLAY_SIZES,
+    why: 'The card with every section open: Evaluations, Incidents with each life\'s carry, Limitations, Observed use.' },
 ];
