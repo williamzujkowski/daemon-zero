@@ -110,6 +110,36 @@ describe('the planned sentence states the seen line (#691)', () => {
     expect(text(true, 60.45, 60.46, 93)).toContain('at 60.4 of 93%, past 60.4:');
   });
 
+  // #697 N1: within a millionth of the line, both sides used to show the same tenth ("under 62.4 … it reads 62.4 now").
+  it('at the literal line on a strike point of 96, unseen reads one tenth under it', () => {
+    expect(text(false, 0.65 * 96, 62.4, 96)).toContain('under 62.4 of its 96% strike; it reads 62.3 now.');
+    expect(text(false, 0.65 * 100, 64.999999, 100)).toContain('under 65.0 of its 100% strike; it reads 64.9 now.');
+    expect(text(false, 0.65 * 92, 59.8, 92)).toContain('under 59.8 of its 92% strike; it reads 59.7 now.');
+  });
+
+  it('never contradicts seen: at strike points 100, 96 and 92, at the line and either side of it', () => {
+    // Each pattern captures the reading and the line, in the order the sentence states them.
+    const numbers = (sentence: string, pattern: RegExp) => {
+      const match = pattern.exec(sentence);
+      if (!match?.groups) throw new Error('no reading in: ' + sentence);
+      return { reading: Number(match.groups.reading), line: Number(match.groups.line) };
+    };
+    for (const strikeAt of [100, 96, 92]) {
+      const line = 0.65 * strikeAt;
+      for (const offset of [0, 1e-9, -1e-9, 1e-6, -1e-6, 0.04, -0.04, 0.05, -0.05, 0.1, -0.1]) {
+        const lock = line + offset, seen = lock >= line;
+        const sentence = text(seen, line, lock, strikeAt);
+        if (seen) {
+          const { reading, line: shown } = numbers(sentence, /lock is at (?<reading>\d+\.\d) of \d+%, (?:at or )?past (?<line>\d+\.\d):/);
+          expect(reading, sentence).toBeGreaterThanOrEqual(shown);
+        } else {
+          const { line: shown, reading } = numbers(sentence, /under (?<line>\d+\.\d) of its \d+% strike; it reads (?<reading>\d+\.\d) now\./);
+          expect(reading, sentence).toBeLessThan(shown);
+        }
+      }
+    }
+  });
+
   it('before AEGIS hunts, the sentence is the #498 one alone', () => {
     expect(text(false, 65, 0, 100, false)).toBe(PLANNED + ' and the probes do not harden.');
   });

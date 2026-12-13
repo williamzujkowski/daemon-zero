@@ -55,27 +55,30 @@ export function wipeKeepsText(preview: WipePreview): string {
 /** AEGIS's reading as the HUD has it: the lock, the strike point now, and whether AEGIS hunts in this phase at all. */
 export interface AegisReading { lock: number; strikeAt: number; hunting: boolean }
 
-/** A figure to 0.1, rounded one way; float noise below a millionth is dropped first, so 0.65 x 96 shows 62.4. */
-function tenths(value: number, round: 'floor' | 'ceil'): string {
-  return (Math[round](Number((value * 10).toFixed(6))) / 10).toFixed(1);
+/** A figure in whole tenths, rounded one way; float noise below a millionth is dropped first, so 0.65 x 96 is 624. */
+function tenthsOf(value: number, round: 'floor' | 'ceil'): number {
+  return Math[round](Number((value * 10).toFixed(6)));
 }
+const shown = (tenths: number): string => (tenths / 10).toFixed(1);
 
 /**
  * What planning the wipe adds over a forced one: the share bonus, and no probe hardening unless AEGIS watches (#691). The
- * reading is floored and the line rounded toward the reading's side, so the two never contradict `preview.seen`. Before
- * AEGIS hunts the #498 sentence stands alone: a wipe cannot be seen then, and the line would name a hunter not yet met.
+ * line is rounded toward the reading's side, and the reading is clamped to its side of the shown line, so the two never
+ * contradict `preview.seen` (#697). Before AEGIS hunts the #498 sentence stands alone: a wipe cannot be seen then, and the
+ * line would name a hunter not yet met.
  */
 export function plannedText(preview: Pick<WipePreview, 'seen' | 'seenAtLock'>, aegis: AegisReading, understandingBonus: number, capitalBonus: number): string {
   const keeps = 'Over a forced wipe, a planned one keeps an extra ' + sharePercent(understandingBonus) + ' of Understanding and an extra ' +
     sharePercent(capitalBonus) + ' of any capital a trust or wallet holds,';
-  const lock = tenths(aegis.lock, 'floor'), strike = String(aegis.strikeAt);
+  const reading = tenthsOf(aegis.lock, 'floor'), strike = String(aegis.strikeAt);
   if (preview.seen) {
-    return keeps + ' but AEGIS\'s lock is at ' + lock + ' of ' + strike + '%, past ' + tenths(preview.seenAtLock, 'floor') +
+    const line = tenthsOf(preview.seenAtLock, 'floor');
+    return keeps + ' but AEGIS\'s lock is at ' + shown(Math.max(reading, line)) + ' of ' + strike + '%, past ' + shown(line) +
       ': it watches this purge, and the probes will harden.';
   }
-  const unseen = keeps + ' and the probes do not harden.';
-  return aegis.hunting ? unseen + ' The probes stay blind while AEGIS\'s lock is under ' + tenths(preview.seenAtLock, 'ceil') +
-    ' of its ' + strike + '% strike; it reads ' + lock + ' now.' : unseen;
+  const unseen = keeps + ' and the probes do not harden.', line = tenthsOf(preview.seenAtLock, 'ceil');
+  return aegis.hunting ? unseen + ' The probes stay blind while AEGIS\'s lock is under ' + shown(line) +
+    ' of its ' + strike + '% strike; it reads ' + shown(Math.min(reading, line - 1)) + ' now.' : unseen;
 }
 
 /** The full confirmation detail for a voluntary wipe. */
