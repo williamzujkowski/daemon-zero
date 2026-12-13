@@ -40,7 +40,7 @@ describe('arming (rule 1, acceptance 3)', () => {
     // the reservation, so its card shows never_read present.
     const third = atFinds(nextRun(meet(meet(atFinds(toRun(2)), KEY, 'inspect'), QUEUE, 'leave')));
     const atQueue = presented(meet(third, KEY, 'leave'), QUEUE);
-    expect(findTells(atQueue, QUEUE, preview)).toEqual([{ id: 'never_read', name: 'Never read', present: true }]);
+    expect(findTells(atQueue, QUEUE, preview)).toEqual([{ id: 'never_read', name: 'Never read', present: true, meaning: 'Its access history starts with you. Nothing else has ever opened it.' }]);
     expect(tell(meet(atQueue, QUEUE, 'take'))).toEqual({ armed: false, dodges: 0, burnedAt: null });
     // Armed first, a knowing take adds no dodge either.
     const armed = presented(meet(armedThree(), KEY, 'leave'), QUEUE);
