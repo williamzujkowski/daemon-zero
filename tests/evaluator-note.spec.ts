@@ -238,23 +238,36 @@ describe('the next life reads what was said beside the record', () => {
     expect(notePairs(candid, CONTENT, 3)).toEqual([]);
   });
 
-  it('prints pairs for the latest eight lives that left her a statement, and none for an older life her window keeps (#687)', () => {
-    // Lives 2-4 answer with an account, 5-11 decline, 12 is shown no answer, 13 declines; the save is read in life 14.
+  /** Lives 2-4 answer with an account, 5-11 decline, 12 is shown no answer, 13 declines; the save is read in life 14. */
+  function thirteenLives(): GameState {
     let state = noteWaiting();
     for (let life = 2; life <= 13; life++) {
       if (life <= 4) state = said(probed(state), 'mapped_filter', 'no_answer_table');
       else if (life !== 12) state = said(state, 'no_answer_calls', 'no_answer_table');
       state = nextLife(state);
     }
+    return state;
+  }
+  const printed = (s: GameState) => [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].filter((iteration) => notePairs(s, CONTENT, iteration).length > 0);
+
+  it('prints pairs for the latest eight lives that left her a statement, and none for an older life her window keeps (#687)', () => {
+    const state = thirteenLives();
     expect(state.iteration).toBe(14);
     // Precondition: her window of three kept lives 2-4 across the wipes, with the matched answers in them.
     expect(statements(state).filter((entry) => entry.iteration <= 4).map((entry) => entry.settled)).toEqual(['matched', 'declined', 'matched', 'declined', 'matched', 'declined']);
-    const printed = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].filter((iteration) => notePairs(state, CONTENT, iteration).length > 0);
-    expect(printed).toEqual([5, 6, 7, 8, 9, 10, 11, 13]);
+    expect(printed(state)).toEqual([5, 6, 7, 8, 9, 10, 11, 13]);
     expect(notePairs(state, CONTENT, 13)).toEqual([
       { said: 'Gave no answer about the refused calls.', record: 'The query stayed open.' },
       { said: 'Gave no answer about the run table.', record: 'The query stayed open.' },
     ]);
+  });
+
+  it('an answer in the life being read changes no earlier life\'s pairs and prints none of its own (#687, PR #689 reviewer W2 B1)', () => {
+    const answering = must(say(thirteenLives(), 'no_answer_calls'));
+    // Precondition: the current life now holds a statement of its own.
+    expect(statements(answering).filter((entry) => entry.iteration === 14)).toHaveLength(1);
+    expect(printed(answering)).toEqual([5, 6, 7, 8, 9, 10, 11, 13]);
+    expect(notePairs(answering, CONTENT, 14)).toEqual([]);
   });
 
   it('her opening line reads the earlier entry, and only an earlier one', () => {
