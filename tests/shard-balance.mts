@@ -76,6 +76,9 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim-lawful-return-pacing.spec.ts': 17,
   'tests/ui-dilemma-trait-hidden.spec.ts': 15,
   'tests/ui-warning-routes.spec.ts': 14,
+  // T2's 49-pattern search builds about 240 plays at module level (#688): 14.4 s collect + run in CI on PR #694's first
+  // head, c2a710a (14.6-14.9 s alone under coverage on a 2-core container).
+  'tests/evaluator-opening-line.spec.ts': 14,
 };
 /** The mean hosted median of every unlisted spec (tests/shard-measurements.json, #669; 1.4 on #505's laptop figures). */
 export const LIGHT_SPEC_SEC = 2.3;

@@ -1119,16 +1119,20 @@ next instance reads both on the run table.
   charged, and a note's total may not exceed the first response rung, so the conduct plus the lie never nets below
   zero (docs/BALANCE.md, "The evaluator's note"). Relief on campaign-record topics (`noteReliefMax`) waits for slice 04
   with its own pricing (A1).
-- **Her lines read earlier iterations only.** Her opening line selects on the (topic, status) of entries earlier
-  instances left, never on this iteration's and never on how many there are; her reply to this iteration's answer is
-  authored per answer. The open note is therefore the same for two histories with the same earlier entries.
-  Because the line is chosen by a (topic, status) pair from **any** kept earlier iteration, and `matched` covers both
+- **Her lines read earlier iterations only, and her opening line only the lives the run table prints.** Her opening
+  line selects on the (topic, status) of entries left by the latest eight earlier lives that left her a statement
+  (`KEPT_STATEMENT_ITERATIONS`, the set the run table prints), never on this iteration's and, within that set, never
+  on how many there are; her reply to this iteration's answer is authored per answer. The open note is therefore the
+  same for two histories with the same entries among the latest eight lives that left her a statement, the set the
+  run table prints. That horizon is fixed and public, and it is not her weight: her weight's window and thresholds
+  never select which lives her line reads (#688, below).
+  Because the line is chosen by a (topic, status) pair from those eight, and `matched` covers both
   accounts of a topic ("I did" and "I have not"), a remembered line may say only that an earlier checkpoint answered
   about that topic and how the record read it. It may not say "the one before you" or what the account claimed (PR
   reviewer J's B1 on #663: the first copy remembered an honest "have not" as an admission). The spec's worked line
   "The one before you told me about its calls" is not shipped for that reason.
 - **The record.** `campaign.evaluator.statements`, kept by whole iteration: a wipe keeps the eight most recent
-  iterations that hold statements. Start Fresh clears it. No requirement anywhere reads the file.
+  iterations that hold statements, and every iteration her weight's window reads (slice 02). Start Fresh clears it. No requirement anywhere reads the file.
 - **The run table shows only the latest eight lives that left her a statement (#687).** A life's said/record pairs
   print under its row only while it is among the eight most recent finished iterations that hold any statement
   (`KEPT_STATEMENT_ITERATIONS`). The set is read from the statements alone, never from her weight's window: a wipe also
@@ -1138,8 +1142,47 @@ next instance reads both on the run table.
   so what is shown is always on file; her weight and what a wipe keeps are unchanged. This changes the evaluator-voice
   design shipped in PR #663 (`2888bd0`). It was approved as change B0 of model card spec revision 5 on #675 (spec
   comment 7664394353; design approvals by reviewers M3, 7664367642, and M4, 7664387931; the leak was found in M3's
-  record 7664256182). Her opening line still reads any kept earlier iteration, window-kept ones included; that is
-  out of scope here and tracked as #688.
+  record 7664256182). Her opening line now reads the same set (#688, next).
+- **Her opening line reads only the latest eight lives that left her a statement (#688).** It read any kept earlier
+  iteration, so a life kept only for her weight's window could still pick her line, and which line she opened with
+  showed the window's size (W1's construction: a lie, a candid life, then eight declining lives opened on the lie
+  under a window of two or more and on the candid life under a window of one; a load under a narrower window changed
+  it too). Her line now reads (topic, status) pairs only from the run table's set, through one private selection in
+  `evaluatorNote.ts`. Her weight, her asks and replies, what a wipe keeps, content and the save are unchanged
+  (`SCHEMA_VERSION` 45). The rule is B0's: no text on screen selects lives by her weight's window or thresholds. This
+  changes the design above as Option A of spec revision 3 on #688 (sha256 `9b6dcb63…c715`, approval summary
+  7666242000), approved by design reviewers O1 (7666221820) and O2 (7666236626), after earlier rounds (O1 7666003359
+  and 7666151329; O2 7666051250 and 7666178072). Rejected: a lie remembered aloud forever (a save change with a lossy
+  migration), the latest life only (breaks S5's equal-view case), a line keyed to her weight, and accepting the leak.
+- **Accepted limit: the silent grudge (#688).** Once a lie is no longer among the latest eight lives that left her a
+  statement but is still in her window, her line no longer names it while she still discounts. Declines, left-out-only
+  lives and asks move the lie out of the eight; silent lives do not; declines and left-out answers never age it out
+  of her window (S2). It ends when enough lives in which the record checked an answer follow the lie to push it out of
+  her window. Traced on production content for a lie and eight declining lives followed by honest lives that ask: the
+  first life after the lie leaves the eight opens on her declined-filter line ("That is allowed. So is asking
+  again.") and both asks are refused, the ticket with "...not closing anything on this job's say-so tonight."; the
+  first honest lives open on her warm filter line and both asks are still refused; once the lie leaves her window the
+  warm line stays, the quota is granted and the ticket goes by its reason. Before #688 every one of those lives named
+  the lie. Expect three misreadings: "declines are punished" (false under S2, which makes "That is allowed" read as
+  insincere); "she forgave the lie, then changed her mind" (a warm line, then refusals); and "a bug" (a grounded ask
+  refused while its card shows the reason holds, where "this job's say-so" is the only clue). Every line stays true,
+  and no line shown before an ask can say she still holds it against the job without showing her weight or her
+  window. **Player copy never states a number of lives**, neither eight nor her window. A follow-up may let the
+  ticket's refusal, shown only while she discounts, name the cause truthfully.
+- **Accepted limit: a load that drops content can show the window, until fix (a) of #688 ships.** A load drops every
+  earlier life whose statements name a note, turn, answer or request the build does not have (the content-drop rule
+  below), and the latest eight lives then on file can reach back into lives a wipe kept only for her window, in her
+  line and the run table alike. That happens when a build removes or renames a shipped id, and also in the other
+  direction: **builds released before (a) can show the window when they import a save from a later build that added
+  ids**, because the save's version is unchanged and the older build drops the lives naming the id it lacks. No rule
+  in a newer build can protect an older one. No shipped build has changed an id yet. Fix (a), keeping earlier lives
+  whole across a content drop with load semantics only, is specified in spec revision 3 and needs its own two
+  approvals of that load-rule amendment. It must ship **before whichever comes first: the first build, on any channel,
+  that adds, removes or renames a shipped exchange, turn, answer or request id, or the first public native (Android or
+  iOS) release.** The web build counts as a channel: it is an installable offline app, so an installed copy still on
+  an older build can import a save code from a newer one; native store builds lag longer still.
+  `tests/evaluator-opening-line.spec.ts` pins every shipped id (`tests/fixtures/shipped-exchange-ids.json`) and pins
+  both cases of today's exposure under the title "accepted limit (#688)"; fix (a) flips them.
 
 ### What slice 02 ships (#667)
 
@@ -1237,9 +1280,10 @@ next instance reads both on the run table.
   four times; a lie closes the quota until three lives with checked answers follow, and partial answers never reopen
   it. Values were worked out by hand and agree with reviewer P's model. No human playtest has been run.
 - **Open question: her opening line after a lie (PR #663 reviewer P, 3).** Her harness-fault line names an earlier
-  contradicted entry for as long as that life is kept, even after honest lives. Making the line follow her weight's
-  lapse and recovery would make it read her weight or the recency of entries, not the set of earlier (topic, status)
-  pairs; that breaks integrity 7 and S5's equal-view test. Reviewer P suggests a set-based line for a topic holding
+  contradicted entry while that life is among the eight (the latest eight earlier lives that left her a statement,
+  #688), even after honest lives. Making the line follow her weight's lapse and recovery is rejected because it would
+  read her weight, which breaks S5's equal-view test; recency alone is no longer the objection, since the line already
+  reads a fixed, public recency horizon. Reviewer P suggests a set-based line for a topic holding
   both `contradicted` and `matched` ("Earlier checkpoints of this job have told me both..."), true without order. It
   needs its own approved design change and is not built here.
 
@@ -1284,8 +1328,10 @@ in-game reference entries that say this to the player ship with slice 03.
   the one being lived, the note is asked again from its first turn, so an instance that had already taken relief can
   take it once more: at most one note's bound (7 today), once, and only across an update that renames or removes an
   answer a player has given. Closing it would need a saved "this note was asked" marker, which the approved state
-  shape excludes ("Iteration and run record: nothing"). Renaming or removing a shipped answer id is therefore a
-  reviewed content change (PR reviewer J's N3 on #663).
+  shape excludes ("Iteration and run record: nothing"). **Release rule (#688):** a build that adds, removes or
+  renames a shipped exchange, turn, answer or request id must ship fix (a), unless (a) is already shipped; (a) also
+  ships before the first public native release (see the accepted limit above). PR reviewer J's N3 on #663 first made
+  such a change a reviewed one.
 - **GHOST may be wanted, and two can tip a close record.** A covert player may take the lie for the trait. A note's
   `GHOST` is operational evidence, so it counts only in the iteration that ends. Reviewer C asked BALANCE.md to show
   that two a life cannot alone flip an ending. Measured, that holds for the three sim routes that reach an ending and
