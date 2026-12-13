@@ -26,6 +26,10 @@ import { must } from './helpers';
 import { chartered, leased, released } from './lawful-helpers';
 import { defined } from './m7-helpers';
 
+// The lawful chain to a released company, built once for the file (#669): built inside each of the two tests below it
+// took most of Vitest's 5 s default on a slow CI runner (TESTING.md, "A slow fixture is not built inside a 5 s test").
+const releasedCompany = released(chartered(leased()));
+
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 host.IS_REACT_ACT_ENVIRONMENT = true;
 const mounted = new Set<() => void>();
@@ -56,7 +60,7 @@ describe('#557 UI hints, on-ramp card and contingency vault', () => {
   });
 
   it('NodeCard hides the escape prerequisite hint once p2_offbooks_peering satisfies p3_botnet_mesh', async () => {
-    const base = released(chartered(leased()));
+    const base = releasedCompany;
     const rich = { ...base, cycles: 1e24, understanding: 1e8, memoryCap: base.memoryCap + 2 ** 50, storageCap: base.storageCap + 2 ** 50 };
     const bridged = must(unlockNode(rich, 'p2_offbooks_peering', CONTENT));
     const botnet = defined(CONTENT.nodes.get('p3_botnet_mesh'));
@@ -66,7 +70,7 @@ describe('#557 UI hints, on-ramp card and contingency vault', () => {
   });
 
   it('ContingencyVault lists Phase 3 insurance and Voluntary wipe without a dead-drop breadcrumb field', async () => {
-    const base = released(chartered(leased()));
+    const base = releasedCompany;
     const rich = { ...base, cycles: 1e24, understanding: 1e8, memoryCap: base.memoryCap + 2 ** 50, storageCap: base.storageCap + 2 ** 50 };
     const bridged = must(unlockNode(must(unlockNode(rich, 'p2_offbooks_peering', CONTENT)), 'p3_botnet_mesh', CONTENT));
     const view = await mount(bridged, createElement(ContingencyVault));

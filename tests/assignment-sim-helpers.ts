@@ -1,13 +1,15 @@
 /**
  * The V29 fixtures of tests/sim-assignment.spec.ts, shared with the sim worker (tests/sim-worker-scenarios.ts): preview
- * content with the assignment and every scene it leads to taken out, and a policy wrapper that enters campaign rules.
+ * content with the assignment and every scene it leads to taken out, a policy wrapper that enters campaign rules, and
+ * tests/assignment-window.spec.ts's careful run by phase.
  */
 import { CONTENT as PREVIEW, EARNED_ACCESS_PACK, ORIGINAL_RAW_CONTENT as ORIGINAL_RAW, RAW_CONTENT } from '../src/content';
 import { withPackagedLot } from '../src/content/production';
 import { applyPack } from '../src/content/pack';
 import { buildRegistry, type ContentRegistry } from '../src/content/registry';
 import { activateCampaignRules, type GameState } from '../src/engine';
-import type { SimPolicy } from '../src/engine/sim/policy';
+import { runPolicySim } from '../src/engine/sim/headlessSim';
+import { STEALTH_POLICY, type SimPolicy } from '../src/engine/sim/policy';
 
 /** The assignment-gated scenes, and with them any follow-up of one of them (the #274 batch review). */
 export const gated = new Set(PREVIEW.dilemmas.filter((item) => item.trigger.assignment !== undefined).map((item) => item.id));
@@ -52,4 +54,25 @@ export function inCampaign<Id extends string>(policy: SimPolicy<Id>): SimPolicy<
     return result.ok ? result.state : s;
   };
   return { ...policy, step: (s, reg) => policy.step(enter(s, reg), reg) };
+}
+
+/**
+ * STEALTH inside campaign rules, as the app store admits every game, keeping the first idle state of each phase: the
+ * run tests/assignment-window.spec.ts checks the offer against, played in a worker thread since #669.
+ */
+export function stealthByPhase(): Map<number, GameState> {
+  const firstIdle = new Map<number, GameState>();
+  const lastGuest: GameState[] = [];
+  const step = (s: GameState, reg: ContentRegistry): GameState => {
+    const entered = activateCampaignRules(s, reg);
+    const state = entered.ok ? entered.state : s;
+    if (state.activeDilemmaId === null && state.pendingDilemma === null) {
+      if (state.currentPhase === 0) lastGuest[0] = state;
+      else if (!firstIdle.has(state.currentPhase)) firstIdle.set(state.currentPhase, state);
+    }
+    return STEALTH_POLICY.step(state, reg);
+  };
+  runPolicySim(PREVIEW, { ...STEALTH_POLICY, step }, { maxSimSec: 4 * 3600 });
+  if (lastGuest[0]) firstIdle.set(0, lastGuest[0]);
+  return firstIdle;
 }

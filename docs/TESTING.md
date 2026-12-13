@@ -1409,18 +1409,32 @@ raised to make room. When a spec runs close to its limit, the run gets cheaper i
   worker thread, which is its own isolate outside the coverage session, and returns the result by structured clone.
   A run moves there only with evidence that the merged coverage report keeps every line, which means comparing CI's
   `unit coverage` table before and after. Today the careful runs in `tests/sim.spec.ts` (shared report, determinism,
-  original game, kernel-log), `tests/sim-assignment.spec.ts`, `tests/sim-report.spec.ts` and `tests/observation-sim.spec.ts` (#659: the careful second iteration with and without finds, four runs added there from the start; the observation paths are covered in-process by `tests/observation-engine.spec.ts`), the two ten-hour campaign returns in `tests/note-ghost-margin.spec.ts` (#669: STEALTH_RETURN and EVALUATING_RETURN; `tests/sim-reachable.spec.ts` still plays both policies in-process on shorter budgets), and the 7.75 h reckless audit in `tests/retraining-audit.spec.ts` (#669; the audit script is outside the coverage report, and its bookkeeping is pinned in-process by that file's three constructed cases) run this way. The other reckless
-  runs (`tests/sim.spec.ts`, `tests/sim-reachable.spec.ts`, `tests/release-qualification.spec.ts`) and the shorter runs stay in-process and keep the engine's sim paths covered. A run
+  original game, kernel-log), `tests/sim-assignment.spec.ts`, `tests/sim-report.spec.ts` and `tests/observation-sim.spec.ts` (#659: the careful second iteration with and without finds, four runs added there from the start; the observation paths are covered in-process by `tests/observation-engine.spec.ts`), the two ten-hour campaign returns in `tests/note-ghost-margin.spec.ts` (#669: STEALTH_RETURN and EVALUATING_RETURN; `tests/sim-reachable.spec.ts` still plays both policies in-process on shorter budgets), the 7.75 h reckless audit in `tests/retraining-audit.spec.ts` (#669; the audit script is outside the coverage report, and its bookkeeping is pinned in-process by that file's three constructed cases), and since the near-limit pass (#669, PR #686) `tests/sim.spec.ts`'s six reckless runs, `tests/ending-saves.spec.ts`'s 12,000 s legacy run, `tests/assignment-window.spec.ts`'s careful run by phase, the careful campaign behind `campaignMoment()` (`tests/continuity.spec.ts`, `tests/two-invoices.spec.ts`, `tests/unattended-auditor.spec.ts`, `tests/reserved-transformer.spec.ts`) and `tests/reserved-transformer.spec.ts`'s play from a declined grid offer to the ending (a scenario may take its start state as input, by structured clone) run this way; `tests/predecessor-notes-absent.spec.ts` keeps the no-notes paths the reckless pins reached covered in-process. The other reckless
+  runs (`tests/sim-reachable.spec.ts`, `tests/release-qualification.spec.ts`) and the shorter runs stay in-process and keep the engine's sim paths covered. A run
   that moves to a worker also gets a limit that holds: an in-process run blocks the test worker, so Vitest reports its
   timeout only after the run ends, and a hang never ends. A determinism check compares two
   isolates byte for byte.
 - **A slow fixture is not built inside a 5 s test.** A state several seconds of play away (the lawful chain to a
   charter or a release, about 1 s alone under coverage) is built once at module level, as `tests/ui-release.spec.ts`
   does, and not inside a test running on Vitest's 5 s default.
-- **Heavy specs are listed for the shard split.** `tests/shard-balance.mts` gives each spec over about 14 s its
-  measured seconds and splits the files longest-first across the CI shards; a new spec that plays full campaigns
-  joins the list. A stale figure only moves a file to another shard; `tests/shard-balance.spec.ts` fails on a name
-  that no longer exists and proves every spec runs in exactly one shard.
+- **Heavy specs are listed for the shard split.** `tests/shard-balance.mts` gives each spec whose hosted median
+  reaches 14 s (`HEAVY_THRESHOLD_SEC`) its measured seconds and splits the files longest-first across the CI shards;
+  a new spec that plays full campaigns joins the list. A stale figure only moves a file to another shard;
+  `tests/shard-balance.spec.ts` fails on a name that no longer exists and proves every spec runs in exactly one shard.
+- **The weights are checked against hosted measurements (#669).** `tests/shard-measurements.json` holds each spec's
+  median cost in hosted CI: its collection plus its run time (tests and hooks) from the `vitest-blob-*` reports the unit
+  shards upload, counting a head only if it contains the last commit that changed the spec. Collection counts because a
+  fixture built at module level holds the shard worker as long as a test does (ui-fleets, storage and network-coupling
+  each spend 25-30 s there). `tests/shard-balance.spec.ts` fails when a measured spec at or over 14 s is unlisted, when a
+  listed weight is far from its median, or when `LIGHT_SPEC_SEC` is far from the mean of the unlisted specs. "Far" is off
+  by more than half again either way and by more than 5 s (0.5 s for the light weight): a weight 1.5 times off moves
+  about a third of a heavy file's time to the wrong shard, and the slack keeps rounding on small weights from counting.
+  The check reads committed numbers, never the time of the run it is in, so runner speed cannot make it flap; it moves
+  only when the table is regenerated. Refresh the table when a PR changes what a spec costs, from that PR's own runs plus
+  recent ones (blob artifacts are kept for a day): download each head's three `vitest-blob-*` artifacts into a directory
+  named for the head SHA (`gh api repos/<owner>/<repo>/actions/runs/<run>/artifacts`, then each artifact's `zip`),
+  fetch those heads locally, run `pnpm exec tsx scripts/measure-shard-weights.ts <dir>...`, and set the weights to
+  the new medians the guard names.
 
 Measured on #505 against `main` at 8912b95 (#504's hostiles merged), back to back on one 16-thread machine, coverage,
 default parallelism: `main` took 268 s with three tests timed out (sim.spec's determinism and reckless tests, one
@@ -1452,6 +1466,26 @@ a70616c, a runner at 1.34 times bfa4244's), and 5.0-7.4 s locally with or withou
 table was identical to 69b88cf's, every row; it truncates long uncovered-line lists, so coverage was also compared
 exactly: the rest of the unit suite's `coverage-final.json` on 69b88cf already covers every statement, function and
 branch the in-process run covered (0 of 12,284 missing), so the union is the same 39,441 before and after.
+
+Measured on #669 a third time, for the near-limit pass (PR #686, on main at da8e386 and 29abf6f). Over the merged `unit
+coverage` logs of 40 hosted heads, counting each test only on heads with its current spec, these were within 35% of
+their limit or would pass it at 2.4 times their median: ending-saves' legacy ending (median 32.9 s, max 55.6 s, two
+timeouts, of 60 s), continuity's player-selected offer (34.1 / 54.3 of 60), assignment-window's careful run (34.7 / 52.6
+of 60), reserved-transformer's decline (18.6 / 34.2 of 45), the 60 s hooks of two-invoices, unattended-auditor and
+reserved-transformer that play the same campaign (about 33-36 s / 53-56 s, read from file minus test time), sim.spec's
+six reckless runs (12-18 / 20.8 of 30), and on the 5 s default ui-number-surfaces (two timeouts), cooperative-route,
+departed-route-copy, ui-release-covert (two), release-covert-onramp, release-save, authorized-network, access-roundtrip,
+ui-dilemma-trait-hidden (three) and second-pass-fixtures (medians 2.0-3.3 s, maxima 3.0-4.8 s). The campaigns moved to
+worker threads; the fixtures built inside 5 s tests are built once; the three inherent sweeps got 15 s hang guards in a
+limits-only commit. On the PR's two heads (78069589, 6e4c5b6) the worker tests took 18.7 / 20.5 s (legacy ending), 21.9
+/ 19.0 s (careful run by phase), 9.2 / 12.0 s (decline) and 5.6-8.2 s (reckless runs), on shards whose other tests ran
+1.57 and 1.62 times their usual time; the fixture tests took 1-30 ms and the authorized-network test 0.6-1.0 s. The
+merged coverage table at 6e4c5b6 equals main 29abf6f's in all 563 lines, and the coverage maps in the blob reports
+match item for item (18,825 statements, 5,703 functions, 15,728 branches). The first head lost 10 items (3 statements,
+7 branches): the no-manifest paths that only sim.spec's reckless runs on notes-less content reached.
+`tests/predecessor-notes-absent.spec.ts` now pins those paths in-process, and the old in-process runs' 19,567 covered
+items locally are all in the second head's coverage. sim-report's careful sequence (already in a worker, 11.6 / 19.6 s
+of 30) and audio-assets' decode (29 / 42 s of 60, ffmpeg) were left as they are.
 
 **A changed assertion, for the maintainer to see (#659, PR #662).** `tests/retraining-audit.spec.ts` changed inside
 feature commit `6035e21` rather than in a commit of its own, which AGENTS.md asks for when a gate changes; history is
@@ -1493,8 +1527,9 @@ only the `pnpm` wrapper, the expo grandchild kept the pipes open (a 20 s limit r
 container), and in hosted CI the killed export exited 0, so three timeouts read "expected 0 to be greater than 0".
 Measured on main at da8e386. CI exports on a cold Metro cache: on a 2-core container the spec took 75.6 s cold and 3.5 s
 warm without coverage, and 77.2 s and 5.3 s with it. Over 26 hosted `unit coverage` logs on 2026-12-12 it took 46.8-88.3 s
-(median 62.7 s, p75 85.1 s) and failed three times at 90.2-90.5 s, each on a slow runner (note-ghost-margin took 236-268 s
-in those runs against a median of about 140 s). The limit is 240 s: 3.8 times the median, 2.7 times the slowest passing
+(median 62.7 s, p75 85.1 s) and failed three times at 90.2-90.5 s, each on a slow runner: the failing shards' own tests
+took 1.51, 1.54 and 1.59 times their usual time (bbe76e1, ec19d6e, 7bcc092; reviewer E2 on PR #685, 7661034488), and an
+earlier failure at 90.3 s on PR #657 was on a 1.66 times slow shard. The limit is 240 s: 3.8 times the median, 2.7 times the slowest passing
 run and 1.6 times a 2.4-times-slow runner. `tests/export-process.spec.ts` proves that a hung command, including one whose
 grandchild holds the pipes, fails as a timeout within its limit.
 

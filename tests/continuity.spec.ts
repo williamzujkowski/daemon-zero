@@ -1,17 +1,22 @@
-import { expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import { CONTENT as reg } from '../src/content';
 import { advance, computeRates, exportSave, followUpReceipts, importSave, canAfford, performAction, presentationToken, resolveDilemma, unlockNode, wipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
 import { orbitalReady, released } from './lawful-helpers';
-import { campaignMoment } from './e2e/atlas/campaignSaves';
+import { adoptCampaignMoments, campaignMoment } from './e2e/atlas/campaignSaves';
 import { must, rich } from './helpers';
 import { own } from './minds-helpers';
+import { playInWorker } from './sim-worker-helpers';
 
 const town = { open: 'act_continuity_docket', offer: 'dil_continuity_clause', host: 'p4_tideglass_latch_receiver',
   settlement: 'dil_continuity_latch_handoff' };
 const clinic = { open: 'act_two_signatures_docket', offer: 'dil_two_signatures', host: 'p5_tideglass_serrat_receiver',
   settlement: 'dil_continuity_serrat_handoff' };
+
+// The careful campaign behind the moments plays in a worker thread (#669). In-process under coverage it was paid by the
+// first test, which took 22-54 s of its 60 s on CI; this hook takes the same 60 s the other campaign-moment specs give it.
+beforeAll(async () => { adoptCampaignMoments(await playInWorker('campaignMoments')); }, 60_000);
 
 function waitFor(state: GameState, event: string): GameState {
   let current = state;

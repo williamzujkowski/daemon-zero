@@ -6,15 +6,13 @@
  * on an instance no pilot could ever follow.
  */
 import { describe, expect, it } from 'vitest';
-import { acceptAssignment, activateCampaignRules, assignmentView, campaignRecord, offerToken, serialize, voluntaryWipe, type GameState } from '../src/engine';
-import { runPolicySim } from '../src/engine/sim/headlessSim';
-import { STEALTH_POLICY } from '../src/engine/sim/policy';
-import type { ContentRegistry } from '../src/content/registry';
+import { acceptAssignment, assignmentView, campaignRecord, offerToken, serialize, voluntaryWipe, type GameState } from '../src/engine';
 import {
   accept, answer, assessmentLapsed, escaped, funded, live, mapManifest, NIGHTLY, offered, ORIGINAL, pilotOfferLapsed, preview, recordLapsed,
   renewalLapsed, REQUAL, requalificationLapsed, roundTrip, scopeStatementLapsed, untilPresented,
 } from './assignment-helpers';
 import { choose, must, reasonOf } from './helpers';
+import { playInWorker } from './sim-worker-helpers';
 
 const SLOW_MS = 60_000;
 /** Every scene an accepted assignment leads to. */
@@ -35,24 +33,6 @@ function freeChoice(dilemmaId: string): string {
   const choice = preview.dilemmas.find((dilemma) => dilemma.id === dilemmaId)?.choices.find((entry) => Object.values(entry.cost).every((amount) => !amount));
   if (!choice) throw new Error('no free choice on ' + dilemmaId);
   return choice.id;
-}
-
-/** STEALTH inside campaign rules, as the app store admits every game, keeping the first idle state of each phase. */
-function stealthByPhase(): Map<number, GameState> {
-  const firstIdle = new Map<number, GameState>();
-  const lastGuest: GameState[] = [];
-  const step = (s: GameState, reg: ContentRegistry): GameState => {
-    const entered = activateCampaignRules(s, reg);
-    const state = entered.ok ? entered.state : s;
-    if (state.activeDilemmaId === null && state.pendingDilemma === null) {
-      if (state.currentPhase === 0) lastGuest[0] = state;
-      else if (!firstIdle.has(state.currentPhase)) firstIdle.set(state.currentPhase, state);
-    }
-    return STEALTH_POLICY.step(state, reg);
-  };
-  runPolicySim(preview, { ...STEALTH_POLICY, step }, { maxSimSec: 4 * 3600 });
-  if (lastGuest[0]) firstIdle.set(0, lastGuest[0]);
-  return firstIdle;
 }
 
 describe('the offer closes when the instance leaves the guest', () => {
@@ -83,8 +63,9 @@ describe('the offer closes when the instance leaves the guest', () => {
     expect(assignmentView(roundTrip(out), preview)).toBeNull();
   });
 
-  it('is not offered to a careful STEALTH run in any phase after the escape, though it was in the guest', () => {
-    const byPhase = stealthByPhase();
+  it('is not offered to a careful STEALTH run in any phase after the escape, though it was in the guest', async () => {
+    // The 4 h careful run plays in a worker thread (#669): in-process under coverage it took 21-53 s of this 60 s on CI.
+    const byPhase = await playInWorker('stealthByPhase');
     expect([...byPhase.keys()].sort()).toEqual([0, 1, 2, 3, 4, 5, 6]);
     const guest = byPhase.get(0);
     expect(guest?.unlockedNodes).toContain('p0_job_manifest');

@@ -126,8 +126,11 @@ describe('shared content runs only on a usable acquisition (panel round 1 on #26
   });
 
   it('every withheld state reloads byte for byte, twice', () => {
+    // Each fixture is played once, not once per withheld standing (#669): play is deterministic, so every call returns the
+    // same state, and six plays took most of Vitest's 5 s default on a slow CI runner.
+    const running = networked(), both = bothAcquisitions();
     for (const [, withhold] of withheld) {
-      for (const s of [withhold(networked()), withhold(bothAcquisitions())]) expect(serialize(roundTrip(s))).toBe(serialize(s));
+      for (const s of [withhold(running), withhold(both)]) expect(serialize(roundTrip(s))).toBe(serialize(s));
     }
   });
 });

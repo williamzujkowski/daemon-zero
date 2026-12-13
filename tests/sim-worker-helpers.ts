@@ -6,12 +6,15 @@
  */
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
-import type { ScenarioResult, SimScenario } from './sim-worker-scenarios';
+import type { ScenarioInput, ScenarioResult, SimScenario } from './sim-worker-scenarios';
 
-/** The named scenario's result, played in a worker; it arrives by structured clone, key order and all. */
-export function playInWorker<S extends SimScenario>(scenario: S): Promise<ScenarioResult<S>> {
+/**
+ * The named scenario's result, played in a worker; it arrives by structured clone, key order and all. A scenario that
+ * continues from a state takes it as `input`, which crosses by structured clone too (#669).
+ */
+export function playInWorker<S extends SimScenario>(scenario: S, ...input: ScenarioInput<S>): Promise<ScenarioResult<S>> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(join(__dirname, 'sim-worker.ts'), { workerData: scenario, execArgv: ['--import', 'tsx'] });
+    const worker = new Worker(join(__dirname, 'sim-worker.ts'), { workerData: { scenario, input }, execArgv: ['--import', 'tsx'] });
     worker.once('message', (result: ScenarioResult<S>) => { resolve(result); });
     worker.once('error', reject);
     worker.once('exit', (code) => { if (code !== 0) reject(new Error(`sim worker for ${scenario} exited with code ${String(code)}`)); });

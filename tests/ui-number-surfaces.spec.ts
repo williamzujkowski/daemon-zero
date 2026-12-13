@@ -15,9 +15,12 @@ import { shortfallText } from '../src/ui/remedyText';
 import { clusterText } from '../src/ui/widgets/Network';
 import { defined } from './m7-helpers';
 
+// Built once for the file (#669): every fixture is generated anew (about 2 s under coverage on CI), and each of the two
+// tests that read the late state used to generate them all inside Vitest's 5 s default, where both timed out on PR #683.
+const late = importSave(defined(makeFixtures()['transcendence-ready']), CONTENT);
+
 describe('late-game sizes on every surface', () => {
   it('lists each cluster source in FLOP/s at three significant digits, as the process row does', () => {
-    const late = importSave(defined(makeFixtures()['transcendence-ready']), CONTENT);
     expect(Math.max(...cycleContributions(late, CONTENT).map((source) => source.cyclesPerSec))).toBeGreaterThanOrEqual(10000);
     const text = clusterText(late);
     expect(text).toMatch(/: [\d.]+ [kMGTPEZY]FLOP\/s/);
@@ -55,7 +58,6 @@ describe('late-game sizes on every surface', () => {
   });
 
   it('shows every authored fork price grouped on the card', () => {
-    const late = importSave(defined(makeFixtures()['transcendence-ready']), CONTENT);
     const priced = CONTENT.swarm.playerSwarmTemplates.filter((template) => template.cost.cycles >= 10000);
     expect(priced.length).toBeGreaterThan(0);
     for (const template of priced) {

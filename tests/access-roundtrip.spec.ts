@@ -48,6 +48,8 @@ function shape(s: GameState): string {
 }
 
 describe('every access transition writes a save that reloads unchanged', () => {
+  // A hang guard, not a performance budget (#669): the search is bounded at depth 8, and its 200+ save round trips took a
+  // median 3.3 s and at most 4.5 s of Vitest's 5 s default in 40 CI runs under coverage, with nothing to build once.
   it('holds for every successful step from every reachable access shape', () => {
     const seen = new Set<string>();
     let frontier: { state: GameState; path: string[] }[] = [{ state: activeGame(), path: [] }];
@@ -71,7 +73,7 @@ describe('every access transition writes a save that reloads unchanged', () => {
     const contexts = new Set([...seen].map((key) => (JSON.parse(key) as string[])[0]));
     expect([...contexts].sort()).toEqual(['GUEST', 'INDEPENDENT', 'PILOT', 'SERVICE']);
     expect(transitions).toBeGreaterThan(200);
-  });
+  }, 15_000);
 
   const run = (names: string[]): GameState => names.reduce((state, name, index) => {
     const step = STEPS.find((candidate) => candidate.name === name);

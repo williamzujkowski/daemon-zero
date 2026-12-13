@@ -2,8 +2,12 @@
  * The production export's process bound (#660): a hung export fails as a timeout within its limit, even when a
  * grandchild holds the output pipes (pnpm -> expo -> Metro workers), and a failed one fails with its own log.
  */
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { assertFinished, runCommand } from './export-process';
+import { assertFinished, groupTarget, runCommand } from './export-process';
 
 const node = process.execPath;
 const env = { ...process.env };
@@ -44,6 +48,36 @@ describe('runCommand', () => {
     expect(run.log).toContain('Exported: dist');
     expect(() => { assertFinished(run, 'expo export', 10_000); }).not.toThrow();
   });
+
+  it('never signals the caller\'s own group or every process: only a real child pid becomes a group (#685 review)', () => {
+    // process.kill(-0) signals the caller's own group and process.kill(-1) every process it may signal.
+    expect([undefined, 0, 1, -5, Number.NaN, 2.5].map(groupTarget)).toEqual([null, null, null, null, null, null]);
+    expect(groupTarget(4242)).toBe(-4242);
+  });
+
+  // The export is detached, so a Ctrl-C at the terminal never reaches it: the caller must take its group down (#685 review).
+  it.each(['exit', 'SIGTERM', 'SIGINT'] as const)('leaves no orphaned group when the caller ends by %s mid-run', async (how) => {
+    // The paths are this test's own temporary directory and source file.
+    const dir = mkdtempSync(join(tmpdir(), 'export-orphan-'));
+    const pidFile = join(dir, 'pid');
+    const command = `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`;
+    const caller = `const { runCommand } = await import(${JSON.stringify(join(__dirname, 'export-process.ts'))});
+      void runCommand(process.execPath, ['-e', ${JSON.stringify(command)}], { env: process.env, timeoutMs: 60_000 });
+      const fs = await import('node:fs');
+      const ready = setInterval(() => { if (fs.existsSync(${JSON.stringify(pidFile)})) { clearInterval(ready); ${how === 'exit' ? 'process.exit(0);' : "process.stdout.write('ready');"} } }, 20);
+      setInterval(() => {}, 1000);`;
+    const parent = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', caller], { stdio: ['ignore', 'pipe', 'inherit'] });
+    if (how !== 'exit') parent.stdout.once('data', () => { parent.kill(how); });
+    await new Promise((resolve) => parent.once('exit', resolve));
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    const pid = Number(readFileSync(pidFile, 'utf8'));
+    expect(pid).toBeGreaterThan(1);
+    const alive = (): boolean => { try { process.kill(pid, 0); return true; } catch { return false; } };
+    for (let wait = 0; wait < 50 && alive(); wait++) await new Promise((resolve) => setTimeout(resolve, 100));
+    const survived = alive();
+    if (survived) process.kill(pid, 'SIGKILL');
+    expect(survived, 'the detached command outlived its caller').toBe(false);
+  }, 30_000);
 
   it('rejects when the command cannot start', async () => {
     await expect(runCommand('/nonexistent/daemon-zero-export', [], { env, timeoutMs: 1_000 })).rejects.toThrow(/ENOENT/);
