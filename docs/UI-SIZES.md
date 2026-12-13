@@ -746,3 +746,53 @@ loosening its own limit.
   it; not browser or native zoom) through MENU > MODEL CARD, every section open: no sideways scroll, every control at
   least 44 px, the last control reachable. The atlas stages `it2-model-card` and `it1-model-card-mail` pass every hard
   gate at 390x844 and 1440x900. Native is unverified.
+
+## Slice 02 (#690)
+
+Measured by `tests/e2e/model-card.e2e.ts` (`card-geometry`) and a one-off probe with the same measure, on the
+production web export, headless Chromium, paused clock, initial scroll, agent-run on a container (not a device).
+"Main" is `main` at `0136bba` (slice 01 and B0 merged), measured from this branch's own checkout before any change;
+"slice 02" is this branch. `Removed` is every child of CORE's run table this slice takes away, each with the table's
+4 px gap: the ancestor rows, each life's row with its finds and pairs, the reserved row and the reading line. The FINDS
+AND SIGNS fold stays on CORE under the B5 fallback (below), so on the signs-known save its 66 / 44 / 44 px and gap are
+not counted. `Added` is the run table's `[ OPEN MODEL CARD ]`, 44 px plus the 4 px gap, 48 px on every cell; the spec
+pins it (M4 R9) and asserts `scroll <= main scroll - (removed - added)` with the first purchase unchanged.
+
+| Save | Viewport | First purchase bottom (main = slice 02) | CORE scroll, main | Removed | CORE scroll, slice 02 | Last control top, main / slice 02 |
+|---|---|---|---|---|---|---|
+| life 3 (`lineage-notes`) | 360x640 | 1059 | 3988 | 413 | 3623 | 3857 / 3492 |
+| life 3 | 390x844 | 1037 | 3846 | 394 | 3500 | 3734 / 3388 |
+| life 3 | 1440x900 | 935 | 2763 | 236 | 2575 | 2703 / 2515 |
+| life 3, one trait (FIXTURE) | 360x640 | 1059 | 4032 | 413 | 3667 | 3901 / 3536 |
+| life 3, one trait | 390x844 | 1037 | 3890 | 394 | 3544 | 3778 / 3432 |
+| life 3, one trait | 1440x900 | 935 | 2788 | 236 | 2600 | 2728 / 2540 |
+| `it2-run-table` (`lineage-run-table`) | 360x640 | 814 | 3160 | 365 | 2843 | 3029 / 2712 |
+| `it2-run-table` | 390x844 | 814 | 3062 | 346 | 2764 | 2950 / 2652 |
+| `it2-run-table` | 1440x900 | 753 | 2196 | 210 | 2034 | 2136 / 1974 |
+| signs known, cue up (the 616 px save) | 360x640 | 616 | 2623 | 407 | 2264 | 2473 / 2114 |
+| signs known | 390x844 | 692 | 2601 | 388 | 2261 | 2489 / 2149 |
+| signs known | 1440x900 | 580 | 1694 | 233 | 1509 | 1634 / 1449 |
+
+- **The first purchase does not move** on any save at any size; CORE shrinks by exactly removed − 48 on every cell.
+- **The find card (B5).** With both tells known, the folded rows' tops relative to the dialog, before (main) and with
+  each tell's meaning on its line (this branch before the fallback):
+
+  | Viewport, text | Main | With meanings |
+  |---|---|---|
+  | 360x640, 100% | 460 / 548 / 636 / 724 | 548 / 636 / 724 / 812 |
+  | 360x640, 200% | 1564 / 1740 / 1916 / 2092 | 1872 / 2048 / 2224 / 2400 |
+  | 390x844, 100% | 438 / 526 / 614 / 702 | 526 / 614 / 702 / 790 |
+  | 390x844, 200% | 1520 / 1696 / 1872 / 2048 | 1828 / 2004 / 2180 / 2356 |
+
+  With meanings, the gate "with both tells listed, every answer to the longer find is still in the first view" failed
+  at 390x844: the last row ended at 870 px of 844. The 200% gates (no sideways scroll, every commit control reached,
+  axe clean) passed at both sizes, as did the 360x640 floor. Spec revision 5 B5's fallback applies: the find card keeps
+  "Never read: PRESENT" with no meaning, CORE's FINDS AND SIGNS fold keeps the signs read with their meanings, and only
+  the retired signs move to the card. Shipped, the rows are main's figures above; the 200% gate stays in
+  `tests/e2e/observed-play.e2e.ts` as a guard. The commit controls' tops were also recorded, but they depend on the
+  dialog's scroll after each card opens, so they are not compared here.
+- **The card itself** at 360x640 from the CORE row and at 360x640 and 390x844 from the run table's control, every
+  section open: no sideways scroll, every control in the menu at least 44x44, axe 0 violations; at 200% text the last
+  control is reachable with no sideways scroll. CLOSE, Return to game and Escape return focus to the opener (one press).
+  The atlas, with the new stage `it3-model-card-evaluations`, passes every hard gate at 390x844 and 1440x900 (132 cells).
+  Native is unverified.

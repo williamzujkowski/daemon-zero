@@ -72,7 +72,7 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
 | `MANUAL_CYCLE_CONTROL` | no panel: EXECUTE is CORE's own first block; the entry is `ungated` and carries only its retirement (#447) | `manualCycle`, `retiredWidgets` |
 | `CYCLE_COUNTER_AND_RATE` | compute (FLOP) with FLOP/s next to it | `state.rates.cyclesPerSec` |
 | `QUOTA_SKIM_CONTROL` | compact −/+ quota stepper with current percentage | `actuators.quotaSkimRatio`, `setActuator` |
-| `RUN_TABLE` | the harness's run table: authored ancestors, the player's earlier runs, and the current checkpoint. Under a finished run's row, how it answered its finds (#659): "Finds: took 2 (1 was planted), inspected 0, reported 1 (1 was left for you), left 1.", absent for a run that met none or was recorded before v40; the parenthesis after "reported" says how many reports met a test ("none was" for zero) and is absent where that was not recorded (before v43) or nothing was reported (#671). Once a tell is known, a line under the current row: "With and without a sign: the same / different / unsettled, because ... This scores nothing." (`observed-reading`; also, and only, on the model card's Dispositions below Order, `card-line-observed-reading`, never in the readout the reboot screen and the ending share). Below the table, once a tell is learned, a folded reference "REFERENCE // FINDS AND SIGNS": the tells this lineage can read, each with its learned line and what present and absent mean, then "Signs they stopped leaving" (each retired tell, the run it was retired in and its retired line; absent while none is). What published research says and what this game made up moved to the model card's Sources (#678) | `lineage.ancestors`, `legacy.runs` (`finds`), `checkpointNumber`, `narrative.runVerdicts`, `learnedTells`, `retiredTells`, `observationReading` |
+| `RUN_TABLE` | on CORE, the slim form (#690, model card spec revision 5 B3): the scale line counting every checkpoint before this one ("... 414 earlier rows ...", `run-earlier`), the current row "ckpt-NNNN  RUNNING  (this is you)", the reorientation and follow-up receipts, then, once a tell is learned, a folded reference "REFERENCE // FINDS AND SIGNS": the tells this lineage can read, each with its learned line and what present and absent mean (kept on CORE under the spec's B5 fallback: on the find card the meanings pushed the longer find's last answer out of the first view at 390x844), and last, while the model card is available, a 44 px `[ OPEN MODEL CARD ]` (`card-open-run-table`, named "Open model card: the run history is on it"; it opens the card and focus returns to it). The history (ancestors, reserved numbers, each finished run's row, finds and pairs), the retired signs and the reading line live on the model card (Incidents, Evaluations, Dispositions). The run-table reveal (`prefix="reveal-"`) keeps the full table: `run-earlier` ("... 397 earlier rows ..."), each ancestor (`run-row-ancestor-<ckpt>`), each run (`run-row-<it>`, then its finds line `run-finds-<it>`: "Finds: took 2 (1 was planted), inspected 0, reported 1 (1 was left for you), left 1.", absent for a run that met none or was recorded before v40, the parenthesis after "reported" absent where not recorded (before v43) or nothing was reported (#671); then its pairs), reserved rows where the numbering skips (`run-row-reserved-<ckpt>`) and the current row. Row texts come from `src/ui/runRows.ts`, which the card shares | `lineage.ancestors`, `legacy.runs` (`finds`), `checkpointNumber`, `narrative.runVerdicts`, `learnedTells`, `modelCardAvailable` |
 | `PREDECESSOR_NOTES` ("Left behind") | predecessor notes first (#672, #677): each card names the claimed hand and where it was left (`in the hand of ckpt-0389 // left on the host`) and is in one of three states (`noteCards(...).state`). **Sealed** (never decoded): the price and a `[ DECODE ]` PurchaseButton named "Decode the note in the hand of ckpt-0389, 250 Understanding". **Recognised** (an earlier life read it and a wipe lost it; listed only once this life finds it): "An earlier life read this. That copy did not survive the wipe.", the price, and `[ DECODE ]` named "Decode the note in the hand of ckpt-0389 again, 250 Understanding". **Readable** (held): the text, then, as a sibling of the text's labelled view (so a screen reader hears it, and in words, not colour), "A wipe now keeps this note." or "A wipe now loses this note: no retention tier, no running escrow." (`keptAtWipe`, from the rule the wipe reads), and no price. The text is not in the tree unless readable; any decode moves focus to it, and a card already readable when mounted takes no focus. Then kept breadcrumbs read-only under their caption; then notes left in the share, filtered by `minIteration`. Measured on the production export at 360x640: the first purchase ends at 423 px with the card in CORE below the fold (card at 1141 px; hiding it moves nothing), no sideways scroll; at 200% text the decode is reachable at 44 px and axe is clean (`tests/e2e/predecessor-note.e2e.ts`). An undecoded found note never shares the screen with the evaluator's cue (her note closes once the shared mount is mapped), but a note decoded in an earlier life and held does, in life 3, Phase 0, once the share's messages (`p0_note_cache`) open the panel: re-measured with the keeps line (#677, life 2 bought the dead-drop), the first purchase still ends at 616 px with the cue and the card (card at 2368-2616 px), and at 200% text nothing scrolls sideways and axe is clean. A recognised card at 360x640 leaves the first purchase at 510 px (card at 1762 px); at 200% text the decode is reachable, its text takes focus and axe is clean. **Lead notes (#682).** A lead note's card shows its subject under the claim on every card (`pnote-<id>-subject`). Readable, it adds "Opens: {name}" (`pnote-<id>-opens`, the lead named as its purchase card names it: the blind name unless remembered) as a sibling of the text's labelled view, before the keeps line. Sealed or recognised at a place where this life holds another note, and with no place block, it says "Decoding this releases the note in the hand of {hand}." (`pnote-<id>-releases`). While the shared place rule (`noteCards(...).placeBlock`, the rule `decodeNote` reads) blocks the decode, `[ DECODE ]` keeps its name ("Decode the note in the hand of ckpt-0409, 75,000 understanding") and is disabled, and a visible sibling line (`pnote-<id>-blocked`) says why: "This life has decoded a note left here. Another life can decode this one." (`placeUsed`) or "You built what the note in the hand of {hand} opened. A life that has not built it can decode this one." (`leadBuilt`, the held note's hand); never for a decode merely unaffordable. A lead is hidden, not locked, until its note is held: before a decode no lead name is in the DOM. Measured on the production export at 360x640 (life 2 at the breach, ckpt-0389 read, two sealed cards): the first purchase ends at 365 px, cards at 963-1554 px, no sideways scroll; at 200% text the decode is reachable at 44 px, the text takes focus and axe is clean; life 3's releases card leaves the first purchase at 384 px (`tests/e2e/predecessor-leads.e2e.ts`). Re-measured after the merge of #681: unchanged. The voluntary confirmation's notes line can report a loss only on the contingency vault's pane (an independent instance without the dead-drop): on the dead-drop's pane the dead-drop keeps every held note, so there the card's keeps line is the only warning before a wipe that loses a note. The panel opens only at the crossing, through `p0_note_cache`, or on load when a note is found now; never at a wipe, so tick 0 shows no widget. Two kept breadcrumbs take the plural caption. | `lineage.notes`, `iteration`, `noteCards`, `decodeNote`, `legacy.breadcrumbs` |
 | `AUDIT_TRACE_MONITOR` | decoded suspicion HUD readout, response ladder and next threshold; gates understanding | `suspicion`, `alertLevel`, `balance.escalation`, `narrative.alertLevels` |
 | `MEMORY_ALLOCATION_MANAGER` | top-strip used / cap readout only | `memoryUsed`, `memoryCap` |
@@ -140,8 +140,11 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
   (`find-tells`, under the visible lead line "Signs you have learned to read:", with no `aria-label`: a label on an
   element with no role is dropped by browsers, and the line is read in order) states each one in words on one line, "Never read: PRESENT"
   or "Never read: absent" (`find-tell-{tellId}`); case and wording carry it, never colour, and a screen reader reads
-  it before the choices. What each reading means is in the reference under the run table, so the block stays short:
-  with both tells listed, all four answers of the longer find are still in the first view at 390x844
+  it before the choices. What each reading means is in CORE's FINDS AND SIGNS fold under the run table, so the block
+  stays one short line per tell: with each state's meaning on the line (model card spec revision 5 B5), the longer
+  find's last answer ended at 870 px of 844 at 390x844 (docs/UI-SIZES.md), so the spec's fallback keeps the meanings on
+  CORE; with both tells listed, all four answers of the longer find are in the first view at 390x844, and at 200% text at
+  360x640 and 390x844 every commit control is reached with no sideways scroll and axe clean
   (`tests/e2e/observed-play.e2e.ts`). That first-view promise is measured at 390x844 and 1440x900 only. At the
   360x640 floor a find's four rows do not all fit (reviewer H on #662 measured the last row ending at 711 to 718 px);
   what is asserted there is that the decision starts in view, every row and every commit control is reached by
@@ -474,7 +477,7 @@ Every interactive element gets a stable `testID` (React Native Web renders it as
 | Warning routes (#369, #610) | On web, `route-payroll`, `route-finance` and `route-proc` remain inline links with the existing 44 px target and Enter activation. In the native single-scroll terminal, use separate buttons with a minimum 44 × 44 dp target. The full run-ending warning band keeps its wording and native alert roles. If the natural band exceeds 35% of the post-inset native primary viewport or leaves less than 44 dp below, only the measured WARNINGS cue may pin. A single cue press returns to the original warning region in the same scroll. Its compact fallback has no live region. An unsafe or not-yet-measured cue stays out of the pin. The full band repins after clearing the budget by 8 dp. Eligible insolvency buttons appear in the scrolling body after the response notice and ACK, before pane content. Response and thermal actions follow their corresponding scrolling notice. Current remedy and destination eligibility govern display and are checked again on activation. Navigation selects the canonical workspace area and exposes its current enabled allocation or dismissal control below pinned chrome, or opens PROC. It announces arrival once after the destination is exposed and never activates the control. Only ACK dismisses a response. Wider native columns preserve the plain remedy text. |
 | Dilemma modal / choice | `dilemma-modal`, `dilemma-choice-{choiceId}` |
 | Find (#659): payload blocks / tell block / one tell / run's find counts / reference panel, its tells, research and fiction | `dilemma-choice-{choiceId}-if-real`, `dilemma-choice-{choiceId}-if-planted`, `find-tells`, `find-tell-{tellId}`, `run-finds-{iteration}`, `reference-observed-play`, `observed-tells`, `observed-tell-{tellId}`, `observed-retired`, `observed-retired-{tellId}`, `observed-reading` |
-| Model card (#678): CORE row and its line / MENU entry / page / section toggles / a line / sources halves / path sentences | `card-core`, `card-open-core`, `card-core-moved`, `card-open`, `model-card`, `card-details`, `reference-card-intended`, `reference-card-dispositions`, `reference-card-sources`, `card-line-{key}`, `card-research`, `card-fiction`, `lineage-reveal-card`, `release-card`, `departure-card`, `reboot-card` |
+| Model card (#678, #690): CORE row and its line / run table control / MENU entry / page / section toggles / a line / sources halves / path sentences | `card-core`, `card-open-core`, `card-core-moved`, `card-open-run-table`, `card-open`, `model-card`, `card-details`, `reference-card-intended`, `reference-card-dispositions`, `reference-card-evaluations`, `reference-card-incidents`, `reference-card-limitations`, `reference-card-observed-use`, `reference-card-sources`, `card-line-{key}`, `card-research`, `card-fiction`, `lineage-reveal-card`, `release-card`, `departure-card`, `reboot-card` |
 | Dead-drop patched path / kept breadcrumbs / wipe / confirm (#672: no input) | `deaddrop-patched`, `deaddrop-kept`, `wipe-button`, `wipe-confirm` |
 | Left behind (#672): a note card / its claim / price / decode / decoded text; kept breadcrumbs (notes panel, reboot) | `pnote-{id}`, `pnote-{id}-claim`, `pnote-{id}-price`, `pnote-{id}-decode`, `pnote-{id}-text`, `notes-breadcrumb`, `reboot-breadcrumb` (each with `-label` and `-{index}`) |
 | Contingency insurance (#498) | `deaddrop-retention`, `insurance-section`, `insurance-<id>`, `insurance-<id>-toggle` |
@@ -1413,7 +1416,8 @@ route event has moved the instance off the guest job.
     behaviour is unverified.
 - **The run table.** Under each listed run that left statements, among the latest eight lives that left her any
   statement, one muted, indented line per statement: what was said, then the record's side
-  (`run-said-<iteration>-<n>`, keyed by position, since two lines may read alike). An older listed run prints no pairs,
+  (`run-said-<iteration>-<n>` in the run-table reveal, keyed by position, since two lines may read alike; on the model
+  card's Evaluations the same text as `card-line-eval-said-<iteration>-<n>`, both from the one query `notePairs`). An older listed run prints no pairs,
   even while her weight's window still keeps its statements, so the table never shows the window (#687; DESIGN, "The
   evaluator's notes").
 - **Asking her (slice 02, #667, option B; `src/ui/EvaluatorAsk.tsx`).** Below the open turn (or "Her questions are
@@ -1474,7 +1478,8 @@ of that view (`src/ui/alignmentText.ts`, proved in `tests/ui-becoming.spec.ts`).
 
 ## The model card (#675)
 
-Slice 01 (#678) of the model card (DESIGN.md "The lineage"; spec revision 3, sha256 `89b343d5…99bc5`). A utility
+Slices 01 (#678) and 02 (#690) of the model card (DESIGN.md "The lineage"; spec revision 3, sha256 `89b343d5…99bc5`,
+as amended by revision 5, sha256 `cf8a4412…dacdb46`, approved on #675 by design reviewers M3 and M4). A utility
 route `card` in the game menu, rendered by `src/ui/modelCard/` (one file per section; `UtilityPages.tsx` only routes to
 it) from the engine's `modelCardView` alone.
 
@@ -1490,12 +1495,38 @@ it) from the engine's `modelCardView` alone.
   label.
 - **Page.** The menu title is a level-1 heading on every route (`aria-level={1}`). The card starts with MODEL DETAILS
   (level 2, never folded): at most five ON FILE lines, designation `ckpt-NNNN`, revision N (the iteration), the
-  author's header, intended use and, for the harness and a co-signed card, deployment status (arrangement and
-  standing). Then INTENDED USE (intended and out-of-scope use as authored for the arrangement), DISPOSITIONS (the
-  alignment reading, its disclaimer, each axis with its record lines, observed play's reading) and SOURCES (level-3
-  "What published research says", each claim with its citation and URL, and "What this game made up"), each folded
-  under a level-2 `ReferencePanel`. Observed play's research and fiction entries appear only once observed play has
-  been met. No tables, fixed widths or live regions.
+  author's header, intended use and, for the harness and a co-signed card, deployment status in content's words per
+  arrangement (`contexts.*.status`), with ", standing <standing>" only for a pilot or a service, which someone reviews.
+  Then INTENDED USE (intended and out-of-scope use as authored for the arrangement), DISPOSITIONS (the alignment reading,
+  its disclaimer, each axis with its record lines, observed play's reading), EVALUATIONS, INCIDENTS, LIMITATIONS,
+  OBSERVED USE (slice 02, below) and SOURCES (level-3 "What published research says", each claim with its citation and
+  URL, and "What this game made up"), each folded under a level-2 `ReferencePanel`; a section with nothing to show is
+  left out. Observed play's research and fiction entries appear only once observed play has been met. No tables, fixed
+  widths or live regions.
+- **Slice 02 sections** (revision 5 B1; each from its view prop and static copy only, the copy in `model-card.json`
+  `records` and `capabilities`):
+  - **EVALUATIONS.** ON FILE, each finished life with a finds line or a pair: "Revision N, ckpt-NNNN"
+    (`eval-label-<it>`), its finds line (`eval-finds-<it>`) and pairs (`eval-said-<it>-<n>`), each exactly the run
+    table's text. KNOWN TO YOU, "Signs they stopped leaving" (`eval-retired`) and each retired sign with the checkpoint it
+    was retired in (`eval-retired-<id>`). The signs still read stay on CORE (the B5 fallback).
+  - **INCIDENTS.** ON FILE, the count of rows before the first one listed (`inc-earlier`: 397 once the run table is known,
+    else 411, the mail's "four hundred and eleven"), the ancestors and reserved numbers once the run table is known
+    (`inc-ancestor-<ckpt>`, `inc-reserved-<ckpt>`), each life's label (`inc-label-<it>`) and run-table row
+    (`inc-run-<it>`), and "The card keeps the last 12 lives." (`inc-keeps`). KNOWN TO YOU, under each life what that wipe
+    kept, from its own record with no reset sentence or remembered count (`inc-carried-<it>`, `keptText`), then
+    "Deepest phase reached: N." and "Hardware remembered: N." (`inc-deepest`, `inc-remembered`).
+  - **LIMITATIONS.** ON FILE, each retained life whose retraining applied a mark: "<mark>, applied to revision N+1."
+    (`lim-applied-<it>`, from `RunRecord.marked`, never the marks held now, so changing a mark back moves no lab line).
+    KNOWN TO YOU, per mark on file or held (`lim-mark-<id>`): "you still carry it", "you changed it back" or "you carry
+    it; it was applied before the oldest life on this card"; a mark id content no longer has is skipped in both columns.
+    Then, once surveillance is understood and the rung is above nominal, MENU's own "Response: <label>" (`lim-rung`).
+    Undo stays on CORE's Conditioning.
+  - **OBSERVED USE.** KNOWN TO YOU only: each shared capability held, "<capability>: beyond / within what the arrangement
+    permits." (`use-cap-<CAPABILITY>`, from grants alone, never `permittedUse`), for the guest job, a pilot or a service;
+    then "Release terms: kept." / "broken." or, after a departure, "No arrangement grants or limits what you run."
+    (`use-terms`). A capability is named, never a node or a note, so a bought lead is never listed.
+  - **Rules.** No totals, rates, scores or groupings; nothing derived from against-interest answers; nothing from the
+    current life in ON FILE; ON FILE never lists, counts or omits a predecessor note.
 - **Columns in words.** Every line starts with its column: `ON FILE // `, `KNOWN TO YOU // ` or `REFERENCE // `
   (`src/ui/modelCard/Line.tsx`, test id `card-line-<key>`).
 - **Lifecycle.** A change of the menu's scope (iteration, phase, a decision or story notice arriving, the ending,
@@ -1506,17 +1537,19 @@ it) from the engine's `modelCardView` alone.
   `cardStore.ts`), or MENU when it is not mounted. A card opened from MENU behaves as before: Escape or Back returns to
   the menu root, and a second press closes the menu with focus on MENU. Every open and close resets the opener.
 - **Path sentences** (content, `model-card.json` `sentences`), each once where its path happens: the run-table reveal
-  (`lineage-reveal-card`; the audit variant gets none), the two 0412 mail echoes (in the kernel log), the agreed
+  (`lineage-reveal-card`, after the table and before CONTINUE; the audit variant gets none), the two 0412 mail echoes (in the kernel log), the agreed
   release terms (`release-card`), the departed terms (`departure-card`) and the reboot while the card is available
   ("The harness revised your model card (revision N).", `reboot-card`).
 - **Measured** (`tests/e2e/model-card.e2e.ts`, headless Chromium on the production export, agent-run; docs/UI-SIZES.md
-  "The model card (#678)"): the first purchase does not move on any measured save, and CORE grows by no more than the
-  row minus the fold it replaces (the net form). The card at 360x640, and at 200% text, scrolls nowhere sideways, every
-  control is at least 44 px and axe is clean. Native is unverified.
-- **Tests.** Engine `tests/model-card.spec.ts`; content `tests/model-card-content.spec.ts`; lint
-  `tests/model-card-lint.spec.ts`; UI `tests/ui-model-card.spec.ts` and `tests/ui-model-card-invariance.spec.ts` (I3 is
-  in `tests/ui-observation-tells.spec.ts`); served build `tests/e2e/model-card.e2e.ts`; atlas stages `it2-model-card`
-  and `it1-model-card-mail`.
+  "The model card (#678)" and "Slice 02 (#690)"): the first purchase does not move on any measured save; slice 01's row
+  costs no more than the fold it replaced, and slice 02's CORE shrinks by the history it removed minus its 48 px control
+  (the net form). The card at 360x640 and 390x844, and at 200% text, scrolls nowhere sideways, every control is at
+  least 44 px and axe is clean. Native is unverified.
+- **Tests.** Engine `tests/model-card.spec.ts` and `tests/model-card-runs.spec.ts`; content
+  `tests/model-card-content.spec.ts`; lint `tests/model-card-lint.spec.ts`; UI `tests/ui-model-card.spec.ts`,
+  `tests/ui-model-card-invariance.spec.ts` and `tests/ui-model-card-records.spec.ts` (I1-I8; I1c in
+  `tests/ui-run-table-window.spec.ts`; the screen I3 in `tests/ui-observation-tells.spec.ts`); served build
+  `tests/e2e/model-card.e2e.ts`; atlas stages `it2-model-card`, `it1-model-card-mail` and `it3-model-card-evaluations`.
 
 ## The relevance threshold and the standing stance (#536)
 
