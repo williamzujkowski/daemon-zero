@@ -5,32 +5,14 @@
  * past the line, so the same purge is seen and hardens the probes. Report only, in no `make sim` gate; the runs play in worker
  * threads, two at a time; `pnpm sim:notes-fooled` prints the docs/BALANCE.md rows. No count is pinned.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { DecoderRun } from './notes-decoder-policies';
-import { playInWorker } from './sim-worker-helpers';
-import type { SimScenario } from './sim-worker-scenarios';
+import { playedRuns, reachedPhase4OrEnding, takeUps } from './notes-fooled-helpers';
 
-const SLOW_MS = 300_000;
-const NAMES = ['fooledLateFleeShown', 'decoderFleeShown', 'fooledLateFleeShownIdle', 'decoderFleeShownIdle'] as const satisfies readonly SimScenario[];
-type Name = (typeof NAMES)[number];
-const runs = new Map<Name, DecoderRun>();
-const run = (name: Name): DecoderRun => {
-  const found = runs.get(name);
-  if (found === undefined) throw new Error('not played: ' + name);
-  return found;
-};
+const NAMES = ['fooledLateFleeShown', 'decoderFleeShown', 'fooledLateFleeShownIdle', 'decoderFleeShownIdle'] as const;
+const run = playedRuns(NAMES);
 
-beforeAll(async () => {
-  for (let at = 0; at < NAMES.length; at += 2) {
-    const pair = NAMES.slice(at, at + 2);
-    const played = await Promise.all(pair.map((name) => playInWorker(name) as Promise<DecoderRun>));
-    pair.forEach((name, index) => { const result = played[index]; if (result !== undefined) runs.set(name, result); });
-  }
-}, SLOW_MS);
-
-const takeUps = (r: DecoderRun): number => r.lives.reduce((sum, life) => sum + life.takeUps.length, 0);
 const seen = (r: DecoderRun): number => (r.flights ?? []).filter((flight) => flight.counted === 0).length;
-const reachedPhase4OrEnding = (r: DecoderRun): boolean => r.ending !== null || r.lives.some((life) => life.peakPhase >= 4);
 const PAIRS = [['fooledLateFleeShown', 'decoderFleeShown'], ['fooledLateFleeShownIdle', 'decoderFleeShownIdle']] as const;
 
 describe('fleeing under the line in lives shown the card (both starts)', () => {

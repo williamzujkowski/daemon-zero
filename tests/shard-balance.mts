@@ -61,11 +61,12 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // Eight ten-hour campaigns in worker threads, two at a time (#682, spec revision 4): 77 s in CI on PR #683's head 28b0ab9
   // (115 s wall alone on a 2-core container).
   'tests/notes-decoder-sim.spec.ts': 83,
-  // Nine ten-hour campaigns in worker threads, two at a time (#696): scaled from aegis-flee-sim's eleven (98 s in CI); 214 s wall
-  // alone on a shared 2-core container (load about 9) without coverage. Not yet measured in CI.
-  'tests/notes-fooled-sim.spec.ts': 80,
-  // Four more, the late take-up under #691's flight (#696, reviewer U1's B1): 108 s wall alone on the same container.
-  'tests/notes-fooled-flight-sim.spec.ts': 36,
+  // The forged note's measurement (#696), split by start so each setup hook keeps headroom (reviewer U2's B1). Before the split,
+  // eleven runs in one file took 229.1 s in CI (run 49104895677, head c6f4268), about 21 s a run; these are first estimates
+  // from that, replaced by this head's own CI measurement before merge.
+  'tests/notes-fooled-sim.spec.ts': 104,
+  'tests/notes-fooled-idle-sim.spec.ts': 83,
+  'tests/notes-fooled-flight-sim.spec.ts': 83,
   // Eleven ten-hour fleeing campaigns in worker threads, two at a time (#691): 97.9 s collect + run in CI on PR #695's first
   // head, 939f67c (notes-decoder-sim took 100.6 s in the same run; 69 s wall alone on a 2-core container without coverage).
   'tests/aegis-flee-sim.spec.ts': 98,
