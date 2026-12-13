@@ -1047,9 +1047,13 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   (`p2_lawful_charter`). The guest chain has no access context, so an independent instance that later maps it to the
   breach does find both notes (tested).
 - **What each lead is for.** For reckless or pressured lineages, Phase 3 is where AEGIS strikes: 0401 means fewer strikes
-  (later, not abolished) and 0409 means more kept per strike. **Design rule (N1, verbatim): "A lead may delay a threat; it
-  never removes a phase's wall for a lineage that does not answer the threat."** 0.30 in revision 2's probe, and 0.15 in the
-  decoder's pinned run on PR #683, removed the wall (a cliff at 0.14 in one trajectory, gone with the start shifted by 7 s),
+  (later, not abolished) and 0409 was meant to keep more per strike. Measured (#692), 0409 keeps more only at a wipe before
+  weights escrow runs (life 2 in every measured run), never repays its price, and is dominated by escrow's 0.75 for every
+  lineage that runs it, which is every measured one. Escrow is covert and the lead is not, so a lineage that declines covert
+  copies was not measured (docs/BALANCE.md, "Known limit: ckpt-0409's lead is dominated by weights escrow for every lineage
+  that runs it"), an input to 02b. **Design rule (N1, verbatim): "A lead may delay a threat; it never removes a
+  phase's wall for a lineage that does not answer the threat."** 0.30 in revision 2's probe, and 0.15 in the decoder's
+  pinned run on PR #683, removed the wall (a cliff at 0.14 in one trajectory, gone with the start shifted by 7 s),
   so 0401 ships at 0.10 (spec revision 4): the reckless decoder is struck 19 times instead of 22 and never leaves Phase 3.
   For a careful returner both leads move Phase 3 by under 1%. Rows: docs/BALANCE.md.
   Fleeing a watched strike is not an answer to it (#691): a purge taken with AEGIS's lock at or above 65% of its strike
