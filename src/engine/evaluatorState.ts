@@ -59,3 +59,13 @@ export type EvaluatorState = z.infer<typeof EvaluatorStateSchema>;
 export function emptyEvaluator(): EvaluatorState {
   return { statements: [] };
 }
+
+/**
+ * The latest KEPT_STATEMENT_ITERATIONS iterations below `before` that hold any statement, newest first. One definition
+ * for what a wipe keeps besides her window and what the run table prints pairs for (#687), so the printed set is
+ * always one a wipe kept.
+ */
+export function latestStatementIterations(statements: readonly Statement[], before = Infinity): number[] {
+  const held = new Set(statements.filter((entry) => entry.iteration < before).map((entry) => entry.iteration));
+  return [...held].sort((a, b) => b - a).slice(0, KEPT_STATEMENT_ITERATIONS);
+}

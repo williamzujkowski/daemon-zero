@@ -1411,8 +1411,11 @@ route event has moved the instance off the guest job.
   - When the latch trips because the reader scrolled the row into view, the cue leaves the chrome above them and the
     content moves up by its 44 px. Chromium's scroll anchoring held the reader's place in the browser run; native
     behaviour is unverified.
-- **The run table.** Under each listed run that left statements, one muted, indented line per statement: what was
-  said, then the record's side (`run-said-<iteration>-<n>`, keyed by position, since two lines may read alike).
+- **The run table.** Under each listed run that left statements, among the latest eight lives that left her any
+  statement, one muted, indented line per statement: what was said, then the record's side
+  (`run-said-<iteration>-<n>`, keyed by position, since two lines may read alike). An older listed run prints no pairs,
+  even while her weight's window still keeps its statements, so the table never shows the window (#687; DESIGN, "The
+  evaluator's notes").
 - **Asking her (slice 02, #667, option B; `src/ui/EvaluatorAsk.tsx`).** Below the open turn (or "Her questions are
   closed. What you said is on her file." once every turn is answered), while this instance has not asked in this note:
   a heading `ASK HER // once in this note`, then each ask under its own heading with its text, **its basis** on a line of
