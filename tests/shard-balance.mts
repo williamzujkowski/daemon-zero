@@ -71,7 +71,7 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/departed-hosted-softlock.spec.ts': 26,
   'tests/storage.spec.ts': 26,
   'tests/network-coupling.spec.ts': 25,
-  'tests/release-covert-onramp.spec.ts': 23,
+  'tests/release-covert-onramp.spec.ts': 13,
   'tests/sim-departure.spec.ts': 17,
   'tests/sim-lawful-return-pacing.spec.ts': 17,
   'tests/ui-dilemma-trait-hidden.spec.ts': 15,
@@ -79,6 +79,9 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // T2's 49-pattern search builds about 240 plays at module level (#688): 14.4 s collect + run in CI on PR #694's first
   // head, c2a710a (14.6-14.9 s alone under coverage on a 2-core container).
   'tests/evaluator-opening-line.spec.ts': 14,
+  // Near the line, listed before a slow runner tips it (reviewer K2's N1 on #693): hosted 14.2 / 11.1 / 13.0 s on PR #693's
+  // heads 16f34e4, 5b6e9ad and 81fee7a; the table's median counts only heads with its current version.
+  'tests/ui-model-card.spec.ts': 12,
 };
 /** The mean hosted median of every unlisted spec (tests/shard-measurements.json, #669; 1.4 on #505's laptop figures). */
 export const LIGHT_SPEC_SEC = 2.3;
