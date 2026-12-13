@@ -3,7 +3,8 @@ import { CONTENT } from '../content';
 import { retiredWidgets } from '../engine';
 import { selectNotice, useGameValue } from '../app/selectors';
 import { useGame, useSurveillanceKnown } from './state';
-import { aegisCritical, resourceWidgets, thermalWidget, threatWidget } from './registry/widgetRegistry';
+import { aegisCritical, resourceWidgets, thermalWidget } from './registry/widgetRegistry';
+import { aegisLockShown } from './aegisLock';
 import { Text, View } from './PhaseTheme';
 import OmenNotice from './OmenNotice';
 import { insolvencyRemedy, overheatRemedy, shortfallText } from './remedyText';
@@ -23,7 +24,7 @@ export default function UtilityStatus() {
   const consumed = useGame((game) => game.rates.wattsConsumed);
   const remedy = useGame((game) => insolvencyRemedy(game));
   const response = useGame((game) => game.alertLevel);
-  const lock = useGame((game) => game.unlockedWidgets.includes(threatWidget) && aegisCritical(game.aegisLock));
+  const lock = useGame((game) => aegisLockShown(game) && aegisCritical(game.aegisLock));
   return <View testID="menu-status" style={{ gap: 8 }}>
     {notice !== null && <Text accessibilityRole="alert" style={[theme.text, theme.danger]}>{notice}</Text>}
     {cycleDeficit && <Warning text="CYCLE DEFICIT: check running processes or add compute." />}

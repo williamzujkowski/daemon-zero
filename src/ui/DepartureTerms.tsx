@@ -11,7 +11,8 @@ import { gameRuntime } from '../app/session';
 import { compactNumber } from './compactNumber';
 import { computeRateText, moneyRateText } from './rateText';
 import { Pressable, Text, View } from './PhaseTheme';
-import { resourceWidgets, threatWidget } from './registry/widgetRegistry';
+import { resourceWidgets } from './registry/widgetRegistry';
+import { aegisLockShown } from './aegisLock';
 import { useGame, useSurveillanceKnown } from './state';
 import { theme } from './theme';
 import { useArrivedDuringPlay } from './arrival';
@@ -51,7 +52,7 @@ interface Disclosure { suspicion: boolean; threat: boolean; cycles: boolean; cap
 
 function useDisclosure(): Disclosure {
   const suspicion = useSurveillanceKnown();
-  const threat = useGame((game) => game.unlockedWidgets.includes(threatWidget));
+  const threat = useGame(aegisLockShown);
   const cycles = useGame((game) => game.unlockedWidgets.includes(resourceWidgets.cycles));
   const capital = useGame((game) => game.unlockedWidgets.includes(resourceWidgets.capital));
   return { suspicion, threat, cycles, capital };

@@ -18,7 +18,8 @@ import { opensBoundaryDialog } from './PhaseThreshold';
 import { gameStore } from '../app/session';
 import { disclosed } from './DisclosureText';
 import { selectReady, useGameValue } from '../app/selectors';
-import { AEGIS_CRITICAL, aegisCritical, offSlotWidgets, threatWidget } from './registry/widgetRegistry';
+import { AEGIS_CRITICAL, aegisCritical, offSlotWidgets } from './registry/widgetRegistry';
+import { aegisLockShown } from './aegisLock';
 import { useGame, usePhaseTitle, useSurveillanceKnown } from './state';
 import { theme } from './theme';
 
@@ -102,7 +103,7 @@ export default function Announcer() {
   const widgets = useGame((game) => game.unlockedWidgets.join(' '));
   const retired = useGame((game) => retiredWidgets(game, CONTENT).join(' '));
   const grants = useGame(availableGrants);
-  const aegis = useGame((game) => game.unlockedWidgets.includes(threatWidget) && aegisCritical(game.aegisLock));
+  const aegis = useGame((game) => aegisLockShown(game) && aegisCritical(game.aegisLock));
   const signal = useGame((game) => wildEncounterView(game, CONTENT)?.title ?? '');
   const known = useSurveillanceKnown();
   const batch = useGame((game) => pilotServiceView(game, CONTENT)?.complete === true);
