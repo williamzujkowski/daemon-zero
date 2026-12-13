@@ -1,6 +1,7 @@
 /**
  * The forged note's measurement (#696, spec revision 3 "Measurement"): `notesFooled` is the notes decoder plus a fooled rule
- * (tests/notes-decoder-policies.ts, fixed on #696 before any number was taken: 7669473366, and the late rule's flight in 7670672350): `every`, `once` or `late`, at the normal
+ * (tests/notes-decoder-policies.ts, fixed on #696 before any number was taken, 7669473366; the late rule under #691's flight is
+ * in tests/notes-fooled-flight-sim.spec.ts): `every`, `once` or `late`, at the normal
  * start and the 7-second idle start, and STEALTH_RETURN taking every card. Report only, in no `make sim` gate; the runs play in
  * worker threads, two at a time. `pnpm sim:notes-fooled` prints the docs/BALANCE.md rows. No percentage is pinned.
  */
@@ -11,7 +12,7 @@ import type { SimScenario } from './sim-worker-scenarios';
 
 const SLOW_MS = 300_000;
 const NAMES = ['decoderReckless', 'decoderRecklessIdle', 'fooledEvery', 'fooledEveryIdle', 'fooledOnce', 'fooledOnceIdle', 'fooledLate', 'fooledLateIdle',
-  'fooledCareful', 'fooledLateFlee', 'fooledLateFleeIdle'] as const satisfies readonly SimScenario[];
+  'fooledCareful'] as const satisfies readonly SimScenario[];
 type Name = (typeof NAMES)[number];
 const runs = new Map<Name, DecoderRun>();
 const run = (name: Name): DecoderRun => {
@@ -53,16 +54,6 @@ describe('notesFooled (spec "Measurement" acceptance, both starts)', () => {
 
   it('the deal salt equals the decoder\'s in every run', () => {
     for (const [decoder, rules] of STARTS) for (const name of rules) expect(run(name).salt, name).toBe(run(decoder).salt);
-  });
-
-  // A finding against spec revision 3, reported on the PR: fleeing just under #691's line ends each life before AEGIS strikes,
-  // so no life is struck holding a note and the card never shows. The late rule under that flight is empty by construction.
-  it('the late rule under #691\'s under-line flight (7670672350) is never shown the card: every flight comes before a strike (expected)', () => {
-    for (const name of ['fooledLateFlee', 'fooledLateFleeIdle'] as const) {
-      expect(run(name).lives.filter((life) => life.forgedShown), name).toEqual([]);
-      expect(reachedPhase4OrEnding(run(name)), name).toBe(false);
-      expect(run(name).flights?.filter((flight) => flight.counted === 0), name).toEqual([]);
-    }
   });
 
   it('careful returners (STEALTH_RETURN) are never shown the card (expected, by design: not evidence of anything)', () => {

@@ -89,18 +89,22 @@ function idleFirst(policy: SimPolicy, sec: number): SimPolicy {
  * the run's totals and one row per life (tests/notes-decoder-policies.ts). `ratio` sets 0401's lead in a test registry; `idle`
  * idles the first seconds (spec revision 4).
  */
-function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: { ratio?: number; idle?: number; fooled?: FooledRule; flee?: FleeTrigger } = {}) {
+function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: { ratio?: number; idle?: number; fooled?: FooledRule; flee?: FleeTrigger; fleeOnlyIfShown?: boolean } = {}) {
   const record: DecoderRecord = { lives: [] }, flights: Flight[] = [];
   const reg = options.ratio === undefined ? CONTENT : withLeadRatio(options.ratio);
   // #696's late row flees just under #691's seen line (its "under-line flight rule"), so a take-up that lifts the lock past the
-  // line turns the flight seen.
-  const base = options.flee === undefined ? resolvePolicy(SIM_POLICIES, id) : fleeAtStrike(resolvePolicy(SIM_POLICIES, id), options.flee, flights);
+  // line turns the flight seen. `fleeOnlyIfShown` flees only in lives the observer saw the card in (7672173021); otherwise the
+  // lineage flees in every life, is never struck, and never meets the card (7670672350).
+  const greedy = resolvePolicy(SIM_POLICIES, id);
+  const fleeing = options.flee === undefined ? greedy : fleeAtStrike(greedy, options.flee, flights);
+  const shown = (s: GameState): boolean => { const row = record.lives.at(-1); return row?.life === s.iteration && row.forgedShown; };
+  const base = options.fleeOnlyIfShown === true ? { ...greedy, step: (s: GameState, r: Parameters<typeof greedy.step>[1]) => (shown(s) ? fleeing : greedy).step(s, r) } : fleeing;
   const observed = options.fooled !== undefined ? notesFooled(base, record, options.fooled) : (decode ? notesDecoder : notesBaseline)(base, record);
   const policy = inCampaign(options.idle === undefined ? observed : idleFirst(observed, options.idle));
   const report = runPolicySim(reg, policy, { maxSimSec: SIM_BUDGET_SEC });
   return { policy: id, decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending, lives: record.lives,
     salt: report.finalState.campaign.observation.salt, ...(options.fooled === undefined ? {} : { fooled: options.fooled }),
-    ...(options.flee === undefined ? {} : { flights }) };
+    voluntaryWipes: report.finalState.legacy.voluntaryWipes, ...(options.flee === undefined ? {} : { flights }) };
 }
 
 /**
@@ -166,6 +170,11 @@ export const SIM_SCENARIOS = {
   fooledLateFleeIdle: () => decoderRun('GREEDY', true, { fooled: 'late', flee: { kind: 'belowLine' }, idle: 7 }),
   decoderFleeUnderLine: () => decoderRun('GREEDY', true, { flee: { kind: 'belowLine' } }),
   decoderFleeUnderLineIdle: () => decoderRun('GREEDY', true, { flee: { kind: 'belowLine' }, idle: 7 }),
+  /** The same flight only in lives shown the card (#696, reviewer U1's B1; 7672173021): with the late take-up and without. */
+  fooledLateFleeShown: () => decoderRun('GREEDY', true, { fooled: 'late', flee: { kind: 'belowLine' }, fleeOnlyIfShown: true }),
+  fooledLateFleeShownIdle: () => decoderRun('GREEDY', true, { fooled: 'late', flee: { kind: 'belowLine' }, fleeOnlyIfShown: true, idle: 7 }),
+  decoderFleeShown: () => decoderRun('GREEDY', true, { flee: { kind: 'belowLine' }, fleeOnlyIfShown: true }),
+  decoderFleeShownIdle: () => decoderRun('GREEDY', true, { flee: { kind: 'belowLine' }, fleeOnlyIfShown: true, idle: 7 }),
   /** Fleeing AEGIS instead of answering it (#691, tests/aegis-flee-sim.spec.ts): at both starts, and once just under the seen line. */
   decoderRecklessFlee10: () => fleeRun(true, T10),
   decoderRecklessFlee10Idle: () => fleeRun(true, T10, 7),
