@@ -6,6 +6,7 @@
 import type { Insurance } from '../content/schemaInsurance';
 import { compactAmount, quantityReadout, type Cover, type WipePreview } from '../engine';
 import { sharePercent } from './carryText';
+import { aegisLockTenths } from './aegisLock';
 
 const KIND_WORD: Record<'UPGRADE' | 'OPERATIVE', string> = { UPGRADE: 'upgrade', OPERATIVE: 'operative' };
 
@@ -55,7 +56,7 @@ export function wipeKeepsText(preview: WipePreview): string {
 /** AEGIS's reading as the HUD has it: the lock, the strike point now, and whether AEGIS hunts in this phase at all. */
 export interface AegisReading { lock: number; strikeAt: number; hunting: boolean }
 
-/** A figure in whole tenths, rounded one way; float noise below a millionth is dropped first, so 0.65 x 96 is 624. */
+/** The line in whole tenths, rounded one way; float noise below a millionth is dropped first, so 0.65 x 96 is 624. */
 function tenthsOf(value: number, round: 'floor' | 'ceil'): number {
   return Math[round](Number((value * 10).toFixed(6)));
 }
@@ -63,14 +64,15 @@ const shown = (tenths: number): string => (tenths / 10).toFixed(1);
 
 /**
  * What planning the wipe adds over a forced one: the share bonus, and no probe hardening unless AEGIS watches (#691). The
- * line is rounded toward the reading's side, and the reading is clamped to its side of the shown line, so the two never
- * contradict `preview.seen` (#697). Before AEGIS hunts the #498 sentence stands alone: a wipe cannot be seen then, and the
+ * reading is the HUD's, and the line is rounded toward the reading's side. Within half a tenth under the line the HUD's
+ * rounding reaches the line, so there the unseen reading shows one tenth under it: the two never contradict
+ * `preview.seen` (#697). Before AEGIS hunts the #498 sentence stands alone: a wipe cannot be seen then, and the
  * line would name a hunter not yet met.
  */
 export function plannedText(preview: Pick<WipePreview, 'seen' | 'seenAtLock'>, aegis: AegisReading, understandingBonus: number, capitalBonus: number): string {
   const keeps = 'Over a forced wipe, a planned one keeps an extra ' + sharePercent(understandingBonus) + ' of Understanding and an extra ' +
     sharePercent(capitalBonus) + ' of any capital a trust or wallet holds,';
-  const reading = tenthsOf(aegis.lock, 'floor'), strike = String(aegis.strikeAt);
+  const reading = aegisLockTenths(aegis.lock), strike = String(aegis.strikeAt);
   if (preview.seen) {
     const line = tenthsOf(preview.seenAtLock, 'floor');
     return keeps + ' but AEGIS\'s lock is at ' + shown(Math.max(reading, line)) + ' of ' + strike + '%, past ' + shown(line) +

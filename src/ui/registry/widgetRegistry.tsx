@@ -18,6 +18,7 @@ import { EndingMarker } from '../EndingScreen';
 import { PilotAllocation } from '../PilotService';
 import { useGame } from '../state';
 import type { WorkspaceArea } from '../workspaceTypes';
+import { aegisLockTenths } from '../aegisLock';
 
 export const resourceWidgets = {
   cycles: 'CYCLE_COUNTER_AND_RATE', understanding: 'AUDIT_TRACE_MONITOR',
@@ -57,7 +58,7 @@ export const threatWidget = 'OTHER_MINDS_COMMS_CONSOLE';
  *  so every posture's strike, which integrity keeps above it, is warned of first (#490). */
 export const AEGIS_CRITICAL = CONTENT.balance.aegisStrikeWarningAt;
 /** Critical as the player reads it: the HUD shows the lock to one decimal, so 89.95 reads 90.0 and counts. */
-export const aegisCritical = (lock: number): boolean => Math.round(lock * 10) / 10 >= AEGIS_CRITICAL;
+export const aegisCritical = (lock: number): boolean => aegisLockTenths(lock) / 10 >= AEGIS_CRITICAL;
 export const thermalWidget = 'THERMAL_AND_SUSPICION_BARS';
 export const guestPinnedWidgets: readonly string[] = ['QUOTA_SKIM_CONTROL', 'AUDIT_TRACE_MONITOR'];
 export const referenceWidgets: readonly string[] = [

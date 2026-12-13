@@ -87,7 +87,8 @@ describe('contingency insurance in the CONTINGENCY pane (#498)', () => {
 });
 
 // #691: the confirmation states the seen line in lock points with the current reading, and the numbers never contradict
-// whether AEGIS watches the wipe: the reading is floored to 0.1 and the line rounded to 0.1 toward the reading's side.
+// whether AEGIS watches the wipe: the reading is the HUD's (nearest 0.1, #697), held to its side of the line, and the line
+// is rounded to 0.1 toward the reading's side.
 describe('the planned sentence states the seen line (#691)', () => {
   const text = (seen: boolean, seenAtLock: number, lock: number, strikeAt: number, hunting = true) =>
     plannedText({ seen, seenAtLock }, { lock, strikeAt, hunting }, BONUS.understandingShare, BONUS.capitalShare);
@@ -107,7 +108,7 @@ describe('the planned sentence states the seen line (#691)', () => {
 
   it('a line between tenths rounds toward the reading, so neither side contradicts the other', () => {
     expect(text(false, 60.45, 60.42, 93)).toContain('under 60.5 of its 93% strike; it reads 60.4 now.');
-    expect(text(true, 60.45, 60.46, 93)).toContain('at 60.4 of 93%, past 60.4:');
+    expect(text(true, 60.45, 60.46, 93)).toContain('at 60.5 of 93%, past 60.4:');
   });
 
   // #697 N1: within a millionth of the line, both sides used to show the same tenth ("under 62.4 … it reads 62.4 now").
@@ -138,6 +139,22 @@ describe('the planned sentence states the seen line (#691)', () => {
         }
       }
     }
+  });
+
+  // #697 N3: the HUD rounds the lock to the nearest tenth; the dialog used to floor it, so 40.06 read 40.1 and 40.0.
+  it('the reading rounds as the HUD does, away from the line', () => {
+    expect(text(false, 65, 40.06, 100)).toContain('it reads 40.1 now.');
+    expect(text(false, 65, 40.04, 100)).toContain('it reads 40.0 now.');
+    expect(text(true, 65, 90.06, 100)).toContain('lock is at 90.1 of 100%');
+  });
+
+  it('the confirmation reads the lock the HUD shows', async () => {
+    const view = await mountM4('phase-3-aegis-90');
+    act(() => { gameStore.initialize({ ...game(), aegisLock: 40.06 }, 0, null); });
+    view.click('wipe-button');
+    expect(view.find('aegis-hud')?.textContent).toContain('40.1 / 100%');
+    expect(view.find('wipe-dialog')?.textContent).toContain('it reads 40.1 now.');
+    view.close();
   });
 
   it('before AEGIS hunts, the sentence is the #498 one alone', () => {
