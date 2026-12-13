@@ -1138,7 +1138,7 @@ next instance reads both on the run table.
   design shipped in PR #663 (`2888bd0`). It was approved as change B0 of model card spec revision 5 on #675 (spec
   comment 7664394353; design approvals by reviewers M3, 7664367642, and M4, 7664387931; the leak was found in M3's
   record 7664256182). Her opening line still reads any kept earlier iteration, window-kept ones included; that is
-  out of scope here and tracked as its own issue.
+  out of scope here and tracked as #688.
 
 ### What slice 02 ships (#667)
 
