@@ -61,6 +61,9 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // Eight ten-hour campaigns in worker threads, two at a time (#682, spec revision 4): 77 s in CI on PR #683's head 28b0ab9
   // (115 s wall alone on a 2-core container).
   'tests/notes-decoder-sim.spec.ts': 83,
+  // Eleven ten-hour fleeing campaigns in worker threads, two at a time (#691): 69 s wall alone on a 2-core container without
+  // coverage, against 115 s for notes-decoder-sim's eight there; scaled from that file's CI figure. Refresh from CI.
+  'tests/aegis-flee-sim.spec.ts': 55,
   // The re-pin guard's two reckless 4 h runs in worker threads (#682): 7.8 s in CI on PR #683's head 28b0ab9.
   'tests/sim-repin-guard.spec.ts': 8,
   // Hosted medians from tests/shard-measurements.json (#669), first listed by the near-limit pass. Most of these spend their
