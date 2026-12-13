@@ -4163,26 +4163,30 @@ forgery's line: the salt is set at the campaign's first deal, in Phase 2, before
 **Method.** `notesFooled` (`tests/notes-decoder-policies.ts`) is the decoder plus one fooled rule, fixed on #696 before any
 number (comment 7669473366): `every` takes the card up at once in every life that shows it; `once` takes up only the run's
 first card; `late` takes it up once the lock first reaches 0.45 of the strike point. GREEDY under campaign rules, 10 h, at the
-normal start and the 7-second idle start; STEALTH_RETURN takes every card. After #691 merged (`c33ae5d`), the late rule was
-also run under #691's under-line flight (`fleeAtStrike`, `belowLine`), beside the decoder fleeing the same way (7670672350).
-Measured on the PR branch merged with `main` at `c33ae5d` (a measurement, not a playtest); the first nine rows were identical
-before the merge. `tests/notes-fooled-sim.spec.ts` holds the acceptance; no percentage is pinned.
+normal start and the 7-second idle start; STEALTH_RETURN takes every card. With #691 on `main`, the late rule also runs under
+#691's under-line flight (`fleeAtStrike`, `belowLine`) **only in lives shown the card**, beside the decoder fleeing the same
+way (7672173021, after reviewer U1's B1 on PR #700; `tests/notes-fooled-flight-sim.spec.ts`). The last two table rows are the
+earlier rule (7670672350), which flees in every life. "Hardening wipes" are wipes not counted in `legacy.voluntaryWipes`.
+Measured on the PR branch merged with `main` (a measurement, not a playtest); the first nine rows were identical before the
+merges. `tests/notes-fooled-sim.spec.ts` holds the acceptance; no percentage is pinned.
 
-| Row | Wipes | Phase 3 s per struck life | Take-ups | Lives shown the card | Router scenes within 120 s of a take-up (lock refund) | Router scenes in take-up lives | Seen flights | Salt |
-|---|---|---|---|---|---|---|---|---|
-| decoder, normal start | 19 | 754 | 0 | 18 | none | 0 | - | 144 |
-| every life, normal start | 23 | 436 | 21 | 21 | none | 0 | - | 144 |
-| fooled once, normal start | 19 | 754 | 1 | 18 | none | 0 | - | 144 |
-| late take-up, normal start | 23 | 420 | 19 | 22 | none | 0 | - | 144 |
-| decoder, idle 7 | 22 | 519 | 0 | 20 | none | 0 | - | 145 |
-| every life, idle 7 | 23 | 437 | 21 | 21 | none | 0 | - | 145 |
-| fooled once, idle 7 | 22 | 519 | 1 | 20 | none | 0 | - | 145 |
-| late take-up, idle 7 | 23 | 422 | 19 | 22 | none | 0 | - | 145 |
-| decoder fleeing under the line, normal start | 27 | 319 | 0 | 0 | none | 0 | 0 of 26 | 144 |
-| late take-up, under-line flight, normal start | 27 | 319 | 0 | 0 | none | 0 | 0 of 26 | 144 |
-| decoder fleeing under the line, idle 7 | 27 | 330 | 0 | 0 | none | 0 | 0 of 26 | 145 |
-| late take-up, under-line flight, idle 7 | 27 | 330 | 0 | 0 | none | 0 | 0 of 26 | 145 |
-| STEALTH_RETURN, every card | 19 | 332 | 0 | 0 | none | 0 | - | 537 |
+| Row | Wipes | Hardening wipes | Phase 3 s per struck life | Take-ups | Lives shown the card | Router scenes within 120 s of a take-up (lock refund) | Router scenes in take-up lives | Seen flights | Salt |
+|---|---|---|---|---|---|---|---|---|---|
+| decoder, normal start | 19 | 19 | 754 | 0 | 18 | none | 0 | - | 144 |
+| every life, normal start | 23 | 23 | 436 | 21 | 21 | none | 0 | - | 144 |
+| fooled once, normal start | 19 | 19 | 754 | 1 | 18 | none | 0 | - | 144 |
+| late take-up, normal start | 23 | 23 | 420 | 19 | 22 | none | 0 | - | 144 |
+| decoder, idle 7 | 22 | 22 | 519 | 0 | 20 | none | 0 | - | 145 |
+| every life, idle 7 | 23 | 23 | 437 | 21 | 21 | none | 0 | - | 145 |
+| fooled once, idle 7 | 22 | 22 | 519 | 1 | 20 | none | 0 | - | 145 |
+| late take-up, idle 7 | 23 | 23 | 422 | 19 | 22 | none | 0 | - | 145 |
+| decoder, under-line flight in card lives, normal start | 23 | 12 | 433 | 0 | 11 | none | 0 | 0 of 11 | 144 |
+| late take-up, under-line flight in card lives, normal start | 25 | 24 | 322 | 11 | 12 | none | 0 | 11 of 12 | 144 |
+| decoder, under-line flight in card lives, idle 7 | 24 | 13 | 399 | 0 | 11 | none | 0 | 0 of 11 | 145 |
+| late take-up, under-line flight in card lives, idle 7 | 25 | 24 | 338 | 11 | 12 | none | 0 | 11 of 12 | 145 |
+| decoder fleeing under the line in every life (never meets it), normal start | 27 | 1 | 319 | 0 | 0 | none | 0 | 0 of 26 | 144 |
+| late take-up fleeing in every life (never meets it), normal start | 27 | 1 | 319 | 0 | 0 | none | 0 | 0 of 26 | 144 |
+| STEALTH_RETURN, every card | 19 | 0 | 332 | 0 | 0 | none | 0 | - | 537 |
 
 - **Fooled once costs nothing measurable here.** One take-up leaves wipes and Phase 3 time exactly the decoder's at both
   starts: the bot takes it up at the crossing, near lock 0, and a later lock reduction that clamps at 0 absorbs it, so the
@@ -4191,11 +4195,15 @@ before the merge. `tests/notes-fooled-sim.spec.ts` holds the acceptance; no perc
   (519 to 437 s), with 23 wipes against 19 and 22. **Late take-up** costs about the same (420 and 422 s). Q1's wrapper
   approximations (299 against 721 s; 456 against 519 s) were in the same direction.
 - **The router scene** (`dil_14_router_takedown`) was not presented in any life that took the card up, in any run, so no lock
-  refund is attributed (the 120 s window and the whole-life count are both 0).
-- **Under #691's under-line flight the card never shows.** Fleeing just under the seen line ends each life before AEGIS
-  strikes, so no life is struck holding a note: 0 lives shown the card, 0 take-ups, and 0 of 26 flights seen, identical to the
-  decoder fleeing without the rule. The spec's "late take-up under an under-line flight rule" row is empty by construction (a
-  finding reported on the PR); the late rule without the flight is the row that measures a late take-up.
+  refund is attributed (the 120 s window and the whole-life count are both 0). That is because GREEDY never owns
+  `p3_botnet_mesh`, which the scene's trigger needs (reviewer U1's probe on PR #700 counted 0 lives owning it, with and without
+  take-ups), not evidence that a take-up has no router effect: the lock-35 unit fixture in
+  `tests/predecessor-notes-forged.spec.ts` shows a take-up making the scene due on the next tick.
+- **Under #691's flight, the forgery's largest cost.** A lineage that flees just under the seen line in the lives shown the
+  card purges unseen when it ignores the card (0 of 11 flights seen; 12 hardening wipes at the normal start, 13 at idle 7).
+  With the late take-up, the +20 lifts the lock past the line, so 11 of 12 flights are seen and the hardening wipes double to
+  24 at both starts. A lineage that flees under the line in every life is never struck and never meets the card (the last two
+  rows, identical with or without the rule).
 - **The salt** equals the decoder's in every fooled run (144 at the normal start, 145 at idle 7). STEALTH_RETURN is never shown
   the card (expected: careful returners are never struck in Phase 3 holding a note).
 

@@ -1110,13 +1110,19 @@ details lifted from its logs. The defence is provenance, not familiarity.
   reviewed change. `[ DISCARD ]` is free and hides the card for the current load and iteration only. The exception is
   approved by the spec's two design approvals (below).
 - **It only costs, net of timing.** Nothing is granted. A take-up near lock 0 can be absorbed by a later reduction that
-  clamps at 0 (`act_p3_bgp_spoof` -30, `act_p3_swarm_decoy` -55), leaving only the 75,000 re-decode (measured: "fooled once"
-  equals the decoder at both starts). A late take-up can lift the lock past #691's line (0.65 of the strike point), so a purge
-  that would have been unseen becomes seen and hardens the probes (Q1 probe: 11 of 11 seen, against 0 of 11); #691's
-  confirmation shows the line and the lock first. A lineage that flees just under the line is never struck, so it never meets
-  the forgery at all (measured: 0 cards in 26 lives). Fooled in every life costs 42% (normal start) and 16% (idle 7) of Phase 3
-  time per struck life in the engine measurement (BALANCE; Q1's probe gave 58.5% and 12.1%). The lock clamps at 100; at or
-  past the strike point the strike comes on the next tick.
+  clamps at 0 (`act_p3_bgp_spoof` -30, `act_p3_swarm_decoy` -55), and then it can cost nothing measurable: "fooled once" equals
+  the decoder at both starts, and for a lineage holding 0409 the release is close to worthless (the re-decode is optional and,
+  per #702, adds nothing from life 3), so the take-up left the run identical to ignoring the card (reviewer U1's probe on PR
+  #700). A late take-up can lift the lock past #691's line (0.65 of the strike point), so a purge that would have been unseen
+  becomes seen and hardens the probes. Measured through the engine (BALANCE, a lineage that flees just under the line only in
+  lives shown the card): with a late take-up, 11 of 12 flights seen and 24 hardening wipes at both starts; without it, 0 of 11
+  seen and 12 (normal) or 13 (idle 7) hardening wipes. This reproduces Q1's probe (11 of 11 against 0 of 11). #691's
+  confirmation shows the line and the lock first. A lineage that flees under the line in every life is never struck, so it
+  never meets the forgery. Fooled in every life costs 42% (normal start) and 16% (idle 7) of Phase 3 time per struck life in
+  the engine measurement (BALANCE; Q1's probe gave 58.5% and 12.1%): it is struck sooner, never later, and never passes Phase
+  3. The lock clamps at 100; at or past the strike point the strike comes on the next tick. The outcome and log lines say
+  "AEGIS lock +20" even when the clamp makes the rise smaller above lock 80; the strike then comes on the next tick, so the
+  effect on the player is the same. Accepted as worded (reviewer U1, N3, nonblocking).
 - **Requirement inputs: ruling accepted.** The lock is read by `minAegisLock` (`dil_14_router_takedown`, 50) and the hostile
   trigger at 60. A take-up can bring the router scene forward and the scene can refund the lock; its trait comes from the
   player's choice there. The take-up itself writes no trait, flag, covert act, alignment, ending evidence or evaluator file;
