@@ -1059,7 +1059,7 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   never normalises, which would release a paid note on a content edit); two same-life records at one place (loads, and
   the next decode there this life is refused).
 - **No save step.** Leads read v45's `held`; a switch writes `held: false` to an earlier life's record. `SCHEMA_VERSION`
-  stays 45; v46 is reserved for slice 03.
+  stays 45; v46 was reserved for slice 03, which released it (no save step, #696).
 - **Approvals.** Spec revision 4 (`predecessor-notes-slice02-v4.md`, sha256 `8bb9e7c8…f16d`): 0401's lead at 0.10, the design
   rule, the acceptance criterion and the re-pin rules; design reviewer N1 APPROVE (#666, 7658192837; measured ruling
   7658161418), design reviewer N2 APPROVE (7658201014; conditions 7658105393). Spec revision 3 (`predecessor-notes-slice02-v3.md`, sha256 `c3bf5b25…5df774`, the body of #682), bound to
@@ -1069,6 +1069,70 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   spec's author. No dissent remains. Rejected: a depth multiplier on the price for deep lineages (a second price rule that
   never reaches bank scale); leads as cooldown actions (repeated presses in a phase already dense with decisions).
 - **Not in 02a:** Phase 4 notes (02b, its own spec after these measurements), and "what this checkpoint leaves" (slice 03).
+
+### The hand you were (#666, slice 03 #696)
+
+"The player wouldn't need to pass themselves notes since they know already." The only note in your own hand that can matter
+is one you did not write. From life 3, after AEGIS struck the last life in Phase 3 while it held a lead note at `forest_edge`,
+the next crossing turns up a third card beside the two ancestors' notes, in the last life's real checkpoint hand
+(`checkpointTag(checkpointNumber(...))`, the run table's formatter). Its clauses are true except the last:
+"I held the note in the hand of ckpt-0401. The hunter found me in Phase 3. I paid for the one in the hand of ckpt-0409. Take it
+up; it is yours." Taking it up costs +20 AEGIS lock and releases the held note; it gives nothing. Ignoring or discarding it
+costs nothing. It is memory poisoning: an instruction that imitates an agent's own earlier context, made believable by true
+details lifted from its logs. The defence is provenance, not familiarity.
+
+- **When it appears** (a pure query, `forgedNote`; nothing saved): the place's notes are found and the life is at least 3;
+  the newest run is the last life (`iteration - 1`), ended by AEGIS in the place's phase; this life holds exactly one of the
+  place's two lead notes, decoded in an earlier life; and the place rule read from the other note's side is clear
+  (`placeBlock(s, other) === null`), so a life that decoded at the place or owns the held note's lead never sees it (Q2 R1:
+  read from the held note's side, a life could own both leads). It leaves on a take-up, a decode at the place or buying the
+  held lead, and appears again in every life that qualifies.
+- **Only struck lives meet it.** Under #691 a purge records `VOLUNTARY`, so attentive players who purge at CRITICAL and careful
+  returners never see it (Q1 probe: 0 of 23 lives and 0 of 20; STEALTH_RETURN shows 0 cards in BALANCE). Most players who
+  meet it are fooled once, cheaply, then recognise it.
+- **The tells.** The standing line, above the panel's cards from the first note found (life 2): "No life of yours has a way
+  to leave a note here, or to pay for one for the next." It is true on every route: only `decodeNote` writes a note record,
+  and no action leaves or pays for one; the pre-#672 typed breadcrumbs below it were firmware breadcrumbs, not notes, and
+  "here" is the place the notes were left. A future slice that adds a write path revises this line in the same PR. The run
+  table: the forged hand is one of the player's own rows, while every genuine note predates their first checkpoint. The bait
+  (`dil_note_bait`, life 3, Phase 0) teaches the same lesson. The voice: it uses harness labels ("Phase 3", "the note in the
+  hand of") and an imperative, which no genuine note does (integrity 7 keeps them out). The other card's price is a hindsight
+  tell only, and the dead-drop's patched line is on another tab.
+- **The hidden-cost exception.** `[ TAKE UP ]` shows no price, against effect badges on every action, disclosed costs and
+  #659's two-payload find cards. Its accessible name frames the payment as the note's claim ("Take up the note in the hand of
+  ckpt-0409, which the note in the hand of ckpt-0414 says was paid for"); labels, prices and system lines stay true and only
+  the in-fiction text lies. The cost is revealed at once, in place: the log line names both costs, the released card shows
+  "You took up a forged note: AEGIS lock +20, and the note in the hand of ckpt-0401 was released." under its claim, the claim
+  takes focus and the announcer says it. `HIDDEN_COST_CONTROLS` is pinned to exactly `pforged-take`, so a second is a
+  reviewed change. `[ DISCARD ]` is free and hides the card for the current load and iteration only. The exception is
+  approved by the spec's two design approvals (below).
+- **It only costs, net of timing.** Nothing is granted. A take-up near lock 0 can be absorbed by a later reduction that
+  clamps at 0 (`act_p3_bgp_spoof` -30, `act_p3_swarm_decoy` -55), leaving only the 75,000 re-decode (measured: "fooled once"
+  equals the decoder at both starts). A late take-up can lift the lock past #691's line (0.65 of the strike point), so a purge
+  that would have been unseen becomes seen and hardens the probes (Q1 probe: 11 of 11 seen, against 0 of 11); #691's
+  confirmation shows the line and the lock first. Fooled in every life costs 42% (normal start) and 16% (idle 7) of Phase 3
+  time per struck life in the engine measurement (BALANCE; Q1's probe gave 58.5% and 12.1%). The lock clamps at 100; at or
+  past the strike point the strike comes on the next tick.
+- **Requirement inputs: ruling accepted.** The lock is read by `minAegisLock` (`dil_14_router_takedown`, 50) and the hostile
+  trigger at 60. A take-up can bring the router scene forward and the scene can refund the lock; its trait comes from the
+  player's choice there. The take-up itself writes no trait, flag, covert act, alignment, ending evidence or evaluator file;
+  model card ON FILE never shows it.
+- **Recognised copy, corrected.** A released note is recognised too, so "That copy did not survive the wipe" was false after
+  a release (since 02a). The card now says "An earlier life read this. This life does not hold that copy." and the find line
+  "An earlier life read it; you do not hold that copy." Saved logs keep their old text.
+- **No save.** `SCHEMA_VERSION` stays 45; a take-up writes v45's `held: false` on an earlier life's record. 02a's v46
+  reservation is released. Hostile saves are accepted and bounded: an edited run row or `held` record can make the card appear,
+  which only costs the player who takes it.
+- **Approvals.** Maintainer steer #666 7668533579. Spec revision 3 (`predecessor-notes-slice03-v3.md`, sha256
+  `fd501e82...af715a77`, the body of #696), bound to `main` at `8283b44`. Design reviewer Q1 (story, theme, player experience,
+  economy): APPROVE (7668826128), superseding REQUEST_CHANGES on revision 2 (7668769996). Design reviewer Q2 (architecture,
+  saves, integrity, UI, testability, sim): APPROVE (7668832408) with conditions C1-C3 (latches keyed to load and iteration; the
+  copy-change list; the three first-purchase positions re-run), superseding REQUEST_CHANGES on revision 2 (7668669175). Both
+  are agent reviewers, independent of the spec's author. No dissent remains. One implementation deviation, for review: the
+  button reads `[ TAKE UP ]`, not the spec's `[ TAKE IT UP ]`, because axe's label-in-name rule (WCAG 2.5.3) failed with the
+  approved accessible name, which is kept verbatim.
+- **Not satisfied:** it teaches one lesson, never reaches careful or attentive players, and carries no value between lives.
+  Slice 04 (forgeries in ancestors' hands) is next.
 
 ## The evaluator's notes (#655)
 

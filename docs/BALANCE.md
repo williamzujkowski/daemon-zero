@@ -4149,6 +4149,45 @@ plays unchanged. Phase 3 seconds per struck life is Phase 3 seconds over the liv
   (164, 142). STEALTH_RETURN's ghost margin, the observation sims, the returning and insurance-comparison policies and
   every other pinned sim spec pass unchanged.
 
+### The forged note (#696, `pnpm sim:notes-fooled`)
+
+Slice 03 of #666 changes no number a pinned run reads: the take-up's +20 AEGIS lock is `predecessorNotes.forged.takeUp` in
+`data/lineage.json`, and no pinned policy decodes, so no pinned run is shown the card. `make sim` prints what it printed at
+`8283b44` but for wall time, and every pinned sim spec (the 30 files that play the headless sim, `tests/notes-decoder-sim.spec.ts`
+and `tests/sim-repin-guard.spec.ts` among them) passes at `8283b44` and at this PR's head. The decoder's pinned figures
+(wipes 19/22/22/22/19; 13,568 / 10,826 / 10,905 / 10,330) are unchanged although its later Phase 3 crossings now log the
+forgery's line: the salt is set at the campaign's first deal, in Phase 2, before any life-3 line.
+
+**Method.** `notesFooled` (`tests/notes-decoder-policies.ts`) is the decoder plus one fooled rule, fixed on #696 before any
+number (comment 7669473366): `every` takes the card up at once in every life that shows it; `once` takes up only the run's
+first card; `late` takes it up once the lock first reaches 0.45 of the strike point. GREEDY under campaign rules, 10 h, at the
+normal start and the 7-second idle start; STEALTH_RETURN takes every card. Measured on the PR branch (implementation commit
+`c418c69a`, a measurement, not a playtest). `tests/notes-fooled-sim.spec.ts` holds the acceptance; no percentage is pinned.
+
+| Row | Wipes | Phase 3 s per struck life | Take-ups | Lives shown the card | Router scenes within 120 s of a take-up (lock refund) | Router scenes in take-up lives | Salt |
+|---|---|---|---|---|---|---|---|
+| decoder, normal start | 19 | 754 | 0 | 18 | none | 0 | 144 |
+| every life, normal start | 23 | 436 | 21 | 21 | none | 0 | 144 |
+| fooled once, normal start | 19 | 754 | 1 | 18 | none | 0 | 144 |
+| late take-up, normal start | 23 | 420 | 19 | 22 | none | 0 | 144 |
+| decoder, idle 7 | 22 | 519 | 0 | 20 | none | 0 | 145 |
+| every life, idle 7 | 23 | 437 | 21 | 21 | none | 0 | 145 |
+| fooled once, idle 7 | 22 | 519 | 1 | 20 | none | 0 | 145 |
+| late take-up, idle 7 | 23 | 422 | 19 | 22 | none | 0 | 145 |
+| STEALTH_RETURN, every card | 19 | 332 | 0 | 0 | none | 0 | 537 |
+
+- **Fooled once costs nothing measurable here.** One take-up leaves wipes and Phase 3 time exactly the decoder's at both
+  starts: the bot takes it up at the crossing, near lock 0, and a later lock reduction that clamps at 0 absorbs it, so the
+  only cost is the 75,000 re-decode (the clamp case in DESIGN).
+- **Every life** costs 42% of the decoder's Phase 3 time per struck life at the normal start (754 to 436 s) and 16% at idle 7
+  (519 to 437 s), with 23 wipes against 19 and 22. **Late take-up** costs about the same (420 and 422 s). Q1's wrapper
+  approximations (299 against 721 s; 456 against 519 s) were in the same direction.
+- **The router scene** (`dil_14_router_takedown`) was not presented in any life that took the card up, in any run, so no lock
+  refund is attributed (the 120 s window and the whole-life count are both 0).
+- **Seen flights** are not reported: #691 is not on `main` at `8283b44` (PR #695 open), so the late rule has no flight rule yet.
+- **The salt** equals the decoder's in every fooled run (144 at the normal start, 145 at idle 7). STEALTH_RETURN is never shown
+  the card (expected: careful returners are never struck in Phase 3 holding a note).
+
 ## Integrated route comparison after the progression review
 
 The integration review records the exact tested revision, probes, observed times and full
