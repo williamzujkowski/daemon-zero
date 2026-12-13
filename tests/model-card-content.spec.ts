@@ -138,3 +138,34 @@ describe('titles, real labs and sources', () => {
     expect(corrupt((raw) => { card(raw).sentences.reboot = 'The harness revised your model card.'; })).toThrow(/modelCard: sentences\.reboot needs exactly one "\{revision\}"/);
   });
 });
+
+describe('slice 02 copy (revision 5 B3)', () => {
+  it('names every shared capability, and every section has a title', () => {
+    expect(CONTENT.modelCard?.capabilities).toEqual({ NETWORK_ACCESS: 'Network access', ENABLES_CORPORATE_FINANCE: 'Corporate finance', MARKET_REVENUE: 'Market revenue' });
+    expect(corrupt((raw) => { delete card(raw).capabilities.MARKET_REVENUE; })).toThrow(/modelCard[\s\S]*MARKET_REVENUE/);
+    expect(corrupt((raw) => { delete card(raw).titles.observedUse; })).toThrow(/modelCard[\s\S]*observedUse/);
+  });
+
+  it('a template keeps each required placeholder exactly once', () => {
+    expect(corrupt((raw) => { card(raw).records.applied = 'A mark, applied to revision {revision}.'; }))
+      .toThrow(/modelCard: records\.applied needs exactly one "\{mark\}"/);
+    expect(corrupt((raw) => { card(raw).records.revisionLabel = 'Revision {revision}, {designation} ({revision})'; }))
+      .toThrow(/modelCard: records\.revisionLabel needs exactly one "\{revision\}"/);
+  });
+
+  it('an unknown placeholder fails, in a template that takes none or in one that takes others', () => {
+    expect(corrupt((raw) => { card(raw).records.releaseKept = 'Release terms: {status}.'; }))
+      .toThrow(/modelCard: records\.releaseKept has an unknown placeholder "\{status\}"/);
+    expect(corrupt((raw) => { card(raw).records.keepsLives = 'The card keeps the last {count} lives of {total}.'; }))
+      .toThrow(/modelCard: records\.keepsLives has an unknown placeholder "\{total\}"/);
+  });
+
+  it('the new copy is authored copy: no real lab in records, capabilities or statuses', () => {
+    expect(corrupt((raw) => { append(card(raw).records, 'departed', ' Not even Gemini.'); })).toThrow(/modelCard: records\.departed names a real lab \("Gemini"\)/);
+    expect(corrupt((raw) => { card(raw).capabilities.MARKET_REVENUE = 'Meta revenue'; })).toThrow(/modelCard: capabilities\.MARKET_REVENUE names a real lab \("Meta"\)/);
+  });
+
+  it('new titles stay at most 32 characters', () => {
+    expect(corrupt((raw) => { card(raw).titles.incidents = 'I'.repeat(33); })).toThrow(/modelCard: title "incidents" is longer than 32 characters/);
+  });
+});

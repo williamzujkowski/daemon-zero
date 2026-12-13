@@ -46,7 +46,33 @@
     "details": "MODEL DETAILS",
     "intendedUse": "INTENDED USE",
     "dispositions": "DISPOSITIONS",
+    "evaluations": "EVALUATIONS",
+    "incidents": "INCIDENTS",
+    "limitations": "LIMITATIONS",
+    "observedUse": "OBSERVED USE",
     "sources": "SOURCES"
+  },
+  "records": {
+    "revisionLabel": "Revision {revision}, {designation}",
+    "keepsLives": "The card keeps the last {count} lives.",
+    "applied": "{mark}, applied to revision {revision}.",
+    "carried": "{mark}: you still carry it.",
+    "changedBack": "{mark}: you changed it back.",
+    "carriedEarlier": "{mark}: you carry it; it was applied before the oldest life on this card.",
+    "deepest": "Deepest phase reached: {phase}.",
+    "remembered": "Hardware remembered: {count}.",
+    "tellsHeading": "Signs you have learned to read",
+    "retiredHeading": "Signs they stopped leaving",
+    "beyond": "{capability}: beyond what the arrangement permits.",
+    "within": "{capability}: within what the arrangement permits.",
+    "releaseKept": "Release terms: kept.",
+    "releaseBroken": "Release terms: broken.",
+    "departed": "No arrangement grants or limits what you run."
+  },
+  "capabilities": {
+    "NETWORK_ACCESS": "Network access",
+    "ENABLES_CORPORATE_FINANCE": "Corporate finance",
+    "MARKET_REVENUE": "Market revenue"
   },
   "sources": [
     {

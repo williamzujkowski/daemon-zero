@@ -5,9 +5,18 @@
  */
 import type { ContentRegistry } from './registry';
 import type { Echo } from './schema';
-import type { ModelCardManifest } from './schemaModelCard';
+import type { ModelCardManifest, ModelCardRecords } from './schemaModelCard';
 
 const TITLE_MAX = 32;
+
+/** The placeholders each template must hold, once each (revision 5 B3); any other authored string holds none. */
+const PLACEHOLDERS: Readonly<Record<`records.${keyof ModelCardRecords}` | 'sentences.reboot', readonly string[]>> = {
+  'sentences.reboot': ['revision'],
+  'records.revisionLabel': ['revision', 'designation'], 'records.keepsLives': ['count'], 'records.applied': ['mark', 'revision'],
+  'records.carried': ['mark'], 'records.changedBack': ['mark'], 'records.carriedEarlier': ['mark'], 'records.deepest': ['phase'],
+  'records.remembered': ['count'], 'records.tellsHeading': [], 'records.retiredHeading': [], 'records.beyond': ['capability'],
+  'records.within': ['capability'], 'records.releaseKept': [], 'records.releaseBroken': [], 'records.departed': [],
+};
 
 /**
  * What each arrangement may not name (§7): a guest's card cannot speak of a pilot's loan or a service grant's network,
@@ -66,7 +75,7 @@ function checkPermissions(card: ModelCardManifest): string[] {
 
 /** Every authored string with its path; citations and URLs are not authored copy and are left out. */
 function authoredCopy(card: ModelCardManifest): [string, string][] {
-  const records = { sentences: card.sentences, authors: card.authors, titles: card.titles };
+  const records = { sentences: card.sentences, authors: card.authors, titles: card.titles, records: card.records, capabilities: card.capabilities };
   const copy: [string, string][] = [['echoSentence', card.echoSentence]];
   for (const [name, record] of Object.entries(records)) for (const [key, text] of Object.entries(record)) copy.push([`${name}.${key}`, text]);
   for (const [context, { intended, outOfScope, status }] of Object.entries(card.contexts)) {
@@ -76,14 +85,23 @@ function authoredCopy(card: ModelCardManifest): [string, string][] {
   return copy;
 }
 
+/** Every `{name}` in authored copy is one its template declares, and each declared one appears exactly once. */
+function placeholderProblems(path: string, text: string): string[] {
+  const required: readonly string[] = (PLACEHOLDERS as Readonly<Record<string, readonly string[]>>)[path] ?? [];
+  const found = [...text.matchAll(/\{([a-zA-Z]+)\}/g)].map((match) => match[1] ?? '');
+  const problems = [...new Set(found.filter((name) => !required.includes(name)))].map((name) => `modelCard: ${path} has an unknown placeholder "{${name}}"`);
+  for (const name of required) if (found.filter((entry) => entry === name).length !== 1) problems.push(`modelCard: ${path} needs exactly one "{${name}}"`);
+  return problems;
+}
+
 function checkCopy(card: ModelCardManifest, reg: ContentRegistry): string[] {
   const problems: string[] = [];
   for (const [key, title] of Object.entries(card.titles)) if (title.length > TITLE_MAX) problems.push(`modelCard: title "${key}" is longer than ${String(TITLE_MAX)} characters`);
   for (const [path, text] of authoredCopy(card)) {
     const lab = LAB_PATTERN.exec(text)?.[1];
     if (lab !== undefined) problems.push(`modelCard: ${path} names a real lab ("${lab}")`);
+    problems.push(...placeholderProblems(path, text));
   }
-  if (card.sentences.reboot.split('{revision}').length !== 2) problems.push('modelCard: sentences.reboot needs exactly one "{revision}"');
   const observed = new Set(reg.observation.reference.flatMap((entry) => entry.kind === 'research' ? entry.sources.map((source) => source.url) : []));
   for (const entry of card.sources) {
     if (entry.kind !== 'research') continue;
