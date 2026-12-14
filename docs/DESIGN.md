@@ -1067,6 +1067,15 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   Fleeing a watched strike is not an answer to it (#691): a purge taken with AEGIS's lock at or above 65% of its strike
   point is seen and hardens the probes, so a lineage that only flees, with 0401 held or without notes, stays in Phase 3
   (approved spec revision 2 on #691; docs/BALANCE.md).
+- **One early answer can be enough (#706; the maintainer accepted it as designed, 7702722778).** "The reckless decoder never
+  leaves Phase 3" holds for lineages that run weights escrow, which every pinned run does. A reckless lineage that never buys
+  escrow can leave Phase 3, with either note or none, after a single answer to AEGIS at the crossing: the entry spike lifts
+  suspicion to about 57, over GREEDY's alarm at 55, and if cycles reach `act_epi_intel`'s price before suspicion falls back
+  (a race the life's first wild encounter decides), its -40 lock answers the hunter; suspicion then decays to 0, AEGIS scans
+  at its base 0.03/s, and the Eidolon handshake and the router takedown clear the way to Phase 4. This is not a breach of
+  the rule above: the lineage answered the threat, and the lead plays no part (lead on and lead off end the same way; with
+  `act_epi_intel`'s lock effect removed the same run stays in Phase 3). A lineage that answers AEGIS once early and then
+  stays quiet may get through Phase 3. Rows and tests: docs/BALANCE.md, "A Phase 3 answer without escrow (#706)".
 - **Hostile and drifted saves.** Load runs no requirement check on owned nodes and reads no content place. Accepted and
   bounded: a save that owns a lead without its note (now reachable only by editing the save: one node worth about its
   price); a forged `held: true` (one lead); two held records at one place, forged or after a content edit that merges

@@ -4111,6 +4111,8 @@ every wipe of five runs (#692).
   #692; the 0.60 floor alone would keep 0.75).
 - **Reckless lineages: 0401's lead delays strikes; it does not remove the wall.** Holding 0401 and owning its lead from life
   4, GREEDY is struck 19 times instead of 22, spends 13,568 s in Phase 3 instead of 11,002 and never leaves it.
+  Every run here buys weights escrow; a lineage that never buys it can leave Phase 3 after one early answer to AEGIS,
+  with or without notes (#706, "A Phase 3 answer without escrow").
 
 0401's lead delays Phase 3 strikes and does not remove the wall. At 0.15 a reckless lineage escaped in the pinned run but not with the start shifted by 7 s (a cliff at 0.14 in one trajectory), so it ships at 0.10.
 
@@ -4337,6 +4339,65 @@ leaves 0.198 of room above the careful wipes and 0.164 below the flights.
 prints what it printed at `8283b44` but for wall time, and so do `run-sim-report`, `run-insurance-report`, `run-reading`,
 `run-note-ghost` and `run-notes-decoder` (diffed against a copy of `8283b44`), every pin holds, and no save changes (`SCHEMA_VERSION` 45; the
 counter keeps its type and narrows to "planned wipes AEGIS did not see").
+
+## A Phase 3 answer without escrow (#706)
+
+**"GREEDY never leaves Phase 3" holds only for lineages that run weights escrow.** Every reckless run pinned above buys
+escrow (`p2_weights_escrow`), and every one stays in Phase 3. On shipped content with only escrow removed, which plays as
+a lineage that never buys it, GREEDY can leave Phase 3 after one early answer to AEGIS and reach ENCLOSURE in about four
+hours, with either note or with none. The notes are not the cause. **The maintainer accepted this as designed** (#706,
+comment 7702722778): a lineage that answers AEGIS once early and then stays quiet may get through Phase 3. It is not a
+breach of the 02a rule ("A lead may delay a threat; it never removes a phase's wall for a lineage that does not answer the
+threat", DESIGN "Notes that open something"), because the lineage answered the threat and the lead plays no part: with the
+lead's effect removed, the outcome is the same.
+
+**Mechanism** (investigation on #706, comment 7697983832, at `ff69776`; reproduced here):
+- **The entry spike.** Crossing into Phase 3 by the breach lifts suspicion to about 57. GREEDY's `suspicionAlarm` is 55
+  (its `aegisAlarm` is 101), so while suspicion is at 55 or above the bot performs the action that lowers suspicion most.
+  That action is `act_epi_intel`: -10 suspicion, **-40 AEGIS lock**, 2.5e17 cycles and 7,000 U, 300 s cooldown.
+- **The race.** The action fires only if cycles reach 2.5e17 before suspicion decays under 55. The life's first wild
+  encounter decides that race: the campaign-wide encounter index cycles Canary, Hydra and Mercy in Phase 3, and in the
+  traced run Hydra's cycles windfall won it. Earlier lives set the index, so a note's spend, the deal salt or a 7-second idle at the start
+  can each flip the outcome. That is why the outcome differs by start and by note, not because of the lead.
+- **After the answer.** Suspicion decays to 0, and AEGIS then scans at its base 0.03/s. Canary-09 takes 8 lock points every
+  360 s, so the lock creeps up but slowly. The Eidolon handshake (`dil_08_eidolon_handshake`, -40) and the router
+  takedown (`dil_14_router_takedown`, -15) then clear the way to `p3_shell_company_finances` and Phase 4.
+- **The -40 is decisive.** With `act_epi_intel`'s `aegisLockDelta` removed in a test copy (its -10 suspicion kept), the
+  escaping run stays in Phase 3.
+- **Why escrow holds the wall** (the investigation's reading). Escrow's 0.75 keep makes the next life rich, so it spends
+  its cycles on Phase 3 nodes and stays loud.
+
+**Rows.** GREEDY under campaign rules for the 10 h budget, on `main` at `d5617fc`, played as the specs play them, outside
+coverage. This is a measurement, not a playtest. "No escrow" is `withoutEscrow()` in `tests/phase3-answer-policies.ts`:
+shipped content without the node that insures Understanding, with the notes manifest adjusted as `withoutInsurance` adjusts
+it; the other insuring nodes stay. "0401" and "0409" decode that note first and otherwise follow `decodeByRule`. "Lead off"
+empties the lead node's effects. "Idle 7" idles the first 7 s. The same rows were also played on PR #709's head `52bfb15`
+(0409's lead as a forced-wipe bonus). They match but for 0409 with the lead on, which reached ENCLOSURE at 4.10 h (normal
+start) and 4.13 h (idle 7).
+
+| Run | Normal start | Idle 7 | Life that left Phase 3: its answer |
+|---|---|---|---|
+| No escrow, no note | ENCLOSURE 4.06 h, 3 wipes | 20 wipes, peak Phase 3 | life 4: `act_epi_intel` at 1,028 s, lock 44.0 -> 4.0 |
+| No escrow, no note, `act_epi_intel` lock effect removed | 24 wipes, peak Phase 3 | - | none left Phase 3 |
+| No escrow, 0401, lead on / off | ENCLOSURE 4.20 / 4.20 h, 3 / 3 | ENCLOSURE 4.22 / 4.22 h, 3 / 3 | life 4: `act_epi_intel` (1,027 s: 44.0 -> 4.0; idle 7, 994 s: 36.7 -> 0) |
+| No escrow, 0409, lead on / off | ENCLOSURE 4.06 / 4.10 h, 3 / 3 | ENCLOSURE 4.14 / 4.15 h, 3 / 3 | life 4: `act_epi_intel` (as 0401) |
+| Shipped, no note | 22 wipes, peak Phase 3 (`baselineReckless`) | 22, peak Phase 3 | - |
+| Shipped, 0401 | 19, peak Phase 3 (`decoderReckless`) | 22, peak Phase 3 (`decoderRecklessIdle`) | - |
+| Shipped, 0409 | 22, peak Phase 3 | 22, peak Phase 3 | - |
+
+**Pinned shapes** (not counts; the escape is not pinned as wanted):
+- `tests/phase3-answer-lead-sim.spec.ts` (test a): without escrow, lead on and lead off reach the same deepest phase and
+  ending, for 0401 and 0409 at both starts.
+- `tests/phase3-answer-lock-sim.spec.ts` (test b): in every no-escrow run, every life that goes past Phase 3 first performed
+  a lock-lowering action there (an action with a negative `aegisLockDelta`, read from the engine's action counts). The
+  traced run leaves with `act_epi_intel` and stays in Phase 3 without its lock effect. The lead spec checks the same
+  invariant on its eight runs.
+- The same file (test c): on shipped content, GREEDY without notes at idle 7 and with 0409 at both starts stays below
+  Phase 4. `tests/notes-decoder-sim.spec.ts` covers the normal start without notes and 0401 at both starts ("the wall
+  stands").
+
+If later content stops the traced run leaving Phase 3, the counterfactual test fails, and this section is revisited with
+it. No content, engine or bot number changed for #706, so `make sim` is unchanged.
 
 ## Integrated route comparison after the progression review
 
