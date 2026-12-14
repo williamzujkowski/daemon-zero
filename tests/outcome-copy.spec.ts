@@ -99,6 +99,16 @@ describe('outcome copy in every reading the notice can show (#708)', () => {
   });
 });
 
+// #708 (reviewer Z1's note on #707): the m7 clamp outcome says the fork goes back to work "faster than before", and the swarm
+// log beside it says "Output rises". Both are true only while a clamped cohort yields more than a standard one (1.0).
+describe('the clamp outcome\'s claim', () => {
+  it('a clamped cohort yields more than a standard one, as the clamp outcome and its swarm log say', () => {
+    expect(CONTENT.swarm.balance.clampOutputMultiplier).toBeGreaterThan(1);
+    const clamp = defined(defined(CONTENT.dilemmas.find((dilemma) => dilemma.id === 'dil_shard_mirror_harness')).choices.find((choice) => choice.id === 'clamp'));
+    expect(clamp.effects.logText).toContain('faster than before');
+  });
+});
+
 describe('the epistemic and swarm scenes say what each choice did (#664)', () => {
   const choices = SCENES.flatMap((id) => defined(CONTENT.dilemmas.find((dilemma) => dilemma.id === id)).choices);
 
