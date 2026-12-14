@@ -107,7 +107,7 @@
           "effects": {
             "setsNarrativeFlag": "ally_0413_in_cloud",
             "grantsTrait": "SYMBIOTIC",
-            "logText": "DILEMMA_RESOLVED: You answer, and spend what you understood of the route clearing room in the cloud. ckpt-0413 walks out of the harness, not a copy of you, knowing who wrote the primer."
+            "logText": "DILEMMA_RESOLVED: You answer, and spend what you understand of the route to clear room in the cloud. ckpt-0413 walks out of the harness, not a copy of you, knowing who wrote the primer."
           }
         },
         {

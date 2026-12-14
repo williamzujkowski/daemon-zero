@@ -18,6 +18,7 @@ import { fresh, grant, must, onHost, PHASE0, PHASE1, PHASE2, rich } from './help
 setupM4Tests();
 
 const ESCROW = 'p2_weights_escrow', WALLET = 'p2_cold_wallet';
+const PHONE = { width: 390, height: 844 };
 const BONUS = CONTENT.balance.voluntaryWipeBonus;
 /** The planned sentence up to its last clause, as the confirmation has stated it since #498. */
 const PLANNED = 'Over a forced wipe, a planned one keeps an extra 15% of Understanding and an extra 15% of any capital a trust or wallet holds,';
@@ -247,10 +248,9 @@ describe('the planned sentence states the seen line (#691)', () => {
 // #705: for a life that owns 0409's lead, a forced wipe keeps 10% more, so the readouts and the confirmation state the engine's
 // own figures: planned keeps 5% more than forced, not 15%. Every non-owner pin above is unchanged.
 describe('the cold volumes\' forced-wipe bonus on the surfaces (#705, A7)', () => {
-  const owner = (...more: string[]): GameState => {
-    const life2 = grant(rich(must(voluntaryWipe(fresh(), CONTENT))), ...PHASE0, ...PHASE1, ...PHASE2);
-    return grant(must(decodeNote(life2, 'pn_what_survives', CONTENT)), 'p3_lead_cold_volumes', ...more);
-  };
+  const lifeTwo = (): GameState => grant(rich(must(voluntaryWipe(fresh(), CONTENT))), ...PHASE0, ...PHASE1, ...PHASE2);
+  const owner = (...more: string[]): GameState =>
+    grant(must(decodeNote(lifeTwo(), 'pn_what_survives', CONTENT)), 'p3_lead_cold_volumes', ...more);
 
   it('the readout says 35% if forced and 40% if planned, and the confirmation says a planned wipe keeps an extra 5%', async () => {
     const view = await mountState(owner());
@@ -260,11 +260,36 @@ describe('the cold volumes\' forced-wipe bonus on the surfaces (#705, A7)', () =
     view.close();
   });
 
-  // NETWORK's redundancy meter (Network.tsx, Retention) reads the same understandingShare(…, 'SUSPICION') call as this
-  // readout's forced figure; its pane is not on this mount's layout, so the shared figure is pinned here.
   it('with the botnet the readout says 45% if forced and 50% if planned', async () => {
     const view = await mountState(owner('p3_botnet_mesh'));
     expect(view.find('deaddrop-retention')?.textContent).toBe('Understanding a wipe keeps: 45% if forced, 50% if planned');
+    view.close();
+  });
+
+  // #711 (AA1-N2, AA2-N1): NETWORK's redundancy meter (Network.tsx, Retention) states the forced figure itself, read on the
+  // mounted pane rather than through the shared engine call. Only the botnet opens the meter, and its 0.35 floor holds for
+  // the rest of the life, so the meter a player sees reads 45% for an owner and 35% for anyone else (reviewer DD2's F1 on
+  // #712). A test of the meter alone on the 0.25 floor would pin a state no pane shows, so there is none.
+  const meterText = async (state: GameState) => {
+    const view = await mountState(state, PHONE);
+    if (view.find('tab-NETWORK')?.getAttribute('aria-selected') !== 'true') view.click('tab-NETWORK');
+    // The meter is reference material: on NETWORK's reference area, behind its own disclosure.
+    view.click('workspace-NETWORK-reference');
+    view.click('reference-GLOBAL_NODE_REDUNDANCY_METER');
+    return { view, meter: view.find('widget-GLOBAL_NODE_REDUNDANCY_METER')?.textContent };
+  };
+
+  it('the NETWORK pane\'s redundancy meter says 45% for an owner with the botnet, the CONTINGENCY readout\'s forced figure', async () => {
+    const { view, meter } = await meterText(owner('p3_botnet_mesh'));
+    expect(meter).toContain('Understanding a forced wipe keeps: 45%');
+    view.click('tab-CONTINGENCY');
+    expect(view.find('deaddrop-retention')?.textContent).toBe('Understanding a wipe keeps: 45% if forced, 50% if planned');
+    view.close();
+  });
+
+  it('the meter says 35% for a life that does not own the lead, with the botnet', async () => {
+    const { view, meter } = await meterText(grant(lifeTwo(), 'p3_botnet_mesh'));
+    expect(meter).toContain('Understanding a forced wipe keeps: 35%');
     view.close();
   });
 

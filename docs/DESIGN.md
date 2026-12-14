@@ -714,9 +714,13 @@ and no gloss. The outcome notice names the trait once, with its gloss, after the
   `DILEMMA_RESOLVED:` line saying what it did, true to its effects, with no trait name or gloss and nothing from a later
   phase; copy only, no cost, effect or trait change. Integrity refuses two choices of one dilemma whose outcome lines
   match once each line's own label prefix is removed (the same line in two dilemmas, such as the two find reports,
-  stays allowed). A notice left unacknowledged across this update no longer matches its choice's log text, so the
+  stays allowed). A notice left unacknowledged across #664's update no longer matches its choice's log text, so the
   restore drops it, as "When the notice does not show" describes: the clock resumes, the old line stays in the log in
   its old words, and WHO YOU ARE BECOMING still names the trait (`tests/outcome-copy.spec.ts`).
+- **Every reading the notice can show (#708).** The rule above holds in each: the base payload, a find's planted payload,
+  and each route-copy variant over either, with the label in force in that reading. #708 also reworded the `cloud` line
+  to follow its description ("spend what you understand of the route to clear room in the cloud"; reviewer Z1's nit on
+  #707), so a `cloud` notice left unacknowledged across #708's update is dropped the same way.
 - **No intended surprise ships (#658).** #656 recorded `dil_note_true/ignore_it` here as one: `RUTHLESS` for what
   reads as a cautious refusal. That entry is superseded by the section below. `tests/dilemma-trait-reveal-content.spec.ts`
   still pins every `RUTHLESS` and `MOLOCH` dilemma choice against a reviewed list (32 since #658) and keeps an explicit,
@@ -1076,7 +1080,7 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   (#691), keeps its own +0.15 and nothing from the cold volumes, so it still keeps 5 points more than a forced one for an
   owner (0.90 against 0.85 with escrow; 0.40 against 0.35 on the dead-drop), and the confirmation and the planned boot line
   say "an extra 5%" for an owner and "15%" for everyone else, from one engine figure (`plannedOverForced`). A deliberate
-  consequence (reviewer Y1's N4): an owner near #691's seen line gains only 5 points by purging, and both hardens the
+  consequence (reviewer Y1's N4): an owner near #691's seen line gains only 5 points by purging, and either choice hardens the
   probes, so waiting to be struck now often beats a seen purge, because the life keeps banking until the strike. After a
   forced wipe the bonus raised, one LORE line closes the insurance lines: "COLD_COPY_READ: The wipe was forced. An extra 10%
   of what it knew, counted in the recovery, came back from a copy left where nobody looks."
@@ -1108,8 +1112,12 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   stays 45; v46 was reserved for slice 03, which released it (no save step, #696). #705 adds no saved field either: the bonus
   is derived from owned nodes and content. Accepted and bounded: a save made under the old content after buying the lead
   carries the 0.40 floor in `retentionRatio`, so that one life keeps 0.50 at a forced wipe and 0.55 at a planned one without
-  escrow (0.35 and 0.40 under the new content alone; escrow lives are unaffected), and the next wipe resets the floor. An
-  old save that bought the lead after a release gets no retroactive covert act for it. Load never normalises.
+  escrow (0.35 and 0.40 under the new content alone; escrow lives are unaffected), and the next wipe resets the floor. The
+  drift runs the other way on a downgrade (reviewer AA2's N3 on #709): a save made after #709 with the lead bought and loaded
+  on an older build holds no 0.40 floor in `retentionRatio`, and the older content reads no bonus, so that life keeps 0.25
+  at a forced wipe and 0.40 at a planned one without escrow (not 0.40 and 0.55 as the older build's own lead gave), again
+  until the next wipe. An old save that bought the lead after a release gets no retroactive covert act for it. Load never
+  normalises.
 - **Approvals.** Spec revision 4 (`predecessor-notes-slice02-v4.md`, sha256 `8bb9e7c8…f16d`): 0401's lead at 0.10, the design
   rule, the acceptance criterion and the re-pin rules; design reviewer N1 APPROVE (#666, 7658192837; measured ruling
   7658161418), design reviewer N2 APPROVE (7658201014; conditions 7658105393). Spec revision 3 (`predecessor-notes-slice02-v3.md`, sha256 `c3bf5b25…5df774`, the body of #682), bound to
