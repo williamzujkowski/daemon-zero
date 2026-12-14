@@ -103,15 +103,21 @@ function nodeShapeProblems(lead: Lead & { kind: 'node' }): string[] {
   return problems;
 }
 
-/** Rule 6 for a lead action: allow-listed effects, a cooldown, and no duration, running rate or purchase cap. */
+/**
+ * Rule 6 for a lead action: allow-listed effects, no duration or running rate, and either a cooldown and no purchase cap or
+ * once per life (`maxPurchases: 1`, which a wipe resets) and no cooldown (amended by #713, spec decision 3).
+ */
 function actionShapeProblems(lead: Lead & { kind: 'action' }): string[] {
   const { action, owner } = lead;
   const problems: string[] = [];
   for (const [key, value] of Object.entries(action.effects)) {
     if (isSet(value) && !ACTION_EFFECTS.includes(key)) problems.push(`${owner}: lead action "${action.id}" effect ${key} is not on the lead allow-list (${ACTION_EFFECTS.join(', ')})`);
   }
-  if (action.cooldownSec <= 0) problems.push(`${owner}: lead action "${action.id}" must have a cooldown`);
-  for (const key of ['durationSec', 'tickDelta', 'maxPurchases'] as const) if (action[key] !== undefined) problems.push(`${owner}: lead action "${action.id}" may not have ${key}`);
+  const cap = action.maxPurchases;
+  if (cap === undefined && action.cooldownSec <= 0) problems.push(`${owner}: lead action "${action.id}" must have a cooldown or be once per life`);
+  if (cap !== undefined && cap !== 1) problems.push(`${owner}: lead action "${action.id}" may be once per life (maxPurchases 1), not maxPurchases ${String(cap)}`);
+  if (cap !== undefined && action.cooldownSec > 0) problems.push(`${owner}: lead action "${action.id}" is once per life, so it may not also have a cooldown`);
+  for (const key of ['durationSec', 'tickDelta'] as const) if (action[key] !== undefined) problems.push(`${owner}: lead action "${action.id}" may not have ${key}`);
   if ((action.exclusiveWith ?? []).length > 0) problems.push(`${owner}: lead action "${action.id}" may not have exclusiveWith`);
   // Rule 13: the action-host check applies only to hosted actions, and heldNote implies no host.
   if (action.requirements.requiresSurveillance === true) problems.push(`${owner}: lead action "${action.id}" must be hosted by a widget's action group, not the mind tools`);

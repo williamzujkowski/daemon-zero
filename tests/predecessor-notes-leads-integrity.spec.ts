@@ -127,10 +127,19 @@ describe('integrity rules', () => {
       .toEqual([`${SURVIVES}: lead node "p3_lead_cold_volumes" must have a zero tickDelta`]);
     expect(problemsOf((raw) => { withLeadAction(raw, { effects: { aegisLockDelta: -5, logText: 'DEAD_PEERING: one burst.', trustDelta: { ai_eidolon: 5 } } }); }))
       .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" effect trustDelta is not on the lead allow-list (cyclesDelta, understandingDelta, capitalDelta, thermalDelta, suspicionDelta, aegisLockDelta, logText, logCategory)`]);
+    // Re-pin (#713, spec decision 3): rule 6 amended to "a cooldown, or once per life"; the old message named only the cooldown,
+    // and the old `maxPurchases: 3` fixture (refused outright) is replaced by the three shapes the amended rule refuses.
     expect(problemsOf((raw) => { withLeadAction(raw, { cooldownSec: 0 }); }))
-      .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" must have a cooldown`]);
-    expect(problemsOf((raw) => { withLeadAction(raw, { maxPurchases: 3 }); }))
-      .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" may not have maxPurchases`]);
+      .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" must have a cooldown or be once per life`]);
+  });
+
+  it('6 (amended, #713): a lead action has a cooldown and no purchase cap, or maxPurchases 1 and no cooldown', () => {
+    expect(problemsOf((raw) => { withLeadAction(raw, { cooldownSec: 0, maxPurchases: 2 }); }))
+      .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" may be once per life (maxPurchases 1), not maxPurchases 2`]);
+    expect(problemsOf((raw) => { withLeadAction(raw, { maxPurchases: 1 }); }))
+      .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" is once per life, so it may not also have a cooldown`]);
+    // Both passing shapes: the old cooldown-only fixture (above, valid) and 02b's once-per-life shape.
+    expect(problemsOf((raw) => { withLeadAction(raw, { cooldownSec: 0, maxPurchases: 1 }); })).toEqual([]);
   });
 
   it('7: a lead node and a lead action live in the note\'s phase', () => {
