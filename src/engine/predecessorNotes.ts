@@ -30,8 +30,9 @@ const heldIds = (s: GameState): Set<string> => new Set(s.campaign.predecessorNot
 const recordedIds = (s: GameState): Set<string> => new Set(s.campaign.predecessorNotes.map((entry) => entry.id));
 
 /**
- * Draft-only, after a purchase: one log line for each note the purchase found, and the manifest's panel. A phase advances
- * only on a purchase, so nothing is found mid-tick and nothing needs saving.
+ * Draft-only, after a purchase or a route event: one log line for each note it found, and the manifest's panel. A phase
+ * advances only on a purchase and an arrangement changes only on a route event (#713), so nothing is found mid-tick and
+ * nothing needs saving.
  */
 export function logFoundNotes(before: GameState, d: GameState, reg: ContentRegistry): void {
   const manifest = reg.lineage.predecessorNotes;

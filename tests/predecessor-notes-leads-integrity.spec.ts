@@ -111,6 +111,23 @@ describe('integrity rules', () => {
       .toEqual([`${SURVIVES}: lead "p3_lead_cold_volumes" may have no alternativePrerequisiteFlags`]);
   });
 
+  it('4 (#713, CC2 N2): a note is found only in access contexts its lead can use (no contexts means every context)', () => {
+    const forest = (raw: Json, contexts: string[]): void => { for (const note of [hunter(raw), survives(raw)]) note.foundWhen = { ...note.foundWhen, accessContexts: contexts }; };
+    // The lead nodes declare no accessContexts, so they are usable everywhere and any note contexts fit.
+    expect(problemsOf((raw) => { forest(raw, ['GUEST', 'PILOT']); })).toEqual([]);
+    expect(problemsOf((raw) => { forest(raw, ['GUEST', 'PILOT']); cold(raw).requirements.accessContexts = ['GUEST', 'INDEPENDENT']; }))
+      .toEqual([`${SURVIVES}: lead "p3_lead_cold_volumes" cannot be used in PILOT, where the note is found`]);
+    // A note with no contexts is found in every one, so a lead limited to some is refused for the rest.
+    expect(problemsOf((raw) => { cold(raw).requirements.accessContexts = ['GUEST', 'INDEPENDENT']; }))
+      .toEqual([`${SURVIVES}: lead "p3_lead_cold_volumes" cannot be used in PILOT, SERVICE, where the note is found`]);
+  });
+
+  it('foundWhen.accessContexts (schema, #713): a non-empty list of operating contexts', () => {
+    expect(problemsOf((raw) => { for (const note of [hunter(raw), survives(raw)]) note.foundWhen = { ...note.foundWhen, accessContexts: [] }; }))
+      .toEqual(['lineage: predecessorNotes.notes.1.foundWhen.accessContexts - Too small: expected array to have >=1 items',
+        'lineage: predecessorNotes.notes.2.foundWhen.accessContexts - Too small: expected array to have >=1 items']);
+  });
+
   it('5: nothing depends on a lead, and a lead node opens nothing', () => {
     expect(problemsOf((raw) => { nodeIn(raw, 'p3_hardware_cache').requirements = { nodes: ['p3_lead_cold_volumes'] }; }))
       .toEqual([expect.stringMatching(/\.requirements\.nodes names lead "p3_lead_cold_volumes": nothing may depend on a lead$/)]);

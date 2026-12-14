@@ -7,6 +7,7 @@
 import { actionHomePhase } from './phasePrice';
 import type { ContentRegistry, RegistryNode } from './registry';
 import type { Action, Requirements } from './schema';
+import { OperatingContextSchema } from './schemaAssessment';
 import type { NoteLead, PredecessorNote } from './schemaPredecessorNotes';
 import { tellWordingIn } from './integrityPredecessorNotes';
 
@@ -76,7 +77,7 @@ function walkProblems(reg: ContentRegistry, leads: readonly Lead[]): string[] {
   return problems;
 }
 
-/** Rule 4: a lead's gates include its note's foundWhen, and it has no alternative route around them. */
+/** Rule 4: a lead's gates include its note's foundWhen, it is usable wherever the note is found, and it has no alternative route. */
 function gateProblems(lead: Lead): string[] {
   const req: Requirements | undefined = lead.kind === 'node' ? lead.node.requirements : lead.action.requirements;
   const held = new Set([...(lead.kind === 'node' ? lead.node.prerequisites : []), ...(req?.nodes ?? [])]);
@@ -85,6 +86,10 @@ function gateProblems(lead: Lead): string[] {
   for (const id of lead.note.foundWhen.nodes ?? []) {
     if (!held.has(id)) problems.push(`${lead.owner}: lead "${lead.note.lead.id}" must have "${id}" among its prerequisites or required nodes, as the note is found`);
   }
+  // #713 (CC2 N2): no note is found where its lead cannot be used; a list left out means every context.
+  const usable = req?.accessContexts;
+  const unusable = usable === undefined ? [] : (lead.note.foundWhen.accessContexts ?? OperatingContextSchema.options).filter((context) => !usable.includes(context));
+  if (unusable.length > 0) problems.push(`${lead.owner}: lead "${lead.note.lead.id}" cannot be used in ${unusable.join(', ')}, where the note is found`);
   if (lead.kind === 'node' && lead.node.alternativePrerequisiteFlags !== undefined) problems.push(`${lead.owner}: lead "${lead.node.id}" may have no alternativePrerequisiteFlags`);
   return problems;
 }
