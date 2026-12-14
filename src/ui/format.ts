@@ -70,7 +70,7 @@ export function nodeUtilityText(node: RegistryNode, surveillanceKnown: boolean, 
   // A discounted source states its raw rate as raw, and what arrives after availability and coupling (#484).
   const link = node.network === undefined ? '' : deliveredText(node.tickDelta.cyclesPerSec, node.network, by[node.network.sourceClass]);
   if (rate) parts.push('Rate: ' + rate + (link ? ' (' + link + ')' : ''));
-  const { memoryCapIncrease, storageCapIncrease, raisesCoupling, knowledgeRetentionRatio, aegisScanReductionRatio, unlocksPhase } = node.effects;
+  const { memoryCapIncrease, storageCapIncrease, raisesCoupling, knowledgeRetentionRatio, forcedWipeRetentionBonus, aegisScanReductionRatio, unlocksPhase } = node.effects;
   if (memoryCapIncrease !== undefined && memoryCapIncrease > 0) parts.push(`+${memoryExact(memoryCapIncrease)} capacity`);
   if (storageCapIncrease !== undefined && storageCapIncrease > 0) parts.push(`+${storageExact(storageCapIncrease)} storage`);
   if (node.cost.storage > 0) parts.push(`holds ${storageExact(node.cost.storage)} of storage while it runs`);
@@ -81,6 +81,8 @@ export function nodeUtilityText(node: RegistryNode, surveillanceKnown: boolean, 
   if (knowledgeRetentionRatio !== undefined && knowledgeRetentionRatio > 0) {
     parts.push(`${String(Math.round(knowledgeRetentionRatio * 100))}% understanding retention`);
   }
+  // Added only at a forced wipe, never at a planned one (#705).
+  if (forcedWipeRetentionBonus !== undefined) parts.push(`+${String(Math.round(forcedWipeRetentionBonus * 100))}% Understanding kept at a forced wipe`);
   if (aegisScanReductionRatio !== undefined && aegisScanReductionRatio > 0) {
     parts.push(`${String(Math.round(aegisScanReductionRatio * 100))}% AEGIS scan reduction`);
   }

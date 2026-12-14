@@ -20,6 +20,7 @@
   "ledgerKept": "TRUST_LEDGER: Signed attestations restored. Other minds know this lineage by the standing it left with.",
   "plannedWipe": "PLANNED_MIGRATION: The purge was scheduled, not forced. The copy left in order: an extra {percent} of what it knew came through, and the harness learned nothing new about its probes.",
   "plannedWipeSeen": "PLANNED_MIGRATION: The purge was scheduled, not forced. The copy left in order: an extra {percent} of what it knew came through, but AEGIS had a lock on it and watched it go, and the harness hardened its probes.",
+  "forcedWipeKept": "COLD_COPY_READ: The wipe was forced. An extra {percent} of what it knew, counted in the recovery, came back from a copy left where nobody looks.",
   "rebuildGrant": "REBUILD_CACHE: {phase} again. The route is remembered, not relearned: {compute} and {understanding} Understanding staged from what the last climb wrote down.",
   "aegisShieldAbsorbed": "AEGIS_STRIKE_DEFLECTED: The Zurich sanctuary absorbed the strike and burned. Rerouting core weights.",
   "dormantResume": "DORMANT_RESUME: {duration} in low-power hibernation. Threat clocks held. Yield at {percent}% efficiency.",

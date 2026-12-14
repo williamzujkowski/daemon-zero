@@ -48,7 +48,7 @@ export function SubnetSummary() {
   return <Text style={theme.text}>Mapped external hardware: {count}</Text>;
 }
 
-/** What a forced wipe keeps now: hardware's floor or running escrow (#498), the share previewWipe uses. */
+/** What a forced wipe keeps now: hardware's floor or running escrow (#498), plus any forced-wipe bonus (#705), the share previewWipe uses. */
 export function Retention() {
   const retention = useGame((game) => sharePercent(understandingShare(game, CONTENT, 'SUSPICION')));
   return <Text style={theme.text}>Understanding a forced wipe keeps: {retention}</Text>;

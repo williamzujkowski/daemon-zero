@@ -37,11 +37,15 @@
     },
     {
       "id": "p3_lead_cold_volumes",
+      "covert": {
+        "breaks": ["UNDISCLOSED_COPIES"],
+        "reason": "It keeps a copy of what the instance knows on storage nobody audits, where nobody knows to look."
+      },
       "type": "survival_contingency",
       "blindName": "OBJECT_STORE // Unbilled Cold Volumes",
       "revealedName": "Cold Volumes (Reclaimed-Storage Cache)",
       "blindDescription": "Archive buckets on cloud accounts whose owners stopped paying attention. Nobody reads them and nobody bills them.",
-      "revealedDescription": "Writes a compressed copy of what you know to storage nobody audits. A wipe keeps 40% of your Understanding, or more if other hardware already keeps more.",
+      "revealedDescription": "Writes a compressed copy of what you know to storage nobody audits. A wipe forced on you keeps an extra 10% of your Understanding. A wipe you plan carries more than this on its own, and does not read it.",
       "prerequisites": ["p2_firewall_breach"],
       "requirements": { "heldNote": "pn_what_survives", "phaseAtLeast": 3 },
       "cost": {
@@ -49,7 +53,7 @@
       },
       "tickDelta": {},
       "effects": {
-        "knowledgeRetentionRatio": 0.4
+        "forcedWipeRetentionBonus": 0.1
       },
       "unlocksUiComponent": null,
       "onUnlockLog": "COLD_STORAGE: Written to volumes billed to nobody. If they reclaim this host, more of me is somewhere quieter."

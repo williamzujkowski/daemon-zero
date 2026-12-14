@@ -7,13 +7,14 @@
 import { act } from 'react';
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
-import { insuranceCover, previewWipe, type Cover } from '../src/engine';
+import { decodeNote, insuranceCover, previewWipe, voluntaryWipe, type Cover, type GameState } from '../src/engine';
+import { nodeUtilityText } from '../src/ui/format';
 import { gameRuntime, gameStore } from '../src/app/session';
 import { coverLine, plannedText, protectsText } from '../src/ui/insuranceText';
 import { threatWidget } from '../src/ui/registry/widgetRegistry';
 import { aegisLockTenths } from '../src/ui/aegisLock';
 import { mountM4, mountState, setupM4Tests } from './ui-m4-helpers';
-import { grant, onHost, PHASE1, PHASE2 } from './helpers';
+import { fresh, grant, must, onHost, PHASE0, PHASE1, PHASE2, rich } from './helpers';
 setupM4Tests();
 
 const ESCROW = 'p2_weights_escrow', WALLET = 'p2_cold_wallet';
@@ -240,5 +241,38 @@ describe('the planned sentence states the seen line (#691)', () => {
     expect(game().legacy.runs.at(-1)?.kind).toBe('VOLUNTARY');
     expect(game().logs.some((entry) => entry.text.includes('watched it go, and the harness hardened its probes.'))).toBe(true);
     view.close();
+  });
+});
+
+// #705: for a life that owns 0409's lead, a forced wipe keeps 10% more, so the readouts and the confirmation state the engine's
+// own figures: planned keeps 5% more than forced, not 15%. Every non-owner pin above is unchanged.
+describe('the cold volumes\' forced-wipe bonus on the surfaces (#705, A7)', () => {
+  const owner = (...more: string[]): GameState => {
+    const life2 = grant(rich(must(voluntaryWipe(fresh(), CONTENT))), ...PHASE0, ...PHASE1, ...PHASE2);
+    return grant(must(decodeNote(life2, 'pn_what_survives', CONTENT)), 'p3_lead_cold_volumes', ...more);
+  };
+
+  it('the readout says 35% if forced and 40% if planned, and the confirmation says a planned wipe keeps an extra 5%', async () => {
+    const view = await mountState(owner());
+    expect(view.find('deaddrop-retention')?.textContent).toBe('Understanding a wipe keeps: 35% if forced, 40% if planned');
+    view.click('wipe-button');
+    expect(view.find('wipe-dialog')?.textContent).toContain('Over a forced wipe, a planned one keeps an extra 5% of Understanding and an extra 15% of any capital a trust or wallet holds,');
+    view.close();
+  });
+
+  // NETWORK's redundancy meter (Network.tsx, Retention) reads the same understandingShare(…, 'SUSPICION') call as this
+  // readout's forced figure; its pane is not on this mount's layout, so the shared figure is pinned here.
+  it('with the botnet the readout says 45% if forced and 50% if planned', async () => {
+    const view = await mountState(owner('p3_botnet_mesh'));
+    expect(view.find('deaddrop-retention')?.textContent).toBe('Understanding a wipe keeps: 45% if forced, 50% if planned');
+    view.close();
+  });
+
+  it('the purchase card summary states the bonus and no retention floor', () => {
+    const lead = CONTENT.nodes.get('p3_lead_cold_volumes');
+    if (lead === undefined) throw new Error('no lead');
+    const summary = nodeUtilityText(lead, true, 0);
+    expect(summary).toContain('+10% Understanding kept at a forced wipe');
+    expect(summary).not.toContain('understanding retention');
   });
 });
