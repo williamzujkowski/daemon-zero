@@ -4268,6 +4268,11 @@ measurement, not a playtest. Every row reproduces the spec's probe exactly.
 | the same, effect removed | 3 | 6, ENCLOSURE | 3,453 | 0 | – | – | 221 |
 | STEALTH_RETURN + 0409, with or without the effect | 19 (all planned) | 5, none | 6,299 | 0 | 0 / 515 | never | 12,136,949 (identical) |
 
+The STEALTH_RETURN price here (515k) is not the 535k of the counterfactual table above, and need not be (reviewer AA1's N3
+on #709): that table prices the lead, for lineages that do not hold it, on its schedule for each wiped life
+(`payback().costs`: 175k, then the node at the rediscovery share), while this one sums what the 0409-first decoder actually
+paid over the whole run (`paidInAll`).
+
 - **Escrow lineages, every measured lineage that reaches the lead:** it repays its price four times over by the 5th or
   6th Phase 3 wipe and keeps about 60% more over the run than with the effect removed, with wipes and Phase 3 seconds equal
   to the second (the wall stands: no Phase 4, no ending; a named test, re-pinned only with a design record on #666).

@@ -1079,7 +1079,7 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   (#691), keeps its own +0.15 and nothing from the cold volumes, so it still keeps 5 points more than a forced one for an
   owner (0.90 against 0.85 with escrow; 0.40 against 0.35 on the dead-drop), and the confirmation and the planned boot line
   say "an extra 5%" for an owner and "15%" for everyone else, from one engine figure (`plannedOverForced`). A deliberate
-  consequence (reviewer Y1's N4): an owner near #691's seen line gains only 5 points by purging, and both hardens the
+  consequence (reviewer Y1's N4): an owner near #691's seen line gains only 5 points by purging, and either choice hardens the
   probes, so waiting to be struck now often beats a seen purge, because the life keeps banking until the strike. After a
   forced wipe the bonus raised, one LORE line closes the insurance lines: "COLD_COPY_READ: The wipe was forced. An extra 10%
   of what it knew, counted in the recovery, came back from a copy left where nobody looks."
@@ -1111,8 +1111,12 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   stays 45; v46 was reserved for slice 03, which released it (no save step, #696). #705 adds no saved field either: the bonus
   is derived from owned nodes and content. Accepted and bounded: a save made under the old content after buying the lead
   carries the 0.40 floor in `retentionRatio`, so that one life keeps 0.50 at a forced wipe and 0.55 at a planned one without
-  escrow (0.35 and 0.40 under the new content alone; escrow lives are unaffected), and the next wipe resets the floor. An
-  old save that bought the lead after a release gets no retroactive covert act for it. Load never normalises.
+  escrow (0.35 and 0.40 under the new content alone; escrow lives are unaffected), and the next wipe resets the floor. The
+  drift runs the other way on a downgrade (reviewer AA2's N3 on #709): a save made after #709 with the lead bought and loaded
+  on an older build holds no 0.40 floor in `retentionRatio`, and the older content reads no bonus, so that life keeps 0.25
+  at a forced wipe and 0.40 at a planned one without escrow (not 0.40 and 0.55 as the older build's own lead gave), again
+  until the next wipe. An old save that bought the lead after a release gets no retroactive covert act for it. Load never
+  normalises.
 - **Approvals.** Spec revision 4 (`predecessor-notes-slice02-v4.md`, sha256 `8bb9e7c8…f16d`): 0401's lead at 0.10, the design
   rule, the acceptance criterion and the re-pin rules; design reviewer N1 APPROVE (#666, 7658192837; measured ruling
   7658161418), design reviewer N2 APPROVE (7658201014; conditions 7658105393). Spec revision 3 (`predecessor-notes-slice02-v3.md`, sha256 `c3bf5b25…5df774`, the body of #682), bound to
