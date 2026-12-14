@@ -1,13 +1,12 @@
 /**
  * The Phase 3 answer (#706): test-only instruments, never in SIM_POLICIES or a `make sim` gate, and the bot is unchanged. A
- * registry for a lineage that never buys weights escrow, a decoder that takes one named note first, and an observer that
- * records, life by life, the deepest phase and each lock-lowering action performed in Phase 3.
+ * registry for a lineage that never buys weights escrow, and an observer that records, life by life, the deepest phase and
+ * each lock-lowering action performed in Phase 3, decoding notes in a given order by #705's `decodeInOrder`.
  */
 import { buildRegistry, RAW_CONTENT, type ContentRegistry, type RawContent } from '../src/content';
-import { CostSchema } from '../src/content/schema';
-import { decodeNote, foundNotes, type GameState } from '../src/engine';
-import { canAfford } from '../src/engine/query';
+import type { GameState } from '../src/engine';
 import type { SimPolicy } from '../src/engine/sim/policy';
+import { decodeInOrder } from './notes-decoder-policies';
 
 /** Test-copy edits on top of "no escrow": a lead node whose effects are removed, an action whose lock effect is removed. */
 export interface NoEscrowEdits { leadOff?: string; lockOff?: string }
@@ -31,24 +30,6 @@ export function withoutEscrow(edits: NoEscrowEdits = {}): ContentRegistry {
   const notes = raw.lineage.predecessorNotes;
   if (notes !== undefined) notes.keptAtWipeBy = notes.keptAtWipeBy.filter((source) => source !== 'UNDERSTANDING_COVER');
   return buildRegistry(raw);
-}
-
-/**
- * `decodeByRule` (tests/notes-decoder-policies.ts) with one note preferred: among found notes this life does not hold, at a
- * place where this life neither decoded nor holds a note, `first` comes before content order; the pick is decoded when its
- * flat price is affordable. With 0401 first it is `decodeByRule`; with 0409 first it is the investigation's decoder
- * (7697983832). A refusal changes nothing.
- */
-export function decodePreferring(s: GameState, reg: ContentRegistry, first: string): GameState {
-  const notes = reg.lineage.predecessorNotes?.notes ?? [];
-  const placeOf = (id: string): string | undefined => notes.find((note) => note.id === id)?.place;
-  const held = new Set(s.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id));
-  const usedPlaces = new Set(s.campaign.predecessorNotes.filter((entry) => entry.held || entry.iteration === s.iteration).map((entry) => placeOf(entry.id)));
-  const open = foundNotes(s, reg).filter((note) => !held.has(note.id) && !usedPlaces.has(note.place));
-  const pick = open.find((note) => note.id === first) ?? open[0];
-  if (pick === undefined || !canAfford(s, CostSchema.parse({ understanding: pick.cost.understanding }), reg)) return s;
-  const result = decodeNote(s, pick.id, reg);
-  return result.ok ? result.state : s;
 }
 
 /** A lock-lowering action one life performed in Phase 3: seconds after boot, and the lock before and after the step. */
@@ -82,15 +63,15 @@ function answersIn(before: GameState, next: GameState, reg: ContentRegistry, at:
   });
 }
 
-/** Records one row per life around `base`, decoding `prefer` first when given; the base policy itself is unchanged. */
-export function answerObserver(base: SimPolicy, lives: AnswerLife[], prefer?: string): SimPolicy {
+/** Records one row per life around `base`, decoding in `order` when given (`decodeInOrder`); the base policy itself is unchanged. */
+export function answerObserver(base: SimPolicy, lives: AnswerLife[], order?: readonly string[]): SimPolicy {
   return {
     id: base.id, summary: base.summary,
     step(s, reg) {
       const at = s.simTimeSec - s.iterationStartedAtSimSec;
       if (lives.at(-1)?.life !== s.iteration) lives.push({ life: s.iteration, peakPhase: s.currentPhase, phase3At: null, leftPhase3At: null, answers: [], held: [], leads: [] });
       const row = lives.at(-1);
-      const decoded = prefer === undefined ? s : decodePreferring(s, reg, prefer);
+      const decoded = order === undefined ? s : decodeInOrder(s, reg, order);
       const next = base.step(decoded, reg);
       if (row === undefined) return next;
       row.peakPhase = Math.max(row.peakPhase, s.currentPhase);

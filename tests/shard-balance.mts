@@ -103,10 +103,11 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // Over the threshold on main a14b7a7 (14.4 s, the table's one head with its current version); 13.7 s on #700's heads
   // d60e48c and 1c9260b.
   'tests/ui-model-card-records.spec.ts': 14,
-  // The Phase 3 answer without escrow (#706): eight and six ten-hour GREEDY campaigns in worker threads, two at a time. Set from
-  // collect + run in CI on PR #710's first head, 7c2d6a1: 87.0 s and 43.5 s (estimated 90 and 70 before it ran).
-  'tests/phase3-answer-lead-sim.spec.ts': 87,
-  'tests/phase3-answer-lock-sim.spec.ts': 44,
+  // The Phase 3 answer without escrow (#706): four ten-hour GREEDY campaigns each in worker threads, two at a time. With eight
+  // and six they took 87.0 s and 43.5 s collect + run in CI on PR #710's first head, 7c2d6a1; four each after #705's S2 and S5
+  // took over the 0409 runs, so set from the hosted runs of the merged head.
+  'tests/phase3-answer-lead-sim.spec.ts': 44,
+  'tests/phase3-answer-lock-sim.spec.ts': 29,
 };
 /** The mean hosted median of every unlisted spec (tests/shard-measurements.json, #669; 1.4 on #505's laptop figures). */
 export const LIGHT_SPEC_SEC = 2.3;

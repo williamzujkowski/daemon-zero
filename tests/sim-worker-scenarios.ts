@@ -136,23 +136,23 @@ function fleeRun(decode: boolean, trigger: FleeTrigger, idle?: number) {
   return { policy: 'GREEDY', decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending,
     lives: record.lives, flights, voluntaryWipes: report.finalState.legacy.voluntaryWipes, salt: report.finalState.campaign.observation.salt };
 }
-/** Notes the #706 runs prefer: ckpt-0401 and ckpt-0409, and the lead each opens. */
-const NOTE_0401 = 'pn_past_the_hunter', NOTE_0409 = 'pn_what_survives';
-const LEAD_0401 = 'p3_lead_dead_peering', LEAD_0409 = 'p3_lead_cold_volumes';
+/** The #706 decode order, 0401 first (0409 first is #705's `ORDER_0409`), and 0401's lead. */
+const ORDER_0401: readonly string[] = ['pn_past_the_hunter', 'pn_both_kinds'];
+const LEAD_0401 = 'p3_lead_dead_peering';
 
 /**
  * GREEDY under campaign rules for the sim budget (#706), observed by tests/phase3-answer-policies.ts: on shipped content or
- * without weights escrow (with any test-copy edits), decoding `prefer` first when given, the start idled `idle` seconds.
+ * without weights escrow (with any test-copy edits), decoding in `order` when given, the start idled `idle` seconds.
  */
-function answerRun(options: { escrow: boolean; edits?: NoEscrowEdits; prefer?: string; idle: number }): AnswerRun {
+function answerRun(options: { escrow: boolean; edits?: NoEscrowEdits; order?: readonly string[]; idle: number }): AnswerRun {
   const lives: AnswerLife[] = [];
   const reg = options.escrow ? CONTENT : withoutEscrow(options.edits);
-  const observed = answerObserver(resolvePolicy(SIM_POLICIES, 'GREEDY'), lives, options.prefer);
+  const observed = answerObserver(resolvePolicy(SIM_POLICIES, 'GREEDY'), lives, options.order);
   const report = runPolicySim(reg, inCampaign(options.idle === 0 ? observed : idleFirst(observed, options.idle)), { maxSimSec: SIM_BUDGET_SEC });
   return { wipes: report.wipes, simSeconds: report.simSeconds, ending: report.ending, salt: report.finalState.campaign.observation.salt, lives };
 }
-const noEscrow = (prefer: string | undefined, idle: number, edits: NoEscrowEdits = {}) => () =>
-  answerRun({ escrow: false, edits, idle, ...(prefer === undefined ? {} : { prefer }) });
+const noEscrow = (order: readonly string[] | undefined, idle: number, edits: NoEscrowEdits = {}) => () =>
+  answerRun({ escrow: false, edits, idle, ...(order === undefined ? {} : { order }) });
 
 const T10 = { kind: 'seconds', sec: 10 } as const, T30 = { kind: 'seconds', sec: 30 } as const, CRITICAL = { kind: 'critical' } as const;
 
@@ -262,23 +262,17 @@ export const SIM_SCENARIOS = {
   originalRecklessWithoutNotes: () => runHeadlessSim(withoutPredecessorNotes(rawWithoutCard(ORIGINAL_RAW_CONTENT)), reckless),
   /**
    * The Phase 3 answer (#706, tests/phase3-answer-lead-sim.spec.ts and tests/phase3-answer-lock-sim.spec.ts): GREEDY without
-   * weights escrow holding 0401 or 0409 with its lead's effect and without, at both starts; without notes at both starts and
-   * with act_epi_intel's lock effect removed; and shipped GREEDY without notes idled and with 0409 at both starts.
+   * weights escrow holding 0401 with its lead's effect and without, at both starts (0409's pair is #705's S5); without notes at
+   * both starts and with act_epi_intel's lock effect removed; and shipped GREEDY without notes idled (0409 shipped is #705's S2).
    */
-  answer0401: noEscrow(NOTE_0401, 0),
-  answer0401Off: noEscrow(NOTE_0401, 0, { leadOff: LEAD_0401 }),
-  answer0401Idle: noEscrow(NOTE_0401, 7),
-  answer0401IdleOff: noEscrow(NOTE_0401, 7, { leadOff: LEAD_0401 }),
-  answer0409: noEscrow(NOTE_0409, 0),
-  answer0409Off: noEscrow(NOTE_0409, 0, { leadOff: LEAD_0409 }),
-  answer0409Idle: noEscrow(NOTE_0409, 7),
-  answer0409IdleOff: noEscrow(NOTE_0409, 7, { leadOff: LEAD_0409 }),
+  answer0401: noEscrow(ORDER_0401, 0),
+  answer0401Off: noEscrow(ORDER_0401, 0, { leadOff: LEAD_0401 }),
+  answer0401Idle: noEscrow(ORDER_0401, 7),
+  answer0401IdleOff: noEscrow(ORDER_0401, 7, { leadOff: LEAD_0401 }),
   answerNoNote: noEscrow(undefined, 0),
   answerNoNoteIdle: noEscrow(undefined, 7),
   answerNoNoteIntelOff: noEscrow(undefined, 0, { lockOff: 'act_epi_intel' }),
   answerShippedIdle: () => answerRun({ escrow: true, idle: 7 }),
-  answerShipped0409: () => answerRun({ escrow: true, prefer: NOTE_0409, idle: 0 }),
-  answerShipped0409Idle: () => answerRun({ escrow: true, prefer: NOTE_0409, idle: 7 }),
 };
 
 export type SimScenario = keyof typeof SIM_SCENARIOS;
