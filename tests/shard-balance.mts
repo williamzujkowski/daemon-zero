@@ -99,6 +99,10 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // Over the threshold on main a14b7a7 (14.4 s, the table's one head with its current version); 13.7 s on #700's heads
   // d60e48c and 1c9260b.
   'tests/ui-model-card-records.spec.ts': 14,
+  // The Phase 3 answer without escrow (#706): eight and six ten-hour GREEDY campaigns in worker threads, two at a time. First
+  // estimated from notes-decoder-sim (eight such runs, hosted median 96.9 s); set from this PR's hosted runs.
+  'tests/phase3-answer-lead-sim.spec.ts': 90,
+  'tests/phase3-answer-lock-sim.spec.ts': 70,
 };
 /** The mean hosted median of every unlisted spec (tests/shard-measurements.json, #669; 1.4 on #505's laptop figures). */
 export const LIGHT_SPEC_SEC = 2.3;
@@ -128,6 +132,9 @@ export const PARALLEL_WORKER_SPECS: readonly string[] = [
   'tests/notes-fooled-sim.spec.ts',
   'tests/notes-fooled-idle-sim.spec.ts',
   'tests/notes-fooled-flight-sim.spec.ts',
+  // Two at a time through tests/phase3-answer-helpers.ts (#706).
+  'tests/phase3-answer-lead-sim.spec.ts',
+  'tests/phase3-answer-lock-sim.spec.ts',
 ];
 
 /**
