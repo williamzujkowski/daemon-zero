@@ -68,6 +68,10 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // reweighted on #669 to the median of the four hosted runs of this exact file content (4453693, d60e48c, 1c9260b and
   // main a14b7a7: 60.4 / 67.6 / 78.8 / 99.8, 27.9 / 41.5 / 49.6 / 64.1 and 23.8 / 43.0 / 51.9 / 67.2 s). The table counts only
   // a14b7a7, the squash merge, which its PR heads do not contain (reviewer U2's N1 on #700, 7691370100).
+  // ckpt-0409's lead (#705): six ten-hour campaigns each, two at a time. First weighted from the decoder file (eight runs,
+  // 97 s) at about 75 each; to be set from the hosted medians of this PR's runs (docs/TESTING.md, "Test runtime budget").
+  'tests/notes-0409-sim.spec.ts': 75,
+  'tests/notes-0409-noescrow-sim.spec.ts': 75,
   'tests/notes-fooled-sim.spec.ts': 73,
   'tests/notes-fooled-idle-sim.spec.ts': 46,
   'tests/notes-fooled-flight-sim.spec.ts': 48,
@@ -128,6 +132,9 @@ export const PARALLEL_WORKER_SPECS: readonly string[] = [
   'tests/notes-fooled-sim.spec.ts',
   'tests/notes-fooled-idle-sim.spec.ts',
   'tests/notes-fooled-flight-sim.spec.ts',
+  // #705: eight two-worker specs over three shards, so two shards hold three.
+  'tests/notes-0409-sim.spec.ts',
+  'tests/notes-0409-noescrow-sim.spec.ts',
 ];
 
 /**
