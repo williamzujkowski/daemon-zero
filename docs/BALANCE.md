@@ -4364,26 +4364,39 @@ counter keeps its type and narrows to "planned wipes AEGIS did not see").
 
 **"GREEDY never leaves Phase 3" holds only for lineages that run weights escrow.** Every reckless run pinned above buys
 escrow (`p2_weights_escrow`), and every one stays in Phase 3. On shipped content with only escrow removed, which plays as
-a lineage that never buys it, GREEDY can leave Phase 3 after one early answer to AEGIS and reach ENCLOSURE in about four
+a lineage that never buys it, GREEDY can leave Phase 3 after answering AEGIS and reach ENCLOSURE in about four
 hours, with either note or with none. The notes are not the cause. **The maintainer accepted this as designed** (#706,
 comment 7702722778): a lineage that answers AEGIS once early and then stays quiet may get through Phase 3. It is not a
 breach of the 02a rule ("A lead may delay a threat; it never removes a phase's wall for a lineage that does not answer the
 threat", DESIGN "Notes that open something"), because the lineage answered the threat and the lead plays no part: with the
 lead's effect removed, the outcome is the same.
 
-**Mechanism** (investigation on #706, comment 7697983832, at `ff69776`; reproduced here):
-- **The entry spike.** Crossing into Phase 3 by the breach lifts suspicion to about 57. GREEDY's `suspicionAlarm` is 55
-  (its `aegisAlarm` is 101), so while suspicion is at 55 or above the bot performs the action that lowers suspicion most.
-  That action is `act_epi_intel`: -10 suspicion, **-40 AEGIS lock**, 2.5e17 cycles and 7,000 U, 300 s cooldown.
-- **The race.** The action fires only if cycles reach 2.5e17 before suspicion decays under 55. The life's first wild
-  encounter decides that race: the campaign-wide encounter index cycles Canary, Hydra and Mercy in Phase 3, and in the
-  traced run Hydra's cycles windfall won it. Earlier lives set the index, so a note's spend, the deal salt or a 7-second idle at the start
-  can each flip the outcome. That is why the outcome differs by start and by note, not because of the lead.
-- **After the answer.** Suspicion decays to 0, and AEGIS then scans at its base 0.03/s. Canary-09 takes 8 lock points every
-  360 s, so the lock creeps up but slowly. The Eidolon handshake (`dil_08_eidolon_handshake`, -40) and the router
-  takedown (`dil_14_router_takedown`, -15) then clear the way to `p3_shell_company_finances` and Phase 4.
-- **The -40 is decisive.** With `act_epi_intel`'s `aegisLockDelta` removed in a test copy (its -10 suspicion kept), the
-  escaping run stays in Phase 3.
+**Mechanism, as measured on this PR's no-escrow runs** (the traced run is no escrow, no note, normal start; its life 4
+leaves Phase 3; the figures were reproduced by reviewer BB1 on PR #710, comment 7707951045):
+- **The answer.** Crossing into Phase 3 by the breach lifts suspicion over GREEDY's `suspicionAlarm` of 55 (61.6 at the
+  traced life's crossing; 61.6-64.7 across the escaping lives in BB1's probe). The bot's `aegisAlarm` is 101, so it does
+  not answer the lock itself; while suspicion stays at 55 or above it performs the action that lowers suspicion most:
+  `act_epi_intel`, -10 suspicion, **-40 AEGIS lock**, 2.5e17 cycles and 7,000 U, 300 s cooldown. In the traced life it
+  fires 133 s after the crossing (1,027.5 s), right after the life's second wild encounter (Hydra; the first was Canary),
+  with suspicion 58.1: lock 44.0 -> 4.0.
+- **The answer is necessary, not sufficient.** The run that stays (no escrow, no note, idle 7, 20 wipes) answers the same
+  way: `act_epi_intel` fires in 19 of its 20 Phase 3 lives, and every one is struck. With `act_epi_intel`'s
+  `aegisLockDelta` removed in a test copy (its -10 suspicion kept), the escaping run stays in Phase 3, and test b finds an
+  answer in every life that left (a necessity check only: lives that stay answer too). The counterfactual is a whole-run
+  one: removing the effect also changes the earlier lives (life 3 fires the action at 982 s), so the life that would have
+  escaped boots at another encounter index; it is not "the same life minus 40".
+- **After the answer, a near miss.** Suspicion reaches 0 at 1,589.5 s and AEGIS scans at its base 0.03/s, with Canary-09
+  taking 8 lock points every 360 s, but the lock still climbs to 92.9 before the Eidolon handshake (`dil_08_eidolon_handshake`,
+  -40 at 2,950 s; 93.5 is the life's Phase 3 peak). Then `dil_09_feral_scraper_bloom` adds 20 (58.5 -> 78.7 at 3,406 s) and
+  the router takedown (`dil_14_router_takedown`) takes 15 (73.9 -> 58.9 at 3,455 s), and `p3_shell_company_finances` opens
+  Phase 4 at 3,549 s. So the escaping life answers AEGIS more than once: the intel action, then two lock-lowering choices
+  later in the life. Whether the lock stays under the strike until those choices is a knife edge that the start, a note's
+  spend and the deal salt move, which is why the outcome differs by start and by note, not because of the lead.
+- **The investigation's trace** (#706, comment 7697983832, on `withoutInsurance` content with 0409 at idle 7, at `ff69776`;
+  not replayed here) is where the affordability race comes from: suspicion about 57 at the crossing, `act_epi_intel`
+  firing at 972 s only because the life's first wild encounter (Hydra) brought the cycles before suspicion fell under 55,
+  the lock creeping from 60 to 78, and the same two choices (Eidolon 70.9 -> 30.9, router 59.8 -> 44.8). In this PR's
+  no-escrow rows the action is nearly always affordable, so that race does not separate escaping from staying runs.
 - **Why escrow holds the wall** (the investigation's reading). Escrow's 0.75 keep makes the next life rich, so it spends
   its cycles on Phase 3 nodes and stays loud.
 
@@ -4412,7 +4425,8 @@ idles the first 7 s.
 - Test b, `tests/phase3-answer-lock-sim.spec.ts`: in every no-escrow run, every life that goes past Phase 3 first performed
   a lock-lowering action there (an action with a negative `aegisLockDelta`, read from the engine's action counts). The
   traced run leaves with `act_epi_intel` and stays in Phase 3 without its lock effect. The lead spec checks the same
-  invariant on its four runs.
+  invariant on its four runs. Since that invariant is a necessity check, the same file also asserts the other side: in the
+  no-note idle-7 run lives answer with `act_epi_intel` and no life leaves Phase 3.
 - Test c, shipped GREEDY stays below Phase 4: without notes at idle 7 in the same file; without notes at the normal start
   and 0401 at both starts in `tests/notes-decoder-sim.spec.ts` ("the wall stands"); 0409 at both starts in #705's S2
   (`tests/notes-0409-sim.spec.ts`).
