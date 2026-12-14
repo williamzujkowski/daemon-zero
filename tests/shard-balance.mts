@@ -105,9 +105,10 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/ui-model-card-records.spec.ts': 14,
   // The Phase 3 answer without escrow (#706): four ten-hour GREEDY campaigns each in worker threads, two at a time. With eight
   // and six they took 87.0 s and 43.5 s collect + run in CI on PR #710's first head, 7c2d6a1; four each after #705's S2 and S5
-  // took over the 0409 runs, so set from the hosted runs of the merged head.
-  'tests/phase3-answer-lead-sim.spec.ts': 44,
-  'tests/phase3-answer-lock-sim.spec.ts': 29,
+  // took over the 0409 runs: 28.0 s and 68.2 s on the merged head df5c228 (unit shards 708 / 341 / 725 s; main 0a081f1 took
+  // 704 / 370 / 395 s, so the spread is the runners'). Set to those until more heads are measured.
+  'tests/phase3-answer-lead-sim.spec.ts': 28,
+  'tests/phase3-answer-lock-sim.spec.ts': 68,
 };
 /** The mean hosted median of every unlisted spec (tests/shard-measurements.json, #669; 1.4 on #505's laptop figures). */
 export const LIGHT_SPEC_SEC = 2.3;
