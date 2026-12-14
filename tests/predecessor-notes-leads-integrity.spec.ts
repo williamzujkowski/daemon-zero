@@ -1,5 +1,5 @@
 /**
- * Lead-note integrity (#682, spec rules 1 to 13; law 5): each fixture changes only the field under test on a copy of the
+ * Lead-note integrity (#682, spec rules 1 to 13; #705, rule 14; law 5): each fixture changes only the field under test on a copy of the
  * shipped content and asserts that rule's own message and no other. The R4 content test sits at the end.
  */
 import { describe, expect, it } from 'vitest';
@@ -122,7 +122,7 @@ describe('integrity rules', () => {
 
   it('6: allow-lists for a lead node\'s effects and tick, and for a lead action', () => {
     expect(problemsOf((raw) => { cold(raw).effects.memoryCapIncrease = 17_592_186_044_416; }))
-      .toEqual([`${SURVIVES}: lead node "p3_lead_cold_volumes" effect memoryCapIncrease is not on the lead allow-list (knowledgeRetentionRatio, aegisScanReductionRatio, suspicionOnUnlock)`]);
+      .toEqual([`${SURVIVES}: lead node "p3_lead_cold_volumes" effect memoryCapIncrease is not on the lead allow-list (knowledgeRetentionRatio, aegisScanReductionRatio, suspicionOnUnlock, forcedWipeRetentionBonus)`]);
     expect(problemsOf((raw) => { cold(raw).tickDelta = { understandingPerSec: 5 }; }))
       .toEqual([`${SURVIVES}: lead node "p3_lead_cold_volumes" must have a zero tickDelta`]);
     expect(problemsOf((raw) => { withLeadAction(raw, { effects: { aegisLockDelta: -5, logText: 'DEAD_PEERING: one burst.', trustDelta: { ai_eidolon: 5 } } }); }))
@@ -173,6 +173,39 @@ describe('integrity rules', () => {
       .toEqual([`${SURVIVES}: lead node "p3_lead_cold_volumes" knowledgeRetentionRatio 0.45 must be below every later phase's (0.45)`]);
     expect(problemsOf((raw) => { peering(raw).effects.aegisScanReductionRatio = 0.6; }))
       .toEqual([`${HUNTER}: lead node "p3_lead_dead_peering" aegisScanReductionRatio 0.6 must be below every later phase's (0.6)`]);
+  });
+
+  it('14a: only a lead node may carry forcedWipeRetentionBonus (a node with no floor, so only this clause fires)', () => {
+    expect(problemsOf((raw) => { const cache = nodeIn(raw, 'p3_hardware_cache'); cache.effects = { ...cache.effects, forcedWipeRetentionBonus: 0.1 }; }))
+      .toEqual(['node "p3_hardware_cache": only a lead node may carry forcedWipeRetentionBonus']);
+  });
+
+  it('14b: the forced bonus stays below the planned bonus, so a planned wipe always keeps more', () => {
+    expect(problemsOf((raw) => { cold(raw).effects = { forcedWipeRetentionBonus: 0.15 }; }))
+      .toEqual(['node "p3_lead_cold_volumes": forcedWipeRetentionBonus 0.15 must be below the planned-wipe bonus (0.15)']);
+  });
+
+  it('14c: no share a wipe can reach passes understandingShareCap (the cap, the cover and the planned bonus each moved)', () => {
+    expect(problemsOf((raw) => { raw.balance.understandingShareCap = 0.85; }))
+      .toEqual(['balance: understandingShareCap 0.85 is below a share a wipe can reach (0.9: the highest floor or cover 0.75 plus the larger wipe bonus)']);
+    expect(problemsOf((raw) => {
+      const escrow = nodeIn(raw, 'p2_weights_escrow');
+      escrow.insures.retention = 0.8;
+      escrow.revealedDescription = String(escrow.revealedDescription).replace('75%', '80%');
+    })).toEqual(['balance: understandingShareCap 0.9 is below a share a wipe can reach (0.95: the highest floor or cover 0.8 plus the larger wipe bonus)']);
+    // The planned bonus is the likeliest future tune (reviewer Y2's N6).
+    expect(problemsOf((raw) => { raw.balance.voluntaryWipeBonus.understandingShare = 0.2; }))
+      .toEqual(['balance: understandingShareCap 0.9 is below a share a wipe can reach (0.95: the highest floor or cover 0.75 plus the larger wipe bonus)']);
+  });
+
+  it('14d: a node with the forced bonus sets no retention floor too, so its copy states one percent', () => {
+    expect(problemsOf((raw) => { cold(raw).effects = { forcedWipeRetentionBonus: 0.1, knowledgeRetentionRatio: 0.4 }; }))
+      .toEqual(['node "p3_lead_cold_volumes": forcedWipeRetentionBonus is its only retention effect; it may not also set knowledgeRetentionRatio']);
+  });
+
+  it('14 (schema): the cap is a share below the whole', () => {
+    expect(problemsOf((raw) => { raw.balance.understandingShareCap = 1; }))
+      .toEqual(['balance: understandingShareCap - Too big: expected number to be <1']);
   });
 
   it('13: a lead action is hosted by a widget\'s group, never the mind tools', () => {

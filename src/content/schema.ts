@@ -181,6 +181,8 @@ export const NodeEffectsSchema = z.strictObject({
   /** One-off trace left by the act of unlocking (a denied call in an audit log). */
   suspicionOnUnlock: amount.optional(),
   knowledgeRetentionRatio: z.number().min(0).max(1).optional(),
+  /** Added to the Understanding share a forced (not planned) wipe keeps, after floors and cover (insurance.ts). Only a lead may carry it (integrity 14). */
+  forcedWipeRetentionBonus: z.number().positive().max(1).optional(),
   aegisScanReductionRatio: z.number().min(0).max(1).optional(),
   triggersVictory: z.boolean().optional(),
   /** With triggersVictory: ends the run with this ending instead of choosing one from traits. */
@@ -527,6 +529,8 @@ export const NarrativeSchema = z.strictObject({
   cacheStashed: z.string().includes('{count}'), cacheRestored: z.string().includes('{name}'), ledgerKept: z.string(), plannedWipe: z.string().includes('{percent}'),
   /** The planned-wipe line when AEGIS watched the purge (#691): it replaces plannedWipe, so the probes are said to harden. */
   plannedWipeSeen: z.string().includes('{percent}'),
+  /** After a forced wipe a forced-wipe bonus raised (#705): what the bonus added; the planned line explains a planned wipe's. */
+  forcedWipeKept: z.string().includes('{percent}'),
   /** Logged once when a later iteration reaches a phase again and receives its rebuild grant (#497). */
   rebuildGrant: z.string().includes('{phase}'),
   aegisShieldAbsorbed: z.string(),

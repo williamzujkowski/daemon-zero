@@ -2,6 +2,7 @@
  * Lead notes (#682, slice 02a of #666, spec integrity 2 to 13; rule 1 is the payload union in schemaPredecessorNotes.ts): a
  * held note opens one node or action and nothing else depends on it, so holding a note changes one purchase. The rules keep a
  * lead in its note's phase, priced and capped below what later phases sell, and its text free of observed play's tells.
+ * Rule 14 (#705) keeps the forced-wipe retention bonus on leads, below the planned bonus, and a lead's only retention effect.
  */
 import { actionHomePhase } from './phasePrice';
 import type { ContentRegistry, RegistryNode } from './registry';
@@ -12,7 +13,7 @@ import { tellWordingIn } from './integrityPredecessorNotes';
 type LeadNote = Extract<PredecessorNote, { payload: 'lead' }>;
 type Lead = { note: LeadNote; owner: string } & ({ kind: 'node'; node: RegistryNode } | { kind: 'action'; action: Action });
 
-const NODE_EFFECTS: readonly string[] = ['knowledgeRetentionRatio', 'aegisScanReductionRatio', 'suspicionOnUnlock'];
+const NODE_EFFECTS: readonly string[] = ['knowledgeRetentionRatio', 'aegisScanReductionRatio', 'suspicionOnUnlock', 'forcedWipeRetentionBonus'];
 const ACTION_EFFECTS: readonly string[] = ['cyclesDelta', 'understandingDelta', 'capitalDelta', 'thermalDelta', 'suspicionDelta', 'aegisLockDelta', 'logText', 'logCategory'];
 /** Node fields that would let a lead open, grant or host something beyond its one purchase (rule 5). */
 const NODE_FORBIDDEN = ['insures', 'grant', 'actuatorBinding', 'network'] as const;
@@ -179,11 +180,30 @@ function capProblems(reg: ContentRegistry, lead: Lead): string[] {
   return problems;
 }
 
+/**
+ * Rule 14 (#705), over every node, not only the leads, so it holds with no notes: only a lead carries the forced-wipe bonus
+ * (14a), below the planned bonus so a planned wipe always keeps more (14b), and as its only retention effect so its copy
+ * states one percent (14d). 14c, that no reachable share passes the cap, is a wipe-share rule (integrityInsurance.ts).
+ */
+function forcedBonusProblems(reg: ContentRegistry, leadIds: ReadonlySet<string>): string[] {
+  const planned = reg.balance.voluntaryWipeBonus.understandingShare;
+  const problems: string[] = [];
+  for (const node of reg.nodes.values()) {
+    const bonus = node.effects.forcedWipeRetentionBonus;
+    if (bonus === undefined) continue;
+    const owner = `node "${node.id}"`;
+    if (!leadIds.has(node.id)) problems.push(`${owner}: only a lead node may carry forcedWipeRetentionBonus`);
+    if (bonus >= planned) problems.push(`${owner}: forcedWipeRetentionBonus ${String(bonus)} must be below the planned-wipe bonus (${String(planned)})`);
+    if (node.effects.knowledgeRetentionRatio !== undefined) problems.push(`${owner}: forcedWipeRetentionBonus is its only retention effect; it may not also set knowledgeRetentionRatio`);
+  }
+  return problems;
+}
+
 export function checkNoteLeadIntegrity(reg: ContentRegistry): string[] {
   const problems: string[] = [];
   const leads = leadNotes(reg).map((note) => resolveLead(reg, note, problems)).filter((lead): lead is Lead => lead !== null);
   const leadIds = new Set(leads.map((lead) => lead.note.lead.id));
-  problems.push(...walkProblems(reg, leads), ...placeProblems(reg));
+  problems.push(...walkProblems(reg, leads), ...placeProblems(reg), ...forcedBonusProblems(reg, leadIds));
   for (const lead of leads) {
     problems.push(...gateProblems(lead), ...(lead.kind === 'node' ? nodeShapeProblems(lead) : actionShapeProblems(lead)), ...phaseProblems(reg, lead),
       ...handProblems(reg, lead), ...priceProblems(reg, lead, leadIds), ...textProblems(reg, lead), ...capProblems(reg, lead));

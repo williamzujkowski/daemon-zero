@@ -20,6 +20,7 @@
   "baseRetentionRatio": 0.1,
   "offshoreCapitalRetention": 0.25,
   "voluntaryWipeBonus": { "understandingShare": 0.15, "capitalShare": 0.15, "seenAtLockShare": 0.65 },
+  "understandingShareCap": 0.9,
   "marketUsdPerFlop": 6.58e-19,
   "marketTimeCompression": 42700,
   "maxProfitAllocation": 0.8,

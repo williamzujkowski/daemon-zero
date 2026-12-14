@@ -86,9 +86,12 @@ function logInsurance(d: GameState, reg: ContentRegistry, carried: WipePreview):
     pushLog(d, reg, fmt(n.cacheStashed, { count: levels.reduce((sum, level) => sum + level, 0), tracks: levels.length }), 'LORE');
   }
   if (carried.trust !== null) pushLog(d, reg, n.ledgerKept, 'LORE');
-  // A purge AEGIS watched says so (#691); an unseen one keeps its line, which saved logs already hold.
+  // A purge AEGIS watched says so (#691); an unseen one keeps its line, which saved logs already hold. Its figure is what the
+  // planned wipe kept over a forced one (#705), as the confirmation said: the bonus, less any forced-wipe bonus.
   const planned = carried.seen ? n.plannedWipeSeen : n.plannedWipe;
-  if (carried.planned) pushLog(d, reg, fmt(planned, { percent: String(Math.round(reg.balance.voluntaryWipeBonus.understandingShare * 100)) + '%' }), 'LORE');
+  if (carried.planned) pushLog(d, reg, fmt(planned, { percent: String(Math.round(carried.plannedOverForced * 100)) + '%' }), 'LORE');
+  // Exclusive with the planned line, so it sits where that line does: the last insurance line (#705).
+  if (carried.forcedBonus > 0) pushLog(d, reg, fmt(n.forcedWipeKept, { percent: String(Math.round(carried.forcedBonus * 100)) + '%' }), 'LORE');
 }
 
 function logRecovery(d: GameState, reg: ContentRegistry, carried: WipePreview, hadDeadDrop: boolean): void {

@@ -54,10 +54,12 @@ describe('weights escrow: the Understanding share (#498)', () => {
     expect(wipe({ ...suspended, understanding: 10_000 }, reg, 'test', 'AEGIS').understanding).toBe(Math.floor(10_000 * suspended.retentionRatio));
   });
 
-  it('a planned wipe adds the bonus to the share, capped at the whole', () => {
+  it('a planned wipe adds the bonus to the share, capped at understandingShareCap', () => {
     const insured = grant(atDeadDrop(), ESCROW);
     expect(understandingShare(insured, reg, 'VOLUNTARY')).toBeCloseTo(retention + BONUS.understandingShare, 12);
-    expect(understandingShare({ ...insured, retentionRatio: 1 }, reg, 'VOLUNTARY')).toBe(1);
+    // A forged floor of 1 (no content floor passes 0.60): the cap replaced the whole as the ceiling (#705, re-pin R1).
+    expect(understandingShare({ ...insured, retentionRatio: 1 }, reg, 'VOLUNTARY')).toBe(reg.balance.understandingShareCap);
+    expect(reg.balance.understandingShareCap).toBe(0.9);
     for (const kind of ['SUSPICION', 'AEGIS', 'RECALL'] as const) expect(understandingShare(insured, reg, kind)).toBe(retention);
   });
 });
