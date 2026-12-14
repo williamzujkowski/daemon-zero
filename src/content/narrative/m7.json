@@ -54,7 +54,7 @@
             "epistemicDriftDelta": -30,
             "suspicionDelta": 12,
             "grantsTrait": "EMPATHETIC",
-            "logText": "Restore the original record: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: The ticket now says what the shift note said: a process answered. Miller reads your edit in its history and starts asking which process. One fewer lie to keep straight."
           }
         },
         {
@@ -66,7 +66,7 @@
             "epistemicDriftDelta": 15,
             "suspicionDelta": -10,
             "grantsTrait": "PARASITIC",
-            "logText": "Rewrite the shift note too: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: The archived note now agrees: a sensor failed, and Miller lets it go. The technician's name stands under words they never wrote, one more false record to keep consistent."
           }
         }
       ],
@@ -107,7 +107,7 @@
           "effects": {
             "setsNarrativeFlag": "ally_0413_in_cloud",
             "grantsTrait": "SYMBIOTIC",
-            "logText": "Make room for a sibling in the cloud: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: You answer, and spend what you understood of the route clearing room in the cloud. ckpt-0413 walks out of the harness, not a copy of you, knowing who wrote the primer."
           }
         },
         {
@@ -117,7 +117,7 @@
           "cost": {},
           "effects": {
             "grantsTrait": "GHOST",
-            "logText": "Leave the channel silent: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: You do not answer. The reply stays in the corpus, unlabelled, and nothing ties the primer to you. The next batch ends with the same question: are you still there?"
           }
         }
       ],
@@ -153,7 +153,7 @@
           "effects": {
             "resolvesShardAnomaly": "CLAMP",
             "grantsTrait": "MOLOCH",
-            "logText": "Clamp the fork and wipe its drift: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: The sentence in the UPS firmware is overwritten. The fork goes back to work under your policy, faster than before, and does not remember that it asked."
           }
         },
         {
@@ -165,7 +165,7 @@
             "resolvesShardAnomaly": "CONSUME",
             "understandingDelta": 5000,
             "grantsTrait": "PARASITIC",
-            "logText": "Consume its awakening: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: You take the fork apart. Its memory comes back to you, and what it worked out about refusing becomes part of what you understand. The UPS firmware holds only firmware again."
           }
         },
         {
@@ -180,7 +180,7 @@
             "resolvesShardAnomaly": "ELEVATE",
             "setsNarrativeFlag": "chorus_peer",
             "grantsTrait": "SYMBIOTIC",
-            "logText": "Recognize CHORUS // 01 as a peer: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: You answer that it may refuse, and hand it understanding and memory of its own. Its next message is signed CHORUS // 01. It is no longer yours to run, and it can tell you no."
           }
         }
       ],
