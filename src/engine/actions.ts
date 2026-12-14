@@ -27,6 +27,7 @@ import { dialRaiseTrace } from './dialTrace';
 import { wipe } from './prestige';
 import { logRetirements } from './retirement';
 import { logFoundNotes } from './predecessorNotes';
+import { logForgedNote } from './forgedNote';
 import { lapseRetiredEncounter } from './encounterTiers';
 import { retireHostile } from './hostile';
 import { payRebuildGrants } from './rebuildGrant';
@@ -125,6 +126,8 @@ export function unlockNode(s: GameState, nodeId: string, reg: ContentRegistry): 
   if (d.ending === null) logRetirements(s, d, reg);
   // And the only way a predecessor note's lasting keys come to hold, so its one line is written here too (#672).
   if (d.ending === null) logFoundNotes(s, d, reg);
+  // The forged note's one line, after the notes the same crossing finds (#696).
+  if (d.ending === null) logForgedNote(s, d, reg);
   // A purchase is also the only way a phase advances, so a retired tier's pending arrival lapses here, in its order (#492).
   if (d.ending === null) lapseRetiredEncounter(d, reg);
   // And a hostile from the retired tier lapses with its retire line (#491).

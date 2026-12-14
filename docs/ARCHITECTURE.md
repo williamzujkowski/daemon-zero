@@ -429,6 +429,18 @@ advance, and decoding is one action.
   below every later phase; hosted lead actions), each with a fixture asserting its own message in
   `tests/predecessor-notes-leads-integrity.spec.ts`. `scripts/m4-fixtures.ts`'s instant build skips a node that requires
   `heldNote`, as it skips other gated nodes, so every engine-written fixture is as before.
+- **The forged note (#696, slice 03).** `engine/forgedNote.ts` holds `forgedNote(s, reg)` (a pure query over
+  `legacy.runs`, `campaign.predecessorNotes` and what `placeBlock` reads; it reads the place rule from the other note's side),
+  `takeUpForgedNote(s, reg)` (law 3; the formatted `takeUp` payload through `applyEffects(..., OPERATIONAL_EVIDENCE)`, law 4,
+  and `held: false` on the held note's earlier-life record in place) and `logForgedNote(before, d, reg)`, which `unlockNode`
+  calls after `logFoundNotes`: one line, at the crossing purchase only. It imports `placeBlock` and `foundNotes` from
+  `predecessorNotes.ts`, which never imports it back. `index.ts` exports `forgedNote`, `takeUpForgedNote` and `ForgedCard`.
+  `checkpointTag` (`query.ts`) is now the one formatter for `ckpt-NNNN`: `ui/runRows.ts` re-exports it and the model card's
+  Details uses it. Content: `predecessorNotes.forged` (`ForgedNoteSchema`, strict, its `takeUp` an `EffectPayload`) and
+  `standingLine`; `integrityForgedNote.ts` holds spec integrity 1 to 7. To let `schemaPredecessorNotes.ts` read
+  `EffectPayloadSchema` without a cycle, `schema.ts` imports `LineageSchema` as a type only and the registry parses it from
+  `schemaLineage.ts`. No `SCHEMA_VERSION` step: the take-up writes v45's `held: false`, and v46 (reserved by 02a) is released.
+  The UI's discard and outcome latches are unsaved view state in `ui/forgedView.ts`, keyed like the note cue's latch.
 
 ## The Phase 6 Swarm (#486)
 

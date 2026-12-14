@@ -2,11 +2,12 @@
  *  single top-priority item, and the loud failure for a surface with no entry. */
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
-import { createInitialState, decodeNote, voluntaryWipe, type GameState } from '../src/engine';
+import { createInitialState, decodeNote, takeUpForgedNote, voluntaryWipe, type GameState } from '../src/engine';
 import { composeContract } from './e2e/atlas/compose';
 import { OVERLAY_ITEMS, WIDGET_ITEMS } from './e2e/atlas/contract';
 import type { ComposeContext } from './e2e/atlas/contractTypes';
 import { describeLocate, isFallback } from './e2e/atlas/contractTypes';
+import { lifeThree } from './forged-helpers';
 import { grant, must, PHASE0, PHASE1, PHASE2, rich } from './helpers';
 
 const fresh = (): GameState => createInitialState(CONTENT);
@@ -80,6 +81,19 @@ describe('predecessor notes (#672, #682)', () => {
     ]);
     // Once 0401 is decoded, 0409 is the one card left to act on (disabled this life, but still the card's control).
     expect(keys(must(decodeNote(held, 'pn_past_the_hunter', CONTENT))).filter((key) => key.startsWith('notes.'))).toEqual(['notes.decode']);
+  });
+});
+
+describe('the forged note (#696)', () => {
+  it('adds notes.takeUpForged while the save shows the card, named as the note\'s claim, and drops it once taken up', () => {
+    const s = lifeThree();
+    const items = composeContract(context(s)).items.filter((entry) => entry.key.startsWith('notes.'));
+    expect(items.map((entry) => [entry.key, describeLocate(entry.locate)])).toEqual([
+      ['notes.decode', describeLocate({ by: 'role', role: 'button', name: /^Decode the note/ })],
+      ['notes.decode.2', describeLocate({ by: 'role', role: 'button', name: /^Decode the note in the hand of ckpt-0409[ ,]/ })],
+      ['notes.takeUpForged', describeLocate({ by: 'role', role: 'button', name: /^Take up the note in the hand of / })],
+    ]);
+    expect(keys(must(takeUpForgedNote(s, CONTENT))).filter((key) => key.startsWith('notes.'))).toEqual(['notes.decode', 'notes.decode.2', 'notes.decode.3']);
   });
 });
 

@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { checkIntegrity } from './integrity';
 import * as S from './schema';
+import { LineageSchema } from './schemaLineage';
 import { CampaignManifestSchema, type CampaignFact, type CampaignLabels, type CampaignManifest, type CampaignRediscovery, type ReleaseTermsFact } from './schemaCampaign';
 import { RoutinesManifestSchema, type RoutineTemplate } from './schemaRoutine';
 import { AssignmentsManifestSchema, type Assignment } from './schemaAssignment';
@@ -254,7 +255,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   const endings = parse(Lists.endings, raw.endings, 'endings', problems);
   const echoes = parse(Lists.echoes, raw.echoes, 'echoes', problems);
   const conditioning = parse(Lists.conditioning, raw.conditioning, 'conditioning', problems);
-  const lineage = parse(S.LineageSchema, raw.lineage, 'lineage', problems);
+  const lineage = parse(LineageSchema, raw.lineage, 'lineage', problems);
   const campaign = parse(CampaignManifestSchema, raw.campaign, 'campaign', problems);
   const routines = parse(RoutinesManifestSchema, raw.routines, 'routines', problems);
   const assignments = parse(AssignmentsManifestSchema, raw.assignments, 'assignments', problems);

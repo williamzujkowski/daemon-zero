@@ -3,10 +3,11 @@
  * can never word a life differently: the count line, a life's row, an authored row (ancestor or reserved number) and a
  * said/record pair. `findCountsText` (findText.ts) is the finds line for both.
  */
-import type { CardRow, NotePair, RunExit } from '../engine';
+import { checkpointTag, type CardRow, type NotePair, type RunExit } from '../engine';
 import { exitNote } from './runContext';
 
-export const checkpointTag = (checkpoint: number): string => 'ckpt-' + String(checkpoint).padStart(4, '0');
+/** The engine's one formatter (#696, Q2 R5), re-exported so the run table, the model card and the forged note never differ. */
+export { checkpointTag };
 
 export const earlierRowsText = (count: number): string => '... ' + String(count) + ' earlier rows ...';
 

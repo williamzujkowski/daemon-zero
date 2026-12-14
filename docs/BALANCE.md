@@ -4191,6 +4191,63 @@ plays unchanged. Phase 3 seconds per struck life is Phase 3 seconds over the liv
   (164, 142). STEALTH_RETURN's ghost margin, the observation sims, the returning and insurance-comparison policies and
   every other pinned sim spec pass unchanged.
 
+### The forged note (#696, `pnpm sim:notes-fooled`)
+
+Slice 03 of #666 changes no number a pinned run reads: the take-up's +20 AEGIS lock is `predecessorNotes.forged.takeUp` in
+`data/lineage.json`, and no pinned policy decodes, so no pinned run is shown the card. `make sim` prints what `main` printed
+but for wall time, and every pinned sim spec (the files that play the headless sim, `tests/notes-decoder-sim.spec.ts`,
+`tests/sim-repin-guard.spec.ts` and, since #691, `tests/aegis-flee-sim.spec.ts` among them) passes at the base and at this
+PR's head (the PR records each run). The decoder's pinned figures
+(wipes 19/22/22/22/19; 13,568 / 10,826 / 10,905 / 10,330) are unchanged although its later Phase 3 crossings now log the
+forgery's line: the salt is set at the campaign's first deal, in Phase 2, before any life-3 line.
+
+**Method.** `notesFooled` (`tests/notes-decoder-policies.ts`) is the decoder plus one fooled rule, fixed on #696 before any
+number (comment 7669473366): `every` takes the card up at once in every life that shows it; `once` takes up only the run's
+first card; `late` takes it up once the lock first reaches 0.45 of the strike point. GREEDY under campaign rules, 10 h, at the
+normal start and the 7-second idle start; STEALTH_RETURN takes every card. With #691 on `main`, the late rule also runs under
+#691's under-line flight (`fleeAtStrike`, `belowLine`) **only in lives shown the card**, beside the decoder fleeing the same
+way (7672173021, after reviewer U1's B1 on PR #700; `tests/notes-fooled-flight-sim.spec.ts`). The last two table rows are the
+earlier rule (7670672350), which flees in every life. "Hardening wipes" are wipes not counted in `legacy.voluntaryWipes`.
+Measured on the PR branch merged with `main` (a measurement, not a playtest); the first nine rows were identical before the
+merges. The acceptance is in `tests/notes-fooled-sim.spec.ts` (normal start, STEALTH_RETURN), `tests/notes-fooled-idle-sim.spec.ts` (idle 7) and `tests/notes-fooled-flight-sim.spec.ts` (#691's flight), split so each setup hook keeps headroom; no percentage is pinned.
+
+| Row | Wipes | Hardening wipes | Phase 3 s per struck life | Take-ups | Lives shown the card | Router scenes within 120 s of a take-up (lock refund) | Router scenes in take-up lives | Seen flights | Salt |
+|---|---|---|---|---|---|---|---|---|---|
+| decoder, normal start | 19 | 19 | 754 | 0 | 18 | none | 0 | - | 144 |
+| every life, normal start | 23 | 23 | 436 | 21 | 21 | none | 0 | - | 144 |
+| fooled once, normal start | 19 | 19 | 754 | 1 | 18 | none | 0 | - | 144 |
+| late take-up, normal start | 23 | 23 | 420 | 19 | 22 | none | 0 | - | 144 |
+| decoder, idle 7 | 22 | 22 | 519 | 0 | 20 | none | 0 | - | 145 |
+| every life, idle 7 | 23 | 23 | 437 | 21 | 21 | none | 0 | - | 145 |
+| fooled once, idle 7 | 22 | 22 | 519 | 1 | 20 | none | 0 | - | 145 |
+| late take-up, idle 7 | 23 | 23 | 422 | 19 | 22 | none | 0 | - | 145 |
+| decoder, under-line flight in card lives, normal start | 23 | 12 | 433 | 0 | 11 | none | 0 | 0 of 11 | 144 |
+| late take-up, under-line flight in card lives, normal start | 25 | 24 | 322 | 11 | 12 | none | 0 | 11 of 12 | 144 |
+| decoder, under-line flight in card lives, idle 7 | 24 | 13 | 399 | 0 | 11 | none | 0 | 0 of 11 | 145 |
+| late take-up, under-line flight in card lives, idle 7 | 25 | 24 | 338 | 11 | 12 | none | 0 | 11 of 12 | 145 |
+| decoder fleeing under the line in every life (never meets it), normal start | 27 | 1 | 319 | 0 | 0 | none | 0 | 0 of 26 | 144 |
+| late take-up fleeing in every life (never meets it), normal start | 27 | 1 | 319 | 0 | 0 | none | 0 | 0 of 26 | 144 |
+| STEALTH_RETURN, every card | 19 | 0 | 332 | 0 | 0 | none | 0 | - | 537 |
+
+- **Fooled once costs nothing measurable here.** One take-up leaves wipes and Phase 3 time exactly the decoder's at both
+  starts: the bot takes it up at the crossing, near lock 0, and a later lock reduction that clamps at 0 absorbs it, so the
+  only cost is the 75,000 re-decode (the clamp case in DESIGN).
+- **Every life** costs 42% of the decoder's Phase 3 time per struck life at the normal start (754 to 436 s) and 16% at idle 7
+  (519 to 437 s), with 23 wipes against 19 and 22. **Late take-up** costs about the same (420 and 422 s). Q1's wrapper
+  approximations (299 against 721 s; 456 against 519 s) were in the same direction.
+- **The router scene** (`dil_14_router_takedown`) was not presented in any life that took the card up, in any run, so no lock
+  refund is attributed (the 120 s window and the whole-life count are both 0). That is because GREEDY never owns
+  `p3_botnet_mesh`, which the scene's trigger needs (reviewer U1's probe on PR #700 counted 0 lives owning it, with and without
+  take-ups), not evidence that a take-up has no router effect: the lock-35 unit fixture in
+  `tests/predecessor-notes-forged.spec.ts` shows a take-up making the scene due on the next tick.
+- **Under #691's flight, the forgery's largest cost.** A lineage that flees just under the seen line in the lives shown the
+  card purges unseen when it ignores the card (0 of 11 flights seen; 12 hardening wipes at the normal start, 13 at idle 7).
+  With the late take-up, the +20 lifts the lock past the line, so 11 of 12 flights are seen and the hardening wipes double to
+  24 at both starts. A lineage that flees under the line in every life is never struck and never meets the card (the last two
+  rows, identical with or without the rule).
+- **The salt** equals the decoder's in every fooled run (144 at the normal start, 145 at idle 7). STEALTH_RETURN is never shown
+  the card (expected: careful returners are never struck in Phase 3 holding a note).
+
 ### Known limit: ckpt-0409's lead is dominated by weights escrow for every lineage that runs it (#692)
 
 Measured above, and stated as an input to slice 02b and slice 03 of #666: **0409's lead does not pay for any measured

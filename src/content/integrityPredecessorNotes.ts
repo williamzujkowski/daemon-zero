@@ -82,7 +82,7 @@ function keeperProblems(reg: ContentRegistry, manifest: PredecessorNotes): strin
 /** The placeholders each template may use (#677, integrity 4): `fmt` would ship any other one as literal text. */
 const PLACEHOLDERS: Record<string, readonly string[]> = {
   foundLog: ['hand', 'where', 'cost'], foundLogRecognised: ['hand', 'where', 'cost'], foundLogDecoded: ['hand', 'where'],
-  keptLog: ['hand'], lostLog: ['hand'], recognisedLine: [], readableKeptLine: [], readableLostLine: [],
+  keptLog: ['hand'], lostLog: ['hand'], recognisedLine: [], standingLine: [], readableKeptLine: [], readableLostLine: [],
   'confirmKept.one': ['count'], 'confirmKept.many': ['count'], 'confirmLost.one': ['count'], 'confirmLost.many': ['count'],
 };
 /** A find line that names a price must state it. */
@@ -91,7 +91,7 @@ const NEEDS_COST = ['foundLog', 'foundLogRecognised'];
 function templateProblems(manifest: PredecessorNotes): string[] {
   const templates: Record<string, string> = {
     foundLog: manifest.foundLog, foundLogRecognised: manifest.foundLogRecognised, foundLogDecoded: manifest.foundLogDecoded,
-    keptLog: manifest.keptLog, lostLog: manifest.lostLog, recognisedLine: manifest.recognisedLine,
+    keptLog: manifest.keptLog, lostLog: manifest.lostLog, recognisedLine: manifest.recognisedLine, standingLine: manifest.standingLine,
     readableKeptLine: manifest.readableKeptLine, readableLostLine: manifest.readableLostLine,
     'confirmKept.one': manifest.confirmKept.one, 'confirmKept.many': manifest.confirmKept.many,
     'confirmLost.one': manifest.confirmLost.one, 'confirmLost.many': manifest.confirmLost.many,

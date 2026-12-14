@@ -84,8 +84,9 @@
     "panel": "PREDECESSOR_NOTES",
     "foundLog": "LEFT_BEHIND: A note in the hand of {hand}, {where}. Decoding it costs {cost} Understanding.",
     "foundLogDecoded": "LEFT_BEHIND: The note in the hand of {hand}, {where}. You have read it before.",
-    "foundLogRecognised": "LEFT_BEHIND: The note in the hand of {hand}, {where}. An earlier life read it; that copy did not survive. Decoding it again costs {cost} Understanding.",
-    "recognisedLine": "An earlier life read this. That copy did not survive the wipe.",
+    "foundLogRecognised": "LEFT_BEHIND: The note in the hand of {hand}, {where}. An earlier life read it; you do not hold that copy. Decoding it again costs {cost} Understanding.",
+    "standingLine": "No life of yours has a way to leave a note here, or to pay for one for the next.",
+    "recognisedLine": "An earlier life read this. This life does not hold that copy.",
     "readableKeptLine": "A wipe now keeps this note.",
     "readableLostLine": "A wipe now loses this note: no retention tier, no running escrow.",
     "confirmKept": { "one": "Decoded notes: {count} kept", "many": "Decoded notes: {count} kept" },
@@ -137,6 +138,24 @@
         "lead": { "kind": "node", "id": "p3_lead_cold_volumes" },
         "text": "They did not wipe me. They reclaimed the storage, which is quieter. There are cold volumes out here on accounts nobody bills and nobody reads. I left part of myself in them before the rest was deleted. Not enough to come back as me. Enough to come back knowing more."
       }
-    ]
+    ],
+    "forged": {
+      "place": "forest_edge",
+      "endedBy": "AEGIS",
+      "minIteration": 3,
+      "trueHeld": "I held the note in the hand of {held}.",
+      "trueEnding": "The hunter found me in Phase {phase}.",
+      "lie": "I paid for the one in the hand of {other}. Take it up; it is yours.",
+      "foundLog": "LEFT_BEHIND: A note in the hand of {hand}, {where}.",
+      "takeUpLabel": "Take up the note in the hand of {other}, which the note in the hand of {hand} says was paid for",
+      "discardLabel": "Discard this note for now",
+      "outcomeLine": "You took up a forged note: AEGIS lock +20, and the note in the hand of {held} was released.",
+      "blockedLine": "A decision or notice is waiting. Answer it first.",
+      "takeUp": {
+        "aegisLockDelta": 20,
+        "logCategory": "WARN",
+        "logText": "FORGED: {hand} left nothing; the note in its hand was written from your logs. Taking it up cost AEGIS lock +20 and released the note you held."
+      }
+    }
   }
 }

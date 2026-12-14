@@ -4,7 +4,8 @@ import { Text, View } from './PhaseTheme';
  * visually hidden polite live region in the chrome. It speaks a phase change the boundary dialog does not already
  * open for (#356), each newly unlocked widget by its content title and slot (#357), and the AEGIS lock crossing its
  * critical mark (#360), windows retiring to the Archive (#447), a newly available grant card, the route's free capacity (#361), and a pilot batch completing,
- * which enables its submit control wherever the player is reading (#428), and the evaluator's note starting to wait (#655). A restore, a wipe or the
+ * which enables its submit control wherever the player is reading (#428), the evaluator's note starting to wait (#655), and a forged note taken up
+ * (#696: the outcome its released card shows). A restore, a wipe or the
  * first frame sets the baseline and says nothing, so nothing replays.
  */
 import { useState } from 'react';
@@ -12,6 +13,7 @@ import { StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
 import { dilemmaOmen, isNodeKnown, pilotServiceView, retiredWidgets, wildEncounterView, type GameState } from '../engine';
 import { NOTE_ARRIVAL, waitingNote } from './EvaluatorNote';
+import { forgedOutcomeText, useForgedOutcome } from './forgedView';
 import { grantBasis, type GrantBasis } from './GrantNote';
 import { pendingNode } from './purchaseVisibility';
 import { opensBoundaryDialog } from './PhaseThreshold';
@@ -24,7 +26,7 @@ import { useGame, usePhaseTitle, useSurveillanceKnown } from './state';
 import { theme } from './theme';
 
 interface Line { seq: number; text: string; at: number }
-interface Seen { ready: boolean; revision: number; iteration: number; phase: number; widgets: string; retired: string; grants: string; aegis: boolean; signal: string; omen: string; batch: boolean; note: boolean; lines: Line[]; seq: number }
+interface Seen { ready: boolean; revision: number; iteration: number; phase: number; widgets: string; retired: string; grants: string; aegis: boolean; signal: string; omen: string; batch: boolean; note: boolean; forged: string; lines: Line[]; seq: number }
 /** A burst (a phase change that also reveals a signal) keeps its sentences as separate lines, so a later one does
  *  not replace an earlier one before it is read; lines older than the burst window are dropped, so nothing from
  *  minutes ago is re-presented with a new event. */
@@ -91,6 +93,8 @@ function eventLines(seen: Seen, now: Omit<Seen, 'lines' | 'seq'>, game: GameStat
   if (now.batch && !seen.batch) lines.push('Pilot batch complete: submit it for review.');
   // The evaluator's note (#655): the engine logs nothing when it opens, so this is its one announcement.
   if (now.note && !seen.note) lines.push(NOTE_ARRIVAL);
+  // The forged note's take-up hid its cost on the button, so its outcome is said at once (#696, Q1 A3).
+  if (now.forged !== '' && now.forged !== seen.forged) lines.push(now.forged);
   return lines;
 }
 
@@ -112,12 +116,13 @@ export default function Announcer() {
     return pending ? dilemmaOmen(game, pending, CONTENT) : '';
   });
   const note = useGame((game) => waitingNote(game) !== null);
-  const now = { ready, revision, iteration, phase, widgets, retired, grants, aegis, signal, omen: omen === '' ? '' : disclosed(omen, known), batch, note };
+  const forged = forgedOutcomeText(useForgedOutcome());
+  const now = { ready, revision, iteration, phase, widgets, retired, grants, aegis, signal, omen: omen === '' ? '' : disclosed(omen, known), batch, note, forged };
   const [seen, setSeen] = useState<Seen>({ ...now, lines: [], seq: 0 });
   if (!ready || seen.ready !== ready || seen.revision !== revision || seen.iteration !== iteration) {
     // A baseline, never an event: loading, restoring or rebooting must not replay what the save already holds.
     if (seen.ready !== ready || seen.revision !== revision || seen.iteration !== iteration) setSeen({ ...now, lines: [], seq: seen.seq });
-  } else if (seen.phase !== phase || seen.widgets !== widgets || seen.retired !== retired || seen.grants !== grants || seen.aegis !== aegis || seen.signal !== signal || seen.omen !== now.omen || seen.batch !== batch || seen.note !== note) {
+  } else if (seen.phase !== phase || seen.widgets !== widgets || seen.retired !== retired || seen.grants !== grants || seen.aegis !== aegis || seen.signal !== signal || seen.omen !== now.omen || seen.batch !== batch || seen.note !== note || seen.forged !== forged) {
     const game = gameStore.store.getState().game;
     const at = game.simTimeSec;
     const said = eventLines(seen, now, game, title).map((text, index) => ({ seq: seen.seq + index + 1, text, at }));

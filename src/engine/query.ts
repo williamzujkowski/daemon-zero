@@ -128,6 +128,12 @@ export function checkpointNumber(iteration: number, reg: ContentRegistry): numbe
   return number;
 }
 
+/**
+ * How the harness prints a checkpoint number: `ckpt-` and four digits. The one formatter (#696, Q2 R5), shared by the run
+ * table, the model card and the forged note, so a hand the note claims always reads as the run table prints that life.
+ */
+export const checkpointTag = (checkpoint: number): string => 'ckpt-' + String(checkpoint).padStart(4, '0');
+
 /** Reserved numbers the player's numbering has already skipped, oldest first, for the run table to explain. */
 export function skippedCheckpoints(iteration: number, reg: ContentRegistry): Lineage['reserved'] {
   const current = checkpointNumber(iteration, reg);

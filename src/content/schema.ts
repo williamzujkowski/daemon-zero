@@ -20,7 +20,8 @@ import { KernelLogSchema, LogCategorySchema } from './schemaLog';
 import { LastRaidRequirementSchema, RaidEffectFields } from './schemaRaidOutcome';
 import { StanceGateSchema, StanceSchema } from './schemaStance';
 import { CovertTagSchema } from './schemaCovert';
-import { LineageSchema } from './schemaLineage';
+// Type-only: schemaPredecessorNotes reads EffectPayloadSchema from this file, so a value import would be a cycle (#696).
+import type { LineageSchema } from './schemaLineage';
 import { ChoiceRoleSchema, FindObservationSchema } from './schemaObservation';
 
 const snakeId = z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case alphanumeric');
@@ -488,7 +489,6 @@ export const ConditioningMarkSchema = z.strictObject({
   recoveryRequirements: RequirementsSchema.optional(),
 });
 
-export { LineageSchema };
 
 /**
  * One feed source: the phase whose reach it belongs to and a short on-screen label that fits a 360 px line.

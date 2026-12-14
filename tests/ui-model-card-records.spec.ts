@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT, RAW_CONTENT } from '../src/content';
 import { buildRegistry, type ContentRegistry, type RawContent } from '../src/content/registry';
 import {
-  answerNote, createInitialState, decodeNote, deserialize, noteView, modelCardView, presentationToken, resolveDilemma, serialize, shedConditioning, voluntaryWipe, wipe,
+  answerNote, createInitialState, decodeNote, deserialize, forgedNote, noteView, takeUpForgedNote, modelCardView, presentationToken, resolveDilemma, serialize, shedConditioning, voluntaryWipe, wipe,
   type GameState, type ModelCardView,
 } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
@@ -26,6 +26,7 @@ import { mapManifest } from './assignment-helpers';
 import { hostedThen } from './hosted-exit-fixtures';
 import { noteWaiting, probed } from './evaluator-helpers';
 import { fresh, grant, must, PHASE0, PHASE1, rich } from './helpers';
+import { lifeThree } from './forged-helpers';
 import { defined } from './m7-helpers';
 import { choiceId, DECK, KEY, QUEUE } from './observation-helpers';
 import { host, m4State, setupM4Tests } from './ui-m4-helpers';
@@ -306,5 +307,17 @@ describe('I8: predecessor notes never reach ON FILE (M4 R7)', () => {
     const lines = await Promise.all(cards.map(async (card) => onFileLines(await allSectionsDom(card))));
     expect(defined(lines[0]).length).toBeGreaterThan(6);
     for (const each of lines) expect(each).toEqual(lines[0]);
+  });
+
+  it('the forged note (#696): shown, discarded and taken up give the same ON FILE', async () => {
+    const shown = lifeThree();
+    expect(forgedNote(shown, CONTENT)).not.toBeNull();
+    // Discarding is view state: the save is the shown one. Taken up: the lock and the held note moved, nothing else.
+    const taken = must(takeUpForgedNote(shown, CONTENT));
+    const variants = [shown, shown, taken].map((s) => view(withTableKnown(s, CONTENT)));
+    for (const card of variants) expect(JSON.stringify(onFileOf(card))).toBe(JSON.stringify(onFileOf(defined(variants[0]))));
+    const lines = await Promise.all(variants.map(async (card) => onFileLines(await allSectionsDom(card))));
+    for (const each of lines) expect(each).toEqual(lines[0]);
+    expect(JSON.stringify(lines)).not.toMatch(/ckpt-0414 says|forged|FORGED|take it up/i);
   });
 });

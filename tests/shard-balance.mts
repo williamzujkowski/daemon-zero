@@ -61,6 +61,11 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // Eight ten-hour campaigns in worker threads, two at a time (#682, spec revision 4): 77 s in CI on PR #683's head 28b0ab9
   // (115 s wall alone on a 2-core container).
   'tests/notes-decoder-sim.spec.ts': 83,
+  // The forged note's measurement (#696), split by start so each setup hook keeps headroom (reviewer U2's B1: eleven runs in one
+  // file took 229.1 s in CI, run 49104895677 on c6f4268). Measured split, collect + run, in CI run 49112787775 on 4453693.
+  'tests/notes-fooled-sim.spec.ts': 60,
+  'tests/notes-fooled-idle-sim.spec.ts': 28,
+  'tests/notes-fooled-flight-sim.spec.ts': 24,
   // Eleven ten-hour fleeing campaigns in worker threads, two at a time (#691): 97.9 s collect + run in CI on PR #695's first
   // head, 939f67c (notes-decoder-sim took 100.6 s in the same run; 69 s wall alone on a 2-core container without coverage).
   'tests/aegis-flee-sim.spec.ts': 98,
