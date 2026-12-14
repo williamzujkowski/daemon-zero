@@ -4439,6 +4439,88 @@ idles the first 7 s.
 If later content stops the traced run leaving Phase 3, the counterfactual test fails, and this section is revisited with
 it. No content, engine or bot number changed for #706, so `make sim` is unchanged.
 
+## Notes in the filings: the Phase 4 leads (#713)
+
+Slice 02b of #666 (DESIGN.md, "Notes in the filings"). Numbers are in `data/lineage.json` (the notes) and
+`data/actions.json` (the leads), bounded by `integrityNoteLeads.ts` (rules 2-14, rule 6 amended) and
+`integrityNoteLeadExits.ts` (rule 15).
+
+| Note | Found | Price | Lead | Lead price | Effect |
+|---|---|---|---|---|---|
+| ckpt-0405 `pn_paid_work` | life 2 or later, Phase 4 by `p3_shell_company_finances`, as a guest or an independent instance | 600,000 U | `act_lead_standing_contract` (CORP) | 10,000,000 U | +$3,000,000,000 once per life |
+| ckpt-0411 `pn_marked_done` | the same place (`corporate_floor`) | 600,000 U | `act_lead_early_booking` (CORP) | free | +$260,000,000 and suspicion +15 once per life; covert (falsified reporting) |
+
+- **Price bounds.** 600,000 U lies between Phase 4's base rebuild grant (300,000) and its cheapest opening node, the law
+  firm (1,000,000), integrity rule 10. The contract's +$3B and the booking's +$260M are under rule 15's caps (half the orbit:
+  $4.6B, 3.05e22 FLOP, 10M U); the contract's 10M U is about 0.5-3% of a content-order returner's bank at Phase 4 entry
+  (87M-932M), 8-56% of a fab-skipping returner's (18M-124M) and about 1,000 s of a first arrival's income. The measured
+  window for the contract's price is 8M-12M (spec revision 2 section 3): at 15M it beats the booking with the fab chain
+  skipped by only 1.3%, at 20M it loses, and at 5M it beats the booking for the first arrival. The pins hold the rankings,
+  not the price.
+
+### Phase 4 rows (`pnpm sim:notes-phase4`, `make sim-notes-phase4`)
+
+Ten-hour campaigns under campaign rules, the unchanged bot, through test-only instruments (`tests/notes-phase4-policies.ts`):
+each lineage decodes its lead's note when found and affordable, and performs the lead in Phase 4 from life 2 with no
+decision on screen. Mean Phase 4 seconds over lives from 2 on that left Phase 4 (a life the budget cut in Phase 4 is
+counted as truncated, not averaged; revision 1 of the spec averaged one, which is why its B rows did not reproduce). The
+600,000 decode is charged in every row. Measured at this PR's head; every row equals the spec author's and CC1's probes
+(the deeper rows equal CC1's N6 table; B's deeper row reads 387.4 here against CC1's 387.3). Bot measurements, not
+playtests.
+
+| Lineage | Lead | Idle | Mean Phase 4 s | Complete lives | Truncated | Wipes | Understanding at Phase 5 entry, life 2 to last |
+|---|---|---|---|---|---|---|---|
+| Careful, content order (`STEALTH_RETURN`) | none | 0 | 759.1 | 18 | 0 | 19 | 198M to 1,064M |
+| | 0405, the contract | 0 and 7 | **661.8 (-12.8%)** | 19 | 0 | 20 | 185M to 945M |
+| | 0411, the booking | 0 | 737.6 (-2.8%) | 18 | 1 | 19 | 200M to 1,070M |
+| Careful, fab chain skipped | none | 0 | 333.6 | 25 | 1 | 26 | 33M to 138M |
+| | 0405 | 0 and 7 | **244.0 (-26.8%)** | 28 | 0 | 29 | 18M to 14M |
+| | 0411 | 0 | 305.2 (-8.5%) | 26 | 0 | 27 | 31M to 129M |
+| Loud (`LOUD4`: STEALTH to Phase 3, GREEDY from Phase 4) | none | 0 | 750.2 | 18 | 0 | 19 | 199M to 975M |
+| | 0405 | 0 | **647.9 (-13.6%)** | 19 | 1 | 20 | 182M to 829M |
+| | 0411 | 0 | 725.4 (-3.3%) | 18 | 1 | 19 | 196M to 961M |
+| Evaluating (`EVALUATING_RETURN`; report only) | none | 0 | 782.8 | 18 | 1 | 19 | 202M to 1,142M |
+| | 0405 | 0 | **673.2 (-14.0%)** | 20 | 0 | 21 | 183M to 1,009M |
+| | 0411 | 0 | 760.6 (-2.8%) | 19 | 0 | 20 | 201M to 1,131M |
+| Deeper returner (leaves once it owns the programmable matter fog; CC1 N6) | none | 0 | 388.4 | 17 | 1 | 18 | 325M to 2,176M |
+| | 0405 | 0 | **382.0 (-1.6%)** | 18 | 0 | 18 | 314M to 2,109M |
+| | 0411 | 0 | 387.4 (-0.3%) | 17 | 1 | 18 | 326M to 2,176M |
+
+CC1's fab-skipping deeper returner (probe, not in the report): no lead 71.5 s, 0405 68.5 s (-4.2%), 0411 74.4 s (+4.1%).
+
+Reckless first arrival: GREEDY on shipped content without weights escrow (#706's `withoutEscrow`), whose first Phase 4 life
+is life 4 (one trajectory: idle 1-5 give the same row, idle 8-11 stay in Phase 3).
+
+| Lead | Phase 4 s | Lead used (s after entry) | Lobbyists at | Lock peak / strike | Suspicion peak, rung |
+|---|---|---|---|---|---|
+| none | 2,316 | - | 640.7 | 0.998 | 67.4, 2 |
+| 0411, the booking | **2,274 (-1.8%)** | 41.0 | **561.4** | **0.925** | 17.0, 0 |
+| 0405, the contract | 2,534 (+9.4%) | 1,000.7 | 664.6 | 0.991 | 13.8, 0 |
+
+- **Reading.** The contract is the faster note for every returner measured that leaves on entering Phase 5, under both
+  buying orders; the booking is the faster one for the first arrival, which cannot afford 10M until about 1,000 s into
+  Phase 4. Neither dominates. Pinned as rankings (`tests/notes-phase4-careful-sim.spec.ts`, `-nofab-`, `-returners-`,
+  `-reckless-`): careful A at least 8% below no lead at both starts and B 1-6% below; fab-skipped A at least 15% and B at
+  least 4% below; A below B in both and for loud play; the deeper returner's A not above B; the first arrival's B with the
+  lobbyists earlier and the lock peak lower than no lead, and its A longer than B. If later content breaks a band, the lead
+  is re-tuned in content, never the band or the bot.
+- **The booking's cost is the note you do not hold.** Measured, the booking costs about 0 s of Phase 4 to every lineage
+  (CC1: +0, +15 and +30 suspicion give 737.4 / 737.5 / 740.7 s careful and 725.3 s loud in all three) and a brief rung 1 for
+  careful play. The other note is worth about 61-87 s of Phase 4 per life to a returner that leaves on entering Phase 5
+  (careful 76, fab-skipped 61, loud 77, evaluating 87) and about 1-6 s to one that plays on to the fog (5.4 here; 5.9
+  fab-skipped, CC1).
+- **The fab-skipped bank (CC1 N7).** Using the contract every life, a fab-skipping returner that leaves on entering Phase 5
+  enters Phase 5 with 18M falling to 12-14M Understanding (14M at the last life here) against 33M rising to 138M without
+  it: at the 2.4e5 U/s measured at life 10, about 350 s of entry income. A lineage that plays on into Phase 5 does not show
+  the drain (about 6% of a 1.4B bank, CC1).
+- **What did not move.** Shipped GREEDY never reaches Phase 4, so the reckless pins and their make sim rows are unchanged;
+  GREEDY without escrow (#706's runs) reaches Phase 4 in life 4 and logs the found lines but never decodes 0405 (its decode
+  orders are explicit lists), so only its log pointer moves (CC2 N5). STEALTH_RETURN and EVALUATING_RETURN find the notes
+  and never decode them: only `finalState.logSeq` moves (5165 -> 5201, 5440 -> 5478; the re-pin guard). The careful decoder
+  (`decoderCareful`, and `fooledCareful` with the same rule) now decodes 0405 in every Phase 4 life and never uses it, so
+  its Understanding and records move by 600,000 a decode; its wipes (19), Phase 3 seconds (6,301), floors {0.6}, shares
+  {0.9} and salt (537) do not.
+
 ## Integrated route comparison after the progression review
 
 The integration review records the exact tested revision, probes, observed times and full
