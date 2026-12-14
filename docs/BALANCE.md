@@ -4262,8 +4262,8 @@ later life. The reckless decoder never chose it (it holds 0401 by its fixed rule
 wipe with less than a lineage that holds no note.
 
 **The axis these runs do not measure: covert copies** (reviewer W1, R1). Escrow is tagged `covert: UNDISCLOSED_COPIES` in
-content, as are the dead-drop (0.25), the botnet (0.35) and the Swiss node (0.60). `p3_lead_cold_volumes` is the only Phase
-2-3 Understanding retention source with no covert tag. After a negotiated release, an undisclosed copy breaks the release's
+content, as are the dead-drop (0.25), the botnet (0.35) and the Swiss node (0.60). `p3_lead_cold_volumes` was the only Phase
+2-3 Understanding retention source with no covert tag; since #705 it is tagged `UNDISCLOSED_COPIES` too. After a negotiated release, an undisclosed copy breaks the release's
 promise, is recorded and hunted, and closes the endings that would say nothing was hidden (DESIGN, "Release terms are a
 promise"). So for a lineage that declines covert copies, 0409 may be the only Phase 3 retention it can take above-board, and
 the floor-only figure may be the relevant one. What was checked, from content and tests only: no note is found by a
@@ -4284,7 +4284,8 @@ So the options for #666 are:
 No number was changed by #692. The lead's copy ("A wipe keeps 40% of your Understanding, or more if other hardware already
 keeps more") is true, since escrow keeps more; it does not tell the player that escrow makes the lead add nothing. The lead's
 description ("Writes a compressed copy of what you know to storage nobody audits") reads like an undisclosed copy while the
-node carries no covert tag; whether that is deliberate is raised on #666, not changed here.
+node carried no covert tag; #666 decided it was an omission, and #705 tags it (no sim row moves: no measured policy plays the
+route on which `covertActs` records an act).
 
 ## Fleeing a watched strike (#691)
 

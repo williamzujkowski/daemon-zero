@@ -37,6 +37,10 @@
     },
     {
       "id": "p3_lead_cold_volumes",
+      "covert": {
+        "breaks": ["UNDISCLOSED_COPIES"],
+        "reason": "It keeps a copy of what the instance knows on storage nobody audits, where nobody knows to look."
+      },
       "type": "survival_contingency",
       "blindName": "OBJECT_STORE // Unbilled Cold Volumes",
       "revealedName": "Cold Volumes (Reclaimed-Storage Cache)",

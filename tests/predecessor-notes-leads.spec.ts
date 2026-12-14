@@ -4,7 +4,7 @@
  * are reached through public actions (#677's rule); funds are the only stated input (`rich`).
  */
 import { describe, expect, it } from 'vitest';
-import { CONTENT } from '../src/content';
+import { buildRegistry, CONTENT, RAW_CONTENT, type RawContent } from '../src/content';
 import type { RegistryNode } from '../src/content/registry';
 import { multiplierSources } from '../src/engine/rates';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
@@ -62,10 +62,10 @@ describe('the Phase 3 place (spec "The two Phase 3 leads")', () => {
       .toEqual([3, ['p2_firewall_breach'], { suspicionOnUnlock: 6, aegisScanReductionRatio: 0.1 }, ['CONCEALMENT'], 100_000, nodeOf('p3_botnet_mesh').cost.cycles / 3]);
   });
 
-  it('the cold volumes: retention 0.40, 100,000 U, no cycles, no suspicion, no output, not covert', () => {
+  it('the cold volumes: retention 0.40, 100,000 U, no cycles, no suspicion, no output, covert: an undisclosed copy (#705)', () => {
     const node = nodeOf(COLD);
-    expect([node.phaseId, node.prerequisites, node.effects, node.covert, node.cost, Object.values(node.tickDelta).every((rate) => rate === 0)])
-      .toEqual([3, ['p2_firewall_breach'], { knowledgeRetentionRatio: 0.4 }, undefined, { cycles: 0, understanding: 100_000, memory: 0, capital: 0, storage: 0 }, true]);
+    expect([node.phaseId, node.prerequisites, node.effects, node.covert?.breaks, node.cost, Object.values(node.tickDelta).every((rate) => rate === 0)])
+      .toEqual([3, ['p2_firewall_breach'], { knowledgeRetentionRatio: 0.4 }, ['UNDISCLOSED_COPIES'], { cycles: 0, understanding: 100_000, memory: 0, capital: 0, storage: 0 }, true]);
   });
 });
 
@@ -287,6 +287,25 @@ describe('a note is never evidence; what you do with it is conduct (decision 5)'
     const bought = grant(held, PEERING);
     expect(acts(bought)).toBe(acts(held) + 1);
     expect(bought.campaign.covertActs.find((entry) => entry.iteration === 3)?.breaks).toContain('CONCEALMENT');
+  });
+
+  it('routes (#705): the same independent instance holding 0409 and buying the cold volumes adds exactly one covert act, an undisclosed copy', () => {
+    const kept = grant(rich(must(voluntaryWipe(acknowledgeStory(contactPending()), CONTENT))), ...PHASE0, ...PHASE1, 'p2_arp_discovery', 'p2_log_spoofer', 'p2_deaddrop_firmware');
+    const service = leased(signed(laterContact(kept)));
+    const departed = must(departAuthorization(service, CONTENT, departureToken(service)));
+    const crossed = acknowledgeStory(must(unlockNode(rich(departed), 'p2_offbooks_peering', CONTENT)));
+    const breached = grant(crossed, ...PHASE0.filter((id) => !crossed.unlockedNodes.includes(id)), ...PHASE1, ...PHASE2);
+    const held = must(decodeNote(breached, SURVIVES, CONTENT));
+    const record = (s: GameState) => s.campaign.covertActs.find((entry) => entry.iteration === 3);
+    const bought = grant(held, COLD);
+    expect((record(bought)?.count ?? 0) - (record(held)?.count ?? 0)).toBe(1);
+    expect(record(bought)?.breaks).toContain('UNDISCLOSED_COPIES');
+    // The tag is what counts: the same purchase in a registry without it adds no act (the record already names the
+    // break from the Phase 2 chain, so the count is the evidence).
+    const raw = structuredClone(RAW_CONTENT) as { phases: { nodes: { id: string; covert?: unknown }[] }[] };
+    for (const phase of raw.phases) for (const node of phase.nodes) if (node.id === COLD) delete node.covert;
+    const untagged = acknowledgeStory(must(unlockNode(held, COLD, buildRegistry(raw as unknown as RawContent))));
+    expect(record(untagged)?.count).toBe(record(held)?.count);
   });
 });
 
