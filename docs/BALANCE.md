@@ -4305,7 +4305,8 @@ Without escrow (`withoutInsurance`), GREEDY holding 0409 escapes Phase 3 to ENCL
 Phase 6. It does so identically with the lead's effect removed and, by the spec's probe, on `main` with the 0.40 floor, so the
 bonus is not its cause. #706's investigation (comment 7697983832) traces it to `act_epi_intel`'s -40 lock, notes or none. The
 no-escrow spec asserts only that the effect and its removal reach the same peak and ending at both starts; it never pins the
-escape. This is the 02a wall rule's concern on its own issue, not this change's.
+escape. This is the 02a wall rule's concern on its own issue, not this change's. Resolved on #706: the maintainer accepted it as
+designed ("A Phase 3 answer without escrow (#706)" below).
 
 ## Fleeing a watched strike (#691)
 
@@ -4386,34 +4387,35 @@ lead's effect removed, the outcome is the same.
 - **Why escrow holds the wall** (the investigation's reading). Escrow's 0.75 keep makes the next life rich, so it spends
   its cycles on Phase 3 nodes and stays loud.
 
-**Rows.** GREEDY under campaign rules for the 10 h budget, on `main` at `d5617fc`, played as the specs play them, outside
-coverage. This is a measurement, not a playtest. "No escrow" is `withoutEscrow()` in `tests/phase3-answer-policies.ts`:
-shipped content without the node that insures Understanding, with the notes manifest adjusted as `withoutInsurance` adjusts
-it; the other insuring nodes stay. "0401" and "0409" decode that note first and otherwise follow `decodeByRule`. "Lead off"
-empties the lead node's effects. "Idle 7" idles the first 7 s. The same rows were also played on PR #709's head `52bfb15`
-(0409's lead as a forced-wipe bonus). They match but for 0409 with the lead on, which reached ENCLOSURE at 4.10 h (normal
-start) and 4.13 h (idle 7).
+**Rows.** GREEDY under campaign rules for the 10 h budget, played as the specs play them, outside coverage; a measurement,
+not a playtest. Measured on `main` at `d5617fc` and again on this PR's merge with #709 (`12533d0`, 0409's lead as a
+forced-wipe bonus); the rows are the same on both but for 0409 with the lead on, given here as on the merge (4.06 and 4.14 h
+before it). "No escrow" is `withoutEscrow()` in `tests/phase3-answer-policies.ts`: shipped content without the node that
+insures Understanding, with the notes manifest adjusted as `withoutInsurance` adjusts it; the other insuring nodes stay.
+"0401" and "0409" decode in that note's order (#705's `decodeInOrder`). "Lead off" empties the lead node's effects. "Idle 7"
+idles the first 7 s.
 
 | Run | Normal start | Idle 7 | Life that left Phase 3: its answer |
 |---|---|---|---|
 | No escrow, no note | ENCLOSURE 4.06 h, 3 wipes | 20 wipes, peak Phase 3 | life 4: `act_epi_intel` at 1,028 s, lock 44.0 -> 4.0 |
 | No escrow, no note, `act_epi_intel` lock effect removed | 24 wipes, peak Phase 3 | - | none left Phase 3 |
 | No escrow, 0401, lead on / off | ENCLOSURE 4.20 / 4.20 h, 3 / 3 | ENCLOSURE 4.22 / 4.22 h, 3 / 3 | life 4: `act_epi_intel` (1,027 s: 44.0 -> 4.0; idle 7, 994 s: 36.7 -> 0) |
-| No escrow, 0409, lead on / off | ENCLOSURE 4.06 / 4.10 h, 3 / 3 | ENCLOSURE 4.14 / 4.15 h, 3 / 3 | life 4: `act_epi_intel` (as 0401) |
+| No escrow, 0409, lead on / off | ENCLOSURE 4.10 / 4.10 h, 3 / 3 | ENCLOSURE 4.13 / 4.15 h, 3 / 3 | life 4: `act_epi_intel` (as 0401) |
 | Shipped, no note | 22 wipes, peak Phase 3 (`baselineReckless`) | 22, peak Phase 3 | - |
 | Shipped, 0401 | 19, peak Phase 3 (`decoderReckless`) | 22, peak Phase 3 (`decoderRecklessIdle`) | - |
-| Shipped, 0409 | 22, peak Phase 3 | 22, peak Phase 3 | - |
+| Shipped, 0409 | 22, peak Phase 3 (`decoder0409`) | 22, peak Phase 3 (`decoder0409Idle`) | - |
 
 **Pinned shapes** (not counts; the escape is not pinned as wanted):
-- `tests/phase3-answer-lead-sim.spec.ts` (test a): without escrow, lead on and lead off reach the same deepest phase and
-  ending, for 0401 and 0409 at both starts.
-- `tests/phase3-answer-lock-sim.spec.ts` (test b): in every no-escrow run, every life that goes past Phase 3 first performed
+- Test a, the lead is not the cause: without escrow, lead on and lead off reach the same deepest phase and ending at both
+  starts. 0401: `tests/phase3-answer-lead-sim.spec.ts`. 0409: #705's S5 in `tests/notes-0409-noescrow-sim.spec.ts`, on
+  `withoutInsurance`, which also has no escrow. The no-escrow 0409 rows above are measured, not replayed by a spec.
+- Test b, `tests/phase3-answer-lock-sim.spec.ts`: in every no-escrow run, every life that goes past Phase 3 first performed
   a lock-lowering action there (an action with a negative `aegisLockDelta`, read from the engine's action counts). The
   traced run leaves with `act_epi_intel` and stays in Phase 3 without its lock effect. The lead spec checks the same
-  invariant on its eight runs.
-- The same file (test c): on shipped content, GREEDY without notes at idle 7 and with 0409 at both starts stays below
-  Phase 4. `tests/notes-decoder-sim.spec.ts` covers the normal start without notes and 0401 at both starts ("the wall
-  stands").
+  invariant on its four runs.
+- Test c, shipped GREEDY stays below Phase 4: without notes at idle 7 in the same file; without notes at the normal start
+  and 0401 at both starts in `tests/notes-decoder-sim.spec.ts` ("the wall stands"); 0409 at both starts in #705's S2
+  (`tests/notes-0409-sim.spec.ts`).
 
 If later content stops the traced run leaving Phase 3, the counterfactual test fails, and this section is revisited with
 it. No content, engine or bot number changed for #706, so `make sim` is unchanged.
