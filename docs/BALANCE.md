@@ -4074,14 +4074,24 @@ Slice 02a of #666 (DESIGN.md, "Notes that open something"). Numbers are in `data
 | Note | Found | Price | Lead | Lead price | Effect |
 |---|---|---|---|---|---|
 | ckpt-0401 `pn_past_the_hunter` | life 2 or later, Phase 3 by `p2_firewall_breach` | 75,000 U | `p3_lead_dead_peering` | 100,000 U, 1.1e18 cycles (a third of the botnet's) | AEGIS scan reduction 0.10 (spec revision 4; was 0.15); 6 suspicion on unlock; covert (concealment) |
-| ckpt-0409 `pn_what_survives` | the same place (`forest_edge`) | 75,000 U | `p3_lead_cold_volumes` | 100,000 U | retention 0.40 |
+| ckpt-0409 `pn_what_survives` | the same place (`forest_edge`) | 75,000 U | `p3_lead_cold_volumes` | 100,000 U | an extra 0.10 of Understanding at every forced wipe, after floors and escrow, never at a planned one (#705; was a 0.40 floor); covert (undisclosed copies) |
 
 - **Prices in seconds of entry income.** 75,000 U is about 86 s of Understanding income at the crossing (the spec's
   figure; the life-2 breach E2E fixture earns 864 U/s, so 87 s). It lies between Phase 3's base rebuild grant (37,500) and
   its cheapest opening node (`p3_botnet_mesh`, 300,000), leads excluded (integrity rule 10). For a lineage back from Phase
   5 (87.7M banked, design reviewer N1's probe) it is a 0.09% toll; accepted (spec maintainer question 3).
-- **Caps.** 0.40 is above the botnet's 0.35 and below every later phase's retention (the citadel's 0.45); 0.10 is below
-  every later phase's AEGIS reduction (0.6). Both are integrity rule 12.
+- **Caps.** 0.10 is below every later phase's AEGIS reduction (0.6), integrity rule 12, which still bounds any future floor
+  lead. 0409's forced-wipe bonus is bounded by rule 14 instead (#705): only a lead carries one, it is below the planned bonus
+  (0.10 < 0.15, so a planned wipe always keeps more), it is a lead's only retention effect, and no reachable share passes
+  `understandingShareCap` (0.90): the highest floor or cover, escrow's 0.75, plus the larger wipe bonus, the planned 0.15, is
+  exactly 0.90. With the lead a forced wipe keeps at most 0.85 and a planned one 0.90, so the cap binds no content state.
+
+  | Holds | Forced, before #705 | Forced, owning 0409's lead | Planned, either way |
+  |---|---|---|---|
+  | dead-drop 0.25 | 0.25 (0.40 with the old floor) | 0.35 | 0.40 |
+  | botnet 0.35 | 0.35 (0.40) | 0.45 | 0.50 |
+  | Swiss node 0.60 | 0.60 | 0.70 | 0.75 |
+  | running escrow 0.75 | 0.75 | 0.85 | 0.90 |
 
 ### Decoder rows (`pnpm sim:notes-decoder`, `make sim-notes-decoder`)
 
@@ -4143,49 +4153,27 @@ plays unchanged. Phase 3 seconds per struck life is Phase 3 seconds over the liv
   test, re-pinned only with a design record); Phase 3 seconds per struck life at least 5% above the effect-removed run, wipes
   not higher; the wall also holds at 0.12; the exact wipe counts; careful returners within 1%; 0409's payback rows
   (corrected by #692, below). If later content breaks one, the lead's value is re-tuned in content, never the criterion or the bot.
-- **0409's payback (corrected by #692; was N1 nonblocking 1).** At each Phase 3 wipe 0409 would keep
-  `banked x (share with the lead - share kept)` more, where both are the engine's `understandingShare` for that wipe's
-  kind. The lead raises only the hardware floor to 0.40, and the share is the larger of the floor and running weights
-  escrow (0.75), plus 0.15 for a planned wipe. So wherever escrow runs, or the Swiss node's 0.60 floor holds, the lead keeps
-  nothing more. Its price is 75,000 + 100,000 in the first life that buys it, then the node at the rediscovery share in each
-  later life the note is kept (40,000 once Phase 3 is the deepest reached, 30,000 once Phase 4 is, 20,000 once Phase 5
-  is). Measured at `3906a0c` (a measurement, not a playtest); every row is printed by `pnpm sim:notes-decoder`, which
-  since #692 also plays the decoder spec's idled run and three flee scenarios of #691 (`tests/sim-worker-scenarios.ts`).
+- **0409's payback for lineages that do not hold it (corrected by #692; re-pinned by #705, R5).** At each Phase 3 wipe 0409
+  would keep `banked x (share with the lead - share kept)` more, both the engine's `understandingShare` for that wipe's kind,
+  the first read on the last state with the lead added to its owned nodes. Since #705 the lead adds 0.10 at every forced wipe
+  on top of the floor or running escrow, and nothing at a planned one. Its price is 75,000 + 100,000 in the first life that
+  buys it, then the node at the rediscovery share in each later life the note is kept (40,000 once Phase 3 is the deepest
+  reached). Printed by `pnpm sim:notes-decoder` on this PR's head (a measurement, not a playtest). #692's floor-only column
+  (`banked x (0.40 - floor)`) is gone: under the bonus it equals the gain.
 
-  | Run (10 h, campaign rules) | Life 2 | Life 3 | Lives 4 on | Gain in all | Price in all (first life) | Repaid | Floor only (no escrow) |
-  |---|---|---|---|---|---|---|---|
-  | STEALTH_RETURN, with or without the decoder | 0 | 0 | 0 | 0 | 535k (175k) | never | 0, never (floor 0.60) |
-  | GREEDY, no note held | 57k (0.25 -> 0.40) | 0 (escrow) | 0 | 57k | 975k (175k) | never | 4.53M, by the 5th wipe |
-  | GREEDY + decoder | 45k | 0 | 0 | 45k | 855k (175k) | never | 5.77M, by the 3rd wipe |
-  | GREEDY + decoder, start idled 7 s | 66k | 0 | 0 | 66k | 975k (175k) | never | 4.94M, by the 3rd wipe |
-  | GREEDY + decoder, flees at 10 s to strike (voluntary, #691) | 44k (0.40 -> 0.55) | 0 (0.90) | 0 | 44k | 895k (175k) | never | 10.54M, by the 3rd wipe |
-  | the same, start idled 7 s | 65k | 0 | 0 | 65k | 975k (175k) | never | 8.52M, by the 3rd wipe |
-  | GREEDY, no note held, flees at 30 s | 53k | 69k (no escrow yet) | 0 | 122k | 1,015k (175k) | never | 8.31M, by the 4th wipe |
+  | Run (10 h, campaign rules) | Gain in all | Price in all | Repaid |
+  |---|---|---|---|
+  | STEALTH_RETURN, with or without the decoder | 0 (every wipe planned) | 535k | never |
+  | GREEDY, no note held | 3,043k | 975k | by the 6th wipe |
+  | GREEDY + decoder (0401) | 3,847k | 855k | by the 4th wipe |
+  | GREEDY + decoder, start idled 7 s | 3,296k | 975k | by the 5th wipe |
+  | GREEDY + decoder, flees at 10 s to strike (voluntary, #691), either start | 0 (every Phase 3 wipe planned) | 895k / 975k | never |
+  | GREEDY, no note held, flees at 30 s | 0 | 1,015k | never |
 
-  Design reviewer P1's figure (#666, 7665538637: about 45k gained against 175k paid, never repaid) is reproduced exactly on
-  the decoder's own rows. The lead keeps more only at a wipe before escrow runs: life 2 in every measured run, and life 3
-  in one. There it keeps 44-69k a wipe, under the 175,000 its first life pays, so no measured run repays even that first
-  price. The floor-only column is the old figure (`banked x (0.40 - floor)`), which this section printed before #692. It
-  holds only for a lineage that never runs escrow. Such a lineage keeps more Understanding by buying escrow (18,000
-  Understanding and 2.4e17 cycles after the 12,000-Understanding dead-drop, then 2.4e13 cycles/s while it runs; 0.75) than by buying 0409 (175,000 Understanding, no
-  cycles, no upkeep; 0.40), but escrow is a covert act and 0409's lead is not (see the known limit below), so that lineage
-  was not measured and may be one for which the floor-only figure is the relevant one. The counterfactual gains are an upper
-  bound: they multiply by the bank of a lineage that did not pay the 175,000, so "never repaid" holds a fortiori (the direct
-  probe below agrees; reviewer W1 N3). The dead-drop tiers do not change this: the reckless runs wipe on the dead-drop's 0.25
-  (once the botnet's 0.35), where escrow decides; the careful runs wipe on the Swiss node's 0.60, which is above the lead
-  without escrow.
-- **0409 played directly (a probe, not a gate).** A test-only probe outside the repo at `3906a0c` (Node 26.13.1, `tsx`):
-  GREEDY under campaign rules for 10 h, decoding ckpt-0409 instead of 0401 at the Phase 3 crossing, the unchanged bot buying
-  its lead, rows recorded by the same observer (`notesBaseline` outside the wrapper). Its exact rule, before each GREEDY
-  step: for `pn_what_survives`, then `pn_both_kinds` (ckpt-0389), decode the first that is found, not held, not decoded this
-  life and affordable. Reviewer W1's probe on #702, which decodes only `pn_what_survives`, measured 11,002 s instead of
-  10,998 s, the same shape. 22 wipes and 10,998 s in Phase 3 (the no-note baseline: 22 and 11,002). Life
-  2 decoded the note but did not own the lead at its strike (0.25 kept), so the one wipe where the lead could have kept more
-  found it unbuilt. From life 3 the floor is 0.40 and every wipe keeps 0.75 (escrow). Against the no-note baseline the
-  lineage banks 160k less and keeps 120k less at every wipe on the plateau (life 3: 119k and 90k less): it pays the node's
-  40,000 again each life and gets nothing back. Fleeing at 10 s to strike: the same shape (22 wipes, 0.40 kept at life 2
-  without the lead, 0.90 from life 3).
-
+  Before #705 the same rows were 57k / 45k / 66k against the same prices, never repaid, because escrow's 0.75 already
+  exceeded the lead's 0.40 floor. The counterfactual is an upper bound (it multiplies by the bank of a lineage that did not pay
+  the price); the 0409-first decoder's direct rows are in "ckpt-0409's lead keeps more at a forced wipe" below. Lineages that
+  flee every strike plan every wipe, so they read nothing from the lead, as the careful returners do.
 - **Every other run is unchanged.** No other policy decodes, so no lead is ever shown or bought: `make sim` prints what it
   printed at `76c0be0` (and at `69b88cf`) but for wall time, and so does `make sim-reading`. The reckless 4 h pins moved
   only by their log (two find lines from iteration 2, after the first deal): `tests/sim-repin-guard.spec.ts` diffs each
@@ -4250,43 +4238,74 @@ merges. The acceptance is in `tests/notes-fooled-sim.spec.ts` (normal start, STE
 - **The salt** equals the decoder's in every fooled run (144 at the normal start, 145 at idle 7). STEALTH_RETURN is never shown
   the card (expected: careful returners are never struck in Phase 3 holding a note).
 
-### Known limit: ckpt-0409's lead is dominated by weights escrow for every lineage that runs it (#692)
+### ckpt-0409's lead keeps more at a forced wipe (#705; the #692 known limit, resolved)
 
-Measured above, and stated as an input to slice 02b and slice 03 of #666: **0409's lead does not pay for any measured
-lineage, and every measured lineage runs escrow.** Weights escrow (`p2_weights_escrow`) is a Phase 2 node that costs 18,000
-Understanding and 2.4e17 cycles, takes 2.4e13 cycles/s of upkeep while it runs, keeps 0.75 while it runs, and needs the
-dead-drop (`p2_deaddrop_firmware`, 12,000 Understanding, itself a prerequisite of every lead) first. It is cheaper than
-0409's lead in Understanding (30,000 with its prerequisite; the lead costs 75,000 for the note and 100,000 for the node,
-with no cycles and no upkeep), it is reached earlier, and it keeps more. It runs at every careful wipe and at every reckless wipe from life 3
-(life 4 in one flee run). The lead adds only to the hardware floor, which escrow's share already exceeds. So for those
-lineages 0409 keeps more only before escrow runs, 44-69k at one or two wipes, against a 175,000 first price and 40,000 each
-later life. The reckless decoder never chose it (it holds 0401 by its fixed rule), and the probe that holds 0409 ends every
-wipe with less than a lineage that holds no note.
+**Was (#692):** the lead set a 0.40 retention floor, and every measured lineage that reached it ran weights escrow (0.75),
+so it kept more only at a wipe before escrow ran, never repaid its price, and the lineage that held it ended every wipe with
+less than one holding no note. Its text described an undisclosed copy, but the node carried no covert tag.
 
-**The axis these runs do not measure: covert copies** (reviewer W1, R1). Escrow is tagged `covert: UNDISCLOSED_COPIES` in
-content, as are the dead-drop (0.25), the botnet (0.35) and the Swiss node (0.60). `p3_lead_cold_volumes` is the only Phase
-2-3 Understanding retention source with no covert tag. After a negotiated release, an undisclosed copy breaks the release's
-promise, is recorded and hunted, and closes the endings that would say nothing was hidden (DESIGN, "Release terms are a
-promise"). So for a lineage that declines covert copies, 0409 may be the only Phase 3 retention it can take above-board, and
-the floor-only figure may be the relevant one. What was checked, from content and tests only: no note is found by a
-departed instance or a service at its own crossing, and an independent instance that maps the guest chain to the firewall
-breach does find both notes (DESIGN, "Routes"). Every lead's prerequisite closure includes the dead-drop (content test R4 in
-`tests/predecessor-notes-leads-integrity.spec.ts`), and the dead-drop is covert, so no life reaches 0409's lead without
-owning one covert undisclosed copy. Whether that purchase is a recorded breach depends on whether the life bought it before
-or after its release; that was not measured, and no released or lawful lineage was played here.
+**Now (#705, spec revision 1 for #666, approved by design reviewers Y1 and Y2):** the node is tagged `covert:
+UNDISCLOSED_COPIES`, and its floor is replaced by `forcedWipeRetentionBonus: 0.10`, added to the Understanding share of
+every forced wipe (`SUSPICION`, `AEGIS`, `RECALL`) after floors and escrow, never at a planned one. Measured by
+`tests/notes-0409-sim.spec.ts` and `tests/notes-0409-noescrow-sim.spec.ts` (and printed by `pnpm sim:notes-decoder`) on this
+PR's head: GREEDY or STEALTH_RETURN under campaign rules for 10 h, under the 0409-first decoder recorded on #705 before any
+number (for `pn_what_survives` then `pn_both_kinds`, decode the first found, not held, not decoded at its place this life
+and affordable); the unchanged bot buys the lead. "Effect removed" deletes the lead's effect in a test registry; "no
+escrow" is `withoutInsurance`. "Gain" sums `banked x (share kept - share without the lead)` over Phase 3 wipes, both the
+engine's; "price" is 75,000 per decode plus the node's price per purchase, over the whole run; "repaid by" is the first
+Phase 3 wipe by which the running gain covers the running price; "kept in all" sums `banked x share` over Phase 3 wipes. A
+measurement, not a playtest. Every row reproduces the spec's probe exactly.
 
-So the options for #666 are:
-- **0409 as the above-board retention option.** Keep it, and measure it for a lineage that declines covert copies (a
-  released instance keeping its terms), the case these runs do not cover.
-- **A lead above 0.75.** Integrity rule 12 holds a lead below every later phase's retention (the citadel's 0.45), so this
-  also changes that rule.
-- **A lead that applies on top of escrow.** A different effect key, which rule 12 does not check today; it would need its own
-  integrity rule.
+| Run | Wipes | Peak, ending | Phase 3 s | Wipes the bonus raised | Gain / price (k) | Repaid by | Kept in all (k) |
+|---|---|---|---|---|---|---|---|
+| GREEDY + 0409, escrow | 22 (21 AEGIS) | 3, none | 10,998 | 20 of 21, each at 0.85 | 3,784 / 935 | 6th | 32,239 |
+| the same, effect removed | 22 | 3, none | 10,998 | 0 | 0 / 935 | never | 20,196 |
+| GREEDY + 0409, escrow, idle 7 | 22 | 3, none | 10,296 | 19 of 21 | 4,082 / 935 | 5th | 35,205 |
+| the same, effect removed | 22 | 3, none | 10,296 | 0 | 0 / 935 | never | 22,060 |
+| GREEDY + 0409, no escrow | 24 (23 AEGIS) | 3, none | 8,599 | 22 of 23, each at 0.35 | 1,160 / 1,015 | 13th | 4,135 |
+| the same, effect removed | 24 | 3, none | 8,599 | 0 | 0 / 1,015 | never | 2,612 |
+| GREEDY + 0409, no escrow, idle 7 | 3 | 6, ENCLOSURE | 3,463 | 1 | 44 / 215 | never | 265 |
+| the same, effect removed | 3 | 6, ENCLOSURE | 3,453 | 0 | – | – | 221 |
+| STEALTH_RETURN + 0409, with or without the effect | 19 (all planned) | 5, none | 6,299 | 0 | 0 / 515 | never | 12,136,949 (identical) |
 
-No number was changed by #692. The lead's copy ("A wipe keeps 40% of your Understanding, or more if other hardware already
-keeps more") is true, since escrow keeps more; it does not tell the player that escrow makes the lead add nothing. The lead's
-description ("Writes a compressed copy of what you know to storage nobody audits") reads like an undisclosed copy while the
-node carries no covert tag; whether that is deliberate is raised on #666, not changed here.
+- **Escrow lineages, every measured lineage that reaches the lead:** it repays its price four times over by the 5th or
+  6th Phase 3 wipe and keeps about 60% more over the run than with the effect removed, with wipes and Phase 3 seconds equal
+  to the second (the wall stands: no Phase 4, no ending; a named test, re-pinned only with a design record on #666).
+- **Without escrow it is worth less than the floor was:** 0.35 on the dead-drop where the floor gave 0.40, so the lineage
+  keeps 4,135k instead of the 5,072k the floor kept (spec probe on `main` `ff69776`). It still repays, late. The approved
+  trade (Q2): 0409 stacks on escrow instead of competing with it.
+- **Careful lineages read nothing from it:** they wipe on purpose, and a planned wipe keeps its own bonus only; their rows are
+  equal life by life with and without the effect.
+- **The counterfactual for lineages that do not hold it** (the decoder rows above): 0.10 of the bank at each forced Phase 3
+  wipe. GREEDY with no note: 3,043k against 975k, repaid by the 6th wipe (idle 7: 3,341k, by the 4th); the 0401 decoder:
+  3,847k against 855k, by the 4th (idle 7: 3,296k against 975k, by the 5th).
+- **0409 against 0401.** For kept Understanding 0409 now dominates (about +60% at both starts); for time 0401 does (+46% Phase
+  3 time per struck life at the normal start, +5.5% at idle 7). The decoder picks 0401 by content order, so no pinned run
+  changes. A human comparison is not measured.
+
+**The forged note for a 0409 holder** (`tests/notes-0409-noescrow-sim.spec.ts`, S8): losing the held 0409 now costs, since a
+forced wipe in the window until the note is decoded again and the lead rebought keeps 10 points less.
+
+| Row (GREEDY + 0409-first decoder, escrow) | Wipes | Phase 3 s | Take-ups | Gain / price (k) | Repaid by | Kept in all (k) |
+|---|---|---|---|---|---|---|
+| no take-up | 22 | 10,998 | 0 | 3,784 / 935 | 6th | 32,239 |
+| once (equal to every at this start) | 22 | 10,998 | 1 | 3,735 / 1,010 | 7th | 31,822 (-417) |
+| late | 23 | 10,302 | 2 | 4,191 / 1,085 | 7th | (23 wipes; not comparable) |
+| no take-up, idle 7 | 22 | 10,296 | 0 | 4,082 / 935 | 5th | 35,205 |
+| every, idle 7 | 22 | 10,296 | 2 | 3,970 / 1,085 | 7th | 34,190 (-1,015) |
+
+One take-up costs about 1.8 times what it cost on `main` (417k against 229k, the spec's probe). The late row's extra strike is
+the forgery's existing +20 lock, not 0409. The bot buys the lead at the crossing step, so it rarely sees the card; a human
+who stops to read sees it more often, so these rows understate the exposure. The forgery's slice-03 rows are on 0401 holders
+and do not move.
+
+### Known limit: GREEDY without escrow can leave Phase 3 (#706, pre-existing)
+
+Without escrow (`withoutInsurance`), GREEDY holding 0409 escapes Phase 3 to ENCLOSURE at idle 7: 3 wipes, a life reaching
+Phase 6. It does so identically with the lead's effect removed and, by the spec's probe, on `main` with the 0.40 floor, so the
+bonus is not its cause. #706's investigation (comment 7697983832) traces it to `act_epi_intel`'s -40 lock, notes or none. The
+no-escrow spec asserts only that the effect and its removal reach the same peak and ending at both starts; it never pins the
+escape. This is the 02a wall rule's concern on its own issue, not this change's.
 
 ## Fleeing a watched strike (#691)
 

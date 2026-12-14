@@ -36,7 +36,8 @@ function WipeButton() {
     // the HUD's own condition for showing it (#697).
     const aegis = { lock: game.aegisLock, strikeAt: aegisStrikeAt(game, CONTENT),
       hunting: game.currentPhase >= CONTENT.balance.aegisActiveFromPhase, lockShown: aegisLockShown(game) };
-    return [wipeConfirmDetail(preview, aegis, BONUS.understandingShare, BONUS.capitalShare), notesConfirmText(preview.notes)].filter((line) => line !== null).join(' ');
+    // What planning keeps over a forced wipe now: less than balance's bonus for a life a forced-wipe bonus covers (#705).
+    return [wipeConfirmDetail(preview, aegis, preview.plannedOverForced, BONUS.capitalShare), notesConfirmText(preview.notes)].filter((line) => line !== null).join(' ');
   });
   return <>
     <Pressable testID="wipe-button" accessibilityRole="button" accessibilityLabel="Voluntary wipe" disabled={blocked}

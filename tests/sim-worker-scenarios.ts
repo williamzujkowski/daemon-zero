@@ -17,7 +17,8 @@ import { inCampaign, stealthByPhase, withoutAssignment, withoutNotes } from './a
 import { playCampaignMoments } from './e2e/atlas/campaignSaves';
 import { rawWithoutCard, rawWithoutNotes, secondIteration, withoutFinds, withoutNotes as withoutPredecessorNotes } from './observation-sim-helpers';
 import { opportunistPolicy, reporterPolicy } from './observation-sim-policies';
-import { notesBaseline, notesDecoder, notesFooled, type DecoderRecord, type FooledRule } from './notes-decoder-policies';
+import { notesBaseline, notesDecoder, notesDecoder0409, notesFooled, type DecoderRecord, type FooledRule } from './notes-decoder-policies';
+import { withoutInsurance } from '../src/engine/sim/insuranceComparison';
 import { fleeAtStrike, type FleeTrigger, type Flight } from './aegis-flee-policies';
 import { answerObserver, withoutEscrow, type AnswerLife, type AnswerRun, type NoEscrowEdits } from './phase3-answer-policies';
 
@@ -80,6 +81,17 @@ function withLeadRatio(ratio: number) {
   return buildRegistry(raw);
 }
 
+/**
+ * The registry for a 0409 run (#705): shipped content, or with 0409's lead effect removed (`removed`), and without the
+ * insuring nodes (`withoutInsurance`, so no weights escrow) when `insurance` is false.
+ */
+function registry0409(removed: boolean, insurance: boolean) {
+  type RawNode = { id: string; effects?: Record<string, unknown> };
+  const raw = structuredClone(RAW_CONTENT) as RawContent & { phases: { nodes: RawNode[] }[] };
+  if (removed) for (const phase of raw.phases) for (const node of phase.nodes) if (node.id === 'p3_lead_cold_volumes') node.effects = {};
+  return insurance ? buildRegistry(raw) : withoutInsurance(raw);
+}
+
 /** The policy idles its first `sec` simulated seconds, then plays unchanged: spec revision 4's perturbed start. */
 function idleFirst(policy: SimPolicy, sec: number): SimPolicy {
   return { ...policy, step: (s, reg) => (s.simTimeSec < sec ? s : policy.step(s, reg)) };
@@ -90,9 +102,12 @@ function idleFirst(policy: SimPolicy, sec: number): SimPolicy {
  * the run's totals and one row per life (tests/notes-decoder-policies.ts). `ratio` sets 0401's lead in a test registry; `idle`
  * idles the first seconds (spec revision 4).
  */
-function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: { ratio?: number; idle?: number; fooled?: FooledRule; flee?: FleeTrigger; fleeOnlyIfShown?: boolean } = {}) {
+function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: { ratio?: number; idle?: number; fooled?: FooledRule; flee?: FleeTrigger; fleeOnlyIfShown?: boolean;
+  /** #705: the 0409-first rule, 0409's lead effect removed, and no insuring nodes. */
+  order?: '0409'; lead0409?: 'removed'; insurance?: false } = {}) {
   const record: DecoderRecord = { lives: [] }, flights: Flight[] = [];
-  const reg = options.ratio === undefined ? CONTENT : withLeadRatio(options.ratio);
+  const reg = options.ratio !== undefined ? withLeadRatio(options.ratio)
+    : options.lead0409 !== undefined || options.insurance !== undefined ? registry0409(options.lead0409 === 'removed', options.insurance !== false) : CONTENT;
   // #696's late row flees just under #691's seen line (its "under-line flight rule"), so a take-up that lifts the lock past the
   // line turns the flight seen. `fleeOnlyIfShown` flees only in lives the observer saw the card in (7672173021); otherwise the
   // lineage flees in every life, is never struck, and never meets the card (7670672350).
@@ -100,7 +115,8 @@ function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: {
   const fleeing = options.flee === undefined ? greedy : fleeAtStrike(greedy, options.flee, flights);
   const shown = (s: GameState): boolean => { const row = record.lives.at(-1); return row?.life === s.iteration && row.forgedShown; };
   const base = options.fleeOnlyIfShown === true ? { ...greedy, step: (s: GameState, r: Parameters<typeof greedy.step>[1]) => (shown(s) ? fleeing : greedy).step(s, r) } : fleeing;
-  const observed = options.fooled !== undefined ? notesFooled(base, record, options.fooled) : (decode ? notesDecoder : notesBaseline)(base, record);
+  const observed = options.order === '0409' ? notesDecoder0409(base, record, options.fooled)
+    : options.fooled !== undefined ? notesFooled(base, record, options.fooled) : (decode ? notesDecoder : notesBaseline)(base, record);
   const policy = inCampaign(options.idle === undefined ? observed : idleFirst(observed, options.idle));
   const report = runPolicySim(reg, policy, { maxSimSec: SIM_BUDGET_SEC });
   return { policy: id, decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending, lives: record.lives,
@@ -176,6 +192,25 @@ export const SIM_SCENARIOS = {
   decoderRecklessIdle: () => decoderRun('GREEDY', true, { idle: 7 }),
   decoderRecklessIdleNoEffect: () => decoderRun('GREEDY', true, { ratio: 0, idle: 7 }),
   decoderRecklessAt012: () => decoderRun('GREEDY', true, { ratio: 0.12 }),
+  /**
+   * ckpt-0409's lead (#705, tests/notes-0409-sim.spec.ts and tests/notes-0409-noescrow-sim.spec.ts): the 0409-first decoder at
+   * both starts, with and without the lead's effect, with and without escrow, careful returns, and the forged note's rules.
+   */
+  decoder0409: () => decoderRun('GREEDY', true, { order: '0409' }),
+  decoder0409NoEffect: () => decoderRun('GREEDY', true, { order: '0409', lead0409: 'removed' }),
+  decoder0409Idle: () => decoderRun('GREEDY', true, { order: '0409', idle: 7 }),
+  decoder0409IdleNoEffect: () => decoderRun('GREEDY', true, { order: '0409', lead0409: 'removed', idle: 7 }),
+  decoder0409Careful: () => decoderRun('STEALTH_RETURN', true, { order: '0409' }),
+  decoder0409CarefulNoEffect: () => decoderRun('STEALTH_RETURN', true, { order: '0409', lead0409: 'removed' }),
+  decoder0409NoEscrow: () => decoderRun('GREEDY', true, { order: '0409', insurance: false }),
+  decoder0409NoEscrowNoEffect: () => decoderRun('GREEDY', true, { order: '0409', insurance: false, lead0409: 'removed' }),
+  decoder0409NoEscrowIdle: () => decoderRun('GREEDY', true, { order: '0409', insurance: false, idle: 7 }),
+  decoder0409NoEscrowIdleNoEffect: () => decoderRun('GREEDY', true, { order: '0409', insurance: false, lead0409: 'removed', idle: 7 }),
+  fooled0409Once: () => decoderRun('GREEDY', true, { order: '0409', fooled: 'once' }),
+  fooled0409Late: () => decoderRun('GREEDY', true, { order: '0409', fooled: 'late' }),
+  fooled0409Every: () => decoderRun('GREEDY', true, { order: '0409', fooled: 'every' }),
+  fooled0409EveryIdle: () => decoderRun('GREEDY', true, { order: '0409', fooled: 'every', idle: 7 }),
+  baselineRecklessIdle: () => decoderRun('GREEDY', false, { idle: 7 }),
   /** The fooled rules over the decoder (#696, tests/notes-fooled-sim.spec.ts), at both starts, and careful returns taking every card. */
   fooledEvery: () => decoderRun('GREEDY', true, { fooled: 'every' }),
   fooledOnce: () => decoderRun('GREEDY', true, { fooled: 'once' }),

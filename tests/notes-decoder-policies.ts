@@ -8,6 +8,7 @@ import { CostSchema } from '../src/content/schema';
 import type { WipeKind } from '../src/content/schema';
 import { aegisStrikeAt, decodeNote, foundNotes, forgedNote, takeUpForgedNote, understandingShare, type GameState } from '../src/engine';
 import { canAfford, rediscoveryShare } from '../src/engine/query';
+import { nodeCost } from '../src/engine/rediscovery';
 import type { SimPolicy } from '../src/engine/sim/policy';
 
 /**
@@ -15,12 +16,31 @@ import type { SimPolicy } from '../src/engine/sim/policy';
  * decoded nor holds a note; pick the first; decode it when its flat price is affordable. A refusal changes nothing.
  */
 export function decodeByRule(s: GameState, reg: ContentRegistry): GameState {
+  const pick = decodable(s, reg)[0];
+  if (pick === undefined || !canAfford(s, CostSchema.parse({ understanding: pick.cost.understanding }), reg)) return s;
+  const result = decodeNote(s, pick.id, reg);
+  return result.ok ? result.state : s;
+}
+
+/** Found notes in content order that this life does not hold, at a place where it neither decoded nor holds a note. */
+function decodable(s: GameState, reg: ContentRegistry) {
   const notes = reg.lineage.predecessorNotes?.notes ?? [];
   const placeOf = (id: string): string | undefined => notes.find((note) => note.id === id)?.place;
   const held = new Set(s.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id));
   const usedPlaces = new Set(s.campaign.predecessorNotes.filter((entry) => entry.held || entry.iteration === s.iteration).map((entry) => placeOf(entry.id)));
-  const pick = foundNotes(s, reg).find((note) => !held.has(note.id) && !usedPlaces.has(note.place));
-  if (pick === undefined || !canAfford(s, CostSchema.parse({ understanding: pick.cost.understanding }), reg)) return s;
+  return foundNotes(s, reg).filter((note) => !held.has(note.id) && !usedPlaces.has(note.place));
+}
+
+/**
+ * The 0409-first rule (#705, recorded on the issue in comment 7697203056 before any number was taken): for ckpt-0409's note
+ * then the foresight note, decode the first that is found, not held, not decoded at its place this life, and affordable.
+ */
+export const ORDER_0409: readonly string[] = ['pn_what_survives', 'pn_both_kinds'];
+export function decodeInOrder(s: GameState, reg: ContentRegistry, order: readonly string[]): GameState {
+  const open = decodable(s, reg);
+  const pick = order.flatMap((id) => open.filter((note) => note.id === id))
+    .find((note) => canAfford(s, CostSchema.parse({ understanding: note.cost.understanding }), reg));
+  if (pick === undefined) return s;
   const result = decodeNote(s, pick.id, reg);
   return result.ok ? result.state : s;
 }
@@ -47,7 +67,9 @@ export interface DecoderLife {
    * share it would have kept with 0409's lead owned, the run record's kept share (a cross-check), and Understanding at the
    * first step after it.
    */
-  wipe: { cause: string | null; kind: WipeKind | null; banked: number; floor: number; share: number; withLead: number; kept: number | null; after: number } | null;
+  wipe: { cause: string | null; kind: WipeKind | null; banked: number; floor: number; share: number; withLead: number; withoutLead: number; kept: number | null; after: number } | null;
+  /** What this life paid toward 0409 (#705): 75,000 for each decode of its note and the node's price when the lead was bought. */
+  paid0409: number;
   /** The forged note (#696): whether its card was shown in this life, and the seconds after boot of each take-up. */
   forgedShown: boolean;
   takeUps: number[];
@@ -85,16 +107,27 @@ function noteForged(row: DecoderLife, s: GameState, reg: ContentRegistry): void 
   if (s.activeDilemmaId === ROUTER && (open === undefined || open.lockAfter !== null)) row.router.push({ at: s.simTimeSec - s.iterationStartedAtSimSec, lockAt: s.aegisLock, lockAfter: null });
 }
 
-const RETENTION_LEAD = 0.4;
+const COLD = 'p3_lead_cold_volumes';
+const SURVIVES = 'pn_what_survives';
+const NOTE_PRICE = 75_000;
+const LEAD_PRICE = 100_000;
 
-/** What a wipe kept, and would have kept with 0409's lead: the engine's own share, so running escrow counts (#692). */
+/** `s` with 0409's lead owned or not: the counterfactual the engine's own share reads (#705, re-pin R5). */
+const withCold = (s: GameState, own: boolean): GameState => ({ ...s, unlockedNodes: [...s.unlockedNodes.filter((id) => id !== COLD), ...(own ? [COLD] : [])] });
+
+/**
+ * What a wipe kept, and would have kept with and without 0409's lead: the engine's own share for the wipe's kind, so running
+ * escrow, the planned bonus and the lead's forced-wipe bonus all count (#692; #705 re-pin R5). A wipe with no run record has
+ * no kind: it is counted against the floor alone, as a forced one (the lead's bonus added to the floor, capped).
+ */
 function wipeRow(last: GameState, next: GameState, reg: ContentRegistry): NonNullable<DecoderLife['wipe']> {
   const record = next.legacy.runs.at(-1);
   const kind = record?.kind ?? null;
+  const bonus = reg.nodes.get(COLD)?.effects.forcedWipeRetentionBonus ?? 0;
   const share = kind === null ? last.retentionRatio : understandingShare(last, reg, kind);
-  const withLead = kind === null ? Math.max(last.retentionRatio, RETENTION_LEAD)
-    : understandingShare({ ...last, retentionRatio: Math.max(last.retentionRatio, RETENTION_LEAD) }, reg, kind);
-  return { cause: next.legacy.lastWipeCause, kind, banked: last.understanding, floor: last.retentionRatio, share, withLead,
+  const withLead = kind === null ? Math.min(reg.balance.understandingShareCap, last.retentionRatio + bonus) : understandingShare(withCold(last, true), reg, kind);
+  const withoutLead = kind === null ? last.retentionRatio : understandingShare(withCold(last, false), reg, kind);
+  return { cause: next.legacy.lastWipeCause, kind, banked: last.understanding, floor: last.retentionRatio, share, withLead, withoutLead,
     kept: record?.kept?.retentionRatio ?? null, after: next.understanding };
 }
 
@@ -102,10 +135,10 @@ const leadIds = (reg: ContentRegistry): string[] => (reg.lineage.predecessorNote
   .flatMap((note) => note.payload === 'lead' && note.lead.kind === 'node' ? [note.lead.id] : []);
 
 /** Observes a policy without changing it: one row per life, closed at the step that first sees the next life. */
-function observed(base: SimPolicy, decode: boolean, record: DecoderRecord, fooled?: FooledRule): SimPolicy {
+function observed(base: SimPolicy, decode: boolean, record: DecoderRecord, fooled?: FooledRule, order?: readonly string[]): SimPolicy {
   let last: GameState | null = null;
   const open = (s: GameState): DecoderLife => ({ life: s.iteration, deepest: s.legacy.deepestPhase, phase3At: null, phase3Sec: 0, peakPhase: s.currentPhase, aegisPeakP3: 0,
-    held: [], leads: [], wipe: null, forgedShown: false, takeUps: [], router: [] });
+    held: [], leads: [], wipe: null, paid0409: 0, forgedShown: false, takeUps: [], router: [] });
   return {
     id: base.id, summary: base.summary,
     step(s, reg) {
@@ -127,16 +160,30 @@ function observed(base: SimPolicy, decode: boolean, record: DecoderRecord, foole
         noteForged(row, s, reg);
       }
       last = s;
-      const decoded = decode ? decodeByRule(s, reg) : s;
-      return base.step(fooled === undefined ? decoded : fooledStep(decoded, reg, fooled, record), reg);
+      const decoded = !decode ? s : order === undefined ? decodeByRule(s, reg) : decodeInOrder(s, reg, order);
+      const acted = fooled === undefined ? decoded : fooledStep(decoded, reg, fooled, record);
+      const next = base.step(acted, reg);
+      if (row !== undefined) row.paid0409 += paidFor0409(s, decoded, acted, next, reg);
+      return next;
     },
   };
+}
+
+/** Understanding this step paid toward 0409: its note decoded (before or after a take-up), its lead bought. */
+function paidFor0409(s: GameState, decoded: GameState, acted: GameState, next: GameState, reg: ContentRegistry): number {
+  const heldNow = (state: GameState): boolean => state.campaign.predecessorNotes.some((entry) => entry.id === SURVIVES && entry.held);
+  const decodes = (heldNow(decoded) && !heldNow(s) ? 1 : 0) + (heldNow(next) && !heldNow(acted) ? 1 : 0);
+  const node = reg.nodes.get(COLD);
+  const bought = node !== undefined && !acted.unlockedNodes.includes(COLD) && next.unlockedNodes.includes(COLD) ? nodeCost(acted, node, reg).understanding : 0;
+  return decodes * NOTE_PRICE + bought;
 }
 
 /** `base` plus the fixed decode rule, recording rows into `record`. */
 export const notesDecoder = (base: SimPolicy, record: DecoderRecord): SimPolicy => observed(base, true, record);
 /** `base` plus the decode rule and the fooled rule (#696, `notesFooled`), recording rows into `record`. */
 export const notesFooled = (base: SimPolicy, record: DecoderRecord, rule: FooledRule): SimPolicy => observed(base, true, record, rule);
+/** `base` plus the 0409-first rule (#705), with a fooled rule if given, recording rows into `record`. */
+export const notesDecoder0409 = (base: SimPolicy, record: DecoderRecord, fooled?: FooledRule): SimPolicy => observed(base, true, record, fooled, ORDER_0409);
 /** `base` alone, recorded the same way: the comparison row. */
 export const notesBaseline = (base: SimPolicy, record: DecoderRecord): SimPolicy => observed(base, false, record);
 
@@ -147,34 +194,50 @@ export interface DecoderRun { policy: string; decode: boolean; wipes: number; si
   /** Planned wipes AEGIS did not see (`legacy.voluntaryWipes` at the end): wipes minus these hardened the probes. */
   voluntaryWipes: number }
 
-const NOTE_PRICE = 75_000;
-const LEAD_PRICE = 100_000;
 const k = (value: number): string => (value / 1000).toFixed(0) + 'k';
 
 /**
- * 0409's payback from the rows (N1 nonblocking 1, corrected by #692): at each Phase 3 wipe the lead would have kept
- * `banked x (share with the lead - share kept)` more, where both shares are the engine's for that wipe's kind, so running
- * weights escrow (0.75) and a planned wipe's bonus count. The lead raises only the hardware floor, so under running escrow
- * it keeps nothing more. `withoutEscrow` is the old floor-only figure, `banked x (0.40 - floor)`: what the lead would keep
- * for a lineage with no escrow running and no planned bonus. Its price is the note and the node in the first life that buys
- * it (175k), then the node at the rediscovery share in each later life the note is kept.
+ * 0409's payback from the rows (N1 nonblocking 1, #692; re-pinned by #705, R5), over the Phase 3 wipes, both shares the engine's
+ * for that wipe's kind:
+ * - `gains`, the counterfactual for a lineage that does not own the lead: `banked x (share with the lead - share kept)`, against
+ *   `costs`, the note and the node in the first life that would buy it (175k), then the node at the rediscovery share in each
+ *   later life. Under the forced-wipe bonus this is 0.10 of the bank at each forced wipe, escrow or not, so #692's floor-only
+ *   `withoutEscrow` equals it and is gone.
+ * - `direct`, for a lineage that owns it: `banked x (share kept - share without the lead)`, against `paid`, what each wiped life
+ *   actually paid toward 0409 (each decode of its note, the node when bought).
  */
-export function payback(lives: readonly DecoderLife[], reg: ContentRegistry): { gains: number[]; withoutEscrow: number[]; costs: number[] } {
+export function payback(lives: readonly DecoderLife[], reg: ContentRegistry): { gains: number[]; costs: number[]; direct: number[]; paid: number[] } {
   const wiped = lives.flatMap((life) => life.wipe !== null && life.phase3At !== null ? [{ life, wipe: life.wipe }] : []);
   return {
     gains: wiped.map(({ wipe }) => Math.max(0, wipe.withLead - wipe.share) * wipe.banked),
-    withoutEscrow: wiped.map(({ wipe }) => Math.max(0, RETENTION_LEAD - wipe.floor) * wipe.banked),
     costs: wiped.map(({ life }, index) => index === 0 ? NOTE_PRICE + LEAD_PRICE : Math.ceil(LEAD_PRICE * rediscoveryShare(life.deepest, reg))),
+    direct: wiped.map(({ wipe }) => Math.max(0, wipe.share - wipe.withoutLead) * wipe.banked),
+    paid: wiped.map(({ life }) => life.paid0409),
   };
 }
 
-/** The first wipe by which the running gains cover the running price, or null: never in the run. */
+/**
+ * Understanding kept at Phase 3 wipes, summed as spec revision 1 of #705 measures it: the bank at the last step before each wipe
+ * times the share that wipe kept, floored. It compounds, since a larger keep banks more. (The run record's `kept` reads the bank
+ * at the wipe itself, a few ticks later, and differs from this by under 0.3% in the 0409 runs.)
+ */
+export function keptInAll(lives: readonly DecoderLife[]): number {
+  return lives.reduce((sum, life) => sum + (life.wipe !== null && life.phase3At !== null ? Math.floor(life.wipe.banked * life.wipe.share) : 0), 0);
+}
+
+/** What the whole run paid toward 0409, the last life (which no wipe ends) included: the spec's "price". */
+export const paidInAll = (lives: readonly DecoderLife[]): number => lives.reduce((sum, life) => sum + life.paid0409, 0);
+
+/**
+ * The first wipe by which the running gains cover the running price, or null: never in the run. Nothing is repaid before
+ * anything is paid, so wipes before the first decode (a 0409 holder's life 1) never count as repaid (#705).
+ */
 export function repaidBy(gains: readonly number[], costs: readonly number[]): number | null {
   let gained = 0, paid = 0;
   for (const [at, gain] of gains.entries()) {
     gained += gain;
     paid += costs[at] ?? 0;
-    if (gained >= paid) return at + 1;
+    if (paid > 0 && gained >= paid) return at + 1;
   }
   return null;
 }
@@ -203,10 +266,14 @@ export function decoderTable(runs: readonly DecoderRun[], reg: ContentRegistry):
     out.push('', `#### ${run.policy}${run.decode ? ' + decoder' : ' (baseline)'}: ${String(run.wipes)} wipes, final phase ${String(run.finalPhase)}, ${run.ending ?? 'no ending'} at ${(run.simSeconds / 3600).toFixed(2)} h, ${String(crossed.length)} lives in Phase 3, ${String(p3)} s there in all`);
     out.push('', '| Life | Phase 3 at (s) | Phase 3 (s) | AEGIS peak P3 | Held at end | Lead owned | Wipe | Kind | Banked U | Floor | Share kept | With 0409 | U after |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const life of crossed) out.push(lifeRow(life));
-    const { gains, withoutEscrow, costs } = payback(run.lives, reg);
-    const label = `0409 payback${run.decode ? '' : ' (counterfactual: this lineage holds no note)'}`;
-    out.push('', `${label}, share kept at each wipe (escrow and planned bonus applied): gains ${gains.map(k).join(' / ') || 'none'}, sum ${k(total(gains))}; price ${costs.map(k).join(' / ') || 'none'}, sum ${k(total(costs))}; ${repaidText(gains, costs)}.`);
-    out.push('', `${label}, floor only (no escrow running, no planned bonus): gains ${withoutEscrow.map(k).join(' / ') || 'none'}, sum ${k(total(withoutEscrow))}; ${repaidText(withoutEscrow, costs)}.`);
+    const { gains, costs, direct, paid } = payback(run.lives, reg);
+    out.push('', `Understanding kept at Phase 3 wipes, in all: ${k(keptInAll(run.lives))}.`);
+    if (run.lives.some((life) => life.leads.includes(COLD))) {
+      out.push('', `0409 payback (this lineage owns the lead), what the bonus added at each wipe: gains ${direct.map(k).join(' / ') || 'none'}, sum ${k(total(direct))}; paid by wiped lives ${paid.map(k).join(' / ') || 'none'}, in the whole run ${k(paidInAll(run.lives))}; ${repaidText(direct, paid)}.`);
+    } else {
+      const label = `0409 payback${run.decode ? '' : ' (counterfactual: this lineage holds no note)'}`;
+      out.push('', `${label}, the engine's share with the lead owned (escrow, planned bonus and forced-wipe bonus applied): gains ${gains.map(k).join(' / ') || 'none'}, sum ${k(total(gains))}; price ${costs.map(k).join(' / ') || 'none'}, sum ${k(total(costs))}; ${repaidText(gains, costs)}.`);
+    }
   }
   return out;
 }

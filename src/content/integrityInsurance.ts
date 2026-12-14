@@ -3,7 +3,7 @@
  * real, recurring cost that the player can always drop (suspendable, so its upkeep has a free lever and suspending it
  * drops its cover); its card lives in the CONTINGENCY pane and is reachable only once that pane is; each class has one
  * investment; each protects more than mandatory hardware already does, so it is never redundant; and its card states
- * the figure the engine uses.
+ * the figure the engine uses. No Understanding share a wipe can reach passes the cap (integrity 14c, #705).
  */
 import { ancestryBranches } from './ancestry';
 import { worsensAny } from './constrainedResources';
@@ -61,6 +61,20 @@ function checkNotRedundant(reg: ContentRegistry, node: RegistryNode): string[] {
   return [];
 }
 
+/**
+ * Integrity 14c (#705): no share a wipe can reach passes understandingShareCap, so the engine's cap never lowers one. The
+ * highest floor or cover plus the larger of the planned bonus and the largest forced-wipe bonus, rounded to 9 decimals; a
+ * tune that would pass the cap fails here instead of being clamped in play.
+ */
+function checkShareCap(reg: ContentRegistry): string[] {
+  const nodes = [...reg.nodes.values()];
+  const base = Math.max(reg.balance.baseRetentionRatio, ...nodes.map((node) => node.effects.knowledgeRetentionRatio ?? 0),
+    ...nodes.map((node) => node.insures?.class === 'UNDERSTANDING' ? node.insures.retention : 0));
+  const bonus = Math.max(reg.balance.voluntaryWipeBonus.understandingShare, ...nodes.map((node) => node.effects.forcedWipeRetentionBonus ?? 0));
+  const top = Number((base + bonus).toFixed(9)), cap = reg.balance.understandingShareCap;
+  return top <= cap ? [] : [`balance: understandingShareCap ${String(cap)} is below a share a wipe can reach (${String(top)}: the highest floor or cover ${String(base)} plus the larger wipe bonus)`];
+}
+
 /** The card states the figure the engine uses (ui-copy-truth): a share as a whole percent, a cache's bound as a count. */
 function checkCopy(node: RegistryNode): string[] {
   const cover = node.insures;
@@ -72,7 +86,7 @@ function checkCopy(node: RegistryNode): string[] {
 }
 
 export function checkInsuranceIntegrity(reg: ContentRegistry): string[] {
-  const problems: string[] = [];
+  const problems: string[] = [...checkShareCap(reg)];
   const classes = new Map<string, string>();
   for (const node of reg.nodes.values()) {
     if (node.insures === undefined) {

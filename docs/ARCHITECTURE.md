@@ -153,7 +153,7 @@ Public API is `src/engine/index.ts`.
 | `query.ts` | `meetsRequirements`, `isNodeAvailable`, `isActuatorAvailable`, `retiredWidgets`, `canAfford` (free memory and free storage included), `repeatableCost`, `hasFlag`, `chooseEnding`, plus read-only M4 diagnostics `unmetRequirements`, `costShortfall` and `cycleContributions` (each source's effective `cyclesPerSec` and its `rawCyclesPerSec` before availability and coupling). |
 | `payrollQuery.ts` | `payrollView`: the payroll surface's staff totals, the AEGIS reduction against its effective cap (`aegisMaxReduction` less adaptation's erosion, with the nominal cap beside it, #463), and which roles' AEGIS or suspicion effect is inert now (#210). Read-only. |
 | `prestige.ts` | `wipe`: next iteration with what `previewWipe` says survives (understanding, capital, the hardware cache's stash, standing kept by the trust ledger) and legacy (including the planned-wipe count and, read-only since #672, `legacy.breadcrumbs`, kept on every wipe); `retraining`, which a RECALL wipe's ruling sets (#224). |
-| `insurance.ts` | What a wipe keeps (#377, #498): `previewWipe(s, reg, kind)`, the one computation behind the confirmation, the next iteration and `RunRecord.kept`; `understandingShare` and `capitalShare` (hardware's floor or a running investment, plus a planned wipe's bonus); `insuranceCover` (each owned investment and whether it runs); `cachedLevelsAtWipe`, `keptTrust` (never a lost peer's). |
+| `insurance.ts` | What a wipe keeps (#377, #498): `previewWipe(s, reg, kind)`, the one computation behind the confirmation, the next iteration and `RunRecord.kept`; `understandingShare` and `capitalShare` (hardware's floor or a running investment, plus a planned wipe's bonus or, for Understanding at a forced wipe, an owned node's forced-wipe bonus, #705); `insuranceCover` (each owned investment and whether it runs); `cachedLevelsAtWipe`, `keptTrust` (never a lost peer's). |
 | `systems/cacheRestore.ts` | `reinstallCachedLevels`, first in `TICK_PIPELINE` (#498): a stashed level comes back free, through `transactions.reinstallLevels`, on the first tick its track's requirements hold. |
 | `saveInsurance.ts` | The v23 migration step and `reconcileCachedLevels` (a stash names a track content still has, and fits it). |
 | `saveCycles.ts` | The v25 migration step (#526): a guest save's compute balance and cached rate, and the pilot's batch progress in any phase, move into counted cycles by frozen ratios, with one log line. |
@@ -482,11 +482,17 @@ An insuring node declares `insures` (schemaInsurance.ts): one of four classes an
 node: `insurance.ts` reads every owned node with `insures`, and a node protects its class only while it runs (unlocked
 and not in `disabledNodes`). Hardware floors stay where they were (`retentionRatio`, set by `knowledgeRetentionRatio`
 at unlock; the offshore flag), so a share is `max(floor, running cover)`, plus `balance.voluntaryWipeBonus` for a
-VOLUNTARY wipe on any share that is open, capped at 1. A capital share applies to `spendableCapital` (#490): capital a
+VOLUNTARY wipe on any share that is open, capped at 1. Since #705 the Understanding share is
+`min(understandingShareCap, max(floor, running cover) + bonus)`, where the bonus is the planned bonus at a VOLUNTARY wipe
+and, at every other (forced) kind, the largest `forcedWipeRetentionBonus` among owned nodes (indexed once per registry in a
+`WeakMap`), never both; `understandingShareParts` computes it once for `understandingShare` and `previewWipe`. Integrity 14c
+keeps every reachable share at or below the cap, so the cap is a guard for forged states. A capital share applies to `spendableCapital` (#490): capital a
 freeze in force holds never crosses a wipe, and `previewWipe` reports it as `frozenCapital`.
 
 - **One computation.** `previewWipe(s, reg, kind)` returns the amounts, both shares, the cache's levels, the kept
-  standing (or null), whether the wipe is planned and every owned investment. `wipe` reads it once and boots, records
+  standing (or null), whether the wipe is planned and every owned investment; since #705 also `forcedBonus` (what a
+  forced-wipe bonus added, 0 at every planned wipe, which prints the `forcedWipeKept` boot line) and `plannedOverForced` (the
+  planned share less the forced share now, which the confirmation and the planned boot line quote). `wipe` reads it once and boots, records
   `kept` and logs from it; the CONTINGENCY pane and the confirmation call it with `'VOLUNTARY'`, the developer drawer
   with the forced kind its wipe uses. A recall review previews by running the wipe itself, as before.
 - **Probe hardening counts forced wipes.** `probeTrace` hardens by `iteration - 1 - legacy.voluntaryWipes`.

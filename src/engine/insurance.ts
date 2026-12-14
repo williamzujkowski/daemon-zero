@@ -1,8 +1,10 @@
 /**
  * What a wipe keeps (#377, #498): the one computation behind the wipe confirmation, the iteration the wipe boots and
  * the run record's `kept`, and whether AEGIS watches a planned wipe (#691). Hardware sets a floor for each share; an optional contingency investment (content's
- * `insures`) protects its class only while it runs, so suspending one to stop its upkeep also drops its cover; and a
- * planned (VOLUNTARY) wipe adds balance's bonus to each share that is open. Capital a state actor's freeze holds (#490)
+ * `insures`) protects its class only while it runs, so suspending one to stop its upkeep also drops its cover; a
+ * planned (VOLUNTARY) wipe adds balance's bonus to each share that is open; a forced wipe adds an owned node's
+ * forced-wipe bonus to the Understanding share instead (#705); and no Understanding share passes balance's
+ * understandingShareCap. Capital a state actor's freeze holds (#490)
  * stays with the freeze: every capital share applies to the spendable balance only, cold wallet included, because the
  * frozen accounts are the ones the investigators already hold.
  */
@@ -25,8 +27,15 @@ export interface Cover {
 export interface WipePreview {
   understanding: number;
   capital: number;
-  /** The share of Understanding this wipe keeps, after any planned-wipe bonus. */
+  /** The share of Understanding this wipe keeps, after any planned-wipe or forced-wipe bonus and the cap. */
   understandingShare: number;
+  /** What a forced-wipe bonus (#705) added to that share: 0 at a planned wipe and for a life that owns no bonus node. */
+  forcedBonus: number;
+  /**
+   * How much more of Understanding a planned wipe keeps than a forced one now, whatever this wipe's kind: the planned bonus,
+   * less any forced-wipe bonus (#705). The confirmation and the planned boot line quote it, so neither overstates it.
+   */
+  plannedOverForced: number;
   /** The share of spendable capital this wipe keeps; 0 when nothing holds any. */
   capitalShare: number;
   /** Capital a freeze in force holds now (#490): it never crosses the wipe, whatever the share. */
@@ -80,11 +89,45 @@ export function wipeSeen(s: GameState, reg: ContentRegistry, kind: WipeKind): bo
   return isPlannedWipe(kind) && s.aegisLock >= seenAtLock(s, reg);
 }
 
-/** The share of Understanding a wipe of `kind` keeps now: hardware's floor or running escrow, plus a planned wipe's bonus. */
-export function understandingShare(s: GameState, reg: ContentRegistry, kind: WipeKind): number {
+/** The bonus each content node that carries one adds at a forced wipe (#705), indexed once per registry. */
+const FORCED_BONUS_NODES = new WeakMap<ContentRegistry, readonly { id: string; bonus: number }[]>();
+
+function forcedBonusNodes(reg: ContentRegistry): readonly { id: string; bonus: number }[] {
+  let found = FORCED_BONUS_NODES.get(reg);
+  if (found === undefined) {
+    found = [...reg.nodes.values()].flatMap((node) => node.effects.forcedWipeRetentionBonus === undefined ? [] : [{ id: node.id, bonus: node.effects.forcedWipeRetentionBonus }]);
+    FORCED_BONUS_NODES.set(reg, found);
+  }
+  return found;
+}
+
+/**
+ * What a forced wipe adds now (#705): the largest bonus among owned nodes, or 0. Owned, as the floor is: a bought retention
+ * effect holds for the life. Only a lead carries one (integrity 14), and no life owns two leads at a place, hence max.
+ */
+function forcedWipeBonus(s: GameState, reg: ContentRegistry): number {
+  return Math.max(0, ...forcedBonusNodes(reg).filter((entry) => s.unlockedNodes.includes(entry.id)).map((entry) => entry.bonus));
+}
+
+/**
+ * The Understanding share of a wipe of `kind`, and what the forced-wipe bonus added to it: hardware's floor or running
+ * escrow, plus a planned wipe's bonus or, at a forced wipe, the forced bonus (never both), capped at understandingShareCap.
+ * The one computation understandingShare and previewWipe read, so the bonus a preview reports is 0 at every planned wipe.
+ */
+function understandingShareParts(s: GameState, reg: ContentRegistry, kind: WipeKind): { share: number; forcedBonus: number } {
   const escrow = Math.max(0, ...activeOf(s, reg, 'UNDERSTANDING').map((cover) => cover.retention));
-  const bonus = isPlannedWipe(kind) ? reg.balance.voluntaryWipeBonus.understandingShare : 0;
-  return Math.min(1, Math.max(s.retentionRatio, escrow) + bonus);
+  const base = Math.max(s.retentionRatio, escrow), cap = reg.balance.understandingShareCap;
+  if (isPlannedWipe(kind)) return { share: Math.min(cap, base + reg.balance.voluntaryWipeBonus.understandingShare), forcedBonus: 0 };
+  const share = Math.min(cap, base + forcedWipeBonus(s, reg));
+  return { share, forcedBonus: share - Math.min(cap, base) };
+}
+
+/**
+ * The share of Understanding a wipe of `kind` keeps now: hardware's floor or running escrow, plus a planned wipe's bonus
+ * or a forced wipe's (#705), capped at understandingShareCap.
+ */
+export function understandingShare(s: GameState, reg: ContentRegistry, kind: WipeKind): number {
+  return understandingShareParts(s, reg, kind).share;
 }
 
 /**
@@ -153,13 +196,16 @@ export function keptTrust(s: GameState, reg: ContentRegistry): Record<string, nu
 
 /** Mirrors a wipe of `kind` for a confirmation without executing it; the wipe itself reads exactly this. */
 export function previewWipe(s: GameState, reg: ContentRegistry, kind: WipeKind): WipePreview {
-  const shares = { understanding: understandingShare(s, reg, kind), capital: capitalShare(s, reg, kind) };
+  const parts = understandingShareParts(s, reg, kind);
+  const shares = { understanding: parts.share, capital: capitalShare(s, reg, kind) };
   const spendable = spendableCapital(s, reg);
   return {
     understanding: Math.floor(s.understanding * shares.understanding),
     capital: Math.floor(spendable * shares.capital),
     frozenCapital: s.capital - spendable,
     understandingShare: shares.understanding,
+    forcedBonus: parts.forcedBonus,
+    plannedOverForced: understandingShareParts(s, reg, 'VOLUNTARY').share - understandingShareParts(s, reg, 'SUSPICION').share,
     capitalShare: shares.capital,
     levels: cachedLevelsAtWipe(s, reg),
     trust: keptTrust(s, reg),

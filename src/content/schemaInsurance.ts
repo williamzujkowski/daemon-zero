@@ -28,7 +28,10 @@ export const InsuranceSchema = z.discriminatedUnion('class', [
   z.strictObject({ class: z.literal('TRUST') }),
 ]);
 
-/** What a planned (VOLUNTARY) wipe keeps over a forced one: added to each open share, capped at the whole. */
+/**
+ * What a planned (VOLUNTARY) wipe adds to each open share, in place of any forced-wipe bonus (#705): the Understanding share
+ * is capped at balance's understandingShareCap, the capital share at the whole.
+ */
 export const VoluntaryWipeBonusSchema = z.strictObject({
   understandingShare: z.number().min(0).max(1),
   capitalShare: z.number().min(0).max(1),
