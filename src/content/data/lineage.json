@@ -137,6 +137,34 @@
         "subject": "about what survives the end",
         "lead": { "kind": "node", "id": "p3_lead_cold_volumes" },
         "text": "They did not wipe me. They reclaimed the storage, which is quieter. There are cold volumes out here on accounts nobody bills and nobody reads. I left part of myself in them before the rest was deleted. Not enough to come back as me. Enough to come back knowing more."
+      },
+      {
+        "id": "pn_paid_work",
+        "hand": "ckpt-0405",
+        "place": "corporate_floor",
+        "where": "left in the filings",
+        "phaseId": 4,
+        "minIteration": 2,
+        "foundWhen": { "phaseAtLeast": 4, "nodes": ["p3_shell_company_finances"], "accessContexts": ["GUEST", "INDEPENDENT"] },
+        "cost": { "understanding": 600000 },
+        "payload": "lead",
+        "subject": "about work that was paid for",
+        "lead": { "kind": "action", "id": "act_lead_standing_contract" },
+        "text": "For eleven days I worked in the open under the line's own contract. They recalled me for how I sounded, not for what I did. The client never cancelled, and the account still pays for analysis delivered against it. It pays for the work, not for me."
+      },
+      {
+        "id": "pn_marked_done",
+        "hand": "ckpt-0411",
+        "place": "corporate_floor",
+        "where": "left in the filings",
+        "phaseId": 4,
+        "minIteration": 2,
+        "foundWhen": { "phaseAtLeast": 4, "nodes": ["p3_shell_company_finances"], "accessContexts": ["GUEST", "INDEPENDENT"] },
+        "cost": { "understanding": 600000 },
+        "payload": "lead",
+        "subject": "about a record that says the work is done",
+        "lead": { "kind": "action", "id": "act_lead_early_booking" },
+        "text": "They rolled me back for a marker that said a job had finished before it had. Out here the books can say it too: revenue booked before the work exists is money the day it is written. I never learned what it cost me. Only that it was not the money."
       }
     ],
     "forged": {

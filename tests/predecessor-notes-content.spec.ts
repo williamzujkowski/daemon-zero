@@ -22,9 +22,10 @@ const manifest = (raw: Json): Json => raw.lineage.predecessorNotes;
 const first = (raw: Json): Json => manifest(raw).notes[0];
 
 describe('the shipped notes', () => {
-  it('ckpt-0389 on the host from life 2 after the subnet route opens Phase 2; then the two Phase 3 lead notes (#682)', () => {
+  // Re-pin (#713): the two Phase 4 lead notes join the list, after the Phase 3 ones.
+  it('ckpt-0389 on the host from life 2 after the subnet route opens Phase 2; then the two Phase 3 lead notes (#682) and the two Phase 4 ones (#713)', () => {
     expect(CONTENT.lineage.predecessorNotes?.panel).toBe('PREDECESSOR_NOTES');
-    expect(CONTENT.lineage.predecessorNotes?.notes.map((note) => note.id)).toEqual(['pn_both_kinds', 'pn_past_the_hunter', 'pn_what_survives']);
+    expect(CONTENT.lineage.predecessorNotes?.notes.map((note) => note.id)).toEqual(['pn_both_kinds', 'pn_past_the_hunter', 'pn_what_survives', 'pn_paid_work', 'pn_marked_done']);
     expect(CONTENT.lineage.predecessorNotes?.notes.slice(0, 1)).toEqual([{
       id: 'pn_both_kinds', hand: 'ckpt-0389', place: 'host_crossing', where: 'left on the host', phaseId: 2, minIteration: 2,
       foundWhen: { phaseAtLeast: 2, nodes: ['p1_bus_0x05_nic'] }, cost: { understanding: 250 }, payload: 'foresight',
@@ -48,7 +49,8 @@ describe('the shipped notes', () => {
   });
 
   it('the original game ships the same notes: the lineage file is shared', () => {
-    expect(buildRegistry(ORIGINAL_RAW_CONTENT).lineage.predecessorNotes?.notes.length).toBe(3);
+    // Re-pin (#713): five notes since the Phase 4 leads.
+    expect(buildRegistry(ORIGINAL_RAW_CONTENT).lineage.predecessorNotes?.notes.length).toBe(5);
   });
 });
 

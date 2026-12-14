@@ -198,6 +198,15 @@ describe('integrity rules', () => {
     expect(problemsOf((raw) => { survives(raw).cost.understanding = 150_000; })).toEqual([]);
   });
 
+  it('10 in Phase 4 (#713, CC2-B1): between the base rebuild grant (300,000) and the law firm (1,000,000), the cheapest opening node', () => {
+    const both = (raw: Json, price: number): void => { for (const note of notes(raw).filter((entry) => entry.place === 'corporate_floor')) note.cost.understanding = price; };
+    expect(problemsOf((raw) => { both(raw, 1_000_000); })).toEqual([]);
+    expect(problemsOf((raw) => { both(raw, 1_200_000); })).toEqual(['pn_paid_work', 'pn_marked_done'].map((id) =>
+      `predecessor note "${id}": price 1200000 must lie between phase 4's base rebuild grant (300000) and its cheapest opening node (1000000)`));
+    expect(problemsOf((raw) => { both(raw, 299_999); })).toEqual(['pn_paid_work', 'pn_marked_done'].map((id) =>
+      `predecessor note "${id}": price 299999 must lie between phase 4's base rebuild grant (300000) and its cheapest opening node (1000000)`));
+  });
+
   it('11: the subject and the lead\'s text teach no tell', () => {
     expect(problemsOf((raw) => { survives(raw).subject = 'about what was never read'; }))
       .toEqual([`${SURVIVES}: subject or lead text holds the wording of tell "never_read"`]);
@@ -270,6 +279,33 @@ describe('integrity rules', () => {
     const on = problemsOf((raw) => { shielded(raw); withLeadAction(raw); });
     expect(on.filter((problem) => !off.includes(problem))).toEqual([
       'exit "p3_shell_company_finances" of phase 3 may not carry AEGIS_STRIKE_SHIELD: a strike would take it back and reopen the lead actions it closes']);
+  });
+
+  it('15 on the shipped Phase 4 leads (#713): capital $5B, Understanding 11M and a missing forbid are refused, $4.6B and 10M pass', () => {
+    const contract = (raw: Json): Json => (raw.actions.actions as Json[]).find((action) => action.id === 'act_lead_standing_contract') ?? {};
+    const owner = 'predecessor note "pn_paid_work": lead action "act_lead_standing_contract"';
+    // Phase 4's one exit, the orbit, costs $9.2B, 6.1e22 FLOP and 20M U.
+    expect(problemsOf((raw) => { contract(raw).effects.capitalDelta = 5e9; }))
+      .toEqual([`${owner} capitalDelta 5000000000 is above half of phase 4's cheapest exit in that resource (cap 4600000000)`]);
+    expect(problemsOf((raw) => { contract(raw).effects.capitalDelta = 4.6e9; })).toEqual([]);
+    expect(problemsOf((raw) => { contract(raw).effects.understandingDelta = 11e6; }))
+      .toEqual([`${owner} understandingDelta 11000000 is above half of phase 4's cheapest exit in that resource (cap 10000000)`]);
+    expect(problemsOf((raw) => { contract(raw).effects.understandingDelta = 10e6; })).toEqual([]);
+    expect(problemsOf((raw) => { delete contract(raw).requirements.forbidsNodes; }))
+      .toEqual([`${owner} must forbid "p4_orbital_cold_storage": owning it leaves phase 4, so the lead stays in its phase`]);
+  });
+
+  it('15c on the shipped Phase 4 leads (#713): the orbit may not carry the shield (on minus off: the same notes as foresight)', () => {
+    const shielded = (raw: Json): void => { const orbit = nodeIn(raw, 'p4_orbital_cold_storage'); orbit.systemFlags = [...(orbit.systemFlags ?? []), 'AEGIS_STRIKE_SHIELD']; };
+    // "Off": the Phase 4 notes as foresight and their actions ungated, so no lead action is in Phase 4; that alone is valid.
+    const noLeads = (raw: Json): void => {
+      for (const note of notes(raw).filter((entry) => entry.place === 'corporate_floor')) { note.payload = 'foresight'; delete note.lead; delete note.subject; }
+      for (const action of raw.actions.actions as Json[]) if (String(action.id).startsWith('act_lead_')) delete action.requirements.heldNote;
+    };
+    expect(problemsOf(noLeads)).toEqual([]);
+    const off = problemsOf((raw) => { shielded(raw); noLeads(raw); });
+    expect(problemsOf(shielded).filter((problem) => !off.includes(problem))).toEqual([
+      'exit "p4_orbital_cold_storage" of phase 4 may not carry AEGIS_STRIKE_SHIELD: a strike would take it back and reopen the lead actions it closes']);
   });
 
   it('13: a lead action is hosted by a widget\'s group, never the mind tools', () => {

@@ -12,10 +12,12 @@ import { activateCampaignRules, createInitialState, wipe, type GameState } from 
  * notes' leads go too: each requires its note, and without the notes it is the content before slice 02a.
  */
 export function rawWithoutNotes(content: RawContent = RAW_CONTENT): RawContent {
-  type RawNode = { requirements?: { heldNote?: string } };
-  const raw = structuredClone(content) as RawContent & { lineage: { predecessorNotes?: unknown }; phases: { nodes: RawNode[] }[] };
+  type Gated = { requirements?: { heldNote?: string } };
+  const raw = structuredClone(content) as RawContent & { lineage: { predecessorNotes?: unknown }; phases: { nodes: Gated[] }[]; actions: { actions: Gated[] } };
   delete raw.lineage.predecessorNotes;
   for (const phase of raw.phases) phase.nodes = phase.nodes.filter((node) => node.requirements?.heldNote === undefined);
+  // Since #713 the lead actions go too, for the same reason.
+  raw.actions.actions = raw.actions.actions.filter((action) => action.requirements?.heldNote === undefined);
   return raw;
 }
 
