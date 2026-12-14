@@ -92,6 +92,30 @@ describe('shipped GREEDY without notes stays below Phase 4 (#706)', () => {
   });
 });
 
+// The wall for slice 02b (#713, spec revision 2 section 10): shipped GREEDY never reaches Phase 4, so it never finds the Phase 4
+// notes and its rows here are its existing pins (the idled start is #706's test c). Do not re-pin without a design record on #666.
+describe('the wall (#713): shipped GREEDY never finds the Phase 4 notes', () => {
+  it('baselineReckless and the 0401 decoder hold no corporate_floor note in any life', () => {
+    for (const name of ['baselineReckless', 'decoderReckless', 'decoderRecklessIdle'] as const) {
+      expect(run(name).lives.flatMap((life) => life.held).filter((id) => id === 'pn_paid_work' || id === 'pn_marked_done'), name).toEqual([]);
+    }
+  });
+});
+
+// The careful decoder's rule is unchanged and 0405 is first in content order, so since #713 it also decodes 0405 at
+// corporate_floor in every Phase 4 life and never uses the lead (the bot performs no lead action). That moves its Understanding
+// (600,000 a decode) and its records only; what may not move is pinned here (spec revision 2 section 10, the state-move rule).
+describe('the careful decoder holds 0405 and moves by state only (#713)', () => {
+  it('decodes 0405 from life 2; 19 wipes, 6,301 s in Phase 3, floors {0.6}, planned shares {0.9}, salt 537', () => {
+    const r = run('decoderCareful');
+    expect(r.lives.filter((life) => life.life >= 2 && life.peakPhase >= 4).every((life) => life.held.includes('pn_paid_work'))).toBe(true);
+    expect(r.lives.some((life) => life.leads.includes('act_lead_standing_contract'))).toBe(false);
+    expect([r.wipes, phase3Sec(r), r.salt]).toEqual([19, 6_301, 537]);
+    expect(new Set(r.lives.flatMap((life) => life.wipe ? [life.wipe.floor] : []))).toEqual(new Set([0.6]));
+    expect(new Set(r.lives.flatMap((life) => life.wipe ? [life.wipe.share] : []))).toEqual(new Set([0.9]));
+  });
+});
+
 describe('careful returners (STEALTH_RETURN): the lead moves Phase 3 by under 1%', () => {
   it('19 wipes either way; Phase 3 within 1% of the baseline; every floor in force is the Swiss node\'s 0.60', () => {
     expect([run('baselineCareful').wipes, run('decoderCareful').wipes]).toEqual([19, 19]);

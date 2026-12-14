@@ -26,16 +26,23 @@ export function differingPaths(a: unknown, b: unknown, path = ''): string[] {
 }
 
 /** The report as committed: JSON round-tripped (as the fixture was written), with the log taken out. */
-export function stripped(report: SimReport): Record<string, unknown> {
+export function stripped(report: SimReport<string>): Record<string, unknown> {
   const plain = JSON.parse(JSON.stringify(report)) as { finalState: Record<string, unknown> };
   delete plain.finalState.logs;
   return plain;
 }
 
-/** The committed base report for `name`. */
-export function baseReport(name: 'greedy' | 'original-greedy'): Record<string, unknown> {
+/**
+ * The committed base report for `name`. Since #713 also the two ten-hour campaign returns at `8b73d32` (the base of slice 02b,
+ * whose Phase 4 the GREEDY bases never reach; CC2-B3): their only allowed move is the same log pointer.
+ */
+export type GuardBase = 'greedy' | 'original-greedy' | 'stealth-return' | 'evaluating-return';
+export function baseReport(name: GuardBase): Record<string, unknown> {
+  // Literal paths, so the file read is reviewable (security/detect-non-literal-fs-filename).
   const text = name === 'greedy' ? readFileSync('tests/fixtures/sim-guard-76c0be0-greedy.json', 'utf8')
-    : readFileSync('tests/fixtures/sim-guard-76c0be0-original-greedy.json', 'utf8');
+    : name === 'original-greedy' ? readFileSync('tests/fixtures/sim-guard-76c0be0-original-greedy.json', 'utf8')
+      : name === 'stealth-return' ? readFileSync('tests/fixtures/sim-guard-8b73d32-stealth-return.json', 'utf8')
+        : readFileSync('tests/fixtures/sim-guard-8b73d32-evaluating-return.json', 'utf8');
   return JSON.parse(text) as Record<string, unknown>;
 }
 
