@@ -258,8 +258,10 @@ describe('headless balance simulation', () => {
   // The report every test below reads, played in a worker thread outside the coverage session (#548): its setup hook
   // timed out at 30 s on busy CI shards. The full careful replays below are played the same way (TESTING.md, "Test
   // runtime budget"): in-process, each took 31-40 s on CI after the Phase 6 Swarm, and the merged coverage report is
-  // the same line for line without them.
-  beforeAll(async () => { stealth = await playInWorker('careful'); }, 30_000);
+  // the same line for line without them. The 60 s limit is a hang guard, not a speed allowance (#669, limits-only commit):
+  // the run is already in a worker and nothing is left to move or build once; over 83 hosted heads the hook took a median
+  // 13.4 s and at most 21.6 s, so 30 s failed the 2.4x-slow-runner rule (median x 2.4 = 32.2 s).
+  beforeAll(async () => { stealth = await playInWorker('careful'); }, 60_000);
 
   it('a careful player can finish the game inside the pacing budget', () => {
     expect(checkGates(stealth)).toEqual([]);
