@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { median, specCosts, summarize, unflatten } from '../scripts/measure-shard-weights';
-import { assignShards, HEAVY_SPEC_SEC, HEAVY_THRESHOLD_SEC, LIGHT_SPEC_SEC, weightIsFar } from './shard-balance.mjs';
+import { assignShards, HEAVY_SPEC_SEC, HEAVY_THRESHOLD_SEC, LIGHT_SPEC_SEC, PARALLEL_WORKER_SPECS, weightIsFar } from './shard-balance.mjs';
 import measured from './shard-measurements.json';
 
 const SPECS = readdirSync('tests').filter((file) => file.endsWith('.spec.ts')).map((file) => 'tests/' + file).sort();
@@ -51,6 +51,32 @@ describe('assignShards', () => {
     expect(assignShards(['d', 'c', 'b', 'a'], 2, weights)).toEqual([0, 1, 1, 0]);
     expect(assignShards(['x', 'y', 'z'], 3, {})).toEqual([0, 1, 2]);
     expect(assignShards(['x', 'y'], 1, {})).toEqual([0, 0]);
+  });
+
+  it('spreads the specs that play two workers at once before balancing time (#669)', () => {
+    // Plain longest-first puts p1 and p2 together (x 10 | p1 5 + p2 4). Each plays two campaigns at once, so together they
+    // starve their shard's CPU: on PR #704's first head three of them shared a shard and sim-reachable took 341 s (median 199).
+    expect(assignShards(['x', 'p1', 'p2'], 2, { x: 10, p1: 5, p2: 4 }, [])).toEqual([0, 1, 1]);
+    expect(assignShards(['x', 'p1', 'p2'], 2, { x: 10, p1: 5, p2: 4 }, ['p1', 'p2'])).toEqual([1, 0, 1]);
+    // Never more than an even share of them in any shard, on the real list.
+    const shards = assignShards(SPECS, 3);
+    const counts = [0, 1, 2].map((shard) => PARALLEL_WORKER_SPECS.filter((path) => shards[SPECS.indexOf(path)] === shard).length);
+    expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
+  });
+
+  it('lists every spec that plays worker campaigns side by side, each also weighted as heavy', () => {
+    for (const path of PARALLEL_WORKER_SPECS) {
+      expect(SPECS, path).toContain(path);
+      expect(HEAVY_SPEC_SEC[path], path).toBeDefined();
+    }
+    // A spec awaiting several worker plays at once in its own text (the notes-fooled specs do it through
+    // tests/notes-fooled-helpers.ts and are listed by name). Built from parts so this file's own text never matches.
+    const [together, worker] = ['Promise' + '.all(', 'playIn' + 'Worker'];
+    // The paths come from listing tests/ itself, not from input.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    const side = SPECS.filter((path) => { const text = readFileSync(path, 'utf8'); return text.includes(together) && text.includes(worker); });
+    expect(side.length).toBeGreaterThan(0);
+    expect(side.filter((path) => !PARALLEL_WORKER_SPECS.includes(path))).toEqual([]);
   });
 });
 
