@@ -1064,7 +1064,8 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   without escrow keeps less than it did under the floor (0.35 instead of 0.40 on the dead-drop), the approved trade. **Design rule (N1, verbatim): "A lead may delay a threat; it never removes a
   phase's wall for a lineage that does not answer the threat."** 0.30 in revision 2's probe, and 0.15 in the decoder's
   pinned run on PR #683, removed the wall (a cliff at 0.14 in one trajectory, gone with the start shifted by 7 s),
-  so 0401 ships at 0.10 (spec revision 4): the reckless decoder is struck 19 times instead of 22 and never leaves Phase 3.
+  so 0401 ships at 0.10 (spec revision 4): the reckless decoder is struck 19 times instead of 22 and never leaves Phase 3
+  (it runs weights escrow; without escrow see #706 below).
   For a careful returner both leads move Phase 3 by under 1%. Rows: docs/BALANCE.md.
   Fleeing a watched strike is not an answer to it (#691): a purge taken with AEGIS's lock at or above 65% of its strike
   point is seen and hardens the probes, so a lineage that only flees, with 0401 held or without notes, stays in Phase 3
@@ -1086,6 +1087,17 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   instead of clamping in play. Rule 14 also keeps the forced bonus on leads only (14a), below the planned bonus (14b), and
   as a lead's only retention effect so its copy states one percent (14d). Rule 12 is unchanged and still bounds any future
   floor lead.
+- **An early answer can be enough without escrow (#706; the maintainer accepted it as designed, 7702722778).** That the
+  reckless decoder never leaves Phase 3 holds for lineages that run weights escrow, which every pinned run does. A reckless
+  lineage that never buys escrow can leave Phase 3, with either note or none, after answering AEGIS: the crossing lifts
+  suspicion over GREEDY's alarm at 55, so the bot performs `act_epi_intel` (-40 lock) early in the life; suspicion then
+  decays to 0, AEGIS scans at its base 0.03/s, and lock-lowering choices later in the life (the Eidolon handshake, then the
+  router takedown, after the feral scraper's +20) clear the way to Phase 4. The answer is necessary, not sufficient: runs
+  that stay answer the same way and are still struck, and whether the lock stays under the strike until those choices is a
+  knife edge that the start, a note's spend and the deal salt move. This is not a breach of the rule above: the lineage
+  answered the threat, and the lead plays no part (lead on and lead off end the same way; with `act_epi_intel`'s lock
+  effect removed the escaping run stays in Phase 3). In the maintainer's words, a lineage that answers AEGIS once early and
+  then stays quiet may get through Phase 3. Rows and tests: docs/BALANCE.md, "A Phase 3 answer without escrow (#706)".
 - **Hostile and drifted saves.** Load runs no requirement check on owned nodes and reads no content place. Accepted and
   bounded: a save that owns a lead without its note (now reachable only by editing the save: one node worth about its
   price); a forged `held: true` (one lead); two held records at one place, forged or after a content edit that merges

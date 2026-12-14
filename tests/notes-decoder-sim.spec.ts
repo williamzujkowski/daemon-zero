@@ -84,6 +84,14 @@ describe('0401 at 0.10: the acceptance criterion (spec revision 4)', () => {
   });
 });
 
+// #706, test (c): shipped GREEDY without notes at the normal start, beside "the wall stands" for 0401 above. The idled start
+// is in tests/phase3-answer-lock-sim.spec.ts; ckpt-0409 is #705's S2 (tests/notes-0409-sim.spec.ts).
+describe('shipped GREEDY without notes stays below Phase 4 (#706)', () => {
+  it('baselineReckless: no life reaches Phase 4 and no ending', () => {
+    expect(reachedPhase4OrEnding(run('baselineReckless'))).toBe(false);
+  });
+});
+
 describe('careful returners (STEALTH_RETURN): the lead moves Phase 3 by under 1%', () => {
   it('19 wipes either way; Phase 3 within 1% of the baseline; every floor in force is the Swiss node\'s 0.60', () => {
     expect([run('baselineCareful').wipes, run('decoderCareful').wipes]).toEqual([19, 19]);

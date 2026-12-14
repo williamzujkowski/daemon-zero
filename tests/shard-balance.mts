@@ -103,6 +103,12 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // Over the threshold on main a14b7a7 (14.4 s, the table's one head with its current version); 13.7 s on #700's heads
   // d60e48c and 1c9260b.
   'tests/ui-model-card-records.spec.ts': 14,
+  // The Phase 3 answer without escrow (#706): four ten-hour GREEDY campaigns each in worker threads, two at a time. With eight
+  // and six they took 87.0 s and 43.5 s collect + run in CI on PR #710's first head, 7c2d6a1; four each after #705's S2 and S5
+  // took over the 0409 runs: the medians over df5c228 and 14b8f28, 38.3 s (28.0 / 48.5) and 62.3 s (68.2 / 56.4). Unit shards
+  // there took 708 / 341 / 725 and 702 / 498 / 407 s; main 0a081f1 took 704 / 370 / 395 s, so the spread is the runners'.
+  'tests/phase3-answer-lead-sim.spec.ts': 38,
+  'tests/phase3-answer-lock-sim.spec.ts': 62,
 };
 /** The mean hosted median of every unlisted spec (tests/shard-measurements.json, #669; 1.4 on #505's laptop figures). */
 export const LIGHT_SPEC_SEC = 2.3;
@@ -135,6 +141,9 @@ export const PARALLEL_WORKER_SPECS: readonly string[] = [
   // #705: eight two-worker specs over three shards, so two shards hold three.
   'tests/notes-0409-sim.spec.ts',
   'tests/notes-0409-noescrow-sim.spec.ts',
+  // Two at a time through tests/phase3-answer-helpers.ts (#706): ten two-worker specs, so one shard holds four.
+  'tests/phase3-answer-lead-sim.spec.ts',
+  'tests/phase3-answer-lock-sim.spec.ts',
 ];
 
 /**
