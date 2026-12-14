@@ -21,6 +21,7 @@ import { notesBaseline, notesDecoder, notesDecoder0409, notesFooled, type Decode
 import { withoutInsurance } from '../src/engine/sim/insuranceComparison';
 import { fleeAtStrike, type FleeTrigger, type Flight } from './aegis-flee-policies';
 import { answerObserver, withoutEscrow, type AnswerLife, type AnswerRun, type NoEscrowEdits } from './phase3-answer-policies';
+import { PHASE4_SCENARIOS } from './notes-phase4-scenarios';
 
 /** Production with the guest's source taken off the kernel log (#460): the kernel-log test's comparison run. */
 function unrouted(raw: RawContent) {
@@ -273,6 +274,8 @@ export const SIM_SCENARIOS = {
   answerNoNoteIdle: noEscrow(undefined, 7),
   answerNoNoteIntelOff: noEscrow(undefined, 0, { lockOff: 'act_epi_intel' }),
   answerShippedIdle: () => answerRun({ escrow: true, idle: 7 }),
+  /** The Phase 4 leads (#713, tests/notes-phase4-*-sim.spec.ts): each lineage with no lead, the honest lead or the forged one. */
+  ...PHASE4_SCENARIOS,
 };
 
 export type SimScenario = keyof typeof SIM_SCENARIOS;

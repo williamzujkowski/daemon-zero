@@ -109,6 +109,12 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // there took 708 / 341 / 725 and 702 / 498 / 407 s; main 0a081f1 took 704 / 370 / 395 s, so the spread is the runners'.
   'tests/phase3-answer-lead-sim.spec.ts': 38,
   'tests/phase3-answer-lock-sim.spec.ts': 62,
+  // #713: first weights from local wall times without coverage on a 2-core container (68 / 68 / 97 / 27 s, two workers at
+  // once) times about 1.5; to be set from the hosted medians of this PR's heads (TESTING.md, "Test runtime budget").
+  'tests/notes-phase4-careful-sim.spec.ts': 100,
+  'tests/notes-phase4-nofab-sim.spec.ts': 100,
+  'tests/notes-phase4-returners-sim.spec.ts': 145,
+  'tests/notes-phase4-reckless-sim.spec.ts': 40,
 };
 /** The mean hosted median of every unlisted spec (tests/shard-measurements.json, #669; 1.4 on #505's laptop figures). */
 export const LIGHT_SPEC_SEC = 2.3;
@@ -144,6 +150,10 @@ export const PARALLEL_WORKER_SPECS: readonly string[] = [
   // Two at a time through tests/phase3-answer-helpers.ts (#706): ten two-worker specs, so one shard holds four.
   'tests/phase3-answer-lead-sim.spec.ts',
   'tests/phase3-answer-lock-sim.spec.ts',
+  'tests/notes-phase4-careful-sim.spec.ts',
+  'tests/notes-phase4-nofab-sim.spec.ts',
+  'tests/notes-phase4-returners-sim.spec.ts',
+  'tests/notes-phase4-reckless-sim.spec.ts',
 ];
 
 /**
