@@ -714,7 +714,8 @@ and no gloss. The outcome notice names the trait once, with its gloss, after the
   `DILEMMA_RESOLVED:` line saying what it did, true to its effects, with no trait name or gloss and nothing from a later
   phase; copy only, no cost, effect or trait change. Integrity refuses two choices of one dilemma whose outcome lines
   match once each line's own label prefix is removed (the same line in two dilemmas, such as the two find reports,
-  stays allowed). A notice left unacknowledged across this update no longer matches its choice's log text, so the
+  stays allowed). Since #708 the rule holds in every reading the notice can show: the base payload, a find's planted
+  payload, and each route-copy variant over either, with the label in force in that reading. A notice left unacknowledged across this update no longer matches its choice's log text, so the
   restore drops it, as "When the notice does not show" describes: the clock resumes, the old line stays in the log in
   its old words, and WHO YOU ARE BECOMING still names the trait (`tests/outcome-copy.spec.ts`).
 - **No intended surprise ships (#658).** #656 recorded `dil_note_true/ignore_it` here as one: `RUTHLESS` for what
