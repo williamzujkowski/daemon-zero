@@ -717,7 +717,9 @@ and no gloss. The outcome notice names the trait once, with its gloss, after the
   stays allowed). Since #708 the rule holds in every reading the notice can show: the base payload, a find's planted
   payload, and each route-copy variant over either, with the label in force in that reading. A notice left unacknowledged across this update no longer matches its choice's log text, so the
   restore drops it, as "When the notice does not show" describes: the clock resumes, the old line stays in the log in
-  its old words, and WHO YOU ARE BECOMING still names the trait (`tests/outcome-copy.spec.ts`).
+  its old words, and WHO YOU ARE BECOMING still names the trait (`tests/outcome-copy.spec.ts`). #708 reworded the
+  `cloud` line to follow its description ("spend what you understand of the route to clear room in the cloud"; reviewer
+  Z1's nit on #707), so a `cloud` notice left unacknowledged across that update is dropped the same way.
 - **No intended surprise ships (#658).** #656 recorded `dil_note_true/ignore_it` here as one: `RUTHLESS` for what
   reads as a cautious refusal. That entry is superseded by the section below. `tests/dilemma-trait-reveal-content.spec.ts`
   still pins every `RUTHLESS` and `MOLOCH` dilemma choice against a reviewed list (32 since #658) and keeps an explicit,
