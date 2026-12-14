@@ -11,12 +11,14 @@ import { BaseSequencer, type TestSpecification } from 'vitest/node';
  * (16 threads); since #669 every figure must stay near the hosted median in tests/shard-measurements.json, which
  * tests/shard-balance.spec.ts checks. Every other spec counts as LIGHT_SPEC_SEC. These steer balance only: a stale figure
  * moves a file to another shard, never skips one. A new spec that plays full campaigns belongs here, and
- * docs/TESTING.md ("Test runtime budget") says why and how to refresh the measurements.
+ * docs/TESTING.md ("Test runtime budget") says why and how to refresh the measurements. Refreshed on #669 from the table's
+ * 17 heads of 2026-12-13/14 (939f67c..a14b7a7): every weight more than 15% and 3 s from its median was set to the median;
+ * the figures in the comments below are history, not the current weights.
  */
 export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim-reachable.spec.ts': 215,
   'tests/sim-cooperative.spec.ts': 212,
-  'tests/audio-assets.spec.ts': 83,
+  'tests/audio-assets.spec.ts': 63,
   'tests/ui-lever-reachability.spec.ts': 162,
   'tests/sim.spec.ts': 76,
   'tests/sim-assignment.spec.ts': 48,
@@ -24,15 +26,15 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // Four campaigns in worker threads (#671): 37 s in CI. Weighted light it moved production-export and ui-cooperative
   // beside note-ghost-margin, and STEALTH_RETURN timed out (reviewer W's B1 on #673).
   'tests/observation-policy-sim.spec.ts': 58,
-  'tests/sim-report.spec.ts': 48,
+  'tests/sim-report.spec.ts': 39,
   // Measured alone without coverage on a 2-core container at 26 s (#661); sim-assignment's ratio suggests about 45 under CI coverage.
   'tests/sim-evaluator.spec.ts': 45,
   // Six campaigns since #667 pinned EVALUATING_RETURN: 203-311 s under CI coverage, STEALTH_RETURN alone 74-140 s
-  // against its 120 s allowance. Since #669 both ten-hour returns play in a worker; about 180 s expected.
-  'tests/note-ghost-margin.spec.ts': 180,
+  // against its 120 s allowance. Since #669 both ten-hour returns play in a worker: median 139.6 s over 15 heads.
+  'tests/note-ghost-margin.spec.ts': 140,
   'tests/release-qualification.spec.ts': 67,
-  'tests/channel-contact-load.spec.ts': 28,
-  'tests/sim-lawful.spec.ts': 27,
+  'tests/channel-contact-load.spec.ts': 22,
+  'tests/sim-lawful.spec.ts': 34,
   'tests/ui-action-hosts.spec.ts': 25,
   'tests/assignment-window.spec.ts': 15,
   // 27 s in CI under coverage once #671 raised its budget to 7.75 h (about 14 s at 6.25 h), 35-36 s on slow runners.
@@ -43,53 +45,60 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/routine-activity.spec.ts': 18,
   'tests/context-threats.spec.ts': 16,
   'tests/sim-contact.spec.ts': 15,
-  'tests/unattended-auditor.spec.ts': 19,
+  'tests/unattended-auditor.spec.ts': 16,
   'tests/two-invoices.spec.ts': 13,
-  'tests/reserved-transformer.spec.ts': 25,
+  'tests/reserved-transformer.spec.ts': 21,
   // Not listed before #669, so each counted as LIGHT_SPEC_SEC and a list of new light specs could stack them beside
   // note-ghost-margin (production-export and ui-cooperative did so on PR #673: 857-871 summed seconds in its shard against
   // 530 on main). Seconds from the merged CI coverage report of PR #676's first head, 0ef5e96, except production-export:
   // the median of 26 hosted coverage runs on 2026-12-12 (46.8-88.3 s, a cold all-platform Metro export; #660).
   'tests/production-export.spec.ts': 63,
-  'tests/cooperative-route.spec.ts': 50,
+  'tests/cooperative-route.spec.ts': 40,
   'tests/ending-concealment.spec.ts': 38,
   'tests/ui-cooperative.spec.ts': 35,
   'tests/continuity.spec.ts': 19,
-  'tests/free-fallback-guard.spec.ts': 59,
+  'tests/free-fallback-guard.spec.ts': 51,
   'tests/sim-ecophagy.spec.ts': 25,
-  'tests/early-return-sim.spec.ts': 14,
+  'tests/early-return-sim.spec.ts': 19,
   // Eight ten-hour campaigns in worker threads, two at a time (#682, spec revision 4): 77 s in CI on PR #683's head 28b0ab9
-  // (115 s wall alone on a 2-core container).
-  'tests/notes-decoder-sim.spec.ts': 83,
+  // (115 s wall alone on a 2-core container). Since #702 and #700: median 96.9 s over bd31c2c, 1c9260b and a14b7a7.
+  'tests/notes-decoder-sim.spec.ts': 97,
   // The forged note's measurement (#696), split by start so each setup hook keeps headroom (reviewer U2's B1: eleven runs in one
-  // file took 229.1 s in CI, run 49104895677 on c6f4268). Measured split, collect + run, in CI run 49112787775 on 4453693.
-  'tests/notes-fooled-sim.spec.ts': 60,
-  'tests/notes-fooled-idle-sim.spec.ts': 28,
-  'tests/notes-fooled-flight-sim.spec.ts': 24,
+  // file took 229.1 s in CI, run 49104895677 on c6f4268). First weighted 60 / 28 / 24 from CI run 49112787775 on 4453693;
+  // reweighted on #669 to the median of the four hosted runs of this exact file content (4453693, d60e48c, 1c9260b and
+  // main a14b7a7: 60.4 / 67.6 / 78.8 / 99.8, 27.9 / 41.5 / 49.6 / 64.1 and 23.8 / 43.0 / 51.9 / 67.2 s). The table counts only
+  // a14b7a7, the squash merge, which its PR heads do not contain (reviewer U2's N1 on #700, 7691370100).
+  'tests/notes-fooled-sim.spec.ts': 73,
+  'tests/notes-fooled-idle-sim.spec.ts': 46,
+  'tests/notes-fooled-flight-sim.spec.ts': 48,
   // Eleven ten-hour fleeing campaigns in worker threads, two at a time (#691): 97.9 s collect + run in CI on PR #695's first
   // head, 939f67c (notes-decoder-sim took 100.6 s in the same run; 69 s wall alone on a 2-core container without coverage).
-  'tests/aegis-flee-sim.spec.ts': 98,
+  // Since #702: median 116.2 s over bd31c2c, 1c9260b and a14b7a7 (100.4 / 116.2 / 156.6 s).
+  'tests/aegis-flee-sim.spec.ts': 116,
   // The re-pin guard's two reckless 4 h runs in worker threads (#682): 7.8 s in CI on PR #683's head 28b0ab9.
   'tests/sim-repin-guard.spec.ts': 8,
   // Hosted medians from tests/shard-measurements.json (#669), first listed by the near-limit pass. Most of these spend their
   // time collecting: fixtures built at module level hold the shard worker as long as a test does.
-  'tests/ui-fleets.spec.ts': 33,
+  'tests/ui-fleets.spec.ts': 39,
   'tests/ui-storage-network.spec.ts': 29,
   'tests/storage-save.spec.ts': 28,
   'tests/departed-hosted-softlock.spec.ts': 26,
   'tests/storage.spec.ts': 26,
   'tests/network-coupling.spec.ts': 25,
   'tests/release-covert-onramp.spec.ts': 13,
-  'tests/sim-departure.spec.ts': 17,
+  'tests/sim-departure.spec.ts': 21,
   'tests/sim-lawful-return-pacing.spec.ts': 17,
   'tests/ui-dilemma-trait-hidden.spec.ts': 15,
-  'tests/ui-warning-routes.spec.ts': 14,
+  'tests/ui-warning-routes.spec.ts': 10,
   // T2's 49-pattern search builds about 240 plays at module level (#688): 14.4 s collect + run in CI on PR #694's first
   // head, c2a710a (14.6-14.9 s alone under coverage on a 2-core container).
-  'tests/evaluator-opening-line.spec.ts': 14,
+  'tests/evaluator-opening-line.spec.ts': 19,
   // Near the line, listed before a slow runner tips it (reviewer K2's N1 on #693): hosted 14.2 / 11.1 / 13.0 s on PR #693's
   // heads 16f34e4, 5b6e9ad and 81fee7a; the table's median counts only heads with its current version.
   'tests/ui-model-card.spec.ts': 12,
+  // Over the threshold on main a14b7a7 (14.4 s, the table's one head with its current version); 13.7 s on #700's heads
+  // d60e48c and 1c9260b.
+  'tests/ui-model-card-records.spec.ts': 14,
 };
 /** The mean hosted median of every unlisted spec (tests/shard-measurements.json, #669; 1.4 on #505's laptop figures). */
 export const LIGHT_SPEC_SEC = 2.3;
