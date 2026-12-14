@@ -29,7 +29,11 @@ export function playedAnswers<Name extends SimScenario>(names: readonly Name[]):
   };
 }
 
-/** Every life of `run` that went past Phase 3 performed a lock-lowering action in Phase 3, before it left, that lowered the lock. */
+/**
+ * Every life of `run` that went past Phase 3 performed a lock-lowering action in Phase 3, before it left, that lowered the
+ * lock. A necessity check only: lives that stay in Phase 3 answer too (reviewer BB1 on PR #710), so the counterfactual in
+ * tests/phase3-answer-lock-sim.spec.ts carries the causal claim.
+ */
 export function expectAnsweredBeforeLeaving(run: AnswerRun, name: string): void {
   for (const life of leftPhase3(run)) {
     const left = life.leftPhase3At ?? Infinity;

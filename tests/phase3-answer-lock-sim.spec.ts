@@ -30,6 +30,16 @@ describe('without escrow, leaving Phase 3 takes an answer to AEGIS (#706, test b
   });
 });
 
+describe('without escrow the answer is necessary, not sufficient (#706, reviewers BB1 and BB2 on PR #710)', () => {
+  // Test b's invariant is vacuous on a run in which no life leaves; this is the run that makes it bite the other way. If
+  // content lets it leave, revisit docs/BALANCE.md's "A Phase 3 answer without escrow" with this test.
+  it(`answerNoNoteIdle: lives answer AEGIS with ${INTEL} in Phase 3, and still no life leaves Phase 3`, () => {
+    const r = run('answerNoNoteIdle');
+    expect(r.lives.filter((life) => life.answers.some((answer) => answer.id === INTEL)).length).toBeGreaterThan(1);
+    expect([peakPhase(r), r.ending, leftPhase3(r).length]).toEqual([3, null, 0]);
+  });
+});
+
 describe('shipped content: GREEDY stays below Phase 4 with and without notes (#706, test c)', () => {
   it.each(SHIPPED)('%s: no life reaches Phase 4 and no ending', (name) => {
     expect([peakPhase(run(name)) < 4, run(name).ending]).toEqual([true, null]);
