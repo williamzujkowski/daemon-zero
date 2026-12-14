@@ -116,19 +116,45 @@ export function weightIsFar(weight: number, measuredSec: number, slackSec = 5): 
 }
 
 /**
- * The shard (0-based) of each path: heaviest first, each to the least-loaded shard, ties to the lower index and
- * equal weights in path order (longest-processing-time first). Pure, so every shard derives the same answer.
+ * Specs that play two worker campaigns at once, so each keeps two or three cores busy, not one (#669). Their weights give
+ * the time they hold a shard worker, not the CPU they take from the specs beside them: on PR #704's first head three of
+ * them shared a shard and the in-process sim-reachable there took 341 s against a median of 199. They are spread first.
  */
-export function assignShards(paths: readonly string[], count: number, weights: Readonly<Record<string, number>> = HEAVY_SPEC_SEC): number[] {
+export const PARALLEL_WORKER_SPECS: readonly string[] = [
+  'tests/notes-decoder-sim.spec.ts',
+  'tests/aegis-flee-sim.spec.ts',
+  'tests/observation-policy-sim.spec.ts',
+  // Two at a time through tests/notes-fooled-helpers.ts.
+  'tests/notes-fooled-sim.spec.ts',
+  'tests/notes-fooled-idle-sim.spec.ts',
+  'tests/notes-fooled-flight-sim.spec.ts',
+];
+
+/**
+ * The shard (0-based) of each path: heaviest first, each to the least-loaded shard, ties to the lower index and
+ * equal weights in path order (longest-processing-time first). The `parallel` specs go first, each to the shard holding
+ * the fewest of them (then the least load), so no shard holds more than an even share. Pure, so every shard derives the
+ * same answer.
+ */
+export function assignShards(paths: readonly string[], count: number, weights: Readonly<Record<string, number>> = HEAVY_SPEC_SEC,
+  parallel: readonly string[] = PARALLEL_WORKER_SPECS): number[] {
   const weight = (path: string): number => weights[path] ?? LIGHT_SPEC_SEC;
   const order = paths.map((path, at) => ({ path, at })).sort((a, b) => weight(b.path) - weight(a.path) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const isParallel = (path: string): boolean => parallel.includes(path);
   const load = Array.from({ length: count }, () => 0);
+  const held = Array.from({ length: count }, () => 0);
   const shard = paths.map(() => 0);
-  for (const { path, at } of order) {
-    const least = load.indexOf(Math.min(...load));
-    shard[at] = least;
-    load[least] = (load[least] ?? 0) + weight(path);
+  const place = (path: string, at: number, target: number): void => {
+    shard[at] = target;
+    load[target] = (load[target] ?? 0) + weight(path);
+  };
+  for (const { path, at } of order.filter(({ path }) => isParallel(path))) {
+    const fewest = Math.min(...held);
+    const target = load.reduce((best, value, index) => ((held[index] ?? 0) === fewest && (best < 0 || value < (load[best] ?? 0)) ? index : best), -1);
+    held[target] = (held[target] ?? 0) + 1;
+    place(path, at, target);
   }
+  for (const { path, at } of order.filter(({ path }) => !isParallel(path))) place(path, at, load.indexOf(Math.min(...load)));
   return shard;
 }
 

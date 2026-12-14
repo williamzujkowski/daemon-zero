@@ -1429,7 +1429,9 @@ allowance. It never goes inside a feature or fix commit, and it never stands in 
 - **Heavy specs are listed for the shard split.** `tests/shard-balance.mts` gives each spec whose hosted median
   reaches 14 s (`HEAVY_THRESHOLD_SEC`) a weight in seconds, set from that median (a weight is a planning figure, not a
   measurement: quote the median and its heads when citing a cost), and splits the files longest-first across the CI shards;
-  a new spec that plays full campaigns joins the list. A stale figure only moves a file to another shard;
+  a new spec that plays full campaigns joins the list. A spec that plays two worker campaigns at once also joins
+  `PARALLEL_WORKER_SPECS`: those take two or three cores each, which a weight in seconds cannot say, so they are spread
+  first, no more than an even share per shard, and the rest are balanced by time. A stale figure only moves a file to another shard;
   `tests/shard-balance.spec.ts` fails on a name that no longer exists and proves every spec runs in exactly one shard.
 - **The weights are checked against hosted measurements (#669).** `tests/shard-measurements.json` holds each spec's
   median cost in hosted CI: its collection plus its run time (tests and hooks) from the `vitest-blob-*` reports the unit
@@ -1510,7 +1512,10 @@ retained): every weight more than 15% and 3 s from its median was set to it, and
 the four hosted runs of their current content. On main a14b7a7 the old weights put sim-cooperative (339.7 s), the three
 notes-fooled specs, aegis-flee-sim (156.6 s) and sim.spec in one shard: its unit job took 11 m 31 s against 8 m 01 s and
 5 m 21 s. Replayed on the same file list, by the table's medians the shards sum to 1108 / 1352 / 1054 s with the old weights
-and 1180 / 1164 / 1171 s with the new.
+and 1180 / 1164 / 1171 s with the new. PR #704's first head (f574809, those weights alone) still took 10 m 55 s in one unit
+job: its shard held notes-decoder-sim and two notes-fooled specs, each playing two workers at once, and the in-process
+sim-reachable beside them took 341 s against a median of 199 (shard sums 1725 / 983 / 1047 s). The split now spreads the
+six two-worker specs first (`PARALLEL_WORKER_SPECS`), two per shard; by the table's medians 1144 / 1226 / 1145 s.
 
 **A changed assertion, for the maintainer to see (#659, PR #662).** `tests/retraining-audit.spec.ts` changed inside
 feature commit `6035e21` rather than in a commit of its own, which AGENTS.md asks for when a gate changes; history is
