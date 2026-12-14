@@ -4,7 +4,8 @@
  * carries its own free suspend control, the retention readout follows it, and the wipe confirmation states what each
  * investment protects and what planning adds, read from the same previewWipe the wipe performs.
  */
-import { act } from 'react';
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { decodeNote, insuranceCover, previewWipe, voluntaryWipe, type Cover, type GameState } from '../src/engine';
@@ -13,11 +14,13 @@ import { gameRuntime, gameStore } from '../src/app/session';
 import { coverLine, plannedText, protectsText } from '../src/ui/insuranceText';
 import { threatWidget } from '../src/ui/registry/widgetRegistry';
 import { aegisLockTenths } from '../src/ui/aegisLock';
-import { mountM4, mountState, setupM4Tests } from './ui-m4-helpers';
+import { Retention } from '../src/ui/widgets/Network';
+import { host, mountM4, mountState, setupM4Tests } from './ui-m4-helpers';
 import { fresh, grant, must, onHost, PHASE0, PHASE1, PHASE2, rich } from './helpers';
 setupM4Tests();
 
 const ESCROW = 'p2_weights_escrow', WALLET = 'p2_cold_wallet';
+const PHONE = { width: 390, height: 844 };
 const BONUS = CONTENT.balance.voluntaryWipeBonus;
 /** The planned sentence up to its last clause, as the confirmation has stated it since #498. */
 const PLANNED = 'Over a forced wipe, a planned one keeps an extra 15% of Understanding and an extra 15% of any capital a trust or wallet holds,';
@@ -260,12 +263,35 @@ describe('the cold volumes\' forced-wipe bonus on the surfaces (#705, A7)', () =
     view.close();
   });
 
-  // NETWORK's redundancy meter (Network.tsx, Retention) reads the same understandingShare(…, 'SUSPICION') call as this
-  // readout's forced figure; its pane is not on this mount's layout, so the shared figure is pinned here.
   it('with the botnet the readout says 45% if forced and 50% if planned', async () => {
     const view = await mountState(owner('p3_botnet_mesh'));
     expect(view.find('deaddrop-retention')?.textContent).toBe('Understanding a wipe keeps: 45% if forced, 50% if planned');
     view.close();
+  });
+
+  // #711 (AA1-N2, AA2-N1): NETWORK's redundancy meter (Network.tsx, Retention) states the forced figure itself, read on the
+  // mounted pane rather than through the shared engine call. The botnet opens the meter, so its floor is in the figure.
+  it('the NETWORK pane\'s redundancy meter states the same forced figure, 45% with the botnet', async () => {
+    const view = await mountState(owner('p3_botnet_mesh'), PHONE);
+    if (view.find('tab-NETWORK')?.getAttribute('aria-selected') !== 'true') view.click('tab-NETWORK');
+    // The meter is reference material: on NETWORK's reference area, behind its own disclosure.
+    view.click('workspace-NETWORK-reference');
+    view.click('reference-GLOBAL_NODE_REDUNDANCY_METER');
+    expect(view.find('widget-GLOBAL_NODE_REDUNDANCY_METER')?.textContent).toContain('Understanding a forced wipe keeps: 45%');
+    view.close();
+  });
+
+  // Without the botnet no pane shows the meter (the botnet opens it), so the 35% spec A7 names is read from the meter's
+  // own component, mounted on the same store as the pane.
+  it('the meter itself says 35% for an owner on the dead-drop floor', () => {
+    act(() => { gameStore.initialize(owner(), 0, null); });
+    const container = host.document.createElement('div');
+    host.document.body.appendChild(container);
+    const root = createRoot(container);
+    act(() => { root.render(createElement(Retention)); });
+    expect(container.textContent).toBe('Understanding a forced wipe keeps: 35%');
+    act(() => { root.unmount(); });
+    container.remove();
   });
 
   it('the purchase card summary states the bonus and no retention floor', () => {
