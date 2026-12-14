@@ -228,13 +228,16 @@ export function keptInAll(lives: readonly DecoderLife[]): number {
 /** What the whole run paid toward 0409, the last life (which no wipe ends) included: the spec's "price". */
 export const paidInAll = (lives: readonly DecoderLife[]): number => lives.reduce((sum, life) => sum + life.paid0409, 0);
 
-/** The first wipe by which the running gains cover the running price, or null: never in the run. */
+/**
+ * The first wipe by which the running gains cover the running price, or null: never in the run. Nothing is repaid before
+ * anything is paid, so wipes before the first decode (a 0409 holder's life 1) never count as repaid (#705).
+ */
 export function repaidBy(gains: readonly number[], costs: readonly number[]): number | null {
   let gained = 0, paid = 0;
   for (const [at, gain] of gains.entries()) {
     gained += gain;
     paid += costs[at] ?? 0;
-    if (gained >= paid) return at + 1;
+    if (paid > 0 && gained >= paid) return at + 1;
   }
   return null;
 }
