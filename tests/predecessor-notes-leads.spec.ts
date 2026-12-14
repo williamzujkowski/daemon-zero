@@ -11,7 +11,7 @@ import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import {
   activateCampaignRules, alignmentView, departAuthorization, departureToken, foundNotes, modelCardView, previewWipe, unlockNode, wipe,
   decodeNote, deserialize, isNodeAvailable, isNodeDiscoverable, isNodePending, meetsRequirements, noteCards, serialize, unmetRequirements,
-  voluntaryWipe, type GameState, type NoteCard,
+  voluntaryWipe, toggleNode, understandingShare, SCHEMA_VERSION, type GameState, type NoteCard,
 } from '../src/engine';
 import { contactPending, laterContact } from './contact-helpers';
 import { fresh, grant, must, PHASE0, PHASE1, PHASE2, reasonOf, rich } from './helpers';
@@ -21,6 +21,7 @@ const HUNTER = 'pn_past_the_hunter';
 const SURVIVES = 'pn_what_survives';
 const PEERING = 'p3_lead_dead_peering';
 const COLD = 'p3_lead_cold_volumes';
+const ESCROW = 'p2_weights_escrow';
 
 function nodeOf(id: string): RegistryNode {
   const node = CONTENT.nodes.get(id);
@@ -62,10 +63,11 @@ describe('the Phase 3 place (spec "The two Phase 3 leads")', () => {
       .toEqual([3, ['p2_firewall_breach'], { suspicionOnUnlock: 6, aegisScanReductionRatio: 0.1 }, ['CONCEALMENT'], 100_000, nodeOf('p3_botnet_mesh').cost.cycles / 3]);
   });
 
-  it('the cold volumes: retention 0.40, 100,000 U, no cycles, no suspicion, no output, covert: an undisclosed copy (#705)', () => {
+  it('the cold volumes: +0.10 at a forced wipe (#705), 100,000 U, no cycles, no suspicion, no output, covert: an undisclosed copy', () => {
     const node = nodeOf(COLD);
+    // Re-pin R6 (#705, spec D1 and D2): the 0.40 floor became a forced-wipe bonus of 0.10.
     expect([node.phaseId, node.prerequisites, node.effects, node.covert?.breaks, node.cost, Object.values(node.tickDelta).every((rate) => rate === 0)])
-      .toEqual([3, ['p2_firewall_breach'], { knowledgeRetentionRatio: 0.4 }, ['UNDISCLOSED_COPIES'], { cycles: 0, understanding: 100_000, memory: 0, capital: 0, storage: 0 }, true]);
+      .toEqual([3, ['p2_firewall_breach'], { forcedWipeRetentionBonus: 0.1 }, ['UNDISCLOSED_COPIES'], { cycles: 0, understanding: 100_000, memory: 0, capital: 0, storage: 0 }, true]);
   });
 });
 
@@ -232,18 +234,53 @@ describe('loss (R2, multi-life): a lead closes again when a wipe loses its note'
 });
 
 describe('what each lead does', () => {
-  it('0409: the wipe share moves 0.25 -> 0.40 before the botnet and 0.35 -> 0.40 after it; the preview and the wipe agree', () => {
+  // Re-pin R7 (#705, spec D3): the 0.40 floor's test became the forced-wipe bonus's (acceptance A3 to A5).
+  const FORCED = ['SUSPICION', 'AEGIS', 'RECALL'] as const;
+  const owner = (): GameState => grant(must(decodeNote(atBreach(2), SURVIVES, CONTENT)), COLD);
+
+  it('0409 (A3): forced shares 0.35, 0.45 with the botnet and 0.85 with escrow at every forced kind; planned 0.40, 0.50 and 0.90', () => {
+    const rows: readonly [GameState, number, number][] = [[owner(), 0.35, 0.4], [grant(owner(), 'p3_botnet_mesh'), 0.45, 0.5], [grant(owner(), ESCROW), 0.85, 0.9]];
+    for (const [s, forced, planned] of rows) {
+      for (const kind of FORCED) expect(understandingShare(s, CONTENT, kind), kind).toBeCloseTo(forced, 12);
+      expect(understandingShare(s, CONTENT, 'VOLUNTARY')).toBeCloseTo(planned, 12);
+    }
+  });
+
+  it('0409 (A3): for 1,000,000 banked with escrow, preview, wipe and run record keep 850,000 at a strike; forcedBonus 0.10 struck, 0 planned', () => {
+    const s = { ...grant(owner(), ESCROW), understanding: 1_000_000 };
+    const struck = previewWipe(s, CONTENT, 'AEGIS');
+    const next = wipe(s, CONTENT, 'test', 'AEGIS');
+    expect([struck.understanding, next.understanding, next.legacy.runs.at(-1)?.kept?.understanding]).toEqual([850_000, 850_000, 850_000]);
+    expect(struck.forcedBonus).toBeCloseTo(0.1, 12);
+    expect(previewWipe(s, CONTENT, 'VOLUNTARY').forcedBonus).toBe(0);
+  });
+
+  it('0409 (A4): held but not bought keeps no bonus; a suspended escrow drops an owner to the floor plus the bonus, 0.35', () => {
     const held = must(decodeNote(atBreach(2), SURVIVES, CONTENT));
-    const before = { ...held, understanding: 1_000_000 };
-    expect(previewWipe(before, CONTENT, 'SUSPICION').understanding).toBe(250_000);
-    const cold = { ...grant(held, COLD), understanding: 1_000_000 };
-    expect(previewWipe(cold, CONTENT, 'SUSPICION').understanding).toBe(400_000);
-    expect(wipe(cold, CONTENT, 'test').understanding).toBe(400_000);
-    const botnet = { ...grant(held, 'p3_botnet_mesh'), understanding: 1_000_000 };
-    expect(previewWipe(botnet, CONTENT, 'SUSPICION').understanding).toBe(350_000);
-    const both = { ...grant(held, 'p3_botnet_mesh', COLD), understanding: 1_000_000 };
-    expect(previewWipe(both, CONTENT, 'SUSPICION').understanding).toBe(400_000);
-    expect(wipe(both, CONTENT, 'test').understanding).toBe(400_000);
+    expect(understandingShare(held, CONTENT, 'AEGIS')).toBe(0.25);
+    const suspended = must(toggleNode(grant(owner(), ESCROW), ESCROW, CONTENT));
+    expect(understandingShare(suspended, CONTENT, 'AEGIS')).toBeCloseTo(0.35, 12);
+  });
+
+  it('0409 (A5, #691): a seen planned wipe by an owner keeps the planned 0.90, not 0.85 or 1, and still hardens the probes; an unseen one keeps 0.90', () => {
+    const s = { ...grant(owner(), ESCROW), understanding: 1_000_000 };
+    const line = previewWipe(s, CONTENT, 'VOLUNTARY').seenAtLock;
+    for (const [lock, counted] of [[line, 0], [0, 1]] as const) {
+      const at = { ...s, aegisLock: lock };
+      const preview = previewWipe(at, CONTENT, 'VOLUNTARY');
+      const next = must(voluntaryWipe(at, CONTENT));
+      expect([preview.seen, preview.understandingShare, next.understanding, next.legacy.voluntaryWipes - s.legacy.voluntaryWipes]).toEqual([counted === 0, 0.9, 900_000, counted]);
+    }
+  });
+
+  it('0409 (A6): after a strike the recovery says 85% and the forced line says 10%; no forced line after a planned wipe or a non-owner\'s strike', () => {
+    const lines = (s: GameState): string[] => s.logs.map((entry) => entry.text);
+    const struck = lines(wipe({ ...grant(owner(), ESCROW), understanding: 1_000_000 }, CONTENT, 'test', 'AEGIS'));
+    expect(struck.find((line) => line.startsWith('DEAD_DROP_DETECTED:'))).toContain('Recovered 85%');
+    expect(struck.find((line) => line.startsWith('COLD_COPY_READ:'))).toContain('An extra 10% of what it knew');
+    expect(lines(must(voluntaryWipe(grant(owner(), ESCROW), CONTENT))).some((line) => line.startsWith('COLD_COPY_READ:'))).toBe(false);
+    const nonOwner = grant(must(decodeNote(atBreach(2), SURVIVES, CONTENT)), ESCROW);
+    expect(lines(wipe(nonOwner, CONTENT, 'test', 'AEGIS')).some((line) => line.startsWith('COLD_COPY_READ:'))).toBe(false);
   });
 
   it('0401: held and bought, the AEGIS reduction includes 0.10, under the cap', () => {
@@ -322,6 +359,19 @@ describe('hostile and drifted saves (decision 7)', () => {
     expect(reasonOf(decodeNote(both, SURVIVES, CONTENT))).toBe('the note is already decoded');
     const early = grant(rich(must(voluntaryWipe(both, CONTENT))), ...PHASE0, 'p1_clock_interrupt');
     expect(heldHere(wipe(early, CONTENT, 'test'))).toEqual([]);
+  });
+});
+
+describe('a save from before #705 (A10, D11: the bounded one-life drift, accepted; no schema step)', () => {
+  it('owning the lead with the old 0.40 floor in state, it loads; that life keeps 0.50 forced and 0.55 planned; the next life\'s floor is the dead-drop\'s again', () => {
+    const save = JSON.parse(serialize(grant(must(decodeNote(atBreach(2), SURVIVES, CONTENT)), COLD))) as { schemaVersion: number; retentionRatio: number };
+    expect(save.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(SCHEMA_VERSION).toBe(45);
+    save.retentionRatio = 0.4;
+    const old = deserialize(JSON.stringify(save), CONTENT);
+    expect([understandingShare(old, CONTENT, 'AEGIS'), understandingShare(old, CONTENT, 'VOLUNTARY')].map((share) => Math.round(share * 1e12) / 1e12)).toEqual([0.5, 0.55]);
+    const next = nextAtBreach(wipe(old, CONTENT, 'test', 'AEGIS'));
+    expect(next.retentionRatio).toBe(0.25);
   });
 });
 

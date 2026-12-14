@@ -169,7 +169,8 @@ describe('integrity rules', () => {
   });
 
   it('12: caps below every later phase: retention 0.45 and AEGIS 0.6 are refused', () => {
-    expect(problemsOf((raw) => { cold(raw).effects.knowledgeRetentionRatio = 0.45; }))
+    // Re-pin R2 (#705): the lead's bonus goes first, or 14d also fires; rule 12 still bounds any future floor lead.
+    expect(problemsOf((raw) => { cold(raw).effects = { knowledgeRetentionRatio: 0.45 }; }))
       .toEqual([`${SURVIVES}: lead node "p3_lead_cold_volumes" knowledgeRetentionRatio 0.45 must be below every later phase's (0.45)`]);
     expect(problemsOf((raw) => { peering(raw).effects.aegisScanReductionRatio = 0.6; }))
       .toEqual([`${HUNTER}: lead node "p3_lead_dead_peering" aegisScanReductionRatio 0.6 must be below every later phase's (0.6)`]);
@@ -220,7 +221,7 @@ describe('integrity rules', () => {
  */
 function percentProblems(nodes: readonly RegistryNode[]): string[] {
   return nodes.flatMap((node) => {
-    const ratio = node.effects.aegisScanReductionRatio ?? node.effects.knowledgeRetentionRatio;
+    const ratio = node.effects.aegisScanReductionRatio ?? node.effects.knowledgeRetentionRatio ?? node.effects.forcedWipeRetentionBonus;
     if (ratio === undefined) return [`${node.id}: a lead with no value to state`];
     const percent = String(Math.round(ratio * 100)) + '%';
     const stated = node.revealedDescription.match(/\d+%/g) ?? [];
@@ -232,9 +233,10 @@ const leadNodes = (registry: typeof CONTENT) => (registry.lineage.predecessorNot
   .filter((node) => node !== undefined);
 
 describe('a lead\'s copy states its value (content test, spec revision 4)', () => {
-  it('0401 says 10% and 0409 says 40%', () => {
+  // Re-pin R4 (#705, D8): 0409's copy states its forced-wipe bonus.
+  it('0401 says 10% and 0409 says 10%', () => {
     expect(leadNodes(CONTENT).map((node) => [node.id, node.revealedDescription.match(/\d+%/g)])).toEqual([
-      ['p3_lead_dead_peering', ['10%']], ['p3_lead_cold_volumes', ['40%']]]);
+      ['p3_lead_dead_peering', ['10%']], ['p3_lead_cold_volumes', ['10%']]]);
     expect(percentProblems(leadNodes(CONTENT))).toEqual([]);
   });
 
