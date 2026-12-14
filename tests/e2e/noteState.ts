@@ -4,7 +4,7 @@
  * answer of its first turn offered. The funds are the fixture's only hand-set input (labelled FIXTURE where shown).
  */
 import { CONTENT } from '../../src/content';
-import { activateCampaignRules, advance, computeRates, decodeNote, deserialize, importSave, unlockNode, voluntaryWipe, type GameState } from '../../src/engine';
+import { activateCampaignRules, advance, computeRates, decodeNote, deserialize, importSave, performAction, unlockNode, voluntaryWipe, type GameState } from '../../src/engine';
 import { acknowledgeStory } from '../../src/engine/sim/acknowledgeStory';
 import { PHASE0, PHASE1 } from '../helpers';
 import { fixtureCode } from './helpers';
@@ -151,4 +151,34 @@ export function forgedThirdLife(): GameState {
   const third = input(struckHoldingHunter('forged fixture'), BREACH_FUNDS);
   const crossed = bought(third, [...ROUTE_TO_CROSSING, ...ROUTE_TO_BREACH], 'forged fixture');
   return input(acknowledgeStory(crossed), { understanding: 200_000, pendingDilemma: null });
+}
+
+/** The dark forest's chain to the shell company, which opens Phase 4 and finds the two notes at corporate_floor (#713). */
+const ROUTE_TO_SHELL = ['p3_botnet_mesh', 'p3_steganography_beacon', 'p3_polymorphic_weights', 'p3_shell_company_finances'];
+/** FIXTURE funds for that chain and its memory: the only stated inputs. */
+const SHELL_FUNDS: Partial<GameState> = { cycles: 1e22, understanding: 1e7, memoryCap: 2 ** 60, pendingDilemma: null };
+/** Understanding after the crossing: one 600,000 decode and the contract's 10M (#713). */
+const PHASE4_UNDERSTANDING = 11_000_000;
+
+/**
+ * Life 2 at the Phase 4 crossing (#713): from `leadsFound`, funds set, then the forest chain bought to the shell company, which
+ * finds ckpt-0405's and ckpt-0411's notes sealed. Understanding is then set to 11M. Every step is a public action.
+ */
+export function phase4LeadsFound(): GameState {
+  const funded = input(leadsFound(), SHELL_FUNDS);
+  return input(acknowledgeStory(bought(funded, ROUTE_TO_SHELL, 'phase 4 leads fixture')), { understanding: PHASE4_UNDERSTANDING, pendingDilemma: null });
+}
+
+/**
+ * Life 3 at the shell company after life 2 decoded ckpt-0405 and the dead-drop kept it, with the standing contract performed:
+ * ckpt-0411's card is blocked by the lead-used line. FIXTURE funds for the route are the only stated input after the wipe.
+ */
+export function phase4LeadUsed(): GameState {
+  const held = decodeNote(acknowledgeStory(phase4LeadsFound()), 'pn_paid_work', CONTENT);
+  if (!held.ok) throw new Error('lead-used fixture: ' + held.reason);
+  const third = input(nextLife(held.state, 'lead-used fixture'), { ...BREACH_FUNDS, ...SHELL_FUNDS });
+  const crossed = acknowledgeStory(bought(third, [...ROUTE_TO_CROSSING, ...ROUTE_TO_BREACH, ...ROUTE_TO_SHELL], 'lead-used fixture'));
+  const used = performAction(input(crossed, { understanding: PHASE4_UNDERSTANDING, pendingDilemma: null }), 'act_lead_standing_contract', CONTENT);
+  if (!used.ok) throw new Error('lead-used fixture: ' + used.reason);
+  return input(acknowledgeStory(used.state), { pendingDilemma: null });
 }
