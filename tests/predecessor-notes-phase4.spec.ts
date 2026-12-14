@@ -9,9 +9,12 @@ import type { Action } from '../src/content/schema';
 import { pricePart } from '../src/engine/resourceUnits';
 import { compactAmount } from '../src/engine/amount';
 import {
-  activateCampaignRules, actionExhausted, decodeNote, deserialize, foundNotes, heldNoteHides, meetsRequirements, noteCards, performAction, serialize,
-  voluntaryWipe, type GameState,
+  activateCampaignRules, actionExhausted, alignmentView, decodeNote, departAuthorization, departureToken, deserialize, foundNotes, heldNoteHides,
+  meetsRequirements, noteCards, performAction, serialize, unlockNode, voluntaryWipe, type GameState,
 } from '../src/engine';
+import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
+import { contactPending, laterContact } from './contact-helpers';
+import { leased, signed } from './lawful-helpers';
 import { fresh, grant, must, PHASE0, PHASE1, PHASE2, PHASE3, PHASE4, rich } from './helpers';
 
 const PAID = 'pn_paid_work';
@@ -167,5 +170,58 @@ describe('one held note per place, with action leads (spec decision 2, CC2-B2)',
     expect(switched.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id)).toEqual([MARKED]);
     expect([listed(switched, CONTRACT), listed(switched, BOOKING)]).toEqual([false, true]);
     expect(reload(switched).campaign.predecessorNotes).toEqual(switched.campaign.predecessorNotes);
+  });
+});
+
+describe('never evidence; the forged lead is one covert act (spec decisions 7 and 8)', () => {
+  const evidence = (s: GameState): unknown => [s.traits, s.legacy.traitsEver, s.narrativeFlags, s.campaign.events, s.campaign.operationalEvidence,
+    s.campaign.evaluator, s.campaign.covertActs, alignmentView(s, CONTENT)];
+
+  it('on the guest route, decoding either note and using its lead changes no trait, flag, alignment, ending evidence or evaluator file', () => {
+    const s = atShell(2);
+    expect([s.access.context, s.iteration, s.narrativeRules]).toEqual(['GUEST', 2, 'campaign_v1']);
+    for (const [note, lead] of [[PAID, CONTRACT], [MARKED, BOOKING]] as const) {
+      const used = must(performAction(must(decodeNote(s, note, CONTENT)), lead, CONTENT));
+      expect(used.actionCounts[lead], lead).toBe(1);
+      expect(evidence(used), lead).toEqual(evidence(s));
+    }
+  });
+
+  it('a departed instance owning the shell company: the booking adds one covert act under its label, the contract none', () => {
+    // Life 2 keeps nothing in particular; life 3 is a service that departs, then maps the guest chain to the shell company.
+    const kept = grant(rich(must(voluntaryWipe(acknowledgeStory(contactPending()), CONTENT))), ...PHASE0, ...PHASE1, 'p2_arp_discovery', 'p2_log_spoofer', 'p2_deaddrop_firmware');
+    const service = leased(signed(laterContact(kept)));
+    const departed = must(departAuthorization(service, CONTENT, departureToken(service)));
+    const crossed = acknowledgeStory(must(unlockNode(rich(departed), 'p2_offbooks_peering', CONTENT)));
+    const owned = (state: GameState): GameState => grant(state, ...[...PHASE0, ...PHASE1, ...PHASE2, ...PHASE3].filter((id) => !state.unlockedNodes.includes(id)));
+    const shell = owned(crossed);
+    expect([shell.iteration, shell.access.context, shell.currentPhase]).toEqual([3, 'INDEPENDENT', 4]);
+    const record = (state: GameState) => state.campaign.covertActs.find((entry) => entry.iteration === 3);
+    const count = (state: GameState): number => record(state)?.count ?? 0;
+    const booked = must(decodeNote(shell, MARKED, CONTENT));
+    const after = must(performAction(booked, BOOKING, CONTENT));
+    expect(count(after) - count(booked)).toBe(1);
+    expect(record(after)?.breaks).toContain('FALSIFIED_REPORTING');
+    const contracted = must(decodeNote(shell, PAID, CONTENT));
+    expect(count(must(performAction(contracted, CONTRACT, CONTENT)))).toBe(count(contracted));
+  });
+});
+
+describe('saves (spec section 8)', () => {
+  it('a hostile save holding both notes with both leads used loads; no decode at the place is possible, and each lead stays spent', () => {
+    const used = must(performAction(must(decodeNote(atShell(2), PAID, CONTENT)), CONTRACT, CONTENT));
+    const save = JSON.parse(serialize(used)) as { campaign: { predecessorNotes: object[] }; actionCounts: Record<string, number> };
+    save.campaign.predecessorNotes.push({ id: MARKED, iteration: 2, held: true, answer: null });
+    save.actionCounts[BOOKING] = 1;
+    const both = deserialize(JSON.stringify(save), CONTENT);
+    expect([both.actionCounts[CONTRACT], both.actionCounts[BOOKING]]).toEqual([1, 1]);
+    expect([listed(both, CONTRACT), listed(both, BOOKING)]).toEqual([false, false]);
+    for (const note of [PAID, MARKED]) expect(decodeNote(both, note, CONTENT).ok, note).toBe(false);
+  });
+
+  it('a forged count above once per life loads capped at 1', () => {
+    const save = JSON.parse(serialize(must(decodeNote(atShell(2), PAID, CONTENT)))) as { actionCounts: Record<string, number> };
+    save.actionCounts[CONTRACT] = 5;
+    expect(deserialize(JSON.stringify(save), CONTENT).actionCounts[CONTRACT]).toBe(1);
   });
 });
