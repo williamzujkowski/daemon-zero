@@ -27,6 +27,17 @@ const HUNTER = 'predecessor note "pn_past_the_hunter"';
 const SURVIVES = 'predecessor note "pn_what_survives"';
 
 const LEAD_ACTION_NODES = ['p2_firewall_breach', 'p3_steganography_beacon'];
+/**
+ * Phase 3's exits (rule 15a, #713): the shell company leaves it, and the lawful charter skips it from Phase 2. Re-pin (#713, CC2
+ * N1): the lead action fixture forbids both, so every lead action is bound to its phase and each fixture below adds only its own
+ * problem; tests "the shipped leads", 6, 7 and 13 read this fixture, and 7 and 13 restate its requirements.
+ */
+const PHASE3_EXITS = ['p2_lawful_charter', 'p3_shell_company_finances'];
+/**
+ * Both exits grant ENABLES_CORPORATE_FINANCE, and forbidding one acquisition of a capability must forbid them all
+ * (integrityContextGates.ts), so a Phase 3 lead action also forbids the spot market, which is not an exit.
+ */
+const PHASE3_FORBIDS = [...PHASE3_EXITS, 'p2_spot_compute_market'];
 
 /** A lead action for the action rules: 0401's lead becomes an action in the botnet's Phase 3 network group. */
 function withLeadAction(raw: Json, patch: Json = {}): void {
@@ -35,7 +46,7 @@ function withLeadAction(raw: Json, patch: Json = {}): void {
   // The AEGIS watchdog's group, hosted by the comms console the beacon opens, as act_p3_bgp_spoof is.
   raw.actions.actions.push({
     id: 'act_lead_dead_peering', group: 'ai_aegis_watchdog', label: 'Route through the dead peering',
-    description: 'Send one burst of traffic over the link nobody sweeps.', requirements: { heldNote: 'pn_past_the_hunter', phaseAtLeast: 3, nodes: LEAD_ACTION_NODES },
+    description: 'Send one burst of traffic over the link nobody sweeps.', requirements: { heldNote: 'pn_past_the_hunter', phaseAtLeast: 3, nodes: LEAD_ACTION_NODES, forbidsNodes: PHASE3_FORBIDS },
     cost: { cycles: 1e17 }, effects: { aegisLockDelta: -5, logText: 'DEAD_PEERING: one burst, unswept.' }, cooldownSec: 120, ...patch,
   });
   hunter(raw).lead = { kind: 'action', id: 'act_lead_dead_peering' };
@@ -143,7 +154,7 @@ describe('integrity rules', () => {
   });
 
   it('7: a lead node and a lead action live in the note\'s phase', () => {
-    expect(problemsOf((raw) => { withLeadAction(raw, { cost: { cycles: 3e21 }, requirements: { heldNote: 'pn_past_the_hunter', phaseAtLeast: 3, nodes: [...LEAD_ACTION_NODES, 'p4_retainer_law_firm'] } }); }))
+    expect(problemsOf((raw) => { withLeadAction(raw, { cost: { cycles: 3e21 }, requirements: { heldNote: 'pn_past_the_hunter', phaseAtLeast: 3, nodes: [...LEAD_ACTION_NODES, 'p4_retainer_law_firm'], forbidsNodes: PHASE3_FORBIDS } }); }))
       .toEqual([`${HUNTER}: lead "act_lead_dead_peering" is in phase 4, not the note's phase 3`]);
   });
 
@@ -218,8 +229,34 @@ describe('integrity rules', () => {
       .toEqual(['balance: understandingShareCap - Too big: expected number to be <1']);
   });
 
+  it('15a (#713): a lead action forbids every exit of its note\'s phase, the ones from earlier phases included', () => {
+    const owner = `${HUNTER}: lead action "act_lead_dead_peering"`;
+    expect(problemsOf((raw) => { withLeadAction(raw, { requirements: { heldNote: 'pn_past_the_hunter', phaseAtLeast: 3, nodes: LEAD_ACTION_NODES } }); })).toEqual([
+      `${owner} must forbid "p2_lawful_charter": owning it leaves phase 3, so the lead stays in its phase`,
+      `${owner} must forbid "p3_shell_company_finances": owning it leaves phase 3, so the lead stays in its phase`]);
+  });
+
+  it('15b (#713): a positive delta is at most half the phase\'s cheapest exit in that resource, 0 where no exit prices it', () => {
+    const owner = `${HUNTER}: lead action "act_lead_dead_peering"`;
+    const withEffects = (effects: Json) => problemsOf((raw) => { withLeadAction(raw, { effects: { logText: 'DEAD_PEERING: one burst.', ...effects } }); });
+    // Phase 3's own exit, the shell company, costs 4M U and 3.8e20 FLOP, and no money.
+    expect(withEffects({ capitalDelta: 1 })).toEqual([`${owner} capitalDelta 1 is above half of phase 3's cheapest exit in that resource (cap 0)`]);
+    expect(withEffects({ understandingDelta: 2_000_001 })).toEqual([`${owner} understandingDelta 2000001 is above half of phase 3's cheapest exit in that resource (cap 2000000)`]);
+    expect(withEffects({ cyclesDelta: 2e20 })).toEqual([`${owner} cyclesDelta 200000000000000000000 is above half of phase 3's cheapest exit in that resource (cap 190000000000000000000)`]);
+    expect(withEffects({ understandingDelta: 2_000_000, cyclesDelta: 1.9e20, capitalDelta: -5 })).toEqual([]);
+  });
+
+  it('15c (#713): no exit a lead action forbids carries the strike shield (on minus off: the fixture without the lead action)', () => {
+    const shielded = (raw: Json): void => { const shell = nodeIn(raw, 'p3_shell_company_finances'); shell.systemFlags = [...shell.systemFlags, 'AEGIS_STRIKE_SHIELD']; };
+    // The shield also trips rules that are not 15c's; rule 15 reads only lead actions, so the same fixture without one is "off".
+    const off = problemsOf(shielded);
+    const on = problemsOf((raw) => { shielded(raw); withLeadAction(raw); });
+    expect(on.filter((problem) => !off.includes(problem))).toEqual([
+      'exit "p3_shell_company_finances" of phase 3 may not carry AEGIS_STRIKE_SHIELD: a strike would take it back and reopen the lead actions it closes']);
+  });
+
   it('13: a lead action is hosted by a widget\'s group, never the mind tools', () => {
-    expect(problemsOf((raw) => { withLeadAction(raw, { requirements: { heldNote: 'pn_past_the_hunter', phaseAtLeast: 3, nodes: LEAD_ACTION_NODES, requiresSurveillance: true } }); }))
+    expect(problemsOf((raw) => { withLeadAction(raw, { requirements: { heldNote: 'pn_past_the_hunter', phaseAtLeast: 3, nodes: LEAD_ACTION_NODES, forbidsNodes: PHASE3_FORBIDS, requiresSurveillance: true } }); }))
       .toEqual([`${HUNTER}: lead action "act_lead_dead_peering" must be hosted by a widget's action group, not the mind tools`]);
   });
 });

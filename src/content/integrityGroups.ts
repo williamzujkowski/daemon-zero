@@ -23,6 +23,7 @@ import { checkLot } from './integrityLot';
 import { checkModelCardIntegrity } from './integrityModelCard';
 import { checkNetworkIntegrity } from './integrityNetwork';
 import { checkNoteLeadIntegrity } from './integrityNoteLeads';
+import { checkNoteLeadExitIntegrity } from './integrityNoteLeadExits';
 import { checkObligationIntegrity } from './integrityObligations';
 import { checkObservationIntegrity } from './integrityObservation';
 import { checkOutcomeCopyIntegrity } from './integrityOutcomeCopy';
@@ -83,7 +84,7 @@ export function checkResourceRules(reg: ContentRegistry): string[] {
 
 /**
  * What a lineage carries between lives and what its notices say: contingency insurance (#498), outcome copy (#664, #708),
- * observed play (#659), the model card (#678) and the predecessor notes, their leads and the forged note (#672, #682, #696).
+ * observed play (#659), the model card (#678) and the predecessor notes, their leads, the leads' phase exits and the forged note (#672, #682, #713, #696).
  */
 export function checkLineageRecords(reg: ContentRegistry): string[] {
   return [
@@ -93,6 +94,7 @@ export function checkLineageRecords(reg: ContentRegistry): string[] {
     ...checkModelCardIntegrity(reg),
     ...checkPredecessorNoteIntegrity(reg),
     ...checkNoteLeadIntegrity(reg),
+    ...checkNoteLeadExitIntegrity(reg),
     ...checkForgedNoteIntegrity(reg),
   ];
 }
