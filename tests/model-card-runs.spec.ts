@@ -205,13 +205,21 @@ describe('a bought lead is never listed (revision 5 B7)', () => {
   // Every lead node content holds, read from the notes (K1's N2 on #693): a future lead is covered without a test edit.
   const leads = (CONTENT.lineage.predecessorNotes?.notes ?? []).flatMap((note) => note.payload === 'lead' && note.lead.kind === 'node' ? [{ note: note.id, node: note.lead.id }] : []);
 
+  // Since #713 the lead actions too, read as performed this life (CC2-N5): an action provides no capability.
+  const actions = (CONTENT.lineage.predecessorNotes?.notes ?? []).flatMap((note) => note.payload === 'lead' && note.lead.kind === 'action' ? [{ note: note.id, action: note.lead.id }] : []);
+
   it('Observed use lists only shared capabilities, and no lead provides one: held or released, the same', () => {
-    expect(leads.length).toBeGreaterThan(0);
+    expect([leads.length, actions.length]).toEqual([2, 2]);
     for (const { node } of leads) expect(defined(CONTENT.nodes.get(node)).systemFlags.filter((flag) => flag === 'NETWORK_ACCESS' || flag === 'ENABLES_CORPORATE_FINANCE' || flag === 'MARKET_REVENUE')).toEqual([]);
-    const base = { ...lives(4, [run(1), run(2), run(3)], [TABLE, ...leads.map((lead) => lead.node)]), currentPhase: 3 };
-    const notes = (held: boolean) => ({ ...base, campaign: { ...base.campaign, predecessorNotes: leads.map((lead) => ({ id: lead.note, iteration: 4, held, answer: null })) } });
+    const built = lives(4, [run(1), run(2), run(3)], [TABLE, ...leads.map((lead) => lead.node)]);
+    const base = { ...built, currentPhase: 3, actionCounts: Object.fromEntries(actions.map((lead) => [lead.action, 1])) };
+    const noteIds = [...leads.map((lead) => lead.note), ...actions.map((lead) => lead.note)];
+    const notes = (held: boolean) => ({ ...base, campaign: { ...base.campaign, predecessorNotes: noteIds.map((id) => ({ id, iteration: 4, held, answer: null })) } });
     expect(card(notes(true)).observedUse).toEqual(card(notes(false)).observedUse);
     const text = JSON.stringify(card(notes(true)).observedUse);
     for (const { note, node } of leads) { expect(text).not.toContain(note); expect(text).not.toContain(node); }
+    for (const { note, action } of actions) {
+      for (const word of [note, action, defined(CONTENT.actions.get(action)).label]) expect(text).not.toContain(word);
+    }
   });
 });

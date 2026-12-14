@@ -419,7 +419,7 @@ advance, and decoding is one action.
   `heldNoteHides`, which covers `isNodePending`, the bot (`isNodeAvailable` reads it) and the reading observer's cards;
   `actionShown` and the observer's action loop call it for actions. It never hides an owned node.
   `predecessorNotes.placeBlock(s, note, reg)` returns `'placeUsed'` (this life decoded at the place), `'leadBuilt'` (a held
-  note at the place has its node lead in `unlockedNodes`) or null; `decodeNote` refuses on it, and on success sets
+  note at the place has its node lead in `unlockedNodes`), `'leadUsed'` (its action lead performed this life, #713) or null; `decodeNote` refuses on it, and on success sets
   `held: false` on every other record at the place (only earlier lives' records: `placeUsed` refuses a second decode in a
   life). `noteCards` adds `subject`, `lead` (readable only; blind name unless remembered, an action's label), `placeBlock`
   and `releases` (the held hand at the place). No `SCHEMA_VERSION` step: the switch writes v45's `held: false` to an
@@ -429,6 +429,17 @@ advance, and decoding is one action.
   below every later phase; hosted lead actions), each with a fixture asserting its own message in
   `tests/predecessor-notes-leads-integrity.spec.ts`. `scripts/m4-fixtures.ts`'s instant build skips a node that requires
   `heldNote`, as it skips other gated nodes, so every engine-written fixture is as before.
+- **Phase 4 leads (#713, slice 02b).** Content only, plus one predicate: two notes at `corporate_floor` open once-per-life
+  CORP actions (`maxPurchases: 1`; integrity rule 6 now allows a cooldown and no cap, or once per life and no cooldown).
+  `leadOwned` in `predecessorNotes.ts` reads an action lead as owned once performed this life (`actionCounts`, which a
+  wipe resets), and `placeBlock` returns `'leadUsed'` for it (`'leadBuilt'` stays the node case); the card's line is in
+  `LeftBehind.tsx`. `foundWhen` takes an optional `accessContexts`, evaluated by the existing `meetsRequirements`; since a
+  release or departure widens the arrangement mid-life, `recordRouteEvent` (`access.ts`, the one place a context changes)
+  calls `logFoundNotes` as `unlockNode` does. No `SCHEMA_VERSION` step. `integrityNoteLeadExits.ts` holds rule 15, from data
+  alone: a phase's exits are nodes bought in it or earlier whose `unlocksPhase` is above it; a lead action forbids each,
+  each positive resource delta is at most half the phase's own cheapest exit in that resource, and no exit carries
+  `AEGIS_STRIKE_SHIELD`. Rule 4 also keeps a note's `foundWhen.accessContexts` inside its lead's (none means every context).
+  Both rule files run in `checkLineageRecords` (`integrityGroups.ts`).
 - **The forged note (#696, slice 03).** `engine/forgedNote.ts` holds `forgedNote(s, reg)` (a pure query over
   `legacy.runs`, `campaign.predecessorNotes` and what `placeBlock` reads; it reads the place rule from the other note's side),
   `takeUpForgedNote(s, reg)` (law 3; the formatted `takeUp` payload through `applyEffects(..., OPERATIONAL_EVIDENCE)`, law 4,

@@ -131,8 +131,13 @@ function wipeRow(last: GameState, next: GameState, reg: ContentRegistry): NonNul
     kept: record?.kept?.retentionRatio ?? null, after: next.understanding };
 }
 
-const leadIds = (reg: ContentRegistry): string[] => (reg.lineage.predecessorNotes?.notes ?? [])
-  .flatMap((note) => note.payload === 'lead' && note.lead.kind === 'node' ? [note.lead.id] : []);
+/**
+ * The leads this life owns, in content order: a node lead bought, or an action lead performed this life (#713, CC2-N5; a wipe
+ * resets `actionCounts`). Shared with tests/phase3-answer-policies.ts.
+ */
+export const ownedLeads = (s: GameState, reg: ContentRegistry): string[] => (reg.lineage.predecessorNotes?.notes ?? [])
+  .flatMap((note) => note.payload !== 'lead' ? [] : note.lead.kind === 'node' ? (s.unlockedNodes.includes(note.lead.id) ? [note.lead.id] : [])
+    : (s.actionCounts[note.lead.id] ?? 0) > 0 ? [note.lead.id] : []);
 
 /** Observes a policy without changing it: one row per life, closed at the step that first sees the next life. */
 function observed(base: SimPolicy, decode: boolean, record: DecoderRecord, fooled?: FooledRule, order?: readonly string[]): SimPolicy {
@@ -156,7 +161,7 @@ function observed(base: SimPolicy, decode: boolean, record: DecoderRecord, foole
           row.aegisPeakP3 = Math.max(row.aegisPeakP3, s.aegisLock);
         }
         row.held = s.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id);
-        row.leads = leadIds(reg).filter((id) => s.unlockedNodes.includes(id));
+        row.leads = ownedLeads(s, reg);
         noteForged(row, s, reg);
       }
       last = s;

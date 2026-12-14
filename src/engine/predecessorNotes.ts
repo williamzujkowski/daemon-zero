@@ -30,8 +30,9 @@ const heldIds = (s: GameState): Set<string> => new Set(s.campaign.predecessorNot
 const recordedIds = (s: GameState): Set<string> => new Set(s.campaign.predecessorNotes.map((entry) => entry.id));
 
 /**
- * Draft-only, after a purchase: one log line for each note the purchase found, and the manifest's panel. A phase advances
- * only on a purchase, so nothing is found mid-tick and nothing needs saving.
+ * Draft-only, after a purchase or a route event: one log line for each note it found, and the manifest's panel. A phase
+ * advances only on a purchase and an arrangement changes only on a route event (#713), so nothing is found mid-tick and
+ * nothing needs saving.
  */
 export function logFoundNotes(before: GameState, d: GameState, reg: ContentRegistry): void {
   const manifest = reg.lineage.predecessorNotes;
@@ -51,8 +52,11 @@ export function logFoundNotes(before: GameState, d: GameState, reg: ContentRegis
 /** A note's flat price as a full cost, for the one way to spend. */
 const priceOf = (note: PredecessorNote): Cost => CostSchema.parse({ understanding: note.cost.understanding });
 
-/** Why a decode at a note's place is refused whatever the price (#682): this life decoded there, or built a held note's lead. */
-export type PlaceBlock = 'placeUsed' | 'leadBuilt' | null;
+/**
+ * Why a decode at a note's place is refused whatever the price (#682): this life decoded there, built a held note's lead node,
+ * or used a held note's lead action (#713).
+ */
+export type PlaceBlock = 'placeUsed' | 'leadBuilt' | 'leadUsed' | null;
 
 /** The other notes at `note`'s place, read from content as it stands (reviewer U, U8), that this life holds. */
 function heldAtPlace(s: GameState, note: PredecessorNote, reg: ContentRegistry): PredecessorNote[] {
@@ -60,23 +64,36 @@ function heldAtPlace(s: GameState, note: PredecessorNote, reg: ContentRegistry):
   return notesOf(reg).filter((entry) => entry.place === note.place && entry.id !== note.id && held.has(entry.id));
 }
 
-/** A note's node lead, owned this life. An action lead is never built: it holds nothing a life keeps (02a ships none). */
-const leadOwned = (s: GameState, note: PredecessorNote): boolean => note.payload === 'lead' && note.lead.kind === 'node' && s.unlockedNodes.includes(note.lead.id);
+/**
+ * How this life owns a note's lead: a node bought (`leadBuilt`) or an action performed (`leadUsed`, #713, CC2-B2), read from
+ * `actionCounts`, which a wipe resets. Without the action case a life holding one note could use its lead, switch, and use
+ * the other's too. Null when not owned.
+ */
+function leadOwned(s: GameState, note: PredecessorNote): 'leadBuilt' | 'leadUsed' | null {
+  if (note.payload !== 'lead') return null;
+  if (note.lead.kind === 'node') return s.unlockedNodes.includes(note.lead.id) ? 'leadBuilt' : null;
+  return (s.actionCounts[note.lead.id] ?? 0) > 0 ? 'leadUsed' : null;
+}
 
 /**
  * The one place rule (spec decision 3, R-A), read by the decode and the card alike so they never disagree: `placeUsed` when
- * this life decoded a note at this place; `leadBuilt` when a held note here has its lead node owned this life, because a
- * decode would release that note and a node bought this life cannot be un-bought; otherwise null.
+ * this life decoded a note at this place; `leadBuilt` or `leadUsed` when a held note here has its lead owned this life,
+ * because a decode would release that note and a purchase this life cannot be undone; otherwise null.
  */
 export function placeBlock(s: GameState, note: PredecessorNote, reg: ContentRegistry): PlaceBlock {
   const placeOf = (id: string): string | undefined => notesOf(reg).find((entry) => entry.id === id)?.place;
   if (s.campaign.predecessorNotes.some((entry) => entry.iteration === s.iteration && placeOf(entry.id) === note.place)) return 'placeUsed';
-  return heldAtPlace(s, note, reg).some((entry) => leadOwned(s, entry)) ? 'leadBuilt' : null;
+  for (const entry of heldAtPlace(s, note, reg)) {
+    const owned = leadOwned(s, entry);
+    if (owned !== null) return owned;
+  }
+  return null;
 }
 
 const PLACE_REASONS: Record<NonNullable<PlaceBlock>, string> = {
   placeUsed: 'this life already decoded a note left there',
   leadBuilt: 'this life built what the note held at that place opened',
+  leadUsed: 'this life used what the note held at that place opened',
 };
 
 /** Why `note` cannot be decoded now, or null. */

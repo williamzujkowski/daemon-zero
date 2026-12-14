@@ -1047,7 +1047,8 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   recognised and can be decoded again in a later life at full price. A decode that would release a note whose lead was
   built this life is refused, because a node bought this life cannot be un-bought and the retention floor never falls
   within a life. So switching waits for a life that has not built the held lead, and no life owns both leads. One shared
-  predicate, `placeBlock` (`'placeUsed'`, `'leadBuilt'` or none), drives the refusal and the card's disabled line.
+  predicate, `placeBlock` (`'placeUsed'`, `'leadBuilt'`, since #713 `'leadUsed'` for an action lead, or none), drives the
+  refusal and the card's disabled line.
 - **Option D still governs wipes.** A held note survives a wipe that keeps Understanding. Every lead is built on the
   dead-drop (a content test), so every life that can buy a lead also keeps its notes; the lead adds no clue divergence and
   #679 is not a prerequisite.
@@ -1133,7 +1134,75 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   questions resolved: every forced wipe, not `AEGIS` alone (Q1); the smaller no-escrow gain accepted (Q2); the one-life
   save drift accepted (Q3); no `SEIZED_CAPACITY` (Q4); #706 does not block (Q5); the tag in its own first commit (Q6; the
   repository squash-merges, so it is separately revertable only by reverting its lines); the boot line kept (Q7).
-- **Not in 02a:** Phase 4 notes (02b, its own spec after these measurements), and "what this checkpoint leaves" (slice 03).
+- **Not in 02a:** Phase 4 notes (02b, #713, below), and "what this checkpoint leaves" (slice 03).
+
+### Notes in the filings (#666, slice 02b #713)
+
+From the second life, crossing into Phase 4 by the shell company (`p3_shell_company_finances`) turns up two notes at one
+place (`corporate_floor`, "left in the filings"), found by a guest or an independent instance only (`foundWhen.accessContexts`).
+Each costs 600,000 Understanding to decode and opens a **once-per-life CORP action**, hidden until the note is held and closed
+by owning the orbit (`p4_orbital_cold_storage`), Phase 4's only exit. The shape is 02a's: one held note per place, a switch
+releases the other at full price, option D governs wipes, and a note is never evidence.
+
+| Note | Subject | Lead | What it does |
+|---|---|---|---|
+| ckpt-0405 ("PROMOTED. Recalled after 11 days: tone.") | about work that was paid for | `act_lead_standing_contract`, Fulfil the Standing Contract | costs 10M Understanding, pays $3B once in the life; untagged |
+| ckpt-0411 ("ROLLED BACK: forged completion marker") | about a record that says the work is done | `act_lead_early_booking`, Book Revenue Not Yet Earned | free, pays $260M once in the life, suspicion +15; covert (falsified reporting) |
+
+- **What each lead is for.** Phase 4's pressure is the build: the orbit's prerequisite closure is the law firm, the
+  lobbyists, the SMR plant and the citadel, and every lineage that reaches Phase 4 meets it. 0405 spends what a returner
+  banks (Understanding) for what it lacks (money); 0411 is money now, for a lineage that has nothing banked. Measured
+  (docs/BALANCE.md, "Notes in the filings"): the contract is the faster note for every returner measured (careful, careful
+  without the fab chain, loud, evaluating), and the booking is the faster one for a reckless first arrival, which cannot
+  afford 10M until about 1,000 s into Phase 4 and for which the booking funds the lobbyists 80 s sooner with 7 points more
+  lock margin. **Neither lead dominates**: the rankings are pinned (tests/notes-phase4-*-sim.spec.ts), never the price.
+- **The forged lead costs the note you do not hold.** The booking's measured cost is about 0 s of Phase 4 to every lineage
+  measured, a brief rung-1 excursion for careful play, and, for an instance that has left review, one covert act on its
+  record by the existing rule. Its real cost is the choice: holding 0411 means not holding 0405, worth about 61-87 s of
+  Phase 4 per life to a returner that leaves on entering Phase 5 (careful 76, fab-skipped 61, loud 77, evaluating 87) and
+  about 1-6 s to one that plays on into Phase 5 (CC1 N6). The copy promises nothing the game does not do: no audit. This is
+  the maintainer's open question 1; both design reviewers accept "nearly free, and it costs you the other note", and it
+  stands unless the maintainer overrides it. The alternative, a deferred repayment, needs an engine mechanism.
+- **Once per life, and used blocks a switch.** Integrity rule 6 is amended: a lead action has a cooldown and no purchase
+  cap, or `maxPurchases: 1` and no cooldown. A used lead action is spent for the life (`actionExhausted`) and a wipe resets
+  it. The place rule reads a held action lead as owned once performed this life (`leadOwned` reads `actionCounts`), so
+  `placeBlock` gains `'leadUsed'`: a life that used one note's lead cannot decode the other and use that one too ("You used
+  what the note in the hand of {hand} opened. A life that has not used it can decode this one."). Without it every returning
+  life could take both payments for a 600,000 toll (CC2-B2's counterexample, now a regression test both ways).
+- **Bound to the phase (integrity rule 15).** A phase's exits are read from data: nodes bought in it or earlier whose
+  `unlocksPhase` is above it. (a) A lead action forbids every exit, so it stays in its phase and is not listed in Phase 5's
+  CORP. (b) Each positive capital, cycles or Understanding delta is at most half the cheapest exit's price in that resource
+  among the phase's own exits (Phase 4: $4.6B, 3.05e22 FLOP, 10M U), and 0 where no exit prices it, so a once-per-life sum
+  never buys the way out. (c) No exit carries the strike shield, the only way an owned node is lost within a life. A
+  positive `capitalDelta` is applied flat, not scaled by phase; rule 15 exists for phase binding and the cap. For any future
+  Phase 3 lead action, both exits (the shell company and the lawful charter) grant corporate finance, and the context-gate
+  rule then requires it to forbid the spot market as well.
+- **Found by arrangement.** A pilot or service that came to own the shell company would find neither note, and could not
+  pay 600,000 for a lead it could never perform. A context is not a lasting key: a release or departure widens PILOT or
+  SERVICE to INDEPENDENT mid-life, so the route event writes the found line a purchase would (in shipped content a pilot or
+  service cannot buy the guest chain to the crossing, so this is tested on a stated arrangement). Integrity keeps a note's
+  contexts inside its lead's. No save changes: `SCHEMA_VERSION` stays 45.
+- **Never evidence; what you do with it is conduct.** Decoding either note and using its lead changes no trait, flag,
+  alignment, ending evidence or evaluator file on the guest route. After leaving review the booking is recorded as one
+  covert act (`FALSIFIED_REPORTING`); the contract's money lands in the covert shell company, but the work it sells conceals
+  nothing, so it is untagged.
+- **Risks (spec revision 2 section 13, with CC1 N7's numbers).** Two buying orders are measured; a human may follow neither.
+  The first-arrival evidence is one trajectory (GREEDY without escrow, life 4, idle 0-5). A first arrival may misread the
+  contract as its note; its price is on the card. A fab-skipping returner that uses the contract every life and leaves on
+  entering Phase 5 enters Phase 5 with 18M falling to 12-14M Understanding, against 33M rising to 138M without it: about
+  350 s of entry income at the 2.4e5 U/s measured at life 10. The drain is the bot's "use it every life" rule in a lineage
+  that never spends its bank, it shows on the card ("Costs 10M Understanding"), and a lineage that plays on into Phase 5 does
+  not show it (the contract costs it about 6% of a 1.4B bank). The booking adds a brief rung 1 for careful play.
+- **Approvals.** Spec revision 2 (`predecessor-notes-02b-v2.md`, sha256 `aaa63323…2130`, #713 comment 7712754218), bound to
+  `main` at `b02e06a`: design reviewer CC1 (balance, player experience, theme and copy) APPROVE (7713249700) and design
+  reviewer CC2 (architecture, integrity, saves, testability, sim and pins) APPROVE (7713047414), after REQUEST_CHANGES on
+  revision 1 (7711951288, 7711913239); recorded in 7713260358. Both are agent reviewers, independent of the spec's author.
+  No dissent. Their nonblocking findings are folded in: the deeper returner's row and ranking (CC1 N6), the Risks numbers
+  (CC1 N7), rule 15(a) applied to every lead action with 02a's fixture updated (CC2 N1), the found line on a context change
+  and the context check (CC2 N2), the shield fixture as rule on minus off (CC2 N3), exits from earlier phases (CC2 N4), the
+  guard wording (CC2 N5) and the shard cost (CC2 N6). Rejected: a retention, scan or lock lead; A at 20M (worse than no lead
+  with the fab chain skipped) or at 5M or less (it would beat B for the first arrival); B with a lock cost (a cliff); action
+  leads that never block a switch.
 
 ### The hand you were (#666, slice 03 #696)
 

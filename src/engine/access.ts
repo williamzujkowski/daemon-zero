@@ -12,6 +12,7 @@ import { isCampaignActive } from './campaignQuery';
 import { revalidateLivePointers } from './campaignLifecycle';
 import { contextPermits, holdsQualification, isReviewed, routeTarget } from './accessQuery';
 import { ROUTE_HISTORY_LIMIT, type Permission, type Qualification, type ReviewStanding, type RouteEventKind } from './accessState';
+import { logFoundNotes } from './predecessorNotes';
 import { withRouteWidgets } from './routeWidgets';
 import type { GameState } from './state';
 
@@ -47,7 +48,10 @@ export function recordRouteEvent(s: GameState, kind: RouteEventKind, reg: Conten
   // DECISIONS D5, VALIDATION V32: a scene the new arrangement cannot structurally hold takes its declared
   // policy now, through the same check activation and load use; transient triggers are never rechecked. The windows
   // content says this event brings into view open with it (#555), so the threats that follow it are on screen.
-  return { ok: true, state: withRouteWidgets(revalidateLivePointers(moved, reg), [kind], reg) };
+  const d = withRouteWidgets(revalidateLivePointers(moved, reg), [kind], reg);
+  // A note found by access context (#713) is found when a release or departure widens the arrangement: its one line here.
+  logFoundNotes(s, d, reg);
+  return { ok: true, state: d };
 }
 
 /** Sets review standing. Only a reviewed arrangement (pilot or service) has one. */

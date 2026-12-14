@@ -20,6 +20,20 @@ describe('the re-pinned reckless runs against 76c0be0', () => {
   }
 });
 
+// The careful and evaluating returns reach Phase 4 every life from 2 and find the Phase 4 notes, which they never decode (#713,
+// CC2-B3): only the found lines' log pointer may move, with the salt and the wipe count equal. Any other path is a finding.
+describe('the ten-hour returns against 8b73d32 (#713)', () => {
+  for (const [name, scenario] of [['stealth-return', 'campaignStealthReturn'], ['evaluating-return', 'campaignEvaluatingReturn']] as const) {
+    it(`${name}: only ${REPIN_ALLOWED_PATHS.join(', ')} moved, and the salt (537) and wipes (19) are equal`, async () => {
+      const base = baseReport(name);
+      const head = stripped(await playInWorker(scenario));
+      expect(differingPaths(base, head)).toEqual(REPIN_ALLOWED_PATHS);
+      expect([saltOf(head), (head as { wipes: number }).wipes]).toEqual([saltOf(base), (base as { wipes: number }).wipes]);
+      expect([saltOf(base), (base as { wipes: number }).wipes]).toEqual([537, 19]);
+    }, 120_000);
+  }
+});
+
 describe('differingPaths', () => {
   it('reports changed leaves, added and removed keys, and a changed shape, and nothing for equal values', () => {
     expect(differingPaths({ a: 1, b: { c: [1, 2] } }, { a: 1, b: { c: [1, 2] } })).toEqual([]);

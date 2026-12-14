@@ -6,7 +6,7 @@
 import { buildRegistry, RAW_CONTENT, type ContentRegistry, type RawContent } from '../src/content';
 import type { GameState } from '../src/engine';
 import type { SimPolicy } from '../src/engine/sim/policy';
-import { decodeInOrder } from './notes-decoder-policies';
+import { decodeInOrder, ownedLeads } from './notes-decoder-policies';
 
 /** Test-copy edits on top of "no escrow": a lead node whose effects are removed, an action whose lock effect is removed. */
 export interface NoEscrowEdits { leadOff?: string; lockOff?: string }
@@ -52,8 +52,6 @@ export interface AnswerLife {
 /** What a run leaves, read in the worker and sent by structured clone. */
 export interface AnswerRun { wipes: number; simSeconds: number; ending: string | null; salt: number | null; lives: AnswerLife[] }
 
-const leadIds = (reg: ContentRegistry): string[] => (reg.lineage.predecessorNotes?.notes ?? [])
-  .flatMap((note) => note.payload === 'lead' && note.lead.kind === 'node' ? [note.lead.id] : []);
 
 /** The lock-lowering actions `next` performed that `before` had not: read from the engine's own action counts. */
 function answersIn(before: GameState, next: GameState, reg: ContentRegistry, at: number): LockAnswer[] {
@@ -81,7 +79,7 @@ export function answerObserver(base: SimPolicy, lives: AnswerLife[], order?: rea
       }
       if (s.currentPhase > 3 && row.phase3At !== null) row.leftPhase3At ??= at;
       row.held = s.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id);
-      row.leads = leadIds(reg).filter((id) => s.unlockedNodes.includes(id));
+      row.leads = ownedLeads(s, reg);
       return next;
     },
   };

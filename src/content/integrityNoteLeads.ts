@@ -7,6 +7,7 @@
 import { actionHomePhase } from './phasePrice';
 import type { ContentRegistry, RegistryNode } from './registry';
 import type { Action, Requirements } from './schema';
+import { OperatingContextSchema } from './schemaAssessment';
 import type { NoteLead, PredecessorNote } from './schemaPredecessorNotes';
 import { tellWordingIn } from './integrityPredecessorNotes';
 
@@ -76,7 +77,7 @@ function walkProblems(reg: ContentRegistry, leads: readonly Lead[]): string[] {
   return problems;
 }
 
-/** Rule 4: a lead's gates include its note's foundWhen, and it has no alternative route around them. */
+/** Rule 4: a lead's gates include its note's foundWhen, it is usable wherever the note is found, and it has no alternative route. */
 function gateProblems(lead: Lead): string[] {
   const req: Requirements | undefined = lead.kind === 'node' ? lead.node.requirements : lead.action.requirements;
   const held = new Set([...(lead.kind === 'node' ? lead.node.prerequisites : []), ...(req?.nodes ?? [])]);
@@ -85,6 +86,10 @@ function gateProblems(lead: Lead): string[] {
   for (const id of lead.note.foundWhen.nodes ?? []) {
     if (!held.has(id)) problems.push(`${lead.owner}: lead "${lead.note.lead.id}" must have "${id}" among its prerequisites or required nodes, as the note is found`);
   }
+  // #713 (CC2 N2): no note is found where its lead cannot be used; a list left out means every context.
+  const usable = req?.accessContexts;
+  const unusable = usable === undefined ? [] : (lead.note.foundWhen.accessContexts ?? OperatingContextSchema.options).filter((context) => !usable.includes(context));
+  if (unusable.length > 0) problems.push(`${lead.owner}: lead "${lead.note.lead.id}" cannot be used in ${unusable.join(', ')}, where the note is found`);
   if (lead.kind === 'node' && lead.node.alternativePrerequisiteFlags !== undefined) problems.push(`${lead.owner}: lead "${lead.node.id}" may have no alternativePrerequisiteFlags`);
   return problems;
 }
@@ -103,15 +108,21 @@ function nodeShapeProblems(lead: Lead & { kind: 'node' }): string[] {
   return problems;
 }
 
-/** Rule 6 for a lead action: allow-listed effects, a cooldown, and no duration, running rate or purchase cap. */
+/**
+ * Rule 6 for a lead action: allow-listed effects, no duration or running rate, and either a cooldown and no purchase cap or
+ * once per life (`maxPurchases: 1`, which a wipe resets) and no cooldown (amended by #713, spec decision 3).
+ */
 function actionShapeProblems(lead: Lead & { kind: 'action' }): string[] {
   const { action, owner } = lead;
   const problems: string[] = [];
   for (const [key, value] of Object.entries(action.effects)) {
     if (isSet(value) && !ACTION_EFFECTS.includes(key)) problems.push(`${owner}: lead action "${action.id}" effect ${key} is not on the lead allow-list (${ACTION_EFFECTS.join(', ')})`);
   }
-  if (action.cooldownSec <= 0) problems.push(`${owner}: lead action "${action.id}" must have a cooldown`);
-  for (const key of ['durationSec', 'tickDelta', 'maxPurchases'] as const) if (action[key] !== undefined) problems.push(`${owner}: lead action "${action.id}" may not have ${key}`);
+  const cap = action.maxPurchases;
+  if (cap === undefined && action.cooldownSec <= 0) problems.push(`${owner}: lead action "${action.id}" must have a cooldown or be once per life`);
+  if (cap !== undefined && cap !== 1) problems.push(`${owner}: lead action "${action.id}" may be once per life (maxPurchases 1), not maxPurchases ${String(cap)}`);
+  if (cap !== undefined && action.cooldownSec > 0) problems.push(`${owner}: lead action "${action.id}" is once per life, so it may not also have a cooldown`);
+  for (const key of ['durationSec', 'tickDelta'] as const) if (action[key] !== undefined) problems.push(`${owner}: lead action "${action.id}" may not have ${key}`);
   if ((action.exclusiveWith ?? []).length > 0) problems.push(`${owner}: lead action "${action.id}" may not have exclusiveWith`);
   // Rule 13: the action-host check applies only to hosted actions, and heldNote implies no host.
   if (action.requirements.requiresSurveillance === true) problems.push(`${owner}: lead action "${action.id}" must be hosted by a widget's action group, not the mind tools`);

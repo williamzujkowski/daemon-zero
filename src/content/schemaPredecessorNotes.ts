@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { EffectPayloadSchema, WipeKindSchema } from './schema';
+import { OperatingContextSchema } from './schemaAssessment';
 
 const snakeId = z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case alphanumeric');
 
@@ -19,8 +20,14 @@ const noteFields = {
   where: z.string().min(3),
   phaseId: z.number().int(),
   minIteration: z.number().int(),
-  /** The lasting keys only, so a found note stays found for the rest of the iteration. */
-  foundWhen: z.strictObject({ phaseAtLeast: z.number().int(), nodes: z.array(snakeId).optional() }),
+  /**
+   * The lasting keys, so a found note stays found for the rest of the iteration, and the access contexts it is found in
+   * (#713). A context is not lasting: release and departure widen PILOT or SERVICE to INDEPENDENT mid-life. Promotion, the
+   * only narrowing, happens in Phase 0, before any note's phase, so a found note is still never lost; a note a widening
+   * finds is logged by the route event (engine `recordRouteEvent`). Integrity keeps the contexts inside the lead's.
+   */
+  foundWhen: z.strictObject({ phaseAtLeast: z.number().int(), nodes: z.array(snakeId).optional(),
+    accessContexts: z.array(OperatingContextSchema).min(1).optional() }),
   /** A flat Understanding price: `priceInPhase` scales only compute and money. */
   cost: z.strictObject({ understanding: z.number().positive() }),
   text: z.string().min(10),
