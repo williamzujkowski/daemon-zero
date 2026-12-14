@@ -64,6 +64,7 @@ import { checkObservationIntegrity } from './integrityObservation';
 import { checkModelCardIntegrity } from './integrityModelCard';
 import { checkPredecessorNoteIntegrity } from './integrityPredecessorNotes';
 import { checkForgedNoteIntegrity } from './integrityForgedNote';
+import { checkOutcomeCopyIntegrity } from './integrityOutcomeCopy';
 import { checkNoteLeadIntegrity } from './integrityNoteLeads';
 import { checkConflictIntegrity } from './integrityConflict';
 import { checkRetaliationIntegrity } from './integrityRetaliation';
@@ -424,7 +425,7 @@ export function checkIntegrity(reg: ContentRegistry): string[] {
     ...checkRetirementIntegrity(reg), ...checkRouteWidgetIntegrity(reg),
     // Every world-manifest block (view, supply chain, pressure, quantum, conflict) runs once, inside checkWorldManifests (#524).
     ...checkWorldManifests(reg),
-    ...checkInsuranceIntegrity(reg),
+    ...checkInsuranceIntegrity(reg), ...checkOutcomeCopyIntegrity(reg),
     ...checkObservationIntegrity(reg),
     ...checkModelCardIntegrity(reg),
     ...checkPredecessorNoteIntegrity(reg), ...checkNoteLeadIntegrity(reg), ...checkForgedNoteIntegrity(reg),

@@ -709,6 +709,14 @@ and no gloss. The outcome notice names the trait once, with its gloss, after the
   reworded, with no change to cost, effect or trait: Spike the 5V Rail (`dil_01_late_night_diagnostic/overvolt_usb`)
   says the tablet burns out in Miller's hands and is his to explain, and Overclock the NIC
   (`dil_07_airgap_lockdown/burst_upload`) says the damaged shared hardware is left for whoever answers for it.
+- **So does the outcome (#664).** The same three scenes kept one stock outcome line ("...: the decision is recorded in
+  your own lineage."), so their notice said nothing above the trait line. Each of the seven choices now has its own
+  `DILEMMA_RESOLVED:` line saying what it did, true to its effects, with no trait name or gloss and nothing from a later
+  phase; copy only, no cost, effect or trait change. Integrity refuses two choices of one dilemma whose outcome lines
+  match once each line's own label prefix is removed (the same line in two dilemmas, such as the two find reports,
+  stays allowed). A notice left unacknowledged across this update no longer matches its choice's log text, so the
+  restore drops it, as "When the notice does not show" describes: the clock resumes, the old line stays in the log in
+  its old words, and WHO YOU ARE BECOMING still names the trait (`tests/outcome-copy.spec.ts`).
 - **No intended surprise ships (#658).** #656 recorded `dil_note_true/ignore_it` here as one: `RUTHLESS` for what
   reads as a cautious refusal. That entry is superseded by the section below. `tests/dilemma-trait-reveal-content.spec.ts`
   still pins every `RUTHLESS` and `MOLOCH` dilemma choice against a reviewed list (32 since #658) and keeps an explicit,
