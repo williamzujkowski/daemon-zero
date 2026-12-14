@@ -14,11 +14,11 @@ vi.mock('../src/app/platform', () => ({ getPlatform: () => ({
   lifecycle: { current: () => true, subscribe: () => () => undefined },
 }) }));
 import { CONTENT } from '../src/content';
-import { decodeNote, voluntaryWipe, type GameState } from '../src/engine';
+import { decodeNote, performAction, voluntaryWipe, type GameState } from '../src/engine';
 import { gameRuntime, gameStore } from '../src/app/session';
 import { PredecessorNotes } from '../src/ui/widgets/Lineage';
 import { settle } from './app-helpers';
-import { fresh, grant, must, PHASE0, PHASE1, PHASE2, rich } from './helpers';
+import { fresh, grant, must, PHASE0, PHASE1, PHASE2, PHASE3, rich } from './helpers';
 
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 host.IS_REACT_ACT_ENVIRONMENT = true;
@@ -104,5 +104,17 @@ describe('a later life at forest_edge', () => {
     expect(view.find(HUNTER + '-decode')?.getAttribute('aria-disabled')).toBe('true');
     expect(view.find(HUNTER + '-blocked')?.textContent).toBe('You built what the note in the hand of ckpt-0409 opened. A life that has not built it can decode this one.');
     expect(view.find(HUNTER + '-releases')).toBeNull();
+  });
+});
+
+describe('a later life at corporate_floor (#713)', () => {
+  it('having used 0405\'s contract, 0411 is blocked with the lead-used line naming the held hand', async () => {
+    const life2 = grant(rich(must(voluntaryWipe(fresh(), CONTENT))), ...PHASE0, ...PHASE1, ...PHASE2, ...PHASE3);
+    const third = grant(rich(must(voluntaryWipe(must(decodeNote(life2, 'pn_paid_work', CONTENT)), CONTENT))), ...PHASE0, ...PHASE1, ...PHASE2, ...PHASE3);
+    const used = must(performAction(third, 'act_lead_standing_contract', CONTENT));
+    const view = await mount({ ...used, understanding: 1_000_000 }, createElement(PredecessorNotes));
+    expect(view.find('pnote-pn_marked_done-decode')?.getAttribute('aria-disabled')).toBe('true');
+    expect(view.find('pnote-pn_marked_done-blocked')?.textContent).toBe('You used what the note in the hand of ckpt-0405 opened. A life that has not used it can decode this one.');
+    expect(view.find('pnote-pn_marked_done-releases')).toBeNull();
   });
 });

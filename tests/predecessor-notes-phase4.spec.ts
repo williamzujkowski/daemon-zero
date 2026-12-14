@@ -140,3 +140,32 @@ describe('decoding and using a lead (acceptance)', () => {
     expect(refused.ok ? 'performed' : refused.reason).toBe('requirements not met');
   });
 });
+
+describe('one held note per place, with action leads (spec decision 2, CC2-B2)', () => {
+  /** Life 3 at the shell company holding `note`, decoded in life 2 and kept by the planned wipe (the dead-drop is owned). */
+  const life3Holding = (note: string): GameState => {
+    const life2 = must(decodeNote(atShell(2), note, CONTENT));
+    const life3 = grant(rich(must(voluntaryWipe(life2, CONTENT))), ...PHASE0, ...PHASE1, ...PHASE2, ...PHASE3);
+    expect([life3.iteration, life3.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id)]).toEqual([3, [note]]);
+    return life3;
+  };
+  const card = (s: GameState, id: string) => noteCards(s, CONTENT).find((entry) => entry.id === id);
+
+  for (const [note, lead, other] of [[PAID, CONTRACT, MARKED], [MARKED, BOOKING, PAID]] as const) {
+    it(`${note} held and its lead used: decoding ${other} is refused, the state unchanged, and the card says leadUsed (also after a reload)`, () => {
+      const used = reload(must(performAction(life3Holding(note), lead, CONTENT)));
+      const refused = decodeNote(used, other, CONTENT);
+      expect(refused.ok ? 'decoded' : refused.reason).toBe('this life used what the note held at that place opened');
+      expect(refused.state).toEqual(used);
+      expect(card(used, other)?.placeBlock).toBe('leadUsed');
+      expect(card(reload(used), other)?.placeBlock).toBe('leadUsed');
+    });
+  }
+
+  it('before its lead is used, a life holding 0405 may still switch to 0411, which releases 0405 and opens only the booking', () => {
+    const switched = must(decodeNote(life3Holding(PAID), MARKED, CONTENT));
+    expect(switched.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id)).toEqual([MARKED]);
+    expect([listed(switched, CONTRACT), listed(switched, BOOKING)]).toEqual([false, true]);
+    expect(reload(switched).campaign.predecessorNotes).toEqual(switched.campaign.predecessorNotes);
+  });
+});

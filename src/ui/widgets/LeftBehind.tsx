@@ -50,11 +50,14 @@ function Readable({ card, focus }: { card: NoteCard; focus: number }) {
 
 /**
  * Why the shared place rule refuses this decode (#682, spec decision 4), shown only for a place block, never when the decode is
- * merely unaffordable. The lead-built line names the held note's hand, which its own readable card already shows.
+ * merely unaffordable. The lead-built and lead-used lines name the held note's hand, which its own readable card already shows.
  */
 function blockedLine(card: NoteCard): string | null {
   if (card.placeBlock === 'placeUsed') return 'This life has decoded a note left here. Another life can decode this one.';
-  if (card.placeBlock === 'leadBuilt') return 'You built what the note in the hand of ' + (card.releases ?? 'an earlier checkpoint') + ' opened. A life that has not built it can decode this one.';
+  const hand = card.releases ?? 'an earlier checkpoint';
+  if (card.placeBlock === 'leadBuilt') return 'You built what the note in the hand of ' + hand + ' opened. A life that has not built it can decode this one.';
+  // An action lead is used, not built (#713).
+  if (card.placeBlock === 'leadUsed') return 'You used what the note in the hand of ' + hand + ' opened. A life that has not used it can decode this one.';
   return null;
 }
 
