@@ -840,6 +840,22 @@
       "medianSec": 99.8,
       "runs": 1
     },
+    "tests/notes-phase4-careful-sim.spec.ts": {
+      "medianSec": 129.8,
+      "runs": 1
+    },
+    "tests/notes-phase4-nofab-sim.spec.ts": {
+      "medianSec": 78.6,
+      "runs": 1
+    },
+    "tests/notes-phase4-reckless-sim.spec.ts": {
+      "medianSec": 39.5,
+      "runs": 1
+    },
+    "tests/notes-phase4-returners-sim.spec.ts": {
+      "medianSec": 85.5,
+      "runs": 1
+    },
     "tests/obligation-content.spec.ts": {
       "medianSec": 2.9,
       "runs": 16
@@ -1385,8 +1401,8 @@
       "runs": 17
     },
     "tests/sim-repin-guard.spec.ts": {
-      "medianSec": 8.5,
-      "runs": 16
+      "medianSec": 75.0,
+      "runs": 1
     },
     "tests/sim-report.spec.ts": {
       "medianSec": 39.4,

@@ -80,7 +80,8 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // Since #702: median 116.2 s over bd31c2c, 1c9260b and a14b7a7 (100.4 / 116.2 / 156.6 s).
   'tests/aegis-flee-sim.spec.ts': 116,
   // The re-pin guard's two reckless 4 h runs in worker threads (#682): 7.8 s in CI on PR #683's head 28b0ab9.
-  'tests/sim-repin-guard.spec.ts': 8,
+  // #713 adds the two ten-hour returns: 75.0 s hosted on PR #714's first head (f0b79fc), from 8.5.
+  'tests/sim-repin-guard.spec.ts': 75,
   // Hosted medians from tests/shard-measurements.json (#669), first listed by the near-limit pass. Most of these spend their
   // time collecting: fixtures built at module level hold the shard worker as long as a test does.
   'tests/ui-fleets.spec.ts': 39,
@@ -109,11 +110,10 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // there took 708 / 341 / 725 and 702 / 498 / 407 s; main 0a081f1 took 704 / 370 / 395 s, so the spread is the runners'.
   'tests/phase3-answer-lead-sim.spec.ts': 38,
   'tests/phase3-answer-lock-sim.spec.ts': 62,
-  // #713: first weights from local wall times without coverage on a 2-core container (68 / 68 / 97 / 27 s, two workers at
-  // once) times about 1.5; to be set from the hosted medians of this PR's heads (TESTING.md, "Test runtime budget").
-  'tests/notes-phase4-careful-sim.spec.ts': 100,
-  'tests/notes-phase4-nofab-sim.spec.ts': 100,
-  'tests/notes-phase4-returners-sim.spec.ts': 145,
+  // #713: hosted collect + run on PR #714's first head (f0b79fc, one head): 129.8 / 78.6 / 85.5 / 39.5 s.
+  'tests/notes-phase4-careful-sim.spec.ts': 130,
+  'tests/notes-phase4-nofab-sim.spec.ts': 79,
+  'tests/notes-phase4-returners-sim.spec.ts': 86,
   'tests/notes-phase4-reckless-sim.spec.ts': 40,
 };
 /** The mean hosted median of every unlisted spec (tests/shard-measurements.json, #669; 1.4 on #505's laptop figures). */
