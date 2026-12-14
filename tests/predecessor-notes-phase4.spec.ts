@@ -15,6 +15,7 @@ import {
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { contactPending, laterContact } from './contact-helpers';
 import { leased, signed } from './lawful-helpers';
+import { ownedLeads } from './notes-decoder-policies';
 import { fresh, grant, must, PHASE0, PHASE1, PHASE2, PHASE3, PHASE4, rich } from './helpers';
 
 const PAID = 'pn_paid_work';
@@ -132,6 +133,12 @@ describe('decoding and using a lead (acceptance)', () => {
     expect(again.ok ? 'performed' : again.reason).toBe('requirements not met');
     const other = decodeNote(used, MARKED, CONTENT);
     expect(other.ok ? 'decoded' : other.reason).toBe('this life already decoded a note left there');
+  });
+
+  it('the sim observers read a performed lead action as owned this life, and a wipe clears it (tests/notes-decoder-policies.ts)', () => {
+    const held = must(decodeNote(atShell(2), PAID, CONTENT));
+    const used = must(performAction(held, CONTRACT, CONTENT));
+    expect([ownedLeads(held, CONTENT), ownedLeads(used, CONTENT), ownedLeads(must(voluntaryWipe(used, CONTENT)), CONTENT)]).toEqual([[], [CONTRACT], []]);
   });
 
   it('owning the orbit closes both leads, and Phase 5 never lists them', () => {
