@@ -16,9 +16,14 @@ function withDeadDrop(s: GameState): GameState {
   return readShare(pgrant(s, ...missing));
 }
 
+/** The dead-drop life with the note pinned as its clue, before any wipe (#722). */
+export function pinnedWithDeadDrop(): GameState {
+  return must(pinClue(withDeadDrop(noteOmen()), note.id, preview));
+}
+
 /** The next instance, booted with the note pinned as its clue. */
 export function carriedClue(): GameState {
-  return caught(must(pinClue(withDeadDrop(noteOmen()), note.id, preview)));
+  return caught(pinnedWithDeadDrop());
 }
 
 /** The next instance after the same wipe with nothing pinned. */

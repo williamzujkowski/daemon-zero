@@ -64,8 +64,9 @@ export const CampaignRecordSchema = z.discriminatedUnion('status', [
 
 /**
  * The one consequential clue pinned in the dead-drop (NARRATIVE-HISTORY N9). It
- * names an event record already disclosed to the instance that pinned it; a supported dead-drop
- * carries it across a wipe. It grants nothing.
+ * names an event record already disclosed to the instance that pinned it; any wipe carrier that keeps
+ * Understanding above the residual scan (carrierHolds: the dead-drop or another retention tier) carries
+ * it across a wipe (#679). It grants nothing.
  */
 export const CampaignClueSchema = z.strictObject({ event: z.string().min(1), pinnedAtIteration: sourceIteration });
 

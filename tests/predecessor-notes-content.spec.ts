@@ -127,8 +127,12 @@ describe('integrity of what keeps a note at a wipe (#677)', () => {
 
   it('2: each named source exists in content', () => {
     // No node keeps more than 60%, so a residual scan of 60% leaves no hardware floor above it.
-    expect(problemsOf((raw) => { raw.balance.baseRetentionRatio = 0.6; }))
-      .toEqual(['predecessor notes: keptAtWipeBy names HARDWARE_FLOOR, but no node raises knowledgeRetentionRatio above baseRetentionRatio']);
+    // Re-pin (#679, declared re-pin 2 of spec revision 2): with no floor above the scan, the dead-drop rule (integrity 16)
+    // fires too; both messages are exact, the insurance rules first, as checkLineageRecords runs them.
+    expect(problemsOf((raw) => { raw.balance.baseRetentionRatio = 0.6; })).toEqual([
+      'dead-drop node "p2_deaddrop_firmware": must raise knowledgeRetentionRatio above baseRetentionRatio, or the clue it pins is lost at the wipe',
+      'predecessor notes: keptAtWipeBy names HARDWARE_FLOOR, but no node raises knowledgeRetentionRatio above baseRetentionRatio',
+    ]);
     // Moving the escrow's cover to capital also trips the insurance rule (one node per class); both messages are exact.
     expect(problemsOf((raw) => {
       for (const phase of raw.phases as Json[]) for (const node of phase.nodes as Json[]) if (node.insures?.class === 'UNDERSTANDING') node.insures.class = 'CAPITAL';

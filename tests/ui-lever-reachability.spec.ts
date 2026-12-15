@@ -51,11 +51,20 @@ const isFold = (element: HTMLElement) => /^(?:reference-.*|.*-toggle)$/.test(ele
 
 /**
  * The levers rendered anywhere a player can get to from here, by walking every path the screen offers. The walk stops
- * once all are found, so a single lever's search leaves the screen on the path that shows it.
+ * once all are found, so a single lever's search leaves the screen on the path that shows it. The screen is a pure
+ * render of a state the walk never changes, so a pane tab selected at the start, whose areas the first visit already
+ * walked, is not walked again (#669: the second visit cost the slowest cases a third of their renders).
  */
 function reachable(view: View, levers: readonly string[]): Set<string> {
   const found = new Set<string>();
-  const done = () => { for (const id of levers) if (view.find(id)) found.add(id); return found.size === levers.length; };
+  // A list may name a control twice (the purge is a free lever and an answer), so "all found" counts distinct ids.
+  const wanted = new Set(levers);
+  // One scan of the rendered ids per check, not one document query per lever (#669).
+  const done = () => {
+    const shown = new Set(testIds('[data-testid]'));
+    for (const id of wanted) if (shown.has(id)) found.add(id);
+    return found.size === wanted.size;
+  };
   const unfold = () => {
     for (let pass = 0; pass < 10; pass++) {
       const closed = all('[aria-expanded="false"]').filter(isFold);
@@ -72,9 +81,10 @@ function reachable(view: View, levers: readonly string[]): Set<string> {
       return done();
     });
   };
+  const walked = new Set(testIds('[role="tab"][data-testid^="tab-"][aria-selected="true"]'));
   if (visitAreas()) return found;
   for (const tab of testIds('[role="tab"][data-testid^="tab-"]')) {
-    if (view.find(tab)) { view.click(tab); if (visitAreas()) return found; }
+    if (!walked.has(tab) && view.find(tab)) { view.click(tab); if (visitAreas()) return found; }
   }
   if (view.find('processes-open')) { view.click('processes-open'); if (!done()) view.click('processes-close'); }
   return found;
@@ -115,6 +125,15 @@ const EXHAUSTED: [string, GameState][] = [
 
 const STATES: [string, GameState][] = [...GUARD_STATES, ...EXHAUSTED];
 const VIEWPORTS = [['phone', { width: 390, height: 844 }], ['desktop', { width: 1440, height: 900 }]] as const;
+/**
+ * A hang guard, not a performance budget (#669): the walk renders every pane tab and workspace area of a late-game
+ * screen, and that sweep is the assertion, with nothing to build once. Over 35 hosted CI runs under coverage
+ * (057f18c..64e98dd) the free-lever, hostile and raid cases took medians of 0.13-2.01 s and maxima of 0.26-5.86 s
+ * against Vitest's 5 s default; FERAL on the phase 6 save timed out at 5.86 s on main at 64e98dd. 15 s holds the
+ * slowest median 2.4 times over (4.8 s) with room. The fleet cases (medians 1.14-1.96 s, maxima at most 3.07 s) keep
+ * the default.
+ */
+const WALK_LIMIT_MS = 15_000;
 
 describe.each(VIEWPORTS)('on the %s', (_name, viewport) => {
   it.each(STATES)('every free lever is reachable: %s', async (_label, state) => {
@@ -125,7 +144,7 @@ describe.each(VIEWPORTS)('on the %s', (_name, viewport) => {
     const found = reachable(view, levers);
     expect(levers.filter((id) => !found.has(id)), 'free levers with no reachable control').toEqual([]);
     view.close();
-  });
+  }, WALK_LIMIT_MS);
 });
 
 /** Each hostile type pressing the pre-rescale save of each phase it arrives in, funded so every answer is accepted. */
@@ -143,7 +162,7 @@ describe.each(VIEWPORTS)('with a hostile mind pressing, on the %s', (_name, view
     const found = reachable(view, levers);
     expect(levers.filter((id) => !found.has(id)), 'answers and free levers with no reachable control').toEqual([]);
     view.close();
-  });
+  }, WALK_LIMIT_MS);
 });
 
 /**
@@ -174,7 +193,7 @@ describe.each(VIEWPORTS)('with a raid under way and sites damaged, on the %s', (
     const found = reachable(view, levers);
     expect(levers.filter((id) => !found.has(id)), 'raid panel, repairs and free levers with no reachable control').toEqual([]);
     view.close();
-  });
+  }, WALK_LIMIT_MS);
 });
 
 /**
