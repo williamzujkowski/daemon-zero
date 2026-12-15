@@ -1,24 +1,25 @@
 /** The Android release lane retries Gradle only for the known plugin-portal failure (#669). */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterAll, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
 
-// Redacted build.log from hosted run 49566192713 (1073322). Runs 49471496087 (22e283c) and 49429207997 (c7c8ae4)
-// logged the same text apart from the build time and a Makefile line number.
+// Redacted build.log from hosted run 49566192713 (1073322). Runs 49471496087 (22e283c), 49429207997 (c7c8ae4) and
+// 49112123697 (cb2447b) logged the same text apart from the build time and a Makefile line number.
 const portalLog = readFileSync('tests/fixtures/android-build/plugin-portal-1073322.txt', 'utf8');
-const scratch = mkdtempSync(join(tmpdir(), 'android-build-retry-'));
-afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+
+// The log goes through stdin into a private temporary file, as the release script passes a file path.
+const MATCH = [
+  'set -euo pipefail',
+  'source scripts/android-build-retry.sh',
+  'log=$(mktemp)',
+  "trap 'rm -f \"$log\"' EXIT",
+  'cat > "$log"',
+  'android_plugin_portal_flake "$log"',
+].join('\n');
 
 function matches(log: string): boolean {
-  const path = join(scratch, 'build.log');
-  writeFileSync(path, log);
   try {
-    execFileSync('bash', ['-c', 'set -euo pipefail\nsource scripts/android-build-retry.sh\nandroid_plugin_portal_flake "$1"', '_', path], {
-      timeout: 10_000,
-      stdio: 'pipe',
-    });
+    execFileSync('bash', ['-c', MATCH], { input: log, timeout: 10_000, stdio: 'pipe' });
     return true;
   } catch {
     return false;
