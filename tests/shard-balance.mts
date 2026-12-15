@@ -166,7 +166,8 @@ export const PARALLEL_WORKER_SPECS: readonly string[] = [
   'tests/notes-phase4-nofab-sim.spec.ts',
   'tests/notes-phase4-returners-sim.spec.ts',
   'tests/notes-phase4-reckless-sim.spec.ts',
-  // #715: each plays the two ten-hour returns side by side.
+  // #715: each plays the two ten-hour returns side by side. Sixteen two-worker specs (fourteen after #713), so the shards hold
+  // five, five and six.
   'tests/note-ghost-margin.spec.ts',
   'tests/sim-repin-guard.spec.ts',
 ];
@@ -201,9 +202,9 @@ export function assignShards(paths: readonly string[], count: number, weights: R
 
 /**
  * The order a shard's `slots` Vitest workers take its files in (#715): heaviest first, so no heavy spec starts late, and
- * one `parallel` spec at a time while other heavy specs remain, so two-worker specs do not crowd the cores together. It
- * plays the weights forward: each free slot takes the next `parallel` spec if none is running, else the heaviest other
- * file, and a `parallel` spec once nothing else is left. Equal weights keep their input order. Without this, Vitest runs
+ * one `parallel` spec at a time while any other file, heavy or light, still waits, so two-worker specs do not crowd the
+ * cores together. It plays the weights forward: each free slot takes the next `parallel` spec if none is running, else the
+ * heaviest other file, and the remaining `parallel` specs back to back once nothing else is left. Equal weights keep their input order. Without this, Vitest runs
  * larger files first when it has no cached timings, as on every CI runner, and the small two-worker spec files went last:
  * at 92a84b6 three of them started together 420-620 s into shard 2 and the last one ran alone at the end.
  */

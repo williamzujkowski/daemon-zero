@@ -1434,7 +1434,13 @@ allowance. It never goes inside a feature or fix commit, and it never stands in 
   reaches 14 s (`HEAVY_THRESHOLD_SEC`) a weight in seconds, set from that median (a weight is a planning figure, not a
   measurement: quote the median and its heads when citing a cost), and splits the files longest-first across the CI shards;
   inside a shard `orderShard` queues them heaviest first, one two-worker spec at a time while other files wait (#715: Vitest's
-  own order, larger files first, started the small two-worker files last, three at once); a new spec that plays full campaigns joins the list. A spec that plays two worker campaigns at once also joins
+  own order, larger files first, started the small two-worker files last, three at once). The headroom under the 15-minute
+  unit job is thin (#715, PR #717): normalised to a median-speed runner the longest shard's unit step is about 480 s, so at
+  the slowest runner seen (1.74 times the median, #669) it would take about 835 s plus about 25 s of job setup against the
+  job's 900 s; on PR #717's head 45387b4 the longest shard took 703 s on a runner at 1.51 times the median. A heavy-spec split
+  does not add margin (the shards are within about 3% by summed cost and the heaviest files start at 0 s); more margin needs
+  less total work, a fourth unit shard or a larger runner, and the last two are the maintainer's call.
+  A new spec that plays full campaigns joins the list. A spec that plays two worker campaigns at once also joins
   `PARALLEL_WORKER_SPECS`: those take two or three cores each, which a weight in seconds cannot say, so they are spread
   first, no more than an even share per shard, and the rest are balanced by time. A stale figure only moves a file to another shard;
   `tests/shard-balance.spec.ts` fails on a name that no longer exists and proves every spec runs in exactly one shard.
