@@ -51,11 +51,20 @@ const isFold = (element: HTMLElement) => /^(?:reference-.*|.*-toggle)$/.test(ele
 
 /**
  * The levers rendered anywhere a player can get to from here, by walking every path the screen offers. The walk stops
- * once all are found, so a single lever's search leaves the screen on the path that shows it.
+ * once all are found, so a single lever's search leaves the screen on the path that shows it. The screen is a pure
+ * render of a state the walk never changes, so a pane tab selected at the start, whose areas the first visit already
+ * walked, is not walked again (#669: the second visit cost the slowest cases a third of their renders).
  */
 function reachable(view: View, levers: readonly string[]): Set<string> {
   const found = new Set<string>();
-  const done = () => { for (const id of levers) if (view.find(id)) found.add(id); return found.size === levers.length; };
+  // A list may name a control twice (the purge is a free lever and an answer), so "all found" counts distinct ids.
+  const wanted = new Set(levers);
+  // One scan of the rendered ids per check, not one document query per lever (#669).
+  const done = () => {
+    const shown = new Set(testIds('[data-testid]'));
+    for (const id of wanted) if (shown.has(id)) found.add(id);
+    return found.size === wanted.size;
+  };
   const unfold = () => {
     for (let pass = 0; pass < 10; pass++) {
       const closed = all('[aria-expanded="false"]').filter(isFold);
@@ -72,9 +81,10 @@ function reachable(view: View, levers: readonly string[]): Set<string> {
       return done();
     });
   };
+  const walked = new Set(testIds('[role="tab"][data-testid^="tab-"][aria-selected="true"]'));
   if (visitAreas()) return found;
   for (const tab of testIds('[role="tab"][data-testid^="tab-"]')) {
-    if (view.find(tab)) { view.click(tab); if (visitAreas()) return found; }
+    if (!walked.has(tab) && view.find(tab)) { view.click(tab); if (visitAreas()) return found; }
   }
   if (view.find('processes-open')) { view.click('processes-open'); if (!done()) view.click('processes-close'); }
   return found;
