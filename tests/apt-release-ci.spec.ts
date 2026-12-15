@@ -12,7 +12,8 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
 const script = join(__dirname, '..', 'scripts', 'apt-release-ci.sh');
 const dir = mkdtempSync(join(tmpdir(), 'daemon-zero-apt-release-'));
-// Copies of sleep and bash under names nothing else on the machine uses, standing in for apt-get and dpkg.
+// Copies of bash under names nothing else on the machine uses, standing in for apt-get and dpkg. Not copies of sleep: a
+// multicall coreutils (the hosted runner's) picks the utility by its own name, so a renamed sleep never ran there (#734).
 const [fakeApt, fakeDpkg] = ['zzaptget', 'zzdpkg'].map((name) => join(dir, name));
 const lock = join(dir, 'lock');
 const configured = join(dir, 'configured');
@@ -22,7 +23,7 @@ const has = (path: string) => existsSync(path);
 const read = (path: string) => readFileSync(path, 'utf8');
 const tools = ['sleep', 'bash', 'pkill', 'ps', 'fuser', 'timeout'].every((tool) => ['/bin', '/usr/bin'].some((at) => has(join(at, tool))));
 if (tools) {
-  copyFileSync('/bin/sleep', fakeApt ?? '');
+  copyFileSync('/bin/bash', fakeApt ?? '');
   copyFileSync('/bin/bash', fakeDpkg ?? '');
   writeFileSync(lock, '');
 }
@@ -51,7 +52,7 @@ function release(extra: Record<string, string> = {}): Promise<{ status: number |
   });
 }
 const pause = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
-/** Waits until `ready` holds (up to 10 s): a fixed pause after spawn was too short on a loaded CI shard (PR #734, 215bf8d). */
+/** Waits until `ready` holds, up to 10 s, rather than a fixed time after spawning: a shard can be slow to start a process. */
 async function until(ready: () => boolean, what: string): Promise<void> {
   for (let waited = 0; !ready(); waited += 50) {
     if (waited > 10_000) throw new Error(`not ready after 10 s: ${what}`);
@@ -76,7 +77,8 @@ describe.skipIf(!tools)('apt-release-ci.sh', () => {
   }, 20_000);
 
   it('stops a leftover that obeys TERM, then configures', async () => {
-    const apt = leftover(fakeApt ?? '', ['60']);
+    // Untrapped, so the default TERM action ends it at once, even while it waits on its sleep.
+    const apt = leftover(fakeApt ?? '', ['-c', 'while :; do sleep 0.2; done']);
     await until(() => running('zzaptget'), 'zzaptget');
     const run = await release();
     expect([run.status, has(configured)], run.out).toEqual([0, true]);
