@@ -111,6 +111,10 @@ for (const size of [{ width: 360, height: 640 }, undefined]) {
     const corp = await measure(page);
     record('CORP with the contract at 200% text', corp);
     fits(corp);
+    // Present is not enough: a clipped card would pass toBeAttached and the page-wide sideways check (EE2 N4, #715).
+    const contract = page.getByTestId('action-act_lead_standing_contract');
+    await contract.scrollIntoViewIfNeeded();
+    await expect(contract).toBeInViewport({ ratio: 1 });
     expect((await axeReport(page)).violations).toEqual([]);
   });
 }
