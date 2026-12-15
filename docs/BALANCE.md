@@ -4458,7 +4458,9 @@ counter keeps its type and narrows to "planned wipes AEGIS did not see").
 escrow (`p2_weights_escrow`), and every one stays in Phase 3. On shipped content with only escrow removed, which plays as
 a lineage that never buys it, GREEDY can leave Phase 3 after answering AEGIS and reach ENCLOSURE in about four
 hours, with 0401 or 0409 at both deal parities; with no note only at even parity (measured at idle 0-11; a parity artefact,
-#654 revision 4). The notes are not the cause. **The maintainer accepted this as designed** (#706,
+#654 revision 4). Those parities are this lineage's (`withoutEscrow`, below): #705's 0409 decoder on `withoutInsurance`,
+without every insuring node, leaves Phase 3 only at odd parity, and its clock salt is even at every idle tried (0-11, 13,
+20, 30; #729), so it stays ("Known limit" above). The notes are not the cause. **The maintainer accepted this as designed** (#706,
 comment 7702722778): a lineage that answers AEGIS once early and then stays quiet may get through Phase 3. It is not a
 breach of the 02a rule ("A lead may delay a threat; it never removes a phase's wall for a lineage that does not answer the
 threat", DESIGN "Notes that open something"), because the lineage answered the threat and the lead plays no part: with the

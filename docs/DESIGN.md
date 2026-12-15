@@ -880,7 +880,7 @@ run never deals, so its salt stays null.
   deterministic and readable from an export after the fact; the run status shows whole seconds, so a player cannot steer
   the tenths digit by hand (the deal "defeats fixed habits, not analysis").
 - **Moving a salt.** The one-time move to the clock salt is the commit `test(sim): re-pin for the clock salt (#654)`,
-  proven byte for byte against `05eeb8a` with the salt forced to each new value. After it, a salt may move only in a commit
+  proven byte for byte against `f2cb121` (its `src/` is `05eeb8a`'s) with the salt forced to each new value. After it, a salt may move only in a commit
   labelled `test(sim): pacing re-pin` that names the pacing change and shows, for each moved run, the pacing move at the
   parent's salt and whether the natural salt's parity changed (`tests/sim-repin-guard.ts` states the rule in full).
   `pnpm sim:parity` prints GREEDY at salt forced even and odd, so a parity flip is visible rather than silent
@@ -1156,7 +1156,8 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
 - **An early answer can be enough without escrow (#706; the maintainer accepted it as designed, 7702722778).** That the
   reckless decoder never leaves Phase 3 holds for lineages that run weights escrow, which every pinned run does. A reckless
   lineage that never buys escrow can leave Phase 3, with 0401 or 0409 at both deal parities; with no note only at even parity
-  (measured at idle 0-11; a parity artefact, #654 revision 4), after answering AEGIS: the crossing lifts
+  (measured at idle 0-11 on #706's lineage, shipped content without weights escrow; a parity artefact, #654 revision 4;
+  #705's 0409 decoder without every insuring node leaves only at odd parity, #729), after answering AEGIS: the crossing lifts
   suspicion over GREEDY's alarm at 55, so the bot performs `act_epi_intel` (-40 lock) early in the life; suspicion then
   decays to 0, AEGIS scans at its base 0.03/s, and lock-lowering choices later in the life (the Eidolon handshake, then the
   router takedown, after the feral scraper's +20) clear the way to Phase 4. The answer is necessary, not sufficient: runs
