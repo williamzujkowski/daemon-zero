@@ -1,7 +1,8 @@
 /**
  * #498 content rules, proved by corrupting the real content: an insuring node is suspendable, carries a recurring cost,
  * is listed in the CONTINGENCY pane and built on the node that opens it, insures a class nobody else does, protects more
- * than hardware already does, sets no hardware floor of its own, and states the figure the engine uses. A planned-wipe
+ * than hardware already does, sets no hardware floor of its own, and states the figure the engine uses; every dead-drop
+ * raises the floor above the residual scan (integrity 16, #679). A planned-wipe
  * bonus, its seen line (#691) and an insurance figure outside their ranges are refused by the schema.
  */
 import { describe, expect, it } from 'vitest';
@@ -69,6 +70,20 @@ describe('an insuring node that breaks a rule is refused', () => {
   it('a mandatory node raised to the escrow\'s share makes the escrow redundant', () => {
     expect(problems((raw) => { node(raw, 'p3_botnet_mesh').effects.knowledgeRetentionRatio = 0.75; }))
       .toContain(`insuring node "${ESCROW}": keeps 0.75 of Understanding, no more than hardware's 0.75`);
+  });
+});
+
+describe('integrity 16 (#679): every dead-drop raises the floor above the residual scan', () => {
+  // The pinned clue needs the dead-drop to be pinned and a carrier to survive the wipe; this keeps the two together.
+  const DEAD_DROP = 'p2_deaddrop_firmware';
+  const MESSAGE = `dead-drop node "${DEAD_DROP}": must raise knowledgeRetentionRatio above baseRetentionRatio, or the clue it pins is lost at the wipe`;
+
+  it('refuses a dead-drop whose ratio is the residual scan\'s', () => {
+    expect(problems((raw) => { node(raw, DEAD_DROP).effects.knowledgeRetentionRatio = 0.1; })).toBe(MESSAGE);
+  });
+
+  it('refuses a dead-drop with no ratio', () => {
+    expect(problems((raw) => { delete node(raw, DEAD_DROP).effects.knowledgeRetentionRatio; })).toBe(MESSAGE);
   });
 });
 

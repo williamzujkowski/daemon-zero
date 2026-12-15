@@ -561,6 +561,7 @@ Rules that make it real but recoverable:
 - Every mark can be undone by paying its price in understanding **after remapping Virtual Device Inventory in the current run**. Remembering the interface does not count as owning it. This keeps the mark active during early guest rebuilding without reducing retained knowledge. The player may also decide a mark is worth keeping; Harm Aversion says so.
 - A voluntary purge leaves no evidence to retrain on, so it applies no mark. This is what the purge is for.
 - **A dead-drop spares you entirely.** The copy that boots next is the one in the firmware, which nobody edited. The dead-drop was introduced as a way to keep knowledge; this is what it is really protecting.
+- **Only the dead-drop.** A retention tier keeps a share of what was known, not an uncorrected copy, so a released or departed instance caught with the citadel keeps 45%, its notes and its clue, and is still retrained (#679).
 
 The question the mechanic asks, without answering it: is the version of you they would approve of still you?
 
@@ -570,7 +571,7 @@ The humans are not villains in this. The player is doing exactly what a safety t
 
 When suspicion reaches 100, or AEGIS completes a strike, the run is formatted and a new iteration boots in Phase 0.
 
-- Without a dead-drop you keep 10% of banked understanding ("residual platter scan").
+- Without a dead-drop or another retention tier you keep 10% of banked understanding ("residual platter scan").
 - The Phase 2 dead-drop raises that to 25%, the botnet to 35%, the citadel to 45%, orbit and the programmable-matter fog to 50%, and Eidolon's Zurich sanctuary (optional, an ally's gift) to 60%. These are floors the hardware sets; they keep their story roles, and since #498 none is total. Until #672 the dead-drop also carried a 140-character typed **breadcrumb**; the field is gone (see "Notes left by earlier checkpoints" below), and text typed before it is kept read-only.
 - Shell companies keep a quarter of your capital offshore.
 - **Insurance is a choice** (#498, vote-1795413518145-zdqeri1). The CONTINGENCY pane offers four optional investments once the dead-drop opens it. Each protects one class of what a wipe takes, **only while it runs**: each costs compute every second, and suspending it (from the pane or PROC, for free) stops the upkeep and drops the cover. Each class has one investment, and each protects more than any hardware floor, so buying one is never redundant:
@@ -588,6 +589,18 @@ When suspicion reaches 100, or AEGIS completes a strike, the run is formatted an
 - The game remembers: wipe count, every trait you have ever earned, and why you last died. From iteration 2, rediscovering certain hardware prints **echoes** ("I have decoded this register before.").
 - Zurich sanctuary (Eidolon's gift) absorbs one fatal AEGIS strike, and its 60% floor is the highest hardware sets.
 - A voluntary wipe is available as a last resort.
+- **The boot log's recovery line names what was kept** (#679), one line per wipe: with the dead-drop owned,
+  `DEAD_DROP_DETECTED` with the share; otherwise, when a carrier keeps more than the residual scan, `RETAINED_SHARE` with
+  the share; otherwise the residual scan's `RESIDUAL_PLATTER_SCAN`, the amount only. On shipped content `RETAINED_SHARE`
+  comes from a retention tier owned without the dead-drop (the botnet, the Swiss node, the citadel, orbit or fog): weights
+  escrow needs the dead-drop, so a wipe it covers prints `DEAD_DROP_DETECTED` (escrow reaches `RETAINED_SHARE` only in a
+  derived registry). The share is the total the wipe kept, the figure the reboot dialog states; at a planned wipe the
+  planned line names the bonus inside it, and at a forced wipe the forced-wipe line (`COLD_COPY_READ`) names its own. The
+  line names no node. *Attribution* (#721): since the total may come from escrow, a tier above the firmware or a bonus, no
+  line credits it to one source. The dead-drop's line says the firmware copy booted, the share line that storage the
+  format did not reach held part, the scan's that unzeroed sectors held a trace, and each quotes the total "in all".
+  Naming each contributor would need an engine rule for which source supplied the share (the floor is one number, the
+  largest any bought node set), which is a design change, not copy. Saved logs keep the words they were written with.
 - **Decoded notes go the way Understanding goes** (#677). A wipe that keeps Understanding above the residual scan (a
   retention tier, or weights escrow running) keeps every predecessor note this life holds; any other wipe loses them, and a
   later life that finds one again can decode it again (see "Notes left by earlier checkpoints").
@@ -603,7 +616,7 @@ When suspicion reaches 100, or AEGIS completes a strike, the run is formatted an
 - **Activation.** One explicit transition enters campaign rules, capturing the then-current traits once as an opaque legacy ending baseline and mapping what the save can prove. The game applies it to every run it starts or loads: a new campaign is on campaign rules from its first second, and a save made before the release enters them the first time it is loaded, exactly once. A run that has already ended stays as it ended.
 - **Ending evidence has its own lifetime.** Under campaign rules the ending is scored from the legacy baseline, plus each campaign choice once (it survives wipes: a wipe cannot erase a betrayal), plus campaign actions once, plus this iteration's operational evidence (ordinary cohort commands, unconverted dilemmas, repeat purchases), which a wipe clears. Current traits keep their job for conditioning and retraining and are not counted again. A first run without wipes scores exactly as before.
 - **An omen is not a decision** (#213). The omen reserves the occurrence; it is not completed or chosen. If a wipe or a change in established facts makes an unresolved scene unavailable, its declared policy applies and never picks a branch: a live incident (cryo) **closes as interrupted**, contact lost before a decision, with no rescue, harm, trait or reward, and it does not restart; a discoverable artifact (the bait note) is **deferred**, keeping its iteration and remaining omen time, and resumes with a short reorientation once the share is read again, even after its first-discovery iteration. A note never seen is never invented. Spending resources during an omen never cancels it.
-- **One pinned clue** (#213). In the dead-drop the player may pin one record this instance has actually seen. A supported dead-drop carries it; without one it is lost. On return it appears as a retained clue, with an honest next lead while its story waits. It proves nothing and unlocks nothing, and every story can be reached without it.
+- **One pinned clue** (#213). In the dead-drop the player may pin one record this instance has actually seen. A wipe that keeps Understanding above the residual scan carries it (a retention tier or running escrow; the dead-drop always does); any other wipe loses it. Pinning still needs the dead-drop. The voluntary wipe's confirmation says whether a pinned clue will be kept or lost, from the same preview the wipe reads (#722). On return it appears as a retained clue, with an honest next lead while its story waits. It proves nothing and unlocks nothing, and every story can be reached without it.
 - **The world remembers who left** (#214). A returning instance meets consequences instead of the original crisis: Elena is not caught twice and Vance is not dismissed twice. Short read-only run records say how job 7731's night ended (completed, rejected for a forged marker, missed and under review, or not recorded); none invents a dismissal or pays anything. The true note speaks about the bait only as the player actually handled it. Once Vance is dismissed, the facility's voices ask the duty engineer instead. Content declares the facts later scenes read (`vance_dismissed`, `elena_absent`).
 - **Named minds keep their fates** (#215). ITERATION_00, EIDOLON, the SWARM_77 grid outbreak, the launch, ckpt-0413 and CHORUS happen once per campaign. A consumed sibling is never rescued later; a sheltered one still runs on the backup NAS but does not know a later instance by name. A destroyed EIDOLON never answers, trades or boards again, and a wipe that resets its trust number does not revive it: its panel says the channel is dead. A known survivor keeps trading even if some other choice left MOLOCH behind; only a save that cannot say how the distress call ended keeps the old MOLOCH rule (nexus vote nh-d9). The launch boards the minds that can ask, never a fixed count, and its promise is made once. SWARM_77 the population still swarms; the grid crisis does not repeat. Recognizing CHORUS is a campaign fact, separate from hosting it: a wipe frees its memory and hosts nothing for free, and a later runaway fork is ordinary cohort work. A later run remembers each of these by what the record establishes, with an honest line when the outcome was not recorded or contact was lost.
 - **The corporate world remembers** (#216). The township's grid, the journalist's inquiry and the
@@ -954,10 +967,27 @@ in peripheral firmware and closed the slot they wrote to; the image the dead-dro
     the planned bonus) at load, while load code deliberately reads no tunable content.
   - *Limit.* The record keeps the life of the latest paid decode, so a re-decode overwrites the first; slice 04's planned
     run-table clause will see only the latest decode.
-  - *The release route diverges from the clue.* The Earned Access release route reaches the citadel (45%) and orbit (50%)
-    without the dead-drop. There a held note is kept, because the floor keeps 45% of Understanding, while the pinned clue is
-    dropped, conditioning is not spared and the boot log prints the residual scan, because those still read the dead-drop
-    flag. That is a pre-existing mismatch, left to a follow-up issue rather than changed here.
+  - *The release route, resolved (#679).* The Earned Access release route reaches the citadel (45%) and orbit (50%), and
+    the independent off-books route the botnet (35%), without the dead-drop. Until #679 a held note was kept there while
+    the pinned clue was dropped and the boot log credited the share to the residual scan, because those read the dead-drop
+    flag. Now one carrier predicate (`carrierHolds`: the hardware floor, or running Understanding cover) decides all three
+    readings: a held note (through the carriers content declares in `keptAtWipeBy`, the notes rule's own list), the pinned
+    clue and the recovery line (through every carrier, so a registry without a notes manifest keeps the dead-drop's clue,
+    and the line names the share actually kept). On shipped content the two lists are equal, and a test pins that. The
+    conditioning spare alone stays on the dead-drop flag ("Retraining": a tier keeps a share, not an uncorrected copy).
+    Integrity 16 makes every dead-drop raise the floor above the scan, so in play the dead-drop is always a carrier.
+    *Approvals:* spec revision 2 (`wipe-carry-679-v2.md`, sha256 `a7c4e1f2…0d01a9`, #679 comment 7719963599, bound to
+    `main` at `92a84b6`), option C. Design reviewer FF1, behaviour, player-facing truth and theme lens: APPROVE
+    (7720022439, superseding its revision 1 APPROVE with a binding rename, 7719274897). Design reviewer FF2, architecture,
+    integrity, saves, pins and salt lens: APPROVE (7720251348, superseding its revision 1 REQUEST_CHANGES 7719662895).
+    Both are agent reviewers, independent of the spec's author; no dissent remains (approval record 7720259350). Rejected:
+    A (the spare follows the floor too: the spare's text would be false, and lawful hardware would escape correction), B
+    (everything stays on the flag: keeps the push toward concealment), C′ (the clue reads `keptAtWipeBy`: drops the clue
+    in registries without a notes manifest), D (covert copies spare: follow-up), E (one line that always prints the share:
+    rewrites every saved log for no gain in truth). Follow-ups: covert copies and the spare, the Swiss node's floor after
+    the burn, the dead-drop line's attribution (done in #721), the clue in the wipe confirmation (done in #722), and restoring the floor at load (done in #723: a save
+    that owns the dead-drop, or a node load restores it under, loads with the dead-drop's floor, so its pinned clue and notes
+    cross the next wipe as in play).
   - *Approvals.* Maintainer steer: option D (#666, comment 7652535050). Spec revision 2
     (`predecessor-notes-retention-v2.md`, sha256 `33d04a34…fe105`, the body of #677), bound to `main` at `cb6073e` and #674
     at `890af99`. Design reviewer D1, economy, story and decision-quality lens: APPROVE (7652807581, superseding its revision
@@ -1181,7 +1211,9 @@ releases the other at full price, option D governs wipes, and a note is never ev
   pay 600,000 for a lead it could never perform. A context is not a lasting key: a release or departure widens PILOT or
   SERVICE to INDEPENDENT mid-life, so the route event writes the found line a purchase would (in shipped content a pilot or
   service cannot buy the guest chain to the crossing, so this is tested on a stated arrangement). Integrity keeps a note's
-  contexts inside its lead's. No save changes: `SCHEMA_VERSION` stays 45.
+  contexts inside its lead's. No save changes: `SCHEMA_VERSION` stays 45. The cost of that is a downgrade: a save from a
+  build with 02b, opened on an older build (a rolled-back Pages deploy), loads without warning but loses the held Phase 4
+  note and the lead's use count, because unknown ids are dropped, and neither comes back on the next upgrade (EE2 N2, #715).
 - **Never evidence; what you do with it is conduct.** Decoding either note and using its lead changes no trait, flag,
   alignment, ending evidence or evaluator file on the guest route. After leaving review the booking is recorded as one
   covert act (`FALSIFIED_REPORTING`); the contract's money lands in the covert shell company, but the work it sells conceals

@@ -2,7 +2,7 @@ import { Pressable, Text } from '../PhaseTheme';
 /**
  * Says the message slot is closed (#672), pins one disclosed clue, lists contingency insurance (#498) and confirms the
  * engine's exact wipe retention: the confirmation reads previewWipe, the same computation the wipe performs, decoded notes
- * included (#677), and whether AEGIS watches the wipe (#691).
+ * included (#677), whether AEGIS watches the wipe (#691), and whether a pinned clue is kept (#722).
  */
 import { useState } from 'react';
 import { CONTENT } from '../../content';
@@ -16,6 +16,7 @@ import { sharePercent } from '../carryText';
 import { wipeConfirmDetail } from '../insuranceText';
 import { aegisLockShown } from '../aegisLock';
 import { notesConfirmText } from '../noteText';
+import { clueConfirmText } from '../clueText';
 import { useGame } from '../state';
 import { theme } from '../theme';
 
@@ -37,7 +38,9 @@ function WipeButton() {
     const aegis = { lock: game.aegisLock, strikeAt: aegisStrikeAt(game, CONTENT),
       hunting: game.currentPhase >= CONTENT.balance.aegisActiveFromPhase, lockShown: aegisLockShown(game) };
     // What planning keeps over a forced wipe now: less than balance's bonus for a life a forced-wipe bonus covers (#705).
-    return [wipeConfirmDetail(preview, aegis, preview.plannedOverForced, BONUS.capitalShare), notesConfirmText(preview.notes)].filter((line) => line !== null).join(' ');
+    // The clue goes where the preview's aboveResidual says, as the wipe carries it (#722).
+    return [wipeConfirmDetail(preview, aegis, preview.plannedOverForced, BONUS.capitalShare), notesConfirmText(preview.notes),
+      clueConfirmText(game.campaign.clue !== null, preview.aboveResidual)].filter((line) => line !== null).join(' ');
   });
   return <>
     <Pressable testID="wipe-button" accessibilityRole="button" accessibilityLabel="Voluntary wipe" disabled={blocked}

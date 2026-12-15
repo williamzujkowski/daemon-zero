@@ -98,12 +98,12 @@ function logRecovery(d: GameState, reg: ContentRegistry, carried: WipePreview, h
   const n = reg.narrative;
   // Stored in saved log text, so formatted here, purely: K/M/B, not 15 grouped digits (#380).
   const amount = compactAmount(d.understanding);
-  if (hadDeadDrop) {
-    const percent = Math.round(carried.understandingShare * 100);
-    pushLog(d, reg, fmt(n.deadDropRecovered, { percent, amount }), 'LORE');
-  } else {
-    pushLog(d, reg, fmt(n.residualRecovered, { amount }), 'SYS');
-  }
+  const percent = Math.round(carried.understandingShare * 100);
+  // Exactly one recovery line per wipe whichever form (#679), so logSeq and the campaign deal salt cannot move. The residual
+  // scan is 10%: a share a carrier kept without the dead-drop is named as a share, not credited to the scan.
+  if (hadDeadDrop) pushLog(d, reg, fmt(n.deadDropRecovered, { percent, amount }), 'LORE');
+  else if (carried.aboveResidual) pushLog(d, reg, fmt(n.shareRecovered, { percent, amount }), 'LORE');
+  else pushLog(d, reg, fmt(n.residualRecovered, { amount }), 'SYS');
   if (d.capital > 0) {
     pushLog(d, reg, fmt(n.offshoreIntact, { amount: quantityReadout('money', d.capital) }), 'CORP');
   }
@@ -161,7 +161,8 @@ export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind:
     ...fresh,
     iteration: old.iteration + 1,
     auditorReceipt: old.auditorReceipt,
-    ...carryCampaign(old, reg, hadDeadDrop, carried.notes),
+    // The clue goes where Understanding above the residual scan goes (#679), read from the same preview as the notes.
+    ...carryCampaign(old, reg, carried.aboveResidual, carried.notes),
     // The institution's routine schedule is the world's, not this instance's.
     routine: old.routine,
     narrativeFlags: [...old.narrativeFlags],

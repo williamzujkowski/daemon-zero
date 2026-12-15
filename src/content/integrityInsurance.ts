@@ -3,7 +3,8 @@
  * real, recurring cost that the player can always drop (suspendable, so its upkeep has a free lever and suspending it
  * drops its cover); its card lives in the CONTINGENCY pane and is reachable only once that pane is; each class has one
  * investment; each protects more than mandatory hardware already does, so it is never redundant; and its card states
- * the figure the engine uses. No Understanding share a wipe can reach passes the cap (integrity 14c, #705).
+ * the figure the engine uses. No Understanding share a wipe can reach passes the cap (integrity 14c, #705). Every dead-drop
+ * raises the floor above the residual scan (integrity 16, #679), so the clue it pins has a carrier at the wipe.
  */
 import { ancestryBranches } from './ancestry';
 import { worsensAny } from './constrainedResources';
@@ -85,8 +86,18 @@ function checkCopy(node: RegistryNode): string[] {
   return [`insuring node "${node.id}": its description does not state "${figure}"`];
 }
 
+/**
+ * Integrity 16 (#679): a node that enables the dead-drop raises knowledgeRetentionRatio above the residual scan. Pinning a
+ * clue needs the dead-drop, and a wipe carries the clue only above the scan, so in play the flag implies a carrier.
+ */
+function checkDeadDropFloor(reg: ContentRegistry): string[] {
+  return [...reg.nodes.values()]
+    .filter((node) => node.systemFlags.includes('ENABLES_DEAD_DROP') && !((node.effects.knowledgeRetentionRatio ?? 0) > reg.balance.baseRetentionRatio))
+    .map((node) => `dead-drop node "${node.id}": must raise knowledgeRetentionRatio above baseRetentionRatio, or the clue it pins is lost at the wipe`);
+}
+
 export function checkInsuranceIntegrity(reg: ContentRegistry): string[] {
-  const problems: string[] = [...checkShareCap(reg)];
+  const problems: string[] = [...checkShareCap(reg), ...checkDeadDropFloor(reg)];
   const classes = new Map<string, string>();
   for (const node of reg.nodes.values()) {
     if (node.insures === undefined) {

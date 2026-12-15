@@ -48,7 +48,8 @@ export const PredecessorNoteSchema = z.discriminatedUnion('payload', [
 /**
  * What keeps a held note at a wipe (#677): the mechanisms that keep Understanding above the residual scan. HARDWARE_FLOOR
  * is an owned node's knowledgeRetentionRatio above balance's baseRetentionRatio; UNDERSTANDING_COVER is a running
- * contingency investment that insures Understanding. Never ids, so content names a mechanism, not a node.
+ * contingency investment that insures Understanding. Never ids, so content names a mechanism, not a node. Since #679 this
+ * is every wipe carrier's enum, not only the notes': the pinned clue and the recovery line read all of it (carrierHolds).
  */
 export const NoteKeeperSchema = z.enum(['HARDWARE_FLOOR', 'UNDERSTANDING_COVER']);
 

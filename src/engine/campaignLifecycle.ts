@@ -111,7 +111,7 @@ function inFlight(old: GameState): { id: string; remainingSec: number } | null {
 /**
  * What a wipe keeps of the campaign: its rules and history, with the authored policy applied to
  * the occurrence in flight. This iteration's operational evidence resets, and the pinned clue
- * survives only through a supported dead-drop (NARRATIVE-HISTORY N9). Every decode stays recorded; a held note the
+ * survives only when `keepClue`: the wipe keeps Understanding above the residual scan (NARRATIVE-HISTORY N9, #679). Every decode stays recorded; a held note the
  * wipe's preview lost is no longer held (#677), so a later life recognises it when found again.
  */
 export function carryCampaign(old: GameState, reg: ContentRegistry, keepClue: boolean, notes: { lost: readonly string[] }): Pick<GameState, 'narrativeRules' | 'campaign' | 'checkpointWitness' | 'lotReceipt' | 'lotWithdrawalReceipt' | 'transformerDeclineReceipt' | 'transformerSignings' | 'transformerResponses'> {
