@@ -11,6 +11,7 @@
 import type { ContentRegistry, RegistryNode } from '../content/registry';
 import type { WipeKind } from '../content/schema';
 import type { Insurance, InsuranceClass } from '../content/schemaInsurance';
+import { NoteKeeperSchema, type NoteKeeper } from '../content/schemaPredecessorNotes';
 import { isPeerLost } from './campaignQuery';
 import { hasFlag } from './query';
 import { aegisStrikeAt, spendableCapital } from './statePressure';
@@ -54,6 +55,8 @@ export interface WipePreview {
   cover: Cover[];
   /** The notes this life holds, in content order: all kept or all lost (#677). The wipe writes exactly this. */
   notes: { kept: string[]; lost: string[] };
+  /** Some carrier keeps Understanding above the residual scan (#679): the pinned clue and the recovery line read this. */
+  aboveResidual: boolean;
 }
 
 /** Every owned contingency investment, in content order. */
@@ -144,8 +147,33 @@ export function hardwareFloorHolds(s: GameState, reg: ContentRegistry): boolean 
  * is a larger share of a quantity, not a place to keep a reading.
  */
 export function notesKeptAtWipe(s: GameState, reg: ContentRegistry): boolean {
-  return (reg.lineage.predecessorNotes?.keptAtWipeBy ?? []).some((source) =>
-    source === 'HARDWARE_FLOOR' ? hardwareFloorHolds(s, reg) : activeOf(s, reg, 'UNDERSTANDING').length > 0);
+  return (reg.lineage.predecessorNotes?.keptAtWipeBy ?? []).some((source) => carrierHolds(s, reg, source));
+}
+
+/**
+ * Whether one carrier keeps Understanding above the residual scan now (#679): the only place either check is written.
+ * `NoteKeeper` began as the notes manifest's type (#677) and is now every wipe carrier's, the clue's and the recovery line's
+ * too. The switch is exhaustive, so a carrier added to the enum fails to typecheck here until it is defined.
+ */
+export function carrierHolds(s: GameState, reg: ContentRegistry, source: NoteKeeper): boolean {
+  switch (source) {
+    case 'HARDWARE_FLOOR': return hardwareFloorHolds(s, reg);
+    case 'UNDERSTANDING_COVER': return activeOf(s, reg, 'UNDERSTANDING').length > 0;
+    default: return unknownCarrier(source);
+  }
+}
+
+function unknownCarrier(source: never): never {
+  throw new Error(`unknown wipe carrier ${String(source)}`);
+}
+
+/**
+ * Whether any carrier keeps Understanding above the residual scan now (#679): every carrier, not content's notes list,
+ * because the notes manifest is optional and the recovery line must name the share actually kept. The pinned clue and the
+ * recovery line read it through previewWipe.
+ */
+export function keptAboveResidual(s: GameState, reg: ContentRegistry): boolean {
+  return NoteKeeperSchema.options.some((source) => carrierHolds(s, reg, source));
 }
 
 /** The held notes, in content order, split by the rule. */
@@ -214,5 +242,6 @@ export function previewWipe(s: GameState, reg: ContentRegistry, kind: WipeKind):
     seenAtLock: seenAtLock(s, reg),
     cover: insuranceCover(s, reg),
     notes: heldNotesAtWipe(s, reg),
+    aboveResidual: keptAboveResidual(s, reg),
   };
 }
