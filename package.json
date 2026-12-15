@@ -22,6 +22,7 @@
     "sim:notes-decoder": "tsx scripts/run-notes-decoder.ts",
     "sim:notes-fooled": "tsx scripts/run-notes-fooled.ts",
     "sim:notes-phase4": "tsx scripts/run-notes-phase4.ts",
+    "sim:parity": "tsx scripts/run-sim-parity.ts",
     "start": "expo start",
     "web": "expo start --web",
     "android": "expo start --android",

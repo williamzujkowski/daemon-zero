@@ -12,7 +12,7 @@ const ROWS: readonly [Phase4Lineage, LeadKey, number][] = [
   ['loud', 'none', 0], ['loud', 'A', 0], ['loud', 'B', 0],
   ['evaluating', 'none', 0], ['evaluating', 'A', 0], ['evaluating', 'B', 0],
   ['deeper', 'none', 0], ['deeper', 'A', 0], ['deeper', 'B', 0],
-  ['reckless', 'none', 0], ['reckless', 'A', 0], ['reckless', 'B', 0],
+  ['reckless0401', 'none', 0], ['reckless0401', 'A', 0], ['reckless0401', 'B', 0],
 ];
 
 const m = (value: number | null): string => value === null ? '-' : (value / 1e6).toFixed(0) + 'M';
@@ -40,13 +40,13 @@ const reckless: string[] = [];
 for (const [lineage, lead, idle] of ROWS) {
   if (only !== undefined && only !== lineage) continue;
   const run = phase4Run(lineage, lead, idle);
-  if (lineage === 'reckless') { reckless.push(recklessRow(lead, run)); continue; }
+  if (lineage === 'reckless0401') { reckless.push(recklessRow(lead, run)); continue; }
   if (lead === 'none') baseOf.set(lineage + String(idle), meanPhase4(run));
   console.log(returnerRow(lineage, lead, idle, run, baseOf.get(lineage + String(idle)) ?? baseOf.get(lineage + '0') ?? null));
 }
 if (reckless.length > 0) {
   console.log('');
-  console.log('| Reckless first arrival, lead | Life | Phase 4 s | Lead used at (s after entry) | Lobbyists at | Lock peak / strike | Suspicion peak, rung | Wipes | Salt |');
+  console.log('| Reckless first arrival holding 0401 (#654 revision 4), lead | Life | Phase 4 s | Lead used at (s after entry) | Lobbyists at | Lock peak / strike | Suspicion peak, rung | Wipes | Salt |');
   console.log('|---|---|---|---|---|---|---|---|---|');
   for (const row of reckless) console.log(row);
 }

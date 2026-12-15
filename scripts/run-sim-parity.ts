@@ -1,0 +1,84 @@
+/**
+ * Deal parity rows: `pnpm sim:parity` (#654). Plays GREEDY for the sim budget with the campaign's deal salt forced even
+ * and forced odd, under legacy and campaign rules and in the original game, and prints the commit it ran at with each
+ * run's final phase, wipes and Phase 3 time. Then #713's reckless first arrival holding 0401 (#654 revision 4, MM1-R4-A1),
+ * with no lead, B and A, at its natural salt and at the opposite parity: whether its rankings hold at both. Report only: no
+ * gate and no spec reads it; docs/BALANCE.md records the rows.
+ */
+import { execFileSync } from 'node:child_process';
+import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT } from '../src/content';
+import type { ContentRegistry } from '../src/content/registry';
+import { activateCampaignRules } from '../src/engine/campaign';
+import { createInitialState, type GameState } from '../src/engine/state';
+import { SIM_BUDGET_SEC } from '../src/engine/sim/gates';
+import { runHeadlessSim, type SimReport } from '../src/engine/sim/headlessSim';
+import { firstArrival, phase4Run, type LeadKey, type Phase4Run } from '../tests/notes-phase4-policies';
+
+/** The commit the rows were taken at, or what the environment says when there is no repository (a tarball copy). */
+function commit(): string {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return process.env.GITHUB_SHA ?? 'unknown (no git repository)';
+  }
+}
+
+/** A new game under `rules`, admitted the way the app store admits it, with the salt set before the first deal. */
+function start(reg: ContentRegistry, rules: 'legacy' | 'campaign', salt: number): GameState {
+  let state = createInitialState(reg);
+  if (rules === 'campaign') {
+    const result = activateCampaignRules(state, reg);
+    if (!result.ok) throw new Error(`campaign rules did not activate: ${result.reason}`);
+    state = result.state;
+  }
+  return { ...state, campaign: { ...state.campaign, observation: { ...state.campaign.observation, salt } } };
+}
+
+function row(label: string, even: SimReport, odd: SimReport): string {
+  const cell = (r: SimReport): string => {
+    const phase3 = r.phaseReachedAtSec[3];
+    return `${String(r.wipes)} wipes, Phase 3 at ${phase3 === undefined ? '-' : (phase3 / 60).toFixed(1) + ' min'}, ends Phase ${String(r.finalPhase)}`;
+  };
+  return `| ${label} | ${cell(even)} | ${cell(odd)} |`;
+}
+
+const RUNS: readonly [string, ContentRegistry, 'legacy' | 'campaign'][] = [
+  ['Legacy', CONTENT, 'legacy'],
+  ['Campaign', CONTENT, 'campaign'],
+  ['Original, legacy', buildRegistry(ORIGINAL_RAW_CONTENT), 'legacy'],
+];
+
+/** The #713 rankings on one parity's three runs: B's lobbyists earlier and lock lower than no lead's, A's Phase 4 longer than B's. */
+function rankings(runs: Record<LeadKey, Phase4Run>): string {
+  const [none, forged, honest] = [firstArrival(runs.none), firstArrival(runs.B), firstArrival(runs.A)];
+  if (none === undefined || forged === undefined || honest === undefined) return 'no life reached Phase 4: the rankings do not apply';
+  const holds = (forged.lobbyistsAt ?? Infinity) < (none.lobbyistsAt ?? Infinity) && forged.lockPeakShare < none.lockPeakShare && honest.phase4Sec > forged.phase4Sec;
+  const cell = (life: NonNullable<typeof none>): string => `${String(life.phase4Sec)} / ${life.lobbyistsAt?.toFixed(1) ?? '-'} / ${life.lockPeakShare.toFixed(3)}`;
+  return `${cell(none)} | ${cell(forged)} | ${cell(honest)} | life ${String(none.life)}, ${String(runs.none.wipes)} wipes | ${holds ? 'all hold' : 'BROKEN'}`;
+}
+
+function reckless0401(salt?: number): Record<LeadKey, Phase4Run> {
+  const runs = { none: phase4Run('reckless0401', 'none', 0, salt), B: phase4Run('reckless0401', 'B', 0, salt), A: phase4Run('reckless0401', 'A', 0, salt) };
+  // A preset salt must survive campaign activation, or the forced row would silently be the natural one.
+  if (salt !== undefined && Object.values(runs).some((run) => run.salt !== salt)) throw new Error(`forced salt ${String(salt)} did not hold`);
+  return runs;
+}
+
+const started = performance.now();
+console.log(`GREEDY, ${String(SIM_BUDGET_SEC / 3600)} h, deal salt forced, at ${commit()}\n`);
+console.log('| Run | Even (salt 0) | Odd (salt 1) |');
+console.log('|---|---|---|');
+for (const [label, reg, rules] of RUNS) {
+  const [even, odd] = [0, 1].map((salt) => runHeadlessSim(reg, { strategy: 'GREEDY', maxSimSec: SIM_BUDGET_SEC, initialState: start(reg, rules, salt) }));
+  if (even === undefined || odd === undefined) throw new Error('both parities must run');
+  console.log(row(label, even, odd));
+}
+const natural = reckless0401();
+const salt = natural.none.salt ?? 0;
+console.log('\n#713 reckless first arrival holding 0401, no escrow (Phase 4 s / lobbyists s / lock peak share):\n');
+console.log('| Salt | No lead | B (0411) | A (0405) | First arrival | Rankings |');
+console.log('|---|---|---|---|---|---|');
+console.log(`| natural ${String(salt)} (${salt % 2 === 0 ? 'even' : 'odd'}) | ${rankings(natural)} |`);
+const opposite = (salt + 1) % 2;
+console.log(`| forced ${String(opposite)} (${opposite === 0 ? 'even' : 'odd'}) | ${rankings(reckless0401(opposite))} |`);
+console.log(`\nsimulated in ${((performance.now() - started) / 1000).toFixed(1)} s of wall time (report only, not a gate)`);
