@@ -166,8 +166,13 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
+      # The same install, bounded: one apt download of the system libraries took 647 s on main 8c3e515 (median 17 s, the
+      # next worst of 280 was 89 s). Each attempt gets 180 s and a timed-out or failed one is retried once, after finishing
+      # any package configuration the kill interrupted (#669).
       - name: Install E2E browser
-        run: pnpm exec playwright install --with-deps chromium
+        env:
+          RETRY_BEFORE: sudo dpkg --configure -a
+        run: bash scripts/retry-with-timeout.sh 180 2 pnpm exec playwright install --with-deps chromium
 
       - name: Production web E2E
         run: make e2e E2E_ARGS="--shard=${{ matrix.shard }}/4"
@@ -212,8 +217,13 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
+      # The same install, bounded: one apt download of the system libraries took 647 s on main 8c3e515 (median 17 s, the
+      # next worst of 280 was 89 s). Each attempt gets 180 s and a timed-out or failed one is retried once, after finishing
+      # any package configuration the kill interrupted (#669).
       - name: Install E2E browser
-        run: pnpm exec playwright install --with-deps chromium
+        env:
+          RETRY_BEFORE: sudo dpkg --configure -a
+        run: bash scripts/retry-with-timeout.sh 180 2 pnpm exec playwright install --with-deps chromium
 
       - name: GitHub Pages production web E2E
         run: make e2e-pages E2E_ARGS="--shard=${{ matrix.shard }}/3"
