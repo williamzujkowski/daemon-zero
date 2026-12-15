@@ -36,15 +36,28 @@ export function findOpen(s: Pick<GameState, 'currentPhase'>, dilemma: Dilemma, r
   return deck === undefined || s.currentPhase === deck.phaseId;
 }
 
+/** 2^32: even, so the bound keeps every clock's parity, and far above any clock a real lineage reaches (#654). */
+const SALT_MODULUS = 2 ** 32;
+
+/**
+ * The salt the first deal sets (#654 revision 3): the simulated clock quantised to the tick rate, bounded so every
+ * clock the loader accepts gives a salt the save can hold, and 0 when the product is not finite. Log text cannot move it.
+ */
+function clockSalt(d: GameState, reg: ContentRegistry): number {
+  const raw = Math.round(d.simTimeSec * reg.balance.tickHz);
+  return Number.isFinite(raw) ? raw % SALT_MODULUS : 0;
+}
+
 /**
  * Draft-only, when an omen is reserved. Deals the whole deck of a find once per iteration, from saved conduct alone,
  * so the answer is fixed before anything is presented and a reload cannot change it. The first deal of a campaign
- * sets the salt from the log sequence (#671): saved, so a replay deals the same, and set once, so it survives wipes.
+ * sets the salt from the simulated clock (#671, #654): saved, so a replay deals the same, and set once, so it survives
+ * wipes and a later change to the tick rate.
  */
 export function reserveDeal(d: GameState, dilemma: Dilemma, reg: ContentRegistry): void {
   const deck = reg.observation.decks.get(reg.observation.finds.get(dilemma.id)?.deck ?? '');
   if (deck === undefined || Object.hasOwn(d.observation.deals, deck.id)) return;
-  const record = { ...d.campaign.observation, salt: d.campaign.observation.salt ?? d.logSeq };
+  const record = { ...d.campaign.observation, salt: d.campaign.observation.salt ?? clockSalt(d, reg) };
   d.campaign = { ...d.campaign, observation: record };
   const planted = dealPlanted(deck.members, deck.plantedCount, d.iteration, record.salt, record.history[deck.id] ?? []);
   d.observation = { deals: { ...d.observation.deals, [deck.id]: planted } };
