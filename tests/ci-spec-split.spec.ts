@@ -55,6 +55,7 @@ describe('the CI spec split', () => {
     const [checks, unit] = [job('checks', 'unit'), job('unit', 'unit-coverage')];
     expect(unit).toContain("VITEST_SHARD_RUN: '1'");
     expect(unit).toContain('--shard=${{ matrix.shard }}/3');
+    expect(unit).not.toContain('VITEST_CHECKS_RUN');
     expect(checks).toMatch(/VITEST_CHECKS_RUN: '1'\n\s+run: pnpm exec vitest run\n/);
     expect(checks).not.toContain('VITEST_SHARD_RUN:');
   });
