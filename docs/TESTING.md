@@ -1055,7 +1055,7 @@ not reach the browser.
 | --- | --- | --- |
 | `make e2e` | project `audio`: the control, the duck/speech measurements and the transitions (`*.audio.ts`), once, at 390x844 | 10 cases, 53 s of test time across two workers |
 | `make e2e-audio` | the same plus every phase score and every loop seam (`*.audio-full.ts`) | 22 cases, about 1 min |
-| `make test` | `tests/audio-dsp.spec.ts`, `tests/audio-assets.spec.ts` | about 7 s |
+| `make test` | `tests/audio-dsp.spec.ts`, `tests/audio-assets.spec.ts` (in CI, the second runs in the `checks` job) | about 7 s |
 
 The `audio` project launches Chromium with `--autoplay-policy=no-user-gesture-required` so the
 capture context can exist before the first press and catch a score's first samples. The app
@@ -1373,9 +1373,15 @@ tests with coverage, balance sim, production web export, dependency audit,
 secret scan, vulnerability scan and SBOM. It also runs `make e2e`
 and `make e2e-pages`; these browser suites are separate from
 `make verify-full`. They run as parallel jobs:
-- `checks`: `make verify` without its unit suite (`make typecheck lint validate sim build-web`), security scans, SBOM;
-- `unit (1/3)` to `unit (3/3)`: the unit suite split with Vitest's `--shard`, each writing its results and coverage to a
-  blob report with `VITEST_SHARD_RUN=1`, which leaves the coverage thresholds out of a run that sees a third of the code.
+- `checks`: `make verify` without its unit suite (`make typecheck lint validate sim build-web`), then the two unit specs
+  whose time goes to a subprocess, `tests/production-export.spec.ts` (a three-platform Metro export) and
+  `tests/audio-assets.spec.ts` (ffmpeg), without coverage (`VITEST_CHECKS_RUN=1 pnpm exec vitest run`; the list is
+  `CHECKS_JOB_SPECS` in `tests/shard-balance.mts`), then security scans and SBOM. Until #669 they ran in the unit shards,
+  where they took about 167 summed seconds per run without adding a covered line (compared on the PR that moved them);
+- `unit (1/3)` to `unit (3/3)`: the unit suite less those two specs, split with Vitest's `--shard`, each writing its results
+  and coverage to a blob report with `VITEST_SHARD_RUN=1`, which leaves the coverage thresholds out of a run that sees a
+  third of the code and leaves out the checks-job specs. `tests/ci-spec-split.spec.ts` asks Vitest itself which files each
+  run collects and fails unless every spec runs exactly once in CI and all of them in `make test`.
   The split is by expected run time, not Vitest's path hash (`tests/shard-balance.mts`, see "Test runtime budget"), and
   each shard uploads its blob report even when it failed, the only record of which test failed or timed out;
 - `unit coverage`: merges the three reports (`vitest run --merge-reports --coverage`), so every test result counts and
@@ -1394,8 +1400,8 @@ the browser legs were then split once more (four E2E and three Pages shards).
 Both include the `audio` project's default signal measurements (the control, the duck and the
 transitions); the per-phase ones (`make e2e-audio`) are not run by CI, and neither is
 `make e2e-remote` (see "Published build smoke check" for why). The ffmpeg-based file
-checks are: the job gets ffmpeg from the mise toolchain (cached), and those checks fail rather
-than skip under `CI`. Only a successful `main` run deploys the tested Pages export. See
+checks are, in the `checks` job: it gets ffmpeg from the mise toolchain (cached) and checks that the pinned copy is on the
+`PATH`, and those checks fail rather than skip under `CI`. Only a successful `main` run deploys the tested Pages export. See
 `.github/workflows/ci.yml` for the exact order and artifact steps.
 
 ### Test runtime budget (#505)
@@ -1417,6 +1423,11 @@ allowance. It never goes inside a feature or fix commit, and it never stands in 
   registry, policy, start and budget, so a second identical run only repeats the first; a test that pins two runs
   against each other (determinism) still plays its second run itself. A state the fresh campaign passes through is a
   `moment()` of it, not a new play to that point: the two-iteration campaigns wipe at moments of the fresh one.
+  Identical worker scenarios still repeat across files (`campaignCareful` in three, `campaignMoments` in four; #669's
+  analysis lists them). They are left to repeat: each spec file runs in a fresh isolated worker and the files sharing a
+  scenario sit in different shards on different runners, so sharing a result would need a cache outside the module
+  system with a complete content key and a shard constraint co-locating the files, which is not mechanical and would couple
+  separately reviewed acceptance files. That is plan item 6 on #669, to be done on its own with that evidence.
 - **One full replay per test.** A test that needs two different full runs is two tests, so each has the whole
   allowance (`tests/sim.spec.ts` pins the original game's careful and reckless runs in their own tests).
 - **Shorter runs only where provable.** A budget is cut only where the assertion provably needs fewer simulated
@@ -1451,6 +1462,8 @@ allowance. It never goes inside a feature or fix commit, and it never stands in 
   `PARALLEL_WORKER_SPECS`: those take two or three cores each, which a weight in seconds cannot say, so they are spread
   first, no more than an even share per shard, and the rest are balanced by time. A stale figure only moves a file to another shard;
   `tests/shard-balance.spec.ts` fails on a name that no longer exists and proves every spec runs in exactly one shard.
+  A spec whose time is spent in a subprocess, outside the coverage session, can instead join `CHECKS_JOB_SPECS` and run in
+  the `checks` job, with a before-and-after comparison of the merged coverage showing it added no covered line (#669).
 - **The weights are checked against hosted measurements (#669).** `tests/shard-measurements.json` holds each spec's
   median cost in hosted CI: its collection plus its run time (tests and hooks) from the `vitest-blob-*` reports the unit
   shards upload, counting a head only if it contains the last commit that changed the spec. Collection counts because a
@@ -1593,7 +1606,7 @@ report-only row (`pnpm sim:parity`) or a probe recorded on the PR, labelled as s
 
 **The production export's limit (#660), in a commit of its own.** `tests/production-export.spec.ts` exports web, android
 and ios from the checked-out source in its setup hook, so a stale `dist/` cannot hide a development-hook leak; it does
-not reuse the `checks` job's export, which is web only and on another runner. The export runs the expo CLI in its own
+not reuse the `checks` job's export, which is web only, although since #669 the spec runs in that job. The export runs the expo CLI in its own
 process group through `tests/export-process.ts`, outside the test worker and the coverage session. Its limit guards a
 hang and is not one of the speed allowances above. At the limit the whole group is killed and the hook fails with
 "timed out: killed at its N ms limit"; a crash fails with its exit status and log tail. Before, `spawnSync` signalled

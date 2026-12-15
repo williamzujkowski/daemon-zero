@@ -50,9 +50,17 @@ jobs:
       - name: Install dependencies
         run: make setup
 
-      # `make verify` without its unit suite, which the unit and unit-coverage jobs run sharded and gate on merged coverage.
+      # `make verify` without its unit suite, which the unit and unit-coverage jobs run sharded and gate on merged coverage,
+      # apart from the two subprocess specs in the next step.
       - name: Typecheck, lint, content, balance, web export
         run: make typecheck lint validate sim build-web
+
+      # The specs whose time goes to a subprocess (a three-platform Metro export, ffmpeg), without coverage: the unit shards
+      # leave them out (tests/shard-balance.mts, CHECKS_JOB_SPECS) and `make test` runs them with the rest (#669).
+      - name: Production export and audio file specs
+        env:
+          VITEST_CHECKS_RUN: '1'
+        run: pnpm exec vitest run
 
       - name: Security scans
         run: make security
@@ -67,7 +75,7 @@ jobs:
           path: sbom.cdx.json
           if-no-files-found: error
 
-  # The unit suite in three shards. Each records its tests and coverage in a Vitest blob report; per-shard thresholds
+  # The unit suite in three shards, less the `checks` job's two subprocess specs (VITEST_SHARD_RUN leaves them out). Each records its tests and coverage in a Vitest blob report; per-shard thresholds
   # would judge a third of the code, so VITEST_SHARD_RUN leaves them to the merged report (vitest.config.mts).
   unit:
     name: unit (${{ matrix.shard }}/3)

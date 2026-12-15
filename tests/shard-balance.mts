@@ -7,6 +7,25 @@ import { relative } from 'node:path';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
 
 /**
+ * Specs the CI `checks` job runs, not the unit shards (#669). Their time goes to a subprocess the coverage session cannot
+ * see (a three-platform Metro export, ffmpeg and ffprobe), so in a shard they only held a worker and took CPU from the
+ * specs beside it. `make test` and any run without the variables below still runs them with the rest.
+ */
+export const CHECKS_JOB_SPECS: readonly string[] = ['tests/audio-assets.spec.ts', 'tests/production-export.spec.ts'];
+
+/** Every unit spec; vitest.config.mts narrows it by the run's variables. */
+const ALL_SPECS = 'tests/**/*.spec.ts';
+
+/**
+ * The files a Vitest run collects: a unit shard (`VITEST_SHARD_RUN=1`) leaves out the checks-job specs, the `checks` job's
+ * run (`VITEST_CHECKS_RUN=1`) takes only them, and every other run takes the whole suite. `exclude` adds to Vitest's own.
+ */
+export function specSelection(env: Readonly<Record<string, string | undefined>>): { include: string[]; exclude: string[] } {
+  if (env.VITEST_CHECKS_RUN === '1') return { include: [...CHECKS_JOB_SPECS], exclude: [] };
+  return { include: [ALL_SPECS], exclude: env.VITEST_SHARD_RUN === '1' ? [...CHECKS_JOB_SPECS] : [] };
+}
+
+/**
  * Seconds each heavy spec holds a CI shard worker, collection included. First measured on #505 at full local parallelism
  * (16 threads); since #669 every figure must stay near the hosted median in tests/shard-measurements.json, which
  * tests/shard-balance.spec.ts checks. Every other spec counts as LIGHT_SPEC_SEC. These steer balance only: a stale figure
@@ -20,7 +39,6 @@ import { BaseSequencer, type TestSpecification } from 'vitest/node';
 export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim-reachable.spec.ts': 215,
   'tests/sim-cooperative.spec.ts': 212,
-  'tests/audio-assets.spec.ts': 63,
   'tests/ui-lever-reachability.spec.ts': 162,
   'tests/sim.spec.ts': 76,
   'tests/sim-assignment.spec.ts': 48,
@@ -54,9 +72,8 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/reserved-transformer.spec.ts': 21,
   // Not listed before #669, so each counted as LIGHT_SPEC_SEC and a list of new light specs could stack them beside
   // note-ghost-margin (production-export and ui-cooperative did so on PR #673: 857-871 summed seconds in its shard against
-  // 530 on main). Seconds from the merged CI coverage report of PR #676's first head, 0ef5e96, except production-export:
-  // the median of 26 hosted coverage runs on 2026-12-12 (46.8-88.3 s, a cold all-platform Metro export; #660).
-  'tests/production-export.spec.ts': 63,
+  // 530 on main). Seconds from the merged CI coverage report of PR #676's first head, 0ef5e96. production-export (63) and
+  // audio-assets (63) were listed until they moved to the `checks` job (CHECKS_JOB_SPECS above).
   'tests/cooperative-route.spec.ts': 40,
   'tests/ending-concealment.spec.ts': 38,
   'tests/ui-cooperative.spec.ts': 35,

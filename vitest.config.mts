@@ -1,6 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitest/config';
-import { BalancedShardSequencer } from './tests/shard-balance.mjs';
+import { configDefaults, defineConfig } from 'vitest/config';
+import { BalancedShardSequencer, specSelection } from './tests/shard-balance.mjs';
+
+// A unit shard leaves the `checks` job's subprocess specs out, and that job's run takes only them (tests/shard-balance.mts).
+const selection = specSelection(process.env);
 
 export default defineConfig({
   // `react-native` maps to the web build; `expo-audio` maps to a stub because the real module
@@ -22,7 +25,8 @@ export default defineConfig({
   },
   test: {
     server: { deps: { inline: [/react-native-safe-area-context/] } },
-    include: ['tests/**/*.spec.ts'],
+    include: selection.include,
+    exclude: [...configDefaults.exclude, ...selection.exclude],
     environment: 'node',
     // CI's `--shard` splits by expected run time, not by path hash, so the full-campaign specs spread out (#505).
     sequence: { sequencer: BalancedShardSequencer },
