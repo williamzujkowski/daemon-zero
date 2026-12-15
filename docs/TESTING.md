@@ -1378,13 +1378,16 @@ and `make e2e-pages`; these browser suites are separate from
   `tests/audio-assets.spec.ts` (ffmpeg), without coverage (`VITEST_CHECKS_RUN=1 pnpm exec vitest run`; the list is
   `CHECKS_JOB_SPECS` in `tests/shard-balance.mts`), then security scans and SBOM. Until #669 they ran in the unit shards,
   where they took about 167 summed seconds per run without adding a covered line (compared on the PR that moved them);
-- `unit (1/3)` to `unit (3/3)`: the unit suite less those two specs, split with Vitest's `--shard`, each writing its results
+- `unit (1/4)` to `unit (4/4)`: the unit suite less those two specs, split with Vitest's `--shard`, each writing its results
   and coverage to a blob report with `VITEST_SHARD_RUN=1`, which leaves the coverage thresholds out of a run that sees a
-  third of the code and leaves out the checks-job specs. `tests/ci-spec-split.spec.ts` asks Vitest itself which files each
-  run collects and fails unless every spec runs exactly once in CI and all of them in `make test`.
+  quarter of the code and leaves out the checks-job specs. The count is `UNIT_SHARD_COUNT` in `tests/shard-balance.mts`;
+  `tests/ci-spec-split.spec.ts` fails unless the unit job's name, matrix and `--shard` agree with it, and asks Vitest itself
+  which files each run collects, failing unless every spec runs exactly once in CI and all of them in `make test`.
+  There were three shards until #669 added the fourth (2026-12-15, approved by the maintainer): the slowest of three reached
+  a median of about 85% of the job's 15-minute limit, since in most runs one of them landed on a slow runner.
   The split is by expected run time, not Vitest's path hash (`tests/shard-balance.mts`, see "Test runtime budget"), and
   each shard uploads its blob report even when it failed, the only record of which test failed or timed out;
-- `unit coverage`: merges the three reports (`vitest run --merge-reports --coverage`), so every test result counts and
+- `unit coverage`: merges every shard's report (it downloads each `vitest-blob-*` artifact; `vitest run --merge-reports --coverage`), so every test result counts and
   the `vitest.config.mts` thresholds are enforced on the whole suite's coverage, as `make test` enforces them. It also
   runs after a failed shard, so its log names the failing test; it then fails, and so does `verify`;
 - `e2e (1/4)` to `e2e (4/4)`: `make e2e` split with Playwright's `--shard`;
@@ -1399,7 +1402,7 @@ any leftover `apt-get`, `apt` or `dpkg` as root (KILL after 15 s), waits up to 6
 that passes only when every one of them succeeded, so branch protection and the deploy gate key on one name. One
 serial job used to take 21-30+ minutes against a 30-minute limit; three legs took about 9.5 minutes, the unsharded
 Pages suite (496 s) and the serial unit suite (349 s) setting the pace, before they were split (2026-11-22, #438: 401 s);
-the browser legs were then split once more (four E2E and three Pages shards).
+the browser legs were then split once more (four E2E and three Pages shards), and the unit suite into four (#669).
 Both include the `audio` project's default signal measurements (the control, the duck and the
 transitions); the per-phase ones (`make e2e-audio`) are not run by CI, and neither is
 `make e2e-remote` (see "Published build smoke check" for why). The ffmpeg-based file
@@ -1460,7 +1463,9 @@ allowance. It never goes inside a feature or fix commit, and it never stands in 
   the slowest runner seen (1.74 times the median, #669) it would take about 835 s plus about 25 s of job setup against the
   job's 900 s; on PR #717's head 45387b4 the longest shard took 703 s on a runner at 1.51 times the median. A heavy-spec split
   does not add margin (the shards are within about 3% by summed cost and the heaviest files start at 0 s); more margin needs
-  less total work, a fourth unit shard or a larger runner, and the last two are the maintainer's call.
+  less total work, a fourth unit shard or a larger runner, and the last two are the maintainer's call. The maintainer approved
+  the fourth shard on #669 (2026-12-15): modelled from the observed runner speeds, the slowest unit job's median goes from
+  about 740 to about 592 s and its p95 from about 844 to about 645 s. The figures in this paragraph before it are for three shards.
   A new spec that plays full campaigns joins the list. A spec that plays two worker campaigns at once also joins
   `PARALLEL_WORKER_SPECS`: those take two or three cores each, which a weight in seconds cannot say, so they are spread
   first, no more than an even share per shard, and the rest are balanced by time. A stale figure only moves a file to another shard;
@@ -1477,7 +1482,7 @@ allowance. It never goes inside a feature or fix commit, and it never stands in 
   about a third of a heavy file's time to the wrong shard, and the slack keeps rounding on small weights from counting.
   The check reads committed numbers, never the time of the run it is in, so runner speed cannot make it flap; it moves
   only when the table is regenerated. Refresh the table when a PR changes what a spec costs, from that PR's own runs plus
-  recent ones (blob artifacts are kept for a day): download each head's three `vitest-blob-*` artifacts into a directory
+  recent ones (blob artifacts are kept for a day): download each head's `vitest-blob-*` artifacts (one per shard) into a directory
   named for the head SHA (`gh api repos/<owner>/<repo>/actions/runs/<run>/artifacts`, then each artifact's `zip`),
   fetch those heads locally, run `pnpm exec tsx scripts/measure-shard-weights.ts <dir>...`, and set the weights to
   the new medians the guard names. Prefer several recent heads to one run: a single run in a crowded or slow shard can be
