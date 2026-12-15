@@ -115,6 +115,8 @@ class Journey:
         name = f"system-anr-{len(self.system_anrs) + 1}"
         self.system_anrs.append({"processes": processes, "evidence": name})
         self.capture(name)
+        # The real window list behind the decision; the spec fixtures are synthetic until one is kept (#737).
+        (self.evidence / f"{name}-windows.log").write_text(windows[-65536:], encoding="utf-8")
         left, top, right, bottom = map(int, bounds.groups())
         self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
         print(f"Answered Wait on a system ANR dialog for {processes} ({name})", flush=True)
