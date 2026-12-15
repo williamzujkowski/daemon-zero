@@ -76,7 +76,7 @@ export interface ReorientationLine {
 }
 
 /**
- * The compact reorientation on return: the clue a dead-drop carried and, while its occurrence
+ * The compact reorientation on return: the clue a wipe carrier kept (#679) and, while its occurrence
  * waits, the lead it offers. Empty without a retained clue: progression never depends on one,
  * because a deferred occurrence resumes through ordinary access alone.
  */
