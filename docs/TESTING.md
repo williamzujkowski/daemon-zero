@@ -1390,9 +1390,12 @@ and `make e2e-pages`; these browser suites are separate from
 - `e2e (1/4)` to `e2e (4/4)`: `make e2e` split with Playwright's `--shard`;
 - `pages (1/3)` to `pages (3/3)`: `make e2e-pages` split the same way; the first uploads the export for deployment.
 The Playwright browser download is cached, keyed on the lockfile. `playwright install --with-deps` still fetches the system
-libraries with apt; it runs through `scripts/retry-with-timeout.sh`, 180 s per attempt and one retry (after
-`dpkg --configure -a`), because one apt download took 647 s on main 8c3e515 against a median of 17 s and a next worst of
-89 s over 280 installs (#669). The command, browser and version are unchanged. The required status check `verify` is a final job
+libraries with apt; it runs through `scripts/retry-with-timeout.sh`, 180 s per attempt and one retry, because one apt download took 647 s on main 8c3e515 against a median of 17 s and a next worst of
+89 s over 280 installs (#669). The command, browser and version are unchanged. Playwright runs apt-get as root through
+sudo, which the timeout (running as the runner user) cannot signal, so before the retry `scripts/apt-release-ci.sh` stops
+any leftover `apt-get`, `apt` or `dpkg` as root (KILL after 15 s), waits up to 60 s for the apt and dpkg lock files, and runs
+`dpkg --configure -a` under a 120 s limit; the hook as a whole is bounded at 300 s (SS1 on #734).
+`tests/retry-with-timeout.spec.ts` and `tests/apt-release-ci.spec.ts` check both scripts without root, on scratch processes. The required status check `verify` is a final job
 that passes only when every one of them succeeded, so branch protection and the deploy gate key on one name. One
 serial job used to take 21-30+ minutes against a 30-minute limit; three legs took about 9.5 minutes, the unsharded
 Pages suite (496 s) and the serial unit suite (349 s) setting the pace, before they were split (2026-11-22, #438: 401 s);

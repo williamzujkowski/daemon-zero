@@ -61,6 +61,21 @@ describe.skipIf(!hasTimeout)('retry-with-timeout.sh', () => {
     expect(slow.stdout.match(/timed out after 1 s/g)).toHaveLength(2);
   });
 
+  it('bounds RETRY_BEFORE by RETRY_BEFORE_LIMIT and retries anyway when it fails or overruns', () => {
+    rmSync(counter, { force: true });
+    const started = Date.now();
+    const ok = run(['5', '2', ...flaky(2)], { RETRY_BEFORE: 'sleep 30', RETRY_BEFORE_LIMIT: '1' });
+    expect([ok.status, attempts()]).toEqual([0, 2]);
+    expect(Date.now() - started).toBeLessThan(10_000);
+    expect(ok.stdout).toContain("before retry 2, 'sleep 30' exited with status 124; retrying anyway");
+  });
+
+  it('calls a SIGKILL from elsewhere a failure, not a timeout', () => {
+    const killed = run(['30', '1', 'bash', '-c', 'kill -KILL $$']);
+    expect(killed.status).toBe(137);
+    expect(killed.stdout).toContain('attempt 1 of 1 failed with status 137');
+  });
+
   it('refuses a malformed call', () => {
     for (const args of [[], ['5', '2'], ['0', '2', 'true'], ['5', 'x', 'true'], ['-1', '2', 'true']]) expect(run(args).status, args.join(' ')).toBe(2);
   });

@@ -175,11 +175,12 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       # The same install, bounded: one apt download of the system libraries took 647 s on main 8c3e515 (median 17 s, the
-      # next worst of 280 was 89 s). Each attempt gets 180 s and a timed-out or failed one is retried once, after finishing
-      # any package configuration the kill interrupted (#669).
+      # next worst of 280 was 89 s). Each attempt gets 180 s and a timed-out or failed one is retried once. Before the retry,
+      # apt-release-ci.sh stops the root apt-get the timeout cannot reach, waits for apt's locks and finishes any interrupted
+      # package configuration, each step bounded (#669).
       - name: Install E2E browser
         env:
-          RETRY_BEFORE: sudo dpkg --configure -a
+          RETRY_BEFORE: bash scripts/apt-release-ci.sh
         run: bash scripts/retry-with-timeout.sh 180 2 pnpm exec playwright install --with-deps chromium
 
       - name: Production web E2E
@@ -226,11 +227,12 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       # The same install, bounded: one apt download of the system libraries took 647 s on main 8c3e515 (median 17 s, the
-      # next worst of 280 was 89 s). Each attempt gets 180 s and a timed-out or failed one is retried once, after finishing
-      # any package configuration the kill interrupted (#669).
+      # next worst of 280 was 89 s). Each attempt gets 180 s and a timed-out or failed one is retried once. Before the retry,
+      # apt-release-ci.sh stops the root apt-get the timeout cannot reach, waits for apt's locks and finishes any interrupted
+      # package configuration, each step bounded (#669).
       - name: Install E2E browser
         env:
-          RETRY_BEFORE: sudo dpkg --configure -a
+          RETRY_BEFORE: bash scripts/apt-release-ci.sh
         run: bash scripts/retry-with-timeout.sh 180 2 pnpm exec playwright install --with-deps chromium
 
       - name: GitHub Pages production web E2E
