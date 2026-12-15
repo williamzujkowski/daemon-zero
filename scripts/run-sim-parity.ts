@@ -14,10 +14,15 @@ import { SIM_BUDGET_SEC } from '../src/engine/sim/gates';
 import { runHeadlessSim, type SimReport } from '../src/engine/sim/headlessSim';
 import { firstArrival, phase4Run, type LeadKey, type Phase4Run } from '../tests/notes-phase4-policies';
 
-/** The commit the rows were taken at, or what the environment says when there is no repository (a tarball copy). */
+/**
+ * The commit the rows were taken at, marked when tracked files differ from it (rows from an edited tree are not that commit's,
+ * #729), or what the environment says when there is no repository (a tarball copy).
+ */
 function commit(): string {
+  const git = (args: string[]): string => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const head = git(['rev-parse', 'HEAD']);
+    return git(['status', '--porcelain', '--untracked-files=no']) === '' ? head : `${head} + uncommitted changes`;
   } catch {
     return process.env.GITHUB_SHA ?? 'unknown (no git repository)';
   }
