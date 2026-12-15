@@ -355,3 +355,19 @@ and kind, and `tests/evaluator-opening-line.spec.ts` asserts that content ships 
 removes or renames one must ship fix (a) of #688 unless it has already shipped (DESIGN.md, the release rule under "A
 content change mid-note"). The build that ships (a) turns this file into a ledger whose lines are marked `retired`,
 never deleted.
+
+## A dealt save before the clock salt (v45, #654)
+
+Made on `main` at `05eeb8a` (save v45), before any edit for #654, in a read-only copy of that commit by a script outside
+the repository, through the repository's own test helpers (`tests/observation-helpers.ts`): the public factory, a planned
+wipe into a funded second iteration (`toRun(2)`, the helpers' `rich` state edit), both finds' trigger hardware owned with
+every other dilemma out of the way and the salt left null (`unsalted`), ticked at the authored rate until the deck was
+dealt, then `serialize`. Iteration 2 at 0.1 simulated seconds, dealt with the log-sequence salt 36 (the key planted).
+
+| File | Phase | Iteration | SHA256 |
+|---|---|---|---|
+| `dealt-salt-v45.json` | 2 | 2 | `39681349f3425c9b6c856031cebb55fef2728937af4fcfc483ff74af91b5da21` |
+
+`tests/observation-salt-save.spec.ts` loads it: the stored salt 36 is kept and iteration 3 deals the reservation, as it
+did at `05eeb8a`. The same file with its salt nulled (a labelled edit in the spec) loads unchanged and takes the clock salt
+at its next deal.
