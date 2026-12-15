@@ -4593,7 +4593,8 @@ CC1's fab-skipping deeper returner (probe, not in the report): no lead 71.5 s, 0
 Reckless first arrival: GREEDY on shipped content without weights escrow (#706's `withoutEscrow`), whose first Phase 4 life
 is life 4. **Even deal parity only** (0/12 at odd, idle 0-11; a parity artefact, #654 revision 4): the "idle 1-5 give the
 same row, idle 8-11 stay in Phase 3" of the first measurement was the parity boundary under #671's salt, and the clock salt
-deals this lineage odd, where no life reaches Phase 4 (20 wipes). Kept as the evidence for the original subject:
+deals this lineage odd, where no life reaches Phase 4 (20 wipes). Kept as the evidence for the original subject; the
+instrument that played these rows (the no-note `reckless` lineage) was removed in #729, since nothing played it after #654:
 
 | Lead | Phase 4 s | Lead used (s after entry) | Lobbyists at | Lock peak / strike | Suspicion peak, rung |
 |---|---|---|---|---|---|
