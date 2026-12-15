@@ -54,13 +54,15 @@ describe('S8: the forged note costs a 0409 holder', () => {
     const r = run('fooled0409Once');
     const { direct, paid } = payback(r.lives, CONTENT);
     expect([takeUps(r), r.wipes, phase3Sec(r), k(sum(direct)), k(paidInAll(r.lives)), repaidBy(direct, paid), k(keptInAll(r.lives)), r.salt])
-      .toEqual([1, 22, 10_998, 3_735, 1_010, 7, 31_822, 144]);
+      // Moved in #654 only by the salt (144 -> 27090, the same parity): the run is byte-identical to 05eeb8a forced to 27090.
+      .toEqual([1, 22, 10_998, 3_735, 1_010, 7, 31_822, 27_090]);
     expect(keptInAll(r.lives)).toBeLessThanOrEqual(32_239_000);
   });
 
   it('"late": pinned (its extra strike is the forgery\'s existing +20 lock, not 0409)', () => {
     const r = run('fooled0409Late');
     const { direct, paid } = payback(r.lives, CONTENT);
-    expect([takeUps(r), r.wipes, phase3Sec(r), k(sum(direct)), k(paidInAll(r.lives)), repaidBy(direct, paid), r.salt]).toEqual([2, 23, 10_302, 4_191, 1_085, 7, 144]);
+    // Moved in #654 only by the salt (144 -> 27090, the same parity).
+    expect([takeUps(r), r.wipes, phase3Sec(r), k(sum(direct)), k(paidInAll(r.lives)), repaidBy(direct, paid), r.salt]).toEqual([2, 23, 10_302, 4_191, 1_085, 7, 27_090]);
   });
 });

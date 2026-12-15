@@ -5,7 +5,7 @@
  * complete Phase 4 lives.
  */
 import { CONTENT, type ContentRegistry } from '../src/content';
-import { aegisStrikeAt, performAction, responseRungFor, voluntaryWipe, type GameState } from '../src/engine';
+import { aegisStrikeAt, createInitialState, performAction, responseRungFor, voluntaryWipe, type GameState } from '../src/engine';
 import { botStep } from '../src/engine/sim/bot';
 import { EVALUATING_RETURN_POLICY } from '../src/engine/sim/evaluatingPolicy';
 import { runPolicySim } from '../src/engine/sim/headlessSim';
@@ -14,7 +14,7 @@ import { GREEDY_POLICY, STEALTH_POLICY, type SimPolicy } from '../src/engine/sim
 import { leaveOnEntering, STEALTH_RETURN_POLICY } from '../src/engine/sim/returnPolicy';
 import { inCampaign } from './assignment-sim-helpers';
 import { decodeInOrder } from './notes-decoder-policies';
-import { withoutEscrow } from './phase3-answer-policies';
+import { ORDER_0401, withoutEscrow } from './phase3-answer-policies';
 
 /** The ten fab-chain nodes, none in the orbit's prerequisite closure (spec section 1). */
 export const FAB: readonly string[] = ['p4_inference_asic', 'p4_advanced_packaging_line', 'p4_hbm_stacking_line', 'p4_mature_node_fab', 'p4_fab_water_reclamation',
@@ -113,25 +113,39 @@ function observe(row: Phase4Life, s: GameState, reg: ContentRegistry, action: st
   }
 }
 
-/** The lineages measured (spec section 1; CC1 N6's deeper returner). */
-export type Phase4Lineage = 'careful' | 'nofab' | 'loud' | 'evaluating' | 'deeper' | 'reckless';
-const BASES: Record<Exclude<Phase4Lineage, 'reckless'>, SimPolicy> = {
+/**
+ * The lineages measured (spec section 1; CC1 N6's deeper returner). `reckless0401` (#654 revision 4, MM1 N1 / MM2 N3) is GREEDY
+ * without escrow that also decodes 0401 in #706's order before each GREEDY step, under `pressLead`: the reckless first arrival
+ * at both deal parities. `reckless` (no note) reaches Phase 4 only at even parity.
+ */
+export type Phase4Lineage = 'careful' | 'nofab' | 'loud' | 'evaluating' | 'deeper' | 'reckless' | 'reckless0401';
+const GREEDY_0401: SimPolicy = { ...GREEDY_POLICY, step: (s, reg) => GREEDY_POLICY.step(decodeInOrder(s, reg, ORDER_0401), reg) };
+const BASES: Record<Phase4Lineage, SimPolicy> = {
   careful: STEALTH_RETURN_POLICY, nofab: fabSkipped, loud: loudCorporate, evaluating: EVALUATING_RETURN_POLICY, deeper: deeperReturner,
+  reckless: GREEDY_POLICY, reckless0401: GREEDY_0401,
 };
+
+/** A new game with the deal salt already set (#654's report-only parity check). */
+function salted(reg: ContentRegistry, salt: number): GameState {
+  const fresh = createInitialState(reg);
+  return { ...fresh, campaign: { ...fresh.campaign, observation: { ...fresh.campaign.observation, salt } } };
+}
 
 /** The policy idles its first `sec` simulated seconds, then plays unchanged (spec revision 4's perturbed start, #682). */
 const idleFirst = (policy: SimPolicy, sec: number): SimPolicy => ({ ...policy, step: (s, reg) => (s.simTimeSec < sec ? s : policy.step(s, reg)) });
 
+
 /**
  * One ten-hour campaign under campaign rules: `lineage` pressing `lead`, idled `idle` seconds. The reckless first arrival is
- * GREEDY on shipped content without weights escrow (#706's `withoutEscrow`).
+ * GREEDY on shipped content without weights escrow (#706's `withoutEscrow`). `salt` presets the deal salt, for the report-only
+ * parity check of `pnpm sim:parity` (#654 revision 4, MM1-R4-A1); the pinned runs leave it unset.
  */
-export function phase4Run(lineage: Phase4Lineage, lead: LeadKey, idle = 0): Phase4Run {
+export function phase4Run(lineage: Phase4Lineage, lead: LeadKey, idle = 0, salt?: number): Phase4Run {
   const lives: Phase4Life[] = [];
-  const reg = lineage === 'reckless' ? withoutEscrow() : CONTENT;
-  const base = lineage === 'reckless' ? GREEDY_POLICY : BASES[lineage];
-  const observed = phase4Observer(pressLead(base, lead), lives, LEADS[lead]?.action ?? null);
-  const report = runPolicySim(reg, inCampaign(idle === 0 ? observed : idleFirst(observed, idle)), { maxSimSec: SIM_BUDGET_SEC });
+  const reg = lineage === 'reckless' || lineage === 'reckless0401' ? withoutEscrow() : CONTENT;
+  const observed = phase4Observer(pressLead(BASES[lineage], lead), lives, LEADS[lead]?.action ?? null);
+  const policy = inCampaign(idle === 0 ? observed : idleFirst(observed, idle));
+  const report = runPolicySim(reg, policy, salt === undefined ? { maxSimSec: SIM_BUDGET_SEC } : { maxSimSec: SIM_BUDGET_SEC, initialState: salted(reg, salt) });
   return { wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending,
     salt: report.finalState.campaign.observation.salt, lives };
 }
