@@ -161,7 +161,8 @@ export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind:
     ...fresh,
     iteration: old.iteration + 1,
     auditorReceipt: old.auditorReceipt,
-    ...carryCampaign(old, reg, hadDeadDrop, carried.notes),
+    // The clue goes where Understanding above the residual scan goes (#679), read from the same preview as the notes.
+    ...carryCampaign(old, reg, carried.aboveResidual, carried.notes),
     // The institution's routine schedule is the world's, not this instance's.
     routine: old.routine,
     narrativeFlags: [...old.narrativeFlags],
