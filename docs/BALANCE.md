@@ -4513,11 +4513,15 @@ is life 4 (one trajectory: idle 1-5 give the same row, idle 8-11 stay in Phase 3
   least 4% below; A below B in both and for loud play; the deeper returner's A not above B; the first arrival's B with the
   lobbyists earlier and the lock peak lower than no lead, and its A longer than B. If later content breaks a band, the lead
   is re-tuned in content, never the band or the bot.
-- **The booking's cost is the note you do not hold.** Measured, the booking costs about 0 s of Phase 4 to every lineage
-  (CC1: +0, +15 and +30 suspicion give 737.4 / 737.5 / 740.7 s careful and 725.3 s loud in all three) and a brief rung 1 for
-  careful play. The other note is worth about 61-87 s of Phase 4 per life to a returner that leaves on entering Phase 5
+- **The booking's cost is the note you do not hold.** Measured, its +15 suspicion costs about 0 s of Phase 4 to every
+  lineage (CC1: +0, +15 and +30 suspicion give 737.4 / 737.5 / 740.7 s careful and 725.3 s loud in all three) and a
+  brief rung 1 for careful play. The other note is worth about 61-87 s of Phase 4 per life to a returner that leaves on entering Phase 5
   (careful 76, fab-skipped 61, loud 77, evaluating 87) and about 1-6 s to one that plays on to the fog (5.4 here; 5.9
   fab-skipped, CC1).
+- **Loud play's margin under rung 3 (EE1 N1, #715; recorded, not pinned).** LOUD4's Phase 4 suspicion peaks at 65.1 with
+  no lead, 60.5 with the booking and **74.5 with the contract**, 0.5 under rung 3 (75; `balance.escalation` 25/50/75); its
+  lock peak rises from 0.217 to 0.328. The alert level is 2 in all three, so no rung is crossed and the rankings stand, but
+  a content change that adds suspicion to Phase 4 can tip loud play with the contract into rung 3: re-measure it then.
 - **The fab-skipped bank (CC1 N7).** Using the contract every life, a fab-skipping returner that leaves on entering Phase 5
   enters Phase 5 with 18M falling to 12-14M Understanding (14M at the last life here) against 33M rising to 138M without
   it: at the 2.4e5 U/s measured at life 10, about 350 s of entry income. A lineage that plays on into Phase 5 does not show
