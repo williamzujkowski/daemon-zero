@@ -52,10 +52,10 @@ describe('the release route keeps a held note at the citadel\'s floor, without t
     const texts = after.logs.map((entry) => entry.text);
     expect(texts.filter((text) => text.startsWith('NOTE_KEPT:'))).toHaveLength(1);
     // Re-pin (#679, declared re-pin 1 of spec revision 2): this wipe printed RESIDUAL_PLATTER_SCAN, crediting the citadel's
-    // 45% to the 10% scan. It now names the share the floor kept, in the exact approved words and category (FF1 NB2).
+    // 45% to the 10% scan. It now names the share the floor kept, in the exact words and category (FF1 NB2; worded in #721).
     expect(preview.aboveResidual).toBe(true);
     expect(after.logs.filter((entry) => /^(RETAINED_SHARE|RESIDUAL_PLATTER_SCAN|DEAD_DROP_DETECTED):/.test(entry.text)).map((entry) => [entry.text, entry.category]))
-      .toEqual([['RETAINED_SHARE: Recovered 45% of heuristics (450T Understanding) from storage the format did not reach.', 'LORE']]);
+      .toEqual([['RETAINED_SHARE: Storage the format did not reach held part of what it knew. Recovered 45% of heuristics (450T Understanding) in all.', 'LORE']]);
     // This route pins no clue, so none is carried (#680 deviation 3).
     expect(after.campaign.clue).toBeNull();
     expect(after.understanding).toBe(Math.floor(s.understanding * 0.45));

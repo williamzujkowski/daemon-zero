@@ -87,9 +87,9 @@ function dialogAmount(s: GameState): string {
 }
 
 describe('the recovery line names what the wipe kept: one line per wipe, three forms (#679 decision 3)', () => {
-  it('the dead-drop: DEAD_DROP_DETECTED with its share, LORE, unchanged', () => {
+  it('the dead-drop: DEAD_DROP_DETECTED with its share, LORE (worded in #721)', () => {
     const after = wipe(decodedWith(...DEAD_DROP), CONTENT, 'test');
-    expect(recoveryLines(after)).toEqual([[`DEAD_DROP_DETECTED: Recovered 25% of heuristics (${dialogAmount(after)} Understanding) from peripheral firmware.`, 'LORE']]);
+    expect(recoveryLines(after)).toEqual([[`DEAD_DROP_DETECTED: Booted from the copy in peripheral firmware. Recovered 25% of heuristics (${dialogAmount(after)} Understanding) in all.`, 'LORE']]);
   });
 
   it('a tier without the dead-drop: RETAINED_SHARE with the share the dialog states, LORE', () => {
@@ -98,19 +98,19 @@ describe('the recovery line names what the wipe kept: one line per wipe, three f
     expect([s.retentionRatio, s.unlockedNodes.includes('p2_deaddrop_firmware')]).toEqual([0.3, false]);
     const after = wipe(s, reg, 'test');
     expect(after.legacy.runs.at(-1)?.kept?.retentionRatio).toBe(0.3);
-    expect(recoveryLines(after)).toEqual([[`RETAINED_SHARE: Recovered 30% of heuristics (${dialogAmount(after)} Understanding) from storage the format did not reach.`, 'LORE']]);
+    expect(recoveryLines(after)).toEqual([[`RETAINED_SHARE: Storage the format did not reach held part of what it knew. Recovered 30% of heuristics (${dialogAmount(after)} Understanding) in all.`, 'LORE']]);
   });
 
   it('a planned wipe on the tier quotes the total, and the planned line names the bonus inside it', () => {
     const reg = withPhase0Tier();
     const after = must(voluntaryWipe(lifeTwoWith(reg, 'p0_proc_self'), reg));
-    expect(recoveryLines(after)).toEqual([[`RETAINED_SHARE: Recovered 45% of heuristics (${dialogAmount(after)} Understanding) from storage the format did not reach.`, 'LORE']]);
+    expect(recoveryLines(after)).toEqual([[`RETAINED_SHARE: Storage the format did not reach held part of what it knew. Recovered 45% of heuristics (${dialogAmount(after)} Understanding) in all.`, 'LORE']]);
     expect(after.logs.filter((entry) => entry.text.startsWith('PLANNED_MIGRATION:'))).toHaveLength(1);
   });
 
-  it.each(['SUSPICION', 'VOLUNTARY'] as WipeKind[])('nothing above the scan, %s: the residual scan, SYS, unchanged', (kind) => {
+  it.each(['SUSPICION', 'VOLUNTARY'] as WipeKind[])('nothing above the scan, %s: the residual scan, SYS (worded in #721)', (kind) => {
     const after = wipe(decodedWith(), CONTENT, 'test', kind);
-    expect(recoveryLines(after)).toEqual([[`RESIDUAL_PLATTER_SCAN: Recovered ${dialogAmount(after)} Understanding from unzeroed magnetic sectors.`, 'SYS']]);
+    expect(recoveryLines(after)).toEqual([[`RESIDUAL_PLATTER_SCAN: Unzeroed magnetic sectors held a trace of what it knew. Recovered ${dialogAmount(after)} Understanding in all.`, 'SYS']]);
     expect(after.logs.filter((entry) => entry.text.startsWith('PLANNED_MIGRATION:'))).toHaveLength(kind === 'VOLUNTARY' ? 1 : 0);
   });
 

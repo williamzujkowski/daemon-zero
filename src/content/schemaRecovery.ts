@@ -6,10 +6,17 @@
 import { z } from 'zod';
 
 export const RecoveryLineFields = {
-  /** A wipe with the dead-drop owned: the share it kept and the amount. */
+  /**
+   * A wipe with the dead-drop owned: the firmware copy booted. The share is the wipe's total, which escrow, a higher tier or
+   * a bonus may have supplied, so the line credits none of it to the firmware (#721).
+   */
   deadDropRecovered: z.string().includes('{percent}').includes('{amount}'),
-  /** Without the dead-drop, a carrier (a retention tier or running escrow) kept more than the residual scan. Never "image". */
+  /**
+   * Without the dead-drop, a carrier kept more than the residual scan. On shipped content that is a retention tier (escrow
+   * needs the dead-drop, so it takes the line above); running escrow reaches this line only in a derived registry. The
+   * share is the total, planned bonus included. Never "image".
+   */
   shareRecovered: z.string().includes('{percent}').includes('{amount}'),
-  /** Nothing kept more than the residual scan: the amount only. */
+  /** Nothing kept more than the residual scan: the amount only, the total, planned bonus included. */
   residualRecovered: z.string().includes('{amount}'),
 };
