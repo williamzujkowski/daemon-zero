@@ -193,8 +193,9 @@ export const SIM_SCENARIOS = {
   decoderRecklessIdleNoEffect: () => decoderRun('GREEDY', true, { ratio: 0, idle: 7 }),
   decoderRecklessAt012: () => decoderRun('GREEDY', true, { ratio: 0.12 }),
   /**
-   * ckpt-0409's lead (#705, tests/notes-0409-sim.spec.ts and tests/notes-0409-noescrow-sim.spec.ts): the 0409-first decoder at
-   * both starts, with and without the lead's effect, with and without escrow, careful returns, and the forged note's rules.
+   * ckpt-0409's lead (#705, tests/notes-0409-sim.spec.ts and tests/notes-0409-noescrow-sim.spec.ts): the 0409-first decoder with
+   * and without the lead's effect, with escrow at both starts and without it at the normal start (its idle pair, the same deal
+   * parity, was retired in #729), careful returns, and the forged note's rules.
    */
   decoder0409: () => decoderRun('GREEDY', true, { order: '0409' }),
   decoder0409NoEffect: () => decoderRun('GREEDY', true, { order: '0409', lead0409: 'removed' }),
@@ -204,8 +205,6 @@ export const SIM_SCENARIOS = {
   decoder0409CarefulNoEffect: () => decoderRun('STEALTH_RETURN', true, { order: '0409', lead0409: 'removed' }),
   decoder0409NoEscrow: () => decoderRun('GREEDY', true, { order: '0409', insurance: false }),
   decoder0409NoEscrowNoEffect: () => decoderRun('GREEDY', true, { order: '0409', insurance: false, lead0409: 'removed' }),
-  decoder0409NoEscrowIdle: () => decoderRun('GREEDY', true, { order: '0409', insurance: false, idle: 7 }),
-  decoder0409NoEscrowIdleNoEffect: () => decoderRun('GREEDY', true, { order: '0409', insurance: false, lead0409: 'removed', idle: 7 }),
   fooled0409Once: () => decoderRun('GREEDY', true, { order: '0409', fooled: 'once' }),
   fooled0409Late: () => decoderRun('GREEDY', true, { order: '0409', fooled: 'late' }),
   fooled0409Every: () => decoderRun('GREEDY', true, { order: '0409', fooled: 'every' }),
