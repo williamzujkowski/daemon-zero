@@ -4320,6 +4320,11 @@ reads 27170 or 27159, so the idle-7 rows equal the normal-start rows (22 wipes, 
 the specs' pins moved in the commit `test(sim): re-pin for the clock salt (#654)`. "The deal salt reads the clock (#654)"
 above lists the families.
 
+**Since #729 (dated 2026-12-15).** The no-escrow idle pair is retired: it dealt the same parity as the normal start and
+played identically. #705's S3 ("pacing unchanged without escrow") and S5 ("the effect and its removal end alike") are now
+at the normal start; S5's escaping case is #706's `answer0409` pair ("Known limit" below). The idle-7 no-escrow rows in the
+table below are history.
+
 **Was (#692):** the lead set a 0.40 retention floor, and every measured lineage that reached it ran weights escrow (0.75),
 so it kept more only at a wipe before escrow ran, never repaid its price, and the lineage that held it ended every wipe with
 less than one holding no note. Its text described an undisclosed copy, but the node carried no covert tag.
@@ -4389,10 +4394,20 @@ and do not move.
 Without escrow (`withoutInsurance`), GREEDY holding 0409 escapes Phase 3 to ENCLOSURE at idle 7: 3 wipes, a life reaching
 Phase 6. It does so identically with the lead's effect removed and, by the spec's probe, on `main` with the 0.40 floor, so the
 bonus is not its cause. #706's investigation (comment 7697983832) traces it to `act_epi_intel`'s -40 lock, notes or none. The
-no-escrow spec asserts only that the effect and its removal reach the same peak and ending at both starts; it never pins the
+no-escrow spec asserts only that the effect and its removal reach the same peak and ending (at both starts until #729, now at
+the normal start); it never pins the
 escape. This is the 02a wall rule's concern on its own issue, not this change's. Resolved on #706: the maintainer accepted it as
 designed ("A Phase 3 answer without escrow (#706)" below). Since #654 that escape is the odd-parity outcome (salt 145 at
 `05eeb8a`): at the clock salt (27170, even) the idled run stays in Phase 3 with 24 wipes, as the normal start does.
+
+**Since #729 (dated 2026-12-15; option C, approved by MM1 7739813109 and MM2 7739836176).** The two lineages differ:
+`withoutInsurance` (#705: every insuring node removed) leaves Phase 3 only at odd deal parity, and no natural start deals it
+odd (idles 0-11, 0.1-7.1, 13, 20, 30 all even, #729); `withoutEscrow` (#706: only weights escrow removed) leaves at both
+parities. So #705's S3 and S5 now play the normal start only (the idle pair, the same parity and identical in play, was
+retired) and pin a run that stays; "the bonus is not the cause" on an escaping run is #706's `answer0409` / `answer0409Off`
+in `tests/phase3-answer-lead-sim.spec.ts` (both ENCLOSURE, 3 wipes, at the clock salt 27090 and, by probe on the #729 PR, at
+forced 0 and 1). `pnpm sim:parity` prints the `withoutInsurance` pair at forced 0 (both 24 wipes, peak 3) and 1 (both
+ENCLOSURE, 3 wipes): report only, never a CI preset.
 
 ## Fleeing a watched strike (#691)
 
@@ -4504,7 +4519,8 @@ forced-wipe bonus); the rows are the same on both but for 0409 with the lead on,
 before it). "No escrow" is `withoutEscrow()` in `tests/phase3-answer-policies.ts`: shipped content without the node that
 insures Understanding, with the notes manifest adjusted as `withoutInsurance` adjusts it; the other insuring nodes stay.
 "0401" and "0409" decode in that note's order (#705's `decodeInOrder`). "Lead off" empties the lead node's effects. "Idle 7"
-idles the first 7 s.
+idles the first 7 s; under #671's salt that dealt the other parity, while under the clock salt it is a second start at the
+same deal parity (27170, even, beside 27090; #729), so it varies the timing, not the deal.
 
 | Run | Normal start | Idle 7 | Life that left Phase 3: its answer |
 |---|---|---|---|
@@ -4527,9 +4543,12 @@ the lock spec and by a report-only probe on the #654 PR at forced salt 0 and 1:
 | No note, idle 7 (`answerNoNoteIdle`) | 27159 (odd): 20 wipes, 19 lives answer, none leave | - | - |
 
 **Pinned shapes** (not counts; the escape is not pinned as wanted):
-- Test a, the lead is not the cause: without escrow, lead on and lead off reach the same deepest phase and ending at both
-  starts. 0401: `tests/phase3-answer-lead-sim.spec.ts`. 0409: #705's S5 in `tests/notes-0409-noescrow-sim.spec.ts`, on
-  `withoutInsurance`, which also has no escrow. The no-escrow 0409 rows above are measured, not replayed by a spec.
+- Test a, the lead is not the cause: without escrow (`withoutEscrow`), lead on and lead off reach the same deepest phase and
+  ending, in `tests/phase3-answer-lead-sim.spec.ts`. 0401 at the normal start and at a second start at the same deal parity
+  (idle 7: 27170, even, beside 27090; the idle does not change the deal, #729). 0409 at the normal start since #729
+  (`answer0409` / `answer0409Off`): this lineage leaves at both deal parities, so the pair witnesses an escape. Before #729
+  the 0409 half was #705's S5 on `withoutInsurance`, which leaves only at odd parity and, under the clock salt, at no natural
+  start; S5 still checks the effect and its removal end alike there, on a run that stays ("Known limit" above).
 - Test b, `tests/phase3-answer-lock-sim.spec.ts`: in every no-escrow run, every life that goes past Phase 3 first performed
   a lock-lowering action there (an action with a negative `aegisLockDelta`, read from the engine's action counts). Since
   #654 the traced run is `answer0401`: it leaves with `act_epi_intel` and stays in Phase 3 without its lock effect
