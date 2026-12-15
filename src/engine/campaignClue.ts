@@ -33,8 +33,8 @@ export function pinnableClues(s: GameState, reg: ContentRegistry): string[] {
 }
 
 /**
- * Pins one disclosed record beside the breadcrumb, or clears the pin with null. Like the breadcrumb
- * it needs a supported dead-drop, and it is the only field it changes.
+ * Pins one disclosed record in the dead-drop, or clears the pin with null. It needs a supported
+ * dead-drop, and it is the only field it changes.
  */
 export function pinClue(s: GameState, eventId: string | null, reg: ContentRegistry): ActionResult {
   if (s.ending !== null) return { ok: false, state: s, reason: 'the run has ended' };
@@ -76,7 +76,7 @@ export interface ReorientationLine {
 }
 
 /**
- * The compact reorientation on return: the clue a dead-drop carried and, while its occurrence
+ * The compact reorientation on return: the clue a wipe carrier kept (#679) and, while its occurrence
  * waits, the lead it offers. Empty without a retained clue: progression never depends on one,
  * because a deferred occurrence resumes through ordinary access alone.
  */

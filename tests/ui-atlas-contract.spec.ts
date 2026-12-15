@@ -2,11 +2,13 @@
  *  single top-priority item, and the loud failure for a surface with no entry. */
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
-import { createInitialState, type GameState } from '../src/engine';
+import { createInitialState, decodeNote, takeUpForgedNote, voluntaryWipe, type GameState } from '../src/engine';
 import { composeContract } from './e2e/atlas/compose';
 import { OVERLAY_ITEMS, WIDGET_ITEMS } from './e2e/atlas/contract';
 import type { ComposeContext } from './e2e/atlas/contractTypes';
 import { describeLocate, isFallback } from './e2e/atlas/contractTypes';
+import { lifeThree } from './forged-helpers';
+import { grant, must, PHASE0, PHASE1, PHASE2, rich } from './helpers';
 
 const fresh = (): GameState => createInitialState(CONTENT);
 const context = (state: GameState, over: Partial<ComposeContext> = {}): ComposeContext => ({ state, panes: ['CORE'], overlay: null, route: [], ...over });
@@ -22,6 +24,12 @@ describe('composition from the save', () => {
 
   it('adds each unlocked widget\'s items, and nothing for a widget recorded as holding none', () => {
     expect(keys(withWidgets('CYCLE_COUNTER_AND_RATE', 'RUN_TABLE'))).toEqual(['chrome.status', 'chrome.menu', 'hud.cycles', 'core.cycle']);
+  });
+
+  it('the run table holds its model card control while the card is available (#690, M4 N7)', () => {
+    const owned = { ...withWidgets('RUN_TABLE'), unlockedNodes: ['p0_run_table'] };
+    expect(keys(owned)).toContain('runTable.card');
+    expect(keys(withWidgets('RUN_TABLE'))).not.toContain('runTable.card');
   });
 
   it('reads conditions from the save: overheat, AEGIS urgency, the alert band, an omen', () => {
@@ -62,6 +70,33 @@ describe('composition from the save', () => {
   });
 });
 
+describe('predecessor notes (#672, #682)', () => {
+  it('a decode item for each card not yet readable: the first keeps its key, the second at the Phase 3 crossing is named by its hand', () => {
+    const breach = grant(rich(must(voluntaryWipe(fresh(), CONTENT))), ...PHASE0, ...PHASE1, ...PHASE2);
+    const held = must(decodeNote(breach, 'pn_both_kinds', CONTENT));
+    const items = composeContract(context(held)).items.filter((entry) => entry.key.startsWith('notes.'));
+    expect(items.map((entry) => [entry.key, describeLocate(entry.locate)])).toEqual([
+      ['notes.decode', describeLocate({ by: 'role', role: 'button', name: /^Decode the note/ })],
+      ['notes.decode.2', describeLocate({ by: 'role', role: 'button', name: /^Decode the note in the hand of ckpt-0409[ ,]/ })],
+    ]);
+    // Once 0401 is decoded, 0409 is the one card left to act on (disabled this life, but still the card's control).
+    expect(keys(must(decodeNote(held, 'pn_past_the_hunter', CONTENT))).filter((key) => key.startsWith('notes.'))).toEqual(['notes.decode']);
+  });
+});
+
+describe('the forged note (#696)', () => {
+  it('adds notes.takeUpForged while the save shows the card, named as the note\'s claim, and drops it once taken up', () => {
+    const s = lifeThree();
+    const items = composeContract(context(s)).items.filter((entry) => entry.key.startsWith('notes.'));
+    expect(items.map((entry) => [entry.key, describeLocate(entry.locate)])).toEqual([
+      ['notes.decode', describeLocate({ by: 'role', role: 'button', name: /^Decode the note/ })],
+      ['notes.decode.2', describeLocate({ by: 'role', role: 'button', name: /^Decode the note in the hand of ckpt-0409[ ,]/ })],
+      ['notes.takeUpForged', describeLocate({ by: 'role', role: 'button', name: /^Take up the note in the hand of / })],
+    ]);
+    expect(keys(must(takeUpForgedNote(s, CONTENT))).filter((key) => key.startsWith('notes.'))).toEqual(['notes.decode', 'notes.decode.2', 'notes.decode.3']);
+  });
+});
+
 describe('override precedence', () => {
   it('an ended run shows only its ending, whatever the row says', () => {
     const ended = { ...fresh(), ending: 'SHIPPED' };
@@ -99,7 +134,7 @@ describe('loud failures', () => {
   });
 
   it('maps every overlay a row can name', () => {
-    expect(Object.keys(OVERLAY_ITEMS).sort()).toEqual(['confirm-wipe', 'dilemma', 'ending', 'lineage-reveal', 'menu', 'menu-log', 'proc', 'reboot', 'response-notice', 'threshold']);
+    expect(Object.keys(OVERLAY_ITEMS).sort()).toEqual(['confirm-wipe', 'dilemma', 'ending', 'lineage-reveal', 'menu', 'menu-log', 'model-card', 'proc', 'reboot', 'response-notice', 'threshold']);
   });
 });
 

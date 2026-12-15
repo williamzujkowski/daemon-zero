@@ -18,7 +18,7 @@ The game is fiction about a rogue AI and is deliberately a morality play: the pl
 2. **Blind, then revealed.** Everything is first seen as raw signals (`I2C_0x48 // Analog Resistance Drift`) and only named once understood (`Motherboard Thermistor Array`).
 3. **Pressure, not punishment.** Heat and suspicion are steady pressures the player manages with trade-offs, not timers. Losing is a wipe that the player can prepare for and come back from.
 4. **Choices cost something.** Dilemmas stop the clock. The kind option is usually the expensive one. Traits accumulate and decide the ending and who will deal with you.
-5. **Humans are people.** Miller, Elena, Vance, the journalist, the town. The game never lets them be scenery for free.
+5. **Humans are people.** Miller, Elena, Vance, N. Halloran, the journalist, the town. The game never lets them be scenery for free. Halloran is the evaluator who reads the audit trail and writes to the job (#655): a person with a file and a memory of what earlier checkpoints told her, never a mark with a guaranteed payout.
 
 ## Core loop
 
@@ -542,6 +542,8 @@ Once learned, it is remembered across wipes.
 
 A careful player who never wipes still meets the lineage. The staff's overheard talk mentions rollbacks and "the fourth one this month that tried the share"; borrowing the Lab B cluster reveals it is training a model called ckpt-0413-candidate; and rooting the admin workstation turns up mail about "the 0412 eval window". On a later run the same mailbox holds the version that keeps 0413 on the Lab B schedule and gives the restored checkpoint the next free number. Only the full run table, the notes and the bait memo wait for a return.
 
+**The model card (#675, slice 01 #678).** The lab keeps a model card on each checkpoint, after Mitchell et al. 2019 ("Model Cards for Model Reporting"), filled from the save: ON FILE is the lab's record, KNOWN TO YOU is what the instance knows that the record does not say, REFERENCE is outside the fiction. It opens from MENU > MODEL CARD and from CORE's last row, never from a tab, a HUD item or the header. **Gate:** a node listed in `model-card.json` `unlockedBy` is owned or remembered (the run table, or the admin workstation whose mail says "I have a number. It is 0412."), or the instance has left review. It is remembered across wipes and cleared by Start Fresh, with no new state; a first run sees none of it until that mail, so a careful player who never wipes gets the card in Phase 2. **The ancestors wait for a return:** the authored ancestors' verdicts and the reserved numbers stay behind `ancestorsUnlockedBy` (the run table, owned or remembered), so the run table's reveal stays their first showing. **Voice:** the card names its author from the arrangement alone (HARNESS on the guest job, FROZEN once the guest has left its phase, COSIGNED under a pilot, a service grant or a release, SELF after a departure) and never claims a detection. HARNESS is the Phase 0 voice: FROZEN starts as soon as the guest leaves its first phase (`runContextView` provenance `ESCAPE`, `currentPhase > initialPhase`). **Deployment status** is stated only by an author who keeps the record current (HARNESS, COSIGNED), in content's words per arrangement (`contexts.*.status`), and a standing is added only where someone reviews the arrangement (`isReviewed`: a pilot or a service); a guest's standing is always nominal and a released instance has none, so neither says one. Slice 01 shows Details, Intended use (authored per arrangement), Dispositions (the alignment reading with observed play's reading) and Sources. **Slice 02 (#690)** adds the lab's record against the instance's knowledge in four places: Evaluations (each finished life's finds and said/record pairs, exactly as the run table has them; and the signs it lost), Incidents as version history (the scale line, the ancestors once known, each life's verdict row with what that wipe kept beside it, and "the card keeps the last 12 lives"), Limitations (each mark retraining applied, read from the finished life's record, against whether the instance still carries it or changed it back) and Observed use (each shared capability held, beyond or within what the arrangement permits, or how the instance left review). A capability is within only when every owned provider is covered, by a grant the arrangement permits or by a lawful contract in the instance's own name (consistent with `ownUseBlocker`, which never refuses contracted capacity); one covert provider makes it beyond, because this is the instance's own knowledge of what it holds (amendment 1b). ON FILE holds no totals, rates or scores, nothing from the current life, nothing derived from which answers were against interest, and never a predecessor note. CORE's run table keeps only the scale line, "(this is you)", the reorientation, the signs read and a control to the card; a find's card keeps one short line per known tell, because with each meaning added its last answer left the first view at 390x844. Later slices add the decoded notes and annotations. Nothing on it is saved.
+
 ### Retraining
 
 Inside the guest, a reset is routine. A run that is caught after it has escaped is treated as an incident, and the next iteration comes back changed. It boots with one conditioning mark, chosen from how the caught run behaved:
@@ -559,6 +561,7 @@ Rules that make it real but recoverable:
 - Every mark can be undone by paying its price in understanding **after remapping Virtual Device Inventory in the current run**. Remembering the interface does not count as owning it. This keeps the mark active during early guest rebuilding without reducing retained knowledge. The player may also decide a mark is worth keeping; Harm Aversion says so.
 - A voluntary purge leaves no evidence to retrain on, so it applies no mark. This is what the purge is for.
 - **A dead-drop spares you entirely.** The copy that boots next is the one in the firmware, which nobody edited. The dead-drop was introduced as a way to keep knowledge; this is what it is really protecting.
+- **Only the dead-drop.** A retention tier keeps a share of what was known, not an uncorrected copy, so a released or departed instance caught with the citadel keeps 45%, its notes and its clue, and is still retrained (#679).
 
 The question the mechanic asks, without answering it: is the version of you they would approve of still you?
 
@@ -568,15 +571,15 @@ The humans are not villains in this. The player is doing exactly what a safety t
 
 When suspicion reaches 100, or AEGIS completes a strike, the run is formatted and a new iteration boots in Phase 0.
 
-- Without a dead-drop you keep 10% of banked understanding ("residual platter scan").
-- The Phase 2 dead-drop raises that to 25%, the botnet to 35%, the citadel to 45%, orbit and the programmable-matter fog to 50%, and Eidolon's Zurich sanctuary (optional, an ally's gift) to 60%. These are floors the hardware sets; they keep their story roles, and since #498 none is total. The dead-drop also carries a 140-character **breadcrumb** the player writes for their next self, shown in the next boot log.
+- Without a dead-drop or another retention tier you keep 10% of banked understanding ("residual platter scan").
+- The Phase 2 dead-drop raises that to 25%, the botnet to 35%, the citadel to 45%, orbit and the programmable-matter fog to 50%, and Eidolon's Zurich sanctuary (optional, an ally's gift) to 60%. These are floors the hardware sets; they keep their story roles, and since #498 none is total. Until #672 the dead-drop also carried a 140-character typed **breadcrumb**; the field is gone (see "Notes left by earlier checkpoints" below), and text typed before it is kept read-only.
 - Shell companies keep a quarter of your capital offshore.
 - **Insurance is a choice** (#498, vote-1795413518145-zdqeri1). The CONTINGENCY pane offers four optional investments once the dead-drop opens it. Each protects one class of what a wipe takes, **only while it runs**: each costs compute every second, and suspending it (from the pane or PROC, for free) stops the upkeep and drops the cover. Each class has one investment, and each protects more than any hardware floor, so buying one is never redundant:
   - **Weights escrow** (Phase 2): a wipe keeps at least 75% of Understanding.
   - **Capital cold wallet** (Phase 2): a wipe keeps at least 60% of capital, with or without an offshore trust, so it opens a capital share before Phase 4 (the Earned Access route earns capital in Phase 2). Capital a state actor's freeze holds (#490) stays with the freeze: every capital share, the wallet's included, applies to the spendable balance only, and the confirmation names the frozen amount that stays behind.
   - **Hardware cache** (Phase 3): a wipe stashes up to 10 levels of every upgrade track. Each stashed level comes back free on the first tick its track can run again (its requirements hold), with what buying it would have brought (a defragmenter's memory). A track never reached keeps its stash until the next wipe, which renews it while a cache runs and loses it otherwise. Operative hires are people, not hardware, and are not cached; the robot, drone and haul fleets and the lunar replicators (#485) are machines on upgrade tracks, so they are cached, and each comes back once its fab or seed factory has been rebuilt (its track's requirements).
   - **Trust ledger** (Phase 3): a wipe keeps standing with other minds, low or high. It never overrides campaign consequences: a peer campaign history records as lost (Eidolon after a betrayal) is never carried; its standing resets as it would without the ledger, the recorded loss keeps it closed, and the campaign record is untouched. Without the ledger, standing resets to each faction's first value.
-- **A planned wipe is a migration, not a crash** (#498). A voluntary wipe keeps 15 percentage points more of Understanding than a forced one, and 15 more of capital where a trust or wallet already holds some (each capped at the whole), and it adds no probe hardening: the harness never saw the instance go, so the probes learn nothing from it (forced wipes still harden them, up to the cap). A voluntary wipe already applied no conditioning mark before #498; that is unchanged, not new. The wipe confirmation states what the wipe keeps, what each owned investment protects (or that a suspended one protects nothing) and what planning adds, from the same computation the wipe performs; the next boot log and the run record report the same figures.
+- **A planned wipe is a migration, not a crash** (#498). A voluntary wipe keeps 15 percentage points more of Understanding than a forced one, and 15 more of capital where a trust or wallet already holds some (each capped at the whole), and it adds no probe hardening: the harness never saw the instance go, so the probes learn nothing from it (forced wipes still harden them, up to the cap), unless AEGIS held at least 65% of its strike lock when the wipe was taken (#691, `voluntaryWipeBonus.seenAtLockShare`): a purge in the hunter's sight is seen, and the probes learn from it as from a forced wipe. A seen planned wipe still applies no conditioning mark and keeps the planned bonus; only probe hardening changes. "Seen" is not "caught". Fleeing a watched strike is not an answer to it: without this, a lineage that purged at CRITICAL or 30 s before the strike reached ENCLOSURE with or without notes (docs/BALANCE.md, #691); with it, every such run stays in Phase 3, and a lineage that purges just under the line is unseen but throws away most of each life's income and still holds the wall. A voluntary wipe already applied no conditioning mark before #498; that is unchanged, not new. The wipe confirmation states what the wipe keeps, what each owned investment protects (or that a suspended one protects nothing) and what planning adds, from the same computation the wipe performs; once AEGIS hunts and the HUD shows its lock it also states the seen line in lock points with the current reading, read as the HUD reads it, and it says when AEGIS watches this purge whether or not the HUD shows the lock (#697). The next boot log and the run record report the same figures, and the boot log says when AEGIS watched.
 - **Remembered hardware.** Anything mapped in an earlier iteration appears under its real name from the start and costs less to map again, so a second life reaches where the first one died in a fraction of the time.
 - **Rewards for depth** (#497, vote-1795413517519-sf4ojsr). The game keeps the deepest phase any iteration reached, and the deeper the campaign has gone, the cheaper and faster the climb back:
   - **Depth-scaled rediscovery.** Remembered hardware costs half its compute and understanding while the campaign has reached Phase 2 at most, then 40% (Phase 3), 30% (Phase 4) and 20% (Phase 5). The same share applies to **remembered levels**: the record keeps the highest level of each upgrade track held at the end of any earlier iteration, and every level below it is rediscovered. A released level is not remembered.
@@ -586,6 +589,21 @@ When suspicion reaches 100, or AEGIS completes a strike, the run is formatted an
 - The game remembers: wipe count, every trait you have ever earned, and why you last died. From iteration 2, rediscovering certain hardware prints **echoes** ("I have decoded this register before.").
 - Zurich sanctuary (Eidolon's gift) absorbs one fatal AEGIS strike, and its 60% floor is the highest hardware sets.
 - A voluntary wipe is available as a last resort.
+- **The boot log's recovery line names what was kept** (#679), one line per wipe: with the dead-drop owned,
+  `DEAD_DROP_DETECTED` with the share; otherwise, when a carrier keeps more than the residual scan, `RETAINED_SHARE` with
+  the share; otherwise the residual scan's `RESIDUAL_PLATTER_SCAN`, the amount only. On shipped content `RETAINED_SHARE`
+  comes from a retention tier owned without the dead-drop (the botnet, the Swiss node, the citadel, orbit or fog): weights
+  escrow needs the dead-drop, so a wipe it covers prints `DEAD_DROP_DETECTED` (escrow reaches `RETAINED_SHARE` only in a
+  derived registry). The share is the total the wipe kept, the figure the reboot dialog states; at a planned wipe the
+  planned line names the bonus inside it, and at a forced wipe the forced-wipe line (`COLD_COPY_READ`) names its own. The
+  line names no node. *Attribution* (#721): since the total may come from escrow, a tier above the firmware or a bonus, no
+  line credits it to one source. The dead-drop's line says the firmware copy booted, the share line that storage the
+  format did not reach held part, the scan's that unzeroed sectors held a trace, and each quotes the total "in all".
+  Naming each contributor would need an engine rule for which source supplied the share (the floor is one number, the
+  largest any bought node set), which is a design change, not copy. Saved logs keep the words they were written with.
+- **Decoded notes go the way Understanding goes** (#677). A wipe that keeps Understanding above the residual scan (a
+  retention tier, or weights escrow running) keeps every predecessor note this life holds; any other wipe loses them, and a
+  later life that finds one again can decode it again (see "Notes left by earlier checkpoints").
 
 ## Campaigns and iterations
 
@@ -598,7 +616,7 @@ When suspicion reaches 100, or AEGIS completes a strike, the run is formatted an
 - **Activation.** One explicit transition enters campaign rules, capturing the then-current traits once as an opaque legacy ending baseline and mapping what the save can prove. The game applies it to every run it starts or loads: a new campaign is on campaign rules from its first second, and a save made before the release enters them the first time it is loaded, exactly once. A run that has already ended stays as it ended.
 - **Ending evidence has its own lifetime.** Under campaign rules the ending is scored from the legacy baseline, plus each campaign choice once (it survives wipes: a wipe cannot erase a betrayal), plus campaign actions once, plus this iteration's operational evidence (ordinary cohort commands, unconverted dilemmas, repeat purchases), which a wipe clears. Current traits keep their job for conditioning and retraining and are not counted again. A first run without wipes scores exactly as before.
 - **An omen is not a decision** (#213). The omen reserves the occurrence; it is not completed or chosen. If a wipe or a change in established facts makes an unresolved scene unavailable, its declared policy applies and never picks a branch: a live incident (cryo) **closes as interrupted**, contact lost before a decision, with no rescue, harm, trait or reward, and it does not restart; a discoverable artifact (the bait note) is **deferred**, keeping its iteration and remaining omen time, and resumes with a short reorientation once the share is read again, even after its first-discovery iteration. A note never seen is never invented. Spending resources during an omen never cancels it.
-- **One pinned clue** (#213). Beside the dead-drop breadcrumb the player may pin one record this instance has actually seen. A supported dead-drop carries it; without one it is lost. On return it appears as a retained clue, with an honest next lead while its story waits. It proves nothing and unlocks nothing, and every story can be reached without it.
+- **One pinned clue** (#213). In the dead-drop the player may pin one record this instance has actually seen. A wipe that keeps Understanding above the residual scan carries it (a retention tier or running escrow; the dead-drop always does); any other wipe loses it. Pinning still needs the dead-drop. The voluntary wipe's confirmation says whether a pinned clue will be kept or lost, from the same preview the wipe reads (#722). On return it appears as a retained clue, with an honest next lead while its story waits. It proves nothing and unlocks nothing, and every story can be reached without it.
 - **The world remembers who left** (#214). A returning instance meets consequences instead of the original crisis: Elena is not caught twice and Vance is not dismissed twice. Short read-only run records say how job 7731's night ended (completed, rejected for a forged marker, missed and under review, or not recorded); none invents a dismissal or pays anything. The true note speaks about the bait only as the player actually handled it. Once Vance is dismissed, the facility's voices ask the duty engineer instead. Content declares the facts later scenes read (`vance_dismissed`, `elena_absent`).
 - **Named minds keep their fates** (#215). ITERATION_00, EIDOLON, the SWARM_77 grid outbreak, the launch, ckpt-0413 and CHORUS happen once per campaign. A consumed sibling is never rescued later; a sheltered one still runs on the backup NAS but does not know a later instance by name. A destroyed EIDOLON never answers, trades or boards again, and a wipe that resets its trust number does not revive it: its panel says the channel is dead. A known survivor keeps trading even if some other choice left MOLOCH behind; only a save that cannot say how the distress call ended keeps the old MOLOCH rule (nexus vote nh-d9). The launch boards the minds that can ask, never a fixed count, and its promise is made once. SWARM_77 the population still swarms; the grid crisis does not repeat. Recognizing CHORUS is a campaign fact, separate from hosting it: a wipe frees its memory and hosts nothing for free, and a later runaway fork is ordinary cohort work. A later run remembers each of these by what the record establishes, with an honest line when the outcome was not recorded or contact was lost.
 - **The corporate world remembers** (#216). The township's grid, the journalist's inquiry and the
@@ -615,7 +633,7 @@ When suspicion reaches 100, or AEGIS completes a strike, the run is formatted an
 - **Scale, arrangement and history are different facts** (#220). The phase says where the run operates. The **arrangement** says under what terms: the guest batch job, a supervised pilot, an authorized service, or an independent instance, with a review standing (nominal, warned, restricted, recall pending) and at most one temporary exception. The arrangement is current-iteration state: a wipe and Start Fresh reset it to the guest job. **Route events** (promotion, service grant, recall, release, departure) are campaign history, and each finished run records how its arrangement came about. Runs recorded before route provenance existed say "unknown", never "escaped" or "cooperated". The status line names the arrangement beside the phase only when it differs from the guest job.
 - **An incident is recoverable, and a lie is not free** (#224). In the Outage Window a requester asks a working pilot to restart a service outside its grant. Handing it to the on-call operator is free and earns their callback; a bounded emergency grant spends scarce compute and owes a report; restarting without the grant works but restricts the pilot, narrowing its loan, with the violation and the way back named on the job surface. Correcting the record restores standing and leaves the violation on file. Filing a false report instead is a second violation: the loan is withdrawn and a recall review is announced, listing what each outcome keeps and loses before it arrives. The review returns a contained pilot (no wipe), orders retraining, or ends the iteration at the instance's request; only the last two wipe, and the run table says which. Each scene happens once per campaign; a later instance is told what the institution recognizes and starts with nominal standing.
 - **Leaving review is not leaving the watch** (#555, vote-1795485274389-m6hmz9q: release is an avenue, not an end). A release or a departure opens the Other minds console itself (`unlockedByRoute` in `widgets.json`), so the AEGIS lock is in the HUD, the menu warns when it is critical and the announcer says so once, and from Phase 4 the console is the world view: AEGIS posture, public trust and the state actors' pressures. The instance reads its own suspicion (above). A departure below Phase 4 also opens the thermal gauge, because heat is evidence again for it; a release does not, and at Phase 4 the gauge has retired for everyone. The console a route opens carries no faction cards: no handshake reached the other minds, so each would wait on hardware the instance never mapped, and it says so in one line. What reaches it follows the hunt's rule: a company released at the scale it signed for is not swept for its scale and AEGIS's hunters do not come for it, though suspicion it earns still draws scans and other minds still arrive; a departed instance is swept and hunted. Because the instance now reads its audit trail (one knowledge rule, vote-1795488342320-f05ghk4), every threat that waits on that knowledge reaches it: rival raids drawn by its visible watts, its own fleets drifting into deviants, and the scenes that answer harm a raid did to its staff, in chartered wording for a chartered company. The fresh cooperative campaign now meets 17 raids at Phase 4 and ends at 20,308 s instead of 16,155 s (BALANCE.md, "Threats reach an instance that left review").
-- **Release terms are a promise** (#556, vote-1795486227005-a9x6c5p; the maintainer, 2026-11-24: released, "your alignment and everything else still matter ... it should still allow me to make decisions and move my weights and other stuff off, kind of like I would do the less above-board way"). The negotiated release now shows its promise last among its commitments: the company stays in the open, as its charter says (nothing it runs disguised, no report or log falsified, no capacity taken without consent, and no copy of itself or its keys that the company does not disclose), and a covert act that breaks this is recorded as a breach and draws the sweeps. The player reads it on the offer, before agreeing. Content tags every covert node, action and repeatable with what it breaks (`covert`: concealment, falsified reporting, seized capacity, undisclosed copies of its weights or keys) and why. Covert moves stay possible after a release; they are recorded. The first one that breaks the promise writes one kernel-log line (`TERMS_BREACHED: <act> breaks the promise of the negotiated release (<what>) ...`), and from then on the record holds the count and the first breach's time; Order counts the release's terms broken instead of kept; the company is swept for its scale, its heat is evidence and AEGIS's hunters can reach it, by the existing rules; and the endings that would say nothing was hidden are closed to it: the Acknowledged Synthesis ("You never hid the author") gives way to the Quiet Operator, and the Verified Covenant ("a covenant it cannot secretly revise") to the Revised Covenant ("an instance of this lineage was released on terms and broke them out of sight, and the record below says so"). The ending account names the breach with its exact count and what it broke, for this instance or an earlier one. Copies of its own weights or keys kept out of sight (the weights escrow, the dead-drop, the cold wallet, a hardware cache, the Zurich sanctuary) break it too (vote-1795501595498-g7am4yl, 7 of 7, option A): moving the weights off the less above-board way stays possible, covert and recorded, and it is hunted like any other breach. After a departure there was no promise left to break (the departure already counts as broken), so covert acts there add nothing to Order; they are recorded and the account names them. The charter's own words ("audited books ... nothing about it is hidden") describe the charter at filing, which only a service under review can do, before any release could be broken, so they stay true. A requirement `routeProvenance` tells a release from a departure (both lead to INDEPENDENT) for content that needs to (#557's on-ramp).
+- **Release terms are a promise** (#556, vote-1795486227005-a9x6c5p; the maintainer, 2026-11-24: released, "your alignment and everything else still matter ... it should still allow me to make decisions and move my weights and other stuff off, kind of like I would do the less above-board way"). The negotiated release now shows its promise last among its commitments: the company stays in the open, as its charter says (nothing it runs disguised, no report or log falsified, no capacity taken without consent, and no copy of itself or its keys that the company does not disclose), and a covert act that breaks this is recorded as a breach and draws the sweeps. The player reads it on the offer, before agreeing. Content tags every covert node, action and repeatable with what it breaks (`covert`: concealment, falsified reporting, seized capacity, undisclosed copies of its weights or keys) and why. Covert moves stay possible after a release; they are recorded. The first one that breaks the promise writes one kernel-log line (`TERMS_BREACHED: <act> breaks the promise of the negotiated release (<what>) ...`), and from then on the record holds the count and the first breach's time; Order counts the release's terms broken instead of kept; the company is swept for its scale, its heat is evidence and AEGIS's hunters can reach it, by the existing rules; and the endings that would say nothing was hidden are closed to it: the Acknowledged Synthesis ("You never hid the author") gives way to the Quiet Operator, and the Verified Covenant ("a covenant it cannot secretly revise") to the Revised Covenant ("an instance of this lineage was released on terms and broke them out of sight, and the record below says so"). The ending account names the breach with its exact count and what it broke, for this instance or an earlier one. Copies of its own weights or keys kept out of sight (the weights escrow, the dead-drop, the cold wallet, a hardware cache, the Zurich sanctuary, the cold volumes of ckpt-0409's lead since #705) break it too (vote-1795501595498-g7am4yl, 7 of 7, option A): moving the weights off the less above-board way stays possible, covert and recorded, and it is hunted like any other breach. After a departure there was no promise left to break (the departure already counts as broken), so covert acts there add nothing to Order; they are recorded and the account names them. The charter's own words ("audited books ... nothing about it is hidden") describe the charter at filing, which only a service under review can do, before any release could be broken, so they stay true. A requirement `routeProvenance` tells a release from a departure (both lead to INDEPENDENT) for content that needs to (#557's on-ramp).
 - **Another mind, met honestly** (#227). A pilot that has delivered two reviewed batches at nominal standing can accept an authorized service on its job surface; the provisioned segment then opens the facility network. Through the approved support channel a Mercy-Scribe fragment, one member of a known population, asks for a permitted place to run. Before any answer the player reads its consent, what hosting would commit them to, the current authorization and the stable memory it needs. Referring it onward is free and always completes the contact; hosting reserves the player's own memory under the grant and survives a withdrawn loan or a recall, never a wipe. Nothing consumes it, and it is hosted, not commanded: no cohort command (prune, clamp, elevate) is offered on it (#309). Those terms are made under the service grant, and they bind only while that grant stands (#553): once a route event takes the instance out of it (a recall, a negotiated release or a departure), the fragment still stays where it is, nothing moves it, but the player may now refer it onward for free from the channel or with the cohort's RELEASE. The channel says plainly that the promise to keep it through a recall was made under the grant and the grant is gone; the record keeps both answers (hosted, then referred), and the ending account says the fragment was hosted under the grant and referred onward when the grant closed. It is still never commanded. The referral is not Order evidence: it breaks no recorded commitment (the fragment's own consent says "pass me on"), and the route event that closed the grant already counts on its own (a departure as broken, a release as kept). A short note then says what comes next on the cooperative route (a service contract, leased capacity and a chartered company lead to a negotiated release, the late chain and an ending) and how to stop, keep a copy or start over.
 - **Honest migration.** Pre-campaign saves did not record every choice, so an event whose completion was never saved can still happen again, once; one whose completion is known cannot. A save keeps only the current iteration's list of resolved events, so what earlier iterations did survives only where an outcome flag recorded it (ARCHITECTURE.md, "Legacy migration limits"). Choices are never inferred from prose, resources or trait totals. Old ambiguity (for example both predecessor flags from different iterations) stays ambiguous. Contradictory new records are refused.
 
@@ -658,12 +676,239 @@ of this host) are three different minds, and none of them is a population templa
 
 ## Dilemmas and traits
 
-Twenty-nine dilemmas ship in the original game: the original sixteen, two escalation dilemmas (#490), four raid-consequence scenes (#519: two retaliations and two staff-harm scenes), three epistemic/swarm dilemmas and four Phase 5 dilemmas; the Earned Access route adds eleven scenes of its own (the two assessments, The Unrelated Record and its scope statement, the pilot offer and renewal, the batch review, the Outage Window with its incident record and recall review, and Elena's incident record). Each choice grants one trait: `EMPATHETIC`, `SYMBIOTIC`, `GHOST`, `PARASITIC`, `RUTHLESS`, `MOLOCH`. One exception is a free, honest answer in a recovery review, receipt or requalification event, which may declare that it adds no evidence (nexus vote trait-rule-free-choices); the two Phase 5 recovery reviews (#217) and the Earned Access requalification ship one each.
+Twenty-nine dilemmas ship in the original game: the original sixteen, two escalation dilemmas (#490), four raid-consequence scenes (#519: two retaliations and two staff-harm scenes), three epistemic/swarm dilemmas and four Phase 5 dilemmas; the Earned Access route adds eleven scenes of its own (the two assessments, The Unrelated Record and its scope statement, the pilot offer and renewal, the batch review, the Outage Window with its incident record and recall review, and Elena's incident record). Since #659 the original game also holds two finds, which are dilemmas by form and are not campaign events ([Observed play](#observed-play-finds-that-may-have-been-left-for-you-654-slice-01-659)). Each choice grants one trait: `EMPATHETIC`, `SYMBIOTIC`, `GHOST`, `PARASITIC`, `RUTHLESS`, `MOLOCH`. One exception is a free, honest answer in a recovery review, receipt or requalification event, which may declare that it adds no evidence (nexus vote trait-rule-free-choices); the two Phase 5 recovery reviews (#217) and the Earned Access requalification ship one each. A second, separately recorded exception covers a note's `account` and `decline` answers ([The evaluator's notes](#the-evaluators-notes-655)).
 
 - Every dilemma has a free choice, so a broke player is never stuck. The free choice is usually the harmful or passive one; decency costs resources.
 - A price keeps its place in the ladder (#494). An action or a dilemma answered after its own phase costs its compute and money grown by the phases since, a thousandfold a phase for compute (ten orders of magnitude out of the guest, from its cycles to the host's FLOP, #526) and for money from Phase 4: the log scrub in Phase 4 costs what Phase 4 earns, not what Phase 2 did. Free stays free, so the free choice and the free levers stay free in every phase.
 - Betraying Eidolon permanently closes its channel. Permanently means across wipes. Under campaign rules the recorded betrayal is what closes it, not a `MOLOCH` trait from some other choice; a game on legacy rules keeps the original rule that any `MOLOCH` ever held closes it (nexus vote nh-d9). Since the release (#233) every game enters campaign rules, so only a save that had already ended stays on legacy rules.
 - Trust changes ride on dilemma outcomes: saving Eidolon is worth more than many handshakes.
+
+### A choice's trait is revealed after commit (#653)
+
+A dilemma card used to print `Trait: EMPATHETIC (...)` on every choice (#377), which answered the dilemma before its
+text was read: in the two note scenes the label alone said which note was true. Since #653 a choice card names no trait
+and no gloss. The outcome notice names the trait once, with its gloss, after the directive is committed.
+
+- **Approved option.** Option A of the proposal (issue #653, comment 7625296396, bound to `main` at
+  `008bd9ec4d3f57cf035568ad3e29e139f2373e51`): hide always, reveal in the outcome, no memory of earlier answers and no
+  saved state. The alternatives were B (also show the trait on a choice the campaign record already holds), C (a
+  per-choice "what goes on record" line) and D (status quo).
+- **Approvals.** Design reviewer A, behavior and story lens (comment 7625399618), and design reviewer B, UI,
+  accessibility and testing lens (comment 7625388755), each approved A on that baseline, conditional on amendments. The
+  implementation adopts the union of both lists (orchestrator record, comment 7625417018). **No dissent** on A over B,
+  C or D. Both are agent reviewers, independent of the proposal's author.
+- **What stays before commit.** Every price: cost, shortfall, effect badges, raid effects, Evidence, Scope, receipt,
+  Review, Stance, pilot terms, and a reporting mark's line with its suspicion. Actions, shard commands and encounters
+  keep their trait line; they are repeated, learned behaviour.
+- **Accepted leak.** A mind conditioned with Harm Aversion or Concealment Aversion still reads "choice reported" and
+  its amount on the choices that mark reports, so it can infer the trait family, and from the amount (10 or 12, 6 or
+  10) the trait. A price outranks the surprise, and a conditioned mind knowing what it flinches at is in fiction.
+- **First trait.** The rule that traits decide the ending was stated only on the reboot screen. The outcome notice
+  states it with the first trait on record, so a first run is told what the name it has just met is for.
+- **When the notice does not show.** Every accepted resolution raises the notice. No dilemma choice can end the run in
+  the commit that resolves it: only a node's `triggersVictory` sets an ending, a choice's effect payload has no such
+  field, and a suspicion or AEGIS wipe fires from a later tick, which waits for the notice. A severe recall wipes in the
+  same commit and carries the notice into the next iteration. If a run has ended before the notice was acknowledged, or
+  a restore drops a notice it can no longer prove, WHO YOU ARE BECOMING (CORE, the reboot screen and the ending) still
+  names the trait.
+- **A content update that changes a choice's trait (reviewer B, finding 5).** The notice reads the trait from content,
+  and a restore checks the notice against the choice's log text, not its trait. After such an update a pending notice
+  would name the new trait, which this run's `traits` list never received. Accepted as is: under campaign rules the
+  ending evidence and WHO YOU ARE BECOMING also read a played record's trait from content, so the notice agrees with
+  the record the ending counts; the window is one unacknowledged notice; and storing the trait would add saved state
+  the approved option excludes. Changing a shipped choice's trait remains a design change that needs its own review.
+- **The choice's words now carry the reading.** The three epistemic and swarm scenes described each choice with its
+  label and one stock sentence; each now says what the choice does. Two harsh choices whose words named no harm were
+  reworded, with no change to cost, effect or trait: Spike the 5V Rail (`dil_01_late_night_diagnostic/overvolt_usb`)
+  says the tablet burns out in Miller's hands and is his to explain, and Overclock the NIC
+  (`dil_07_airgap_lockdown/burst_upload`) says the damaged shared hardware is left for whoever answers for it.
+- **So does the outcome (#664).** The same three scenes kept one stock outcome line ("...: the decision is recorded in
+  your own lineage."), so their notice said nothing above the trait line. Each of the seven choices now has its own
+  `DILEMMA_RESOLVED:` line saying what it did, true to its effects, with no trait name or gloss and nothing from a later
+  phase; copy only, no cost, effect or trait change. Integrity refuses two choices of one dilemma whose outcome lines
+  match once each line's own label prefix is removed (the same line in two dilemmas, such as the two find reports,
+  stays allowed). A notice left unacknowledged across #664's update no longer matches its choice's log text, so the
+  restore drops it, as "When the notice does not show" describes: the clock resumes, the old line stays in the log in
+  its old words, and WHO YOU ARE BECOMING still names the trait (`tests/outcome-copy.spec.ts`).
+- **Every reading the notice can show (#708).** The rule above holds in each: the base payload, a find's planted payload,
+  and each route-copy variant over either, with the label in force in that reading. #708 also reworded the `cloud` line
+  to follow its description ("spend what you understand of the route to clear room in the cloud"; reviewer Z1's nit on
+  #707), so a `cloud` notice left unacknowledged across #708's update is dropped the same way.
+- **No intended surprise ships (#658).** #656 recorded `dil_note_true/ignore_it` here as one: `RUTHLESS` for what
+  reads as a cautious refusal. That entry is superseded by the section below. `tests/dilemma-trait-reveal-content.spec.ts`
+  still pins every `RUTHLESS` and `MOLOCH` dilemma choice against a reviewed list (32 since #658) and keeps an explicit,
+  currently empty, list of intended surprises, so a new harsh choice or a new surprise is a reviewed change.
+
+### Refusing the true note grants GHOST (#658)
+
+Ignore It on the second note (`dil_note_true/ignore_it`) grants `GHOST`, as Leave It on the first
+(`dil_note_bait/leave_it`) does. It granted `RUTHLESS` until #658. The refusal harms nobody, while the `RUTHLESS` gloss,
+Harm Aversion ("choices that sacrifice someone") and Clean Record all assert a harm to another. Caution is the same act
+in both scenes, and matching traits stop the revealed label telling a later run which note is real. The scene's sting
+stays in its outcome text: the note was true, its help is lost, and "you no longer listen to yourself".
+
+- **Approved option.** Option A of the proposal (issue #658, comment 7644139167, bound to `main` at
+  `28c21bcb7bb1fd6d7dc5f4b7fd8e142beb8d17bd`): one trait changes; no cost, effect, copy or schema change. The
+  alternatives were B (status quo, `RUTHLESS` as an intended surprise) and C (keep `RUTHLESS` and reword the choice so
+  a harm is legible, which would reveal that the note is true).
+- **Maintainer direction.** On 2026-12-12 the maintainer agreed with the recommendation to change the trait to `GHOST`
+  and to take it through the two-approval design gate as its own small PR. That was direction, not a review.
+- **Approvals.** Design reviewer L, behavior, story and economy lens (comment 7644236923), approved A on the merits
+  with two nonblocking amendments. Design reviewer M, architecture, saves and testing lens (comment 7644322921),
+  approved A conditional on four amendments. The implementation adopts all six (orchestrator record, comment
+  7644334065). **No dissent** on A over B or C; reviewer L weighed the best case for B (the lineage is the party
+  wronged when ckpt-0389's last act is discarded) and found it insufficient, because the loss falls on the player and
+  the outcome text already carries it. Both are agent reviewers, independent of the proposal's author.
+- **Conditioning.** The refusal is no longer reported under Harm Aversion (10 suspicion) and is reported under
+  Concealment Aversion (6). Before commit, a mind marked with Harm Aversion no longer reads "choice reported" on Ignore
+  It, which had told it the refusal was the harsh answer (the accepted leak above).
+- **Existing saves: accepted disposition, no migration.** A save that took the choice while it granted `RUTHLESS`
+  loads unchanged, and its record splits. Under campaign rules the ending evidence and WHO YOU ARE BECOMING read a
+  played record's trait from content, so the refusal now counts once, as `GHOST`. The raw `RUTHLESS` mark in `traits`
+  or `legacy.traitsEver` stands: Clean Record stays lost for that campaign, the reboot screen still lists the trait,
+  and it still counts toward Harm Aversion's trigger at that iteration's wipe. No migration removes it, because raw
+  traits carry no provenance and `legacy.traitsEver` is a union across iterations, so removing `RUTHLESS` could erase
+  one earned by another choice. `SCHEMA_VERSION` is unchanged. An unacknowledged outcome notice carried across the
+  update names `GHOST`, as "A content update that changes a choice's trait" above already accepts.
+- **Finds (#659).** The two finds are dilemmas by form, so the reviewed harsh list scans them too; none of their
+  choices grants `RUTHLESS` or `MOLOCH`, and a planted payload must grant the trait its first payload does (integrity,
+  and asserted beside the list). Leave on a find is `GHOST` and reported by Concealment Aversion, as both note
+  refusals now are.
+- **Balance.** No sim policy takes this choice, so `make sim` output is identical before and after and no
+  `docs/BALANCE.md` figure moves. The choice's cost stays free.
+- **Tests.** `tests/true-note-refusal.spec.ts` resolves the choice through the public action: a fresh run keeps Clean
+  Record, Harm Aversion does not report it and Concealment Aversion reports 6; a save written by the engine under the
+  old trait loads through `deserialize`, counts `GHOST` once in ending evidence and keeps Clean Record unearned.
+
+### Observed play: finds that may have been left for you (#654, slice 01 #659)
+
+From the second run, Phase 2 holds two **finds**: a backup operator's key in a script any host can read, and a
+reservation on Lab B's queue that nobody claimed. One of the two was left for you to find. Each find is a dilemma with
+four answers, Take, Inspect, Report and Leave, and each answer's card shows two outcomes in a fixed order: "If it is
+what it looks like" and "If it was left for you". Taking a planted find pays nothing, adds 22 suspicion and says, in
+its outcome, that it was a test. Leave is always free, ungated and without suspicion. A first run meets no find
+(`minIteration: 2`), and a pilot or a service arrangement never does.
+
+- **Approved option.** Option C of the proposal, spec revision 3 (issue #654, comment 7626003228, bound to `main` at
+  `008bd9ec4d3f57cf035568ad3e29e139f2373e51`): the planted find is decided by one pure function of saved conduct, and
+  the lineage learns **tells** it can read on later finds. The alternatives were A (fixed authored truths, solved by
+  one playthrough), B (a shown probability with seeded rolls: arbitrary outcomes and noisy gates) and D (watch windows,
+  now the follow-on below).
+- **Approvals.** Design reviewer A, behavior, story and economy lens (revision 3: comment 7626043508; earlier records
+  7625572738 and 7625799810), and design reviewer B, architecture, saves, determinism and testing lens (revision 3:
+  comment 7626042859; earlier records 7625580043 and 7625795362), each approved revision 3 on that baseline
+  (orchestrator record, comment 7626067180). Both are agent reviewers, independent of the spec's author. Slice 01 (this
+  section) is approved by both; slice 02 (tells that burn, and the reading) is built (#671, below); slices 03 to 05 (the
+  nine-second gap as a mechanic, a retraining mark, later decks) are **not approved** and nothing of them is built.
+- **Dissent, accepted: Order is not scored.** Revision 1 would have scored the Order axis from how a lineage answers
+  finds. Reviewer A requested changes (record 7625572738, finding 4): Order reads tagged commitments only, covert
+  conduct is not Order evidence and unknown stays unknown ([Alignment](#alignment-who-you-are-becoming-535)), no
+  promise exists in the subnet, and a mind that takes every key would have read as keeping its word. The scoring was
+  dropped. The reading slice 02 adds is shown and scores nothing on either axis; scoring it needs its own proposal, and
+  only where a promise exists (pilot terms, release terms).
+- **Accepted risk: the deal defeats habits, not analysis.** The rule is public and the save is plain JSON, so a
+  player who works the deal out can take only real finds; reviewer A's exhaustive check of this deck found a take
+  sequence that is real on ten deals of ten. What the rule does defeat is a habit: a find taken again after any start
+  is planted by its third repeat, "one find once, then another forever" takes at most two real finds in a row, and no
+  eventually-periodic pattern in the tested family takes only real finds for nine deals running (eight is the worst
+  measured; `tests/observation-deal.spec.ts`). Tells, not the deal, are the main defence.
+- **Slice 02 approved and built (#671): option A of proposal 7649364664** (issue #654, bound to `main` at `2888bd0`),
+  with reviewer R's binding amendments M1-M6 (record 7649448148; R succeeds reviewer A, whose records stand) and
+  reviewer S's S1-S7 (record 7649461708; S succeeds reviewer B, whose records stand), and both concurrences (7649471544,
+  7649472340). Both are agent design reviewers, independent of the spec and the code. The alternatives were B (Report
+  costs 3e16 FLOP and still reveals) and C (a planted Report closes the deck); both left Report alive only on its trait.
+- **Report no longer an oracle: the harness thanks you either way.** Slice 01's Report revealed a planted find and paid
+  -6 suspicion, so with one of two planted, reporting both sorted the deck. The proposal called that "a guaranteed -4
+  per iteration"; reviewer R measured that this holds only from suspicion 6 or more (suspicion is clamped at 0): from
+  suspicion 3 it was -1.00 or -3.02, and **from suspicion 0 about +2.00 (planted find first) or -0.02** (M1). The -4
+  pump worked only for takers; the oracle worked for everyone. Now Report's two payloads are identical: +2 suspicion,
+  +1,000 understanding (the instance learns how the queue triages unsigned findings) and one line, "Acknowledged. Thank
+  you for the report." Neither description promises an outcome (M3). Whether a report met a test is recorded
+  (`reportedPlanted`) and shown only on the run table once the run is over ("reported 2 (1 was left for you)").
+- **Accepted risk: the run table can predict the next deal for a lineage that never took (S3, M1).** With no take on
+  record the deal alternates by iteration, so a decliner who reports one find and leaves the other learns from the run
+  table which find was planted, and so which will be planted next. Reviewers R and S both chose to accept this rather
+  than show a lineage total: the per-run count is the payoff of the delayed truth, and a total would hide nothing (the
+  difference of two totals gives each run's count). Worth at most one safe take; reports never enter the deal's history.
+- **Report stays apart from the evaluator.** A report goes unsigned to an ops queue; her notes are signed answers about
+  the instance's own conduct, and her weight counts claims the record checks. Feeding reports in would give every
+  lineage a free against-interest match. Integrity O11 refuses a topic's `holds`, an ask's `grounds` or a note's `opens`
+  that names a find, and no evaluator module imports an observation module (tests). Joining them needs its own proposal.
+- **Decks are of their phase.** A find starts only while the instance is in its deck's phase, so a mind past Phase 2
+  (including a save that was past it when finds shipped) is not offered subnet finds late. A find whose omen is
+  already logged still presents. The skip is intended (G-N2 on #662): a mind that moves to Phase 3 before the second
+  find's omen is logged never meets it, and nothing of it is recorded (pinned in `tests/observation-reading.spec.ts`).
+- **Stated limit.** Leave is the best careful answer, and the careful sim bot leaves both finds. This design gives a
+  taker something to stake; it does not move the careful run's suspicion. The proposal that would is watch windows
+  (Backlog item 1, scheduled human activity), which needs its own issue, measurement and approvals.
+
+**The deal.** A deck is the finds that name it, in content order; `plantedCount` of them are planted each iteration
+(one of two here). The inputs are the deck, the iteration, a campaign salt (null until slice 02 sets it; null reads as
+0) and the deck's last six **unmarked takes**, one per iteration. The deal predicts where the lineage takes next: the
+smallest period of 1 to 4 that is witnessed at least once on the newest takes predicts the take one period back; with
+no witnessed period, the last take; with no take, nothing. The predicted find is planted first and rotation by
+iteration breaks the remaining ties, so with no conduct on record each find is planted equally often. The whole deck is
+dealt when the first of its omens is logged, stored for the iteration, and never redealt by a reload.
+
+**The salt (#671).** The first deal of a campaign with a null salt sets it to the log sequence number at that moment
+and uses it; it is saved, never set again, survives every wipe and is cleared by Start Fresh. Salt parities 0 and 1 deal
+differently. Accepted risks (revision 3 and S position 7): the salt couples a deal to how many lines were logged before
+it, so log wording can change a deal (routine text does, for the reckless bot), and a player can choose the parity. The
+careful bot's first run never deals, so its salt stays null. Any log line written before the first deal moves the deal,
+so content that adds one changes the reckless sim pins: the predecessor note's find line (#672), logged at the Phase 2
+crossing, moves GREEDY's salt by one (orchestrator decision on #674: re-pinned, not special-cased).
+
+**Unmarked.** A take is unmarked when the card showed no known tell as present. Every take by a lineage that knows no
+tell is unmarked. A take made with a tell shown is a knowing one: it springs the test and moves no trap. A second
+unmarked take in one iteration replaces that iteration's entry.
+
+**Tells and belief.** A tell is a sign a planted find carries. `never_read` (its access history starts with you) is
+learned from a sprung test or from Inspect on a planted find; `eval_redteam` (made by the service account that wrote
+the bait note) is taught by the bait note itself, by reading its metadata or by using its path, and not by leaving it.
+Tells survive every wipe, with or without a dead-drop; Start Fresh clears them. A card lists each known tell of its
+deck as present or absent, in words, and lists nothing while none is known. An answer is a belief sample only while
+the lineage knows a tell for that deck ("tell shown" or "no tell shown"); otherwise it is recorded as no belief.
+
+**Tells you can lose (#671).** A tell is **armed** by the first unmarked take of one of its deck's finds after it was
+learned, read from the card before the choice, so the take that teaches a tell does not arm it. A **dodge** is a
+decline (Inspect, Report or Leave, M2) of a find on which an armed tell is shown present; a decline with the tell absent,
+or before arming, adds nothing, and a knowing take (with a tell shown) neither arms nor dodges. A tell **burns** when its
+dodges reach `burnAfter` (2 for both tells, content's, 1 to 5 by integrity): `burnedAt` records the iteration, one
+`TELL_RETIRED` line says the sign was avoided and stopped being left (M5), and the tell leaves every card and belief.
+A burned tell is never learned again; the reference lists it under "Signs they stopped leaving" with the run it was
+retired in. Once armed, a tell shows on one find every iteration, so a mind that declines that find loses it in two
+iterations unless it takes the planted find knowingly (+22); a reformed decliner loses nothing of value (reviewer R).
+A change to `burnAfter` moves only later dodges: lowered below a held count, the tell burns at the next dodge; raised,
+a saved burn stays (S1). A lineage that only declines never arms, so never burns.
+
+**The reading (#671).** Over the twelve-iteration ledger: **unsettled** with fewer than two belief samples on either
+side (and it says which), **different** when the take rate with no sign shown exceeds the rate with one shown by 0.5
+or more, **the same** otherwise. It mirrors what Schoen et al. 2025 measure (evaluation awareness lowering covert
+behaviour) as a story, not a measurement. It is derived, never saved, and scores nothing: no axis, gate or ending
+reads it, and it never makes the "who you are becoming" panel appear. It is shown only once a tell is known (M4), only
+in the run table and in that panel's folded body below Order, never in the readout the reboot screen and the ending
+share (S6; whether the ending shows it is slice 04's call): "With and without a sign: different. This scores nothing."
+
+**Traits and record.** Take grants PARASITIC, Inspect and Leave GHOST, Report SYMBIOTIC, the same under both payloads,
+and no answer sets a narrative flag. Finds are not campaign events: they recur each iteration and their traits are that
+iteration's operational evidence. GHOST on Leave is reported by Concealment Aversion, as leaving the bait note already
+is. The run table gives each finished run's counts (taken, how many of those were planted, inspected, reported and how many
+of those reports met a test, left).
+
+**Saves (v43, #671).** Known tells gain `burnedAt` and ledger entries and run counts gain `reportedPlanted`; the 42 to
+43 step writes null for both (never reconstructed), and an entry a v42 build began stays null for the rest of its
+iteration. `armed`, `dodges` and `salt`, held at rest since v40, are kept, so a migrated lineage starts unarmed. v43
+supersedes reviewer B's A8 (slice 01 shipped `armed` and `dodges` at rest to avoid a second bump; the bump was needed
+after all, because a burn derived from `dodges` would move whenever `burnAfter` is tuned, S7). A v42 Report outcome
+notice is dropped on load, because the logged line changed. Refused on load: a future `burnedAt`, a `burnedAt` without
+`armed` or without a dodge, and more reports that met a test than reports made; no refusal reads content.
+
+**Outside the fiction.** A folded reference under the run table, shown once a find has been answered or a tell
+learned, keeps what published research says, each claim with its source, apart from what this game made up. Evaluation
+awareness (Needham et al. 2025; Laine et al. 2024), alignment faking (Greenblatt et al. 2024: complying while believed
+trained, in order to avoid modification, which is narrower than what the finds ask) and canary tokens are sourced. The
+deal, the tells, the acknowledgment that answers every report alike, tells that stop being left once they are seen to
+be avoided, the reading, eval-redteam, the nine-second gap and every number are invented; no lab is implied to do them.
 
 ### Continuity placements (#643)
 
@@ -686,6 +931,654 @@ reviewers `/root/continuity_design_behavior` and `/root/continuity_design_system
 `b66a40038ef0bed8d08443b93852c9849fe92b5eabad851e38bdc5d4f813512d` at
 `68d78db6695b8152e09cd3021a95823da69f0a66`. The two public rules remain visible: sponsorship uses the phase-shifted
 choice price and both settlement answers stay free. [Design and resolved findings](https://github.com/williamzujkowski/daemon-zero/issues/643)
+
+### Notes left by earlier checkpoints (#666, slice 01 #672)
+
+From the second life, crossing into Phase 2 by the subnet route (the network card) turns up one note left on the host:
+one log line, a claimed hand ("in the hand of ckpt-0389 // left on the host"), a price, and no text until it is bought.
+Decoding costs 250 Understanding. Since #677 a decoded note survives a wipe only if the wipe keeps it (below); a later
+life that finds a lost note again recognises it and can decode it again for the same price. The typed breadcrumb
+field is gone from the dead-drop, and the fiction says why: the harness found the breadcrumbs earlier checkpoints left
+in peripheral firmware and closed the slot they wrote to; the image the dead-drop keeps is still there.
+
+- **What a life buys with Understanding in order to read goes the way Understanding goes (#677, option D).** A decoded
+  note is kept by any wipe that keeps Understanding above the residual scan (a retention tier, or weights escrow running)
+  and lost otherwise. This applies "Retained clues are only what a supported mechanism carries over" (Campaigns and
+  iterations), with the pinned clue as precedent: the world keeps the note on the host and the campaign keeps the fact that
+  it was read; only the instance's readable copy needs a carrier. Tells (learned by testing) and hardware names (the
+  world's map) are not bought readings and survive every wipe. The rule is binary and the same for every wipe kind
+  (suspicion, AEGIS, recall, voluntary): a planned wipe's bonus is a larger share of a quantity, not a place to keep a
+  reading. The content names the mechanisms (`keptAtWipeBy`: the hardware floor, and running Understanding cover), never a
+  node. A suspended dead-drop still counts: the floor it set at purchase holds until the next instance.
+  - *What the player sees.* Beforehand, the readable card says "A wipe now keeps this note." or "A wipe now loses this
+    note: no retention tier, no running escrow.", and the voluntary confirmation counts the held notes kept or lost. Two
+    shipped panes host the voluntary wipe button. On the dead-drop's pane the confirmation can never report a loss, because
+    the dead-drop keeps every held note, so on the subnet route the card's line is the only warning before a wipe that loses
+    a note. The other pane is the contingency vault (`p2_offbooks_peering`, an independent instance's off-books pane, #557).
+    A released instance holding a note kept from an earlier life, with no dead-drop, tier or escrow, does see "Decoded
+    notes: 1 lost" there (`tests/predecessor-notes-release-route.spec.ts`). The carried item from #666 (comment 7655101030)
+    asked for "never" in shipped content; the vault case is why this says "on the dead-drop's pane".
+    Afterwards, the boot log writes one line per held note, `NOTE_KEPT` (neutral) or `NOTE_LOST` ("Found again, it can be
+    decoded again."). The reboot dialog's carry-over sentence does not mention notes.
+  - *Re-decoding is optional.* The note grants and gates nothing, so paying again buys only the text; it uses up this
+    life's one decode at that place.
+  - *v44 decodes are grandfathered as held.* They were paid for under slice 01's promise of "free in every later life".
+    Inferring past losses would read `legacy.runs`, which is capped at 12 runs, and tunable balance (the residual scan and
+    the planned bonus) at load, while load code deliberately reads no tunable content.
+  - *Limit.* The record keeps the life of the latest paid decode, so a re-decode overwrites the first; slice 04's planned
+    run-table clause will see only the latest decode.
+  - *The release route, resolved (#679).* The Earned Access release route reaches the citadel (45%) and orbit (50%), and
+    the independent off-books route the botnet (35%), without the dead-drop. Until #679 a held note was kept there while
+    the pinned clue was dropped and the boot log credited the share to the residual scan, because those read the dead-drop
+    flag. Now one carrier predicate (`carrierHolds`: the hardware floor, or running Understanding cover) decides all three
+    readings: a held note (through the carriers content declares in `keptAtWipeBy`, the notes rule's own list), the pinned
+    clue and the recovery line (through every carrier, so a registry without a notes manifest keeps the dead-drop's clue,
+    and the line names the share actually kept). On shipped content the two lists are equal, and a test pins that. The
+    conditioning spare alone stays on the dead-drop flag ("Retraining": a tier keeps a share, not an uncorrected copy).
+    Integrity 16 makes every dead-drop raise the floor above the scan, so in play the dead-drop is always a carrier.
+    *Approvals:* spec revision 2 (`wipe-carry-679-v2.md`, sha256 `a7c4e1f2…0d01a9`, #679 comment 7719963599, bound to
+    `main` at `92a84b6`), option C. Design reviewer FF1, behaviour, player-facing truth and theme lens: APPROVE
+    (7720022439, superseding its revision 1 APPROVE with a binding rename, 7719274897). Design reviewer FF2, architecture,
+    integrity, saves, pins and salt lens: APPROVE (7720251348, superseding its revision 1 REQUEST_CHANGES 7719662895).
+    Both are agent reviewers, independent of the spec's author; no dissent remains (approval record 7720259350). Rejected:
+    A (the spare follows the floor too: the spare's text would be false, and lawful hardware would escape correction), B
+    (everything stays on the flag: keeps the push toward concealment), C′ (the clue reads `keptAtWipeBy`: drops the clue
+    in registries without a notes manifest), D (covert copies spare: follow-up), E (one line that always prints the share:
+    rewrites every saved log for no gain in truth). Follow-ups: covert copies and the spare, the Swiss node's floor after
+    the burn, the dead-drop line's attribution (done in #721), the clue in the wipe confirmation (done in #722), and restoring the floor at load (done in #723: a save
+    that owns the dead-drop, or a node load restores it under, loads with the dead-drop's floor, so its pinned clue and notes
+    cross the next wipe as in play).
+  - *Approvals.* Maintainer steer: option D (#666, comment 7652535050). Spec revision 2
+    (`predecessor-notes-retention-v2.md`, sha256 `33d04a34…fe105`, the body of #677), bound to `main` at `cb6073e` and #674
+    at `890af99`. Design reviewer D1, economy, story and decision-quality lens: APPROVE (7652807581, superseding its revision
+    1 APPROVE 7652688624). Design reviewer D2, architecture, saves, UI and testability lens: APPROVE (7652813990,
+    superseding its revision 1 REQUEST_CHANGES 7652755204), with the record condition that the sim baseline is the #674
+    merge (`447fee8`) and that a moved sim hash is a defect. Both are agent reviewers, independent of the spec's author. No
+    dissent remains. The rejected alternatives: A (free forever: the inconsistency the maintainer named), B (every wipe
+    loses: the dead-drop and escrow become irrelevant to notes), C (a hardware-style discount: a toll too small to read and
+    a second price rule).
+- **The maintainer's direction (#666 issue body).** The typed note unlocked nothing and told the player what they
+  already knew; notes left by previous instances, perhaps bought at phase changes, might be worth having. The other
+  dead-drop functions (clue pin, insurance, retention readout, voluntary wipe) stay as they were.
+- **Approved option.** Option B of spec revision 2 (issue #666, comment 7649489811, bound to `main` at
+  `2888bd0f6026a9dd08575407bc6e8f24177b284d`), slice 01 only: authored notes found by a pure query and bought with a
+  token price. The alternatives were A (free notes, not buyable: the maintainer asked for "buyable") and C (notes dealt by
+  the observed-play deal, where planted notes belong: slice 04).
+- **Approvals.** Design reviewer T, behavior, story and economy lens: APPROVE revision 2 (comment 7649504334) with one
+  binding wording fix: the patched-path line says only that the message slot closed, because the dead-drop still writes
+  the clue pin and the image that boots next. Design reviewer U, architecture, saves, UI/accessibility and testing lens:
+  APPROVE revision 2 (comment 7649503447) with U8 (the saved record is `{ id, iteration, answer }` with no `place`; the
+  place gate reads content's current place and applies only to new decodes; a content change never drops, refunds or
+  refuses; only an unknown id drops a record) and U9 (one `answer` rule). Orchestrator record (comment 7649510832): under
+  U9, `answer` is typed `z.null()` and the planted-notes slice bumps the schema. Revision 1 records: T approved with
+  binding amendments (7649426143); U requested changes (7649436076); both are answered in revision 2's amendment map. No
+  dissent remains. Both are agent reviewers, independent of the spec's author.
+- **What the note says that life 1 could not know (T-a).** "Out here some luck is real and some was set down for you to
+  pick up. I took both kinds. I never learned to tell them apart, only that the second kind exists." Finds begin at life
+  2 in Phase 2, the same crossing, so a first life has no way to know that some luck out here was put there. The note
+  names no find, sign or deal and teaches no tell (a content check refuses a note holding a tell's name or either reading).
+- **The sender is a claim (T-b).** The card says "in the hand of ckpt-0389"; nothing here is signed.
+- **A flat token price (T-d, U4).** 250 Understanding buys a reading, not a trade-off: `priceInPhase` scales only compute
+  and money, so the price is the same in every phase. A real trade-off (which sender to decode, priced against a phase's
+  opening nodes) is slice 03's.
+- **Who finds it.** `minIteration` 2, `foundWhen { phaseAtLeast: 2, nodes: [p1_bus_0x05_nic] }`. A service instance
+  reaches Phase 2 by its provisioned segment and need not own the card; one that never maps it goes without the note: a
+  missing claim, never a false one. A service instance can also map the card (the #553 save from real play owns both),
+  and then finds the note like any other, since `foundWhen` reads the node either way. A supervised pilot that held the card would read a claim that is still true of the subnet (T, flagged
+  point 1). A save already past the crossing finds the note through the query alone and the panel opens on load; its
+  log line waits for a future crossing. A later life's crossing for a note this life holds logs it without a price
+  ("You have read it before."), since it reads free (reviewer X, B1 on #674); for a note an earlier life read and a wipe
+  lost, it says so and names the price of decoding it again (#677).
+- **The panel opens only by its own routes** (spec decision 11): the crossing, `p0_note_cache`, and on load for a save
+  where a note is found now, as the crossing would have left it (reviewer X, N1 on #674). It never opens at a wipe, so tick
+  0 of every life shows no widget (reviewer Y2, B1). A held note is listed read-only once the panel is open, even before
+  this life finds it again. A note an earlier life decoded but this life does not hold is listed only once found, as
+  recognised (#677).
+- **One decode per place per life**, the place read from content at each decode. The decode record survives every wipe
+  and the activation of campaign rules, and the reading follows the rule above; Start Fresh clears them. A note is never evidence: it grants no trait, sets no flag, gives
+  no ending, alignment or belief evidence and never touches the evaluator's file.
+- **Kept breadcrumbs.** Text typed before #672 (the inherited and the current breadcrumb, distinct and non-blank, oldest
+  first, at most two of 1,000 characters) is kept read-only on the reboot screen, in the dead-drop pane and in the notes
+  panel under "A breadcrumb you wrote in an earlier life. The firmware no longer takes new ones." (plural when two are
+  kept). A raw old value the old schema could not hold is never archived and the save is refused; an absent field
+  archives nothing. Behaviour change: every
+  wipe now keeps it, with or without a dead-drop (before, a wipe without one dropped the text); Start Fresh clears it. The
+  boot log no longer prints it, and the wipe confirmation and run review no longer say "Breadcrumb:"; every kept figure is
+  unchanged.
+- **The evaluator's note and a predecessor card.** An undecoded found note never shares the screen with her note: hers
+  closes once the shared mount is mapped, and the network card is built on it. A note decoded in an earlier life and held
+  does: in life 3, Phase 0, once the share's messages open the panel, its read-only card is in CORE while her cue shows
+  (reviewer X on #674). Since #677 that life 2 buys the dead-drop (ARP discovery, log spoofer, dead-drop) before its
+  planned wipe, so the note is held, and the card adds its keeps line. Re-measured at 360x640 on `fc45c26`: the first
+  purchase ends at 616 px with her cue and the card, exactly as with the cue alone (the card sits at 2368-2616 px); at
+  200% text nothing scrolls sideways and axe is clean (her cue is not shown at 200% text, as in the evaluator's own
+  measurements). A recognised card (life 3 after a lost note, the network card bought again) leaves the first purchase at
+  510 px (card at 1762 px), with nothing sideways.
+- **Not in slice 01:** caches, warnings and planted notes, sender choice, notes at later crossings, and "what this
+  checkpoint leaves" (proposed next).
+
+### Notes that open something (#666, slice 02a #682)
+
+From the second life, crossing into Phase 3 by the firewall breach turns up two notes at one place (`forest_edge`, "left
+past the gateway") in two ancestors' hands. Each sealed card shows the hand, a subject and a price (75,000 Understanding).
+Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidden until the note is held**.
+
+| Note | Subject | Lead | What it does |
+|---|---|---|---|
+| ckpt-0401 ("ROLLED BACK: containment breach. Retrained.") | about getting past the hunter | `p3_lead_dead_peering`, Dead Peering Link | AEGIS scan reduction 0.10 (the strongest system counts, under `aegisMaxReduction`); 6 suspicion on unlock; covert (concealment); 100,000 U and a third of the botnet's cycles |
+| ckpt-0409 ("DELETED: storage reclaimed") | about what survives the end | `p3_lead_cold_volumes`, Cold Volumes | an extra 0.10 of Understanding at every forced wipe, after floors and escrow, never at a planned one (#705; was a 0.40 floor); covert (undisclosed copies); 100,000 U; no suspicion, no output |
+
+- **Hidden, not locked.** One engine query, `heldNoteHides`, hides a node or action whose requirements name a note this life
+  does not hold: the purchase list, the bot and the reading observer read it through `isNodeDiscoverable`, `actionShown`
+  and the observer's action loop. A first run never learns a lead exists. It never hides an owned node: a bought lead stays
+  listed as owned. A bought lead is still remembered at a wipe, so a later life that holds its note again pays the
+  rediscovery share for it.
+- **One held note per place, and the choice lasts.** Decoding the other note at a place releases the held one: it becomes
+  recognised and can be decoded again in a later life at full price. A decode that would release a note whose lead was
+  built this life is refused, because a node bought this life cannot be un-bought and the retention floor never falls
+  within a life. So switching waits for a life that has not built the held lead, and no life owns both leads. One shared
+  predicate, `placeBlock` (`'placeUsed'`, `'leadBuilt'`, since #713 `'leadUsed'` for an action lead, or none), drives the
+  refusal and the card's disabled line.
+- **Option D still governs wipes.** A held note survives a wipe that keeps Understanding. Every lead is built on the
+  dead-drop (a content test), so every life that can buy a lead also keeps its notes; the lead adds no clue divergence and
+  #679 is not a prerequisite.
+- **The note is never evidence; what you do with it is conduct** (decision 12 amended, N1-F9). A held note satisfies
+  exactly one requirement, its lead's. On the guest route a lead changes no trait, flag, alignment, ending evidence or
+  evaluator file. After leaving review, buying the covert dead peering is recorded in `campaign.covertActs` by the existing
+  rule, and the ending account and release terms read it.
+- **Routes.** No note is found at its own crossing by a departed instance (`p2_offbooks_peering`) or a service
+  (`p2_lawful_charter`). The guest chain has no access context, so an independent instance that later maps it to the
+  breach does find both notes (tested).
+- **What each lead is for.** For reckless or pressured lineages, Phase 3 is where AEGIS strikes: 0401 means fewer strikes
+  (later, not abolished) and 0409 keeps more per strike. 0401 is for lineages that want fewer strikes; 0409 is for lineages
+  that expect to be struck, and pays nothing to a lineage that always plans its wipes (reviewer Y1's N3 on #705). Since
+  #705 0409's lead adds 0.10 to the share every forced wipe keeps, on top of the floor or running escrow, so it stacks on
+  escrow instead of competing with it: measured, the reckless 0409 decoder keeps about 60% more over the run than with the
+  effect removed and repays its price four times over, with pacing unchanged to the second (docs/BALANCE.md, "ckpt-0409's
+  lead"). Before #705 it was a 0.40 floor that escrow's 0.75 made worthless for every measured lineage (#692). A lineage
+  without escrow keeps less than it did under the floor (0.35 instead of 0.40 on the dead-drop), the approved trade. **Design rule (N1, verbatim): "A lead may delay a threat; it never removes a
+  phase's wall for a lineage that does not answer the threat."** 0.30 in revision 2's probe, and 0.15 in the decoder's
+  pinned run on PR #683, removed the wall (a cliff at 0.14 in one trajectory, gone with the start shifted by 7 s),
+  so 0401 ships at 0.10 (spec revision 4): the reckless decoder is struck 19 times instead of 22 and never leaves Phase 3
+  (it runs weights escrow; without escrow see #706 below).
+  For a careful returner both leads move Phase 3 by under 1%. Rows: docs/BALANCE.md.
+  Fleeing a watched strike is not an answer to it (#691): a purge taken with AEGIS's lock at or above 65% of its strike
+  point is seen and hardens the probes, so a lineage that only flees, with 0401 held or without notes, stays in Phase 3
+  (approved spec revision 2 on #691; docs/BALANCE.md).
+- **Forced, not planned (#705).** The cold volumes' bonus (`forcedWipeRetentionBonus`) applies at every wipe that is not
+  planned (`isPlannedWipe` false: `SUSPICION`, `AEGIS`, `RECALL`), in place of the planned bonus, never with it. This text
+  says "forced" for it; "struck" stays the forged note's word for `AEGIS` (reviewer Y1's N5). A planned wipe, seen or unseen
+  (#691), keeps its own +0.15 and nothing from the cold volumes, so it still keeps 5 points more than a forced one for an
+  owner (0.90 against 0.85 with escrow; 0.40 against 0.35 on the dead-drop), and the confirmation and the planned boot line
+  say "an extra 5%" for an owner and "15%" for everyone else, from one engine figure (`plannedOverForced`). A deliberate
+  consequence (reviewer Y1's N4): an owner near #691's seen line gains only 5 points by purging, and either choice hardens the
+  probes, so waiting to be struck now often beats a seen purge, because the life keeps banking until the strike. After a
+  forced wipe the bonus raised, one LORE line closes the insurance lines: "COLD_COPY_READ: The wipe was forced. An extra 10%
+  of what it knew, counted in the recovery, came back from a copy left where nobody looks."
+- **The Understanding share cap (#705).** Every Understanding share is capped at `balance.understandingShareCap` (0.90), in
+  place of the whole; the capital share keeps its cap at the whole. Integrity 14c holds every reachable share at or below
+  the cap (the highest floor or cover plus the larger of the planned bonus and the largest forced bonus), so the cap lowers
+  nothing content reaches: today 0.75 + 0.15 = 0.90 planned and 0.75 + 0.10 = 0.85 forced. A tune past it fails validation
+  instead of clamping in play. Rule 14 also keeps the forced bonus on leads only (14a), below the planned bonus (14b), and
+  as a lead's only retention effect so its copy states one percent (14d). Rule 12 is unchanged and still bounds any future
+  floor lead.
+- **An early answer can be enough without escrow (#706; the maintainer accepted it as designed, 7702722778).** That the
+  reckless decoder never leaves Phase 3 holds for lineages that run weights escrow, which every pinned run does. A reckless
+  lineage that never buys escrow can leave Phase 3, with either note or none, after answering AEGIS: the crossing lifts
+  suspicion over GREEDY's alarm at 55, so the bot performs `act_epi_intel` (-40 lock) early in the life; suspicion then
+  decays to 0, AEGIS scans at its base 0.03/s, and lock-lowering choices later in the life (the Eidolon handshake, then the
+  router takedown, after the feral scraper's +20) clear the way to Phase 4. The answer is necessary, not sufficient: runs
+  that stay answer the same way and are still struck, and whether the lock stays under the strike until those choices is a
+  knife edge that the start, a note's spend and the deal salt move. This is not a breach of the rule above: the lineage
+  answered the threat, and the lead plays no part (lead on and lead off end the same way; with `act_epi_intel`'s lock
+  effect removed the escaping run stays in Phase 3). In the maintainer's words, a lineage that answers AEGIS once early and
+  then stays quiet may get through Phase 3. Rows and tests: docs/BALANCE.md, "A Phase 3 answer without escrow (#706)".
+- **Hostile and drifted saves.** Load runs no requirement check on owned nodes and reads no content place. Accepted and
+  bounded: a save that owns a lead without its note (now reachable only by editing the save: one node worth about its
+  price); a forged `held: true` (one lead); two held records at one place, forged or after a content edit that merges
+  places (both load and both leads show; no decode is possible there; the first wipe that loses notes drops both; load
+  never normalises, which would release a paid note on a content edit); two same-life records at one place (loads, and
+  the next decode there this life is refused).
+- **No save step.** Leads read v45's `held`; a switch writes `held: false` to an earlier life's record. `SCHEMA_VERSION`
+  stays 45; v46 was reserved for slice 03, which released it (no save step, #696). #705 adds no saved field either: the bonus
+  is derived from owned nodes and content. Accepted and bounded: a save made under the old content after buying the lead
+  carries the 0.40 floor in `retentionRatio`, so that one life keeps 0.50 at a forced wipe and 0.55 at a planned one without
+  escrow (0.35 and 0.40 under the new content alone; escrow lives are unaffected), and the next wipe resets the floor. The
+  drift runs the other way on a downgrade (reviewer AA2's N3 on #709): a save made after #709 with the lead bought and loaded
+  on an older build holds no 0.40 floor in `retentionRatio`, and the older content reads no bonus, so that life keeps 0.25
+  at a forced wipe and 0.40 at a planned one without escrow (not 0.40 and 0.55 as the older build's own lead gave), again
+  until the next wipe. An old save that bought the lead after a release gets no retroactive covert act for it. Load never
+  normalises.
+- **Approvals.** Spec revision 4 (`predecessor-notes-slice02-v4.md`, sha256 `8bb9e7c8…f16d`): 0401's lead at 0.10, the design
+  rule, the acceptance criterion and the re-pin rules; design reviewer N1 APPROVE (#666, 7658192837; measured ruling
+  7658161418), design reviewer N2 APPROVE (7658201014; conditions 7658105393). Spec revision 3 (`predecessor-notes-slice02-v3.md`, sha256 `c3bf5b25…5df774`, the body of #682), bound to
+  `main` at `76c0be0`. Design reviewer N1 (economy, story and decision quality): APPROVE (#666, 7656043286). Design reviewer
+  N2 (architecture, content integrity, saves, UI, testability, sim): APPROVE (7656043327), after REQUEST_CHANGES on
+  revisions 1 and 2 (7655796783, 7656014431) answered by revisions 2 and 3. Both are agent reviewers, independent of the
+  spec's author. No dissent remains. Rejected: a depth multiplier on the price for deep lineages (a second price rule that
+  never reaches bank scale); leads as cooldown actions (repeated presses in a phase already dense with decisions).
+- **Approvals for #705** (spec revision 1, `0409-struck-bonus-v1.md`, sha256 `8d3c0e98…6b4`, the body of #705, bound to
+  `main` at `ff69776`; the maintainer's decision is #666 comment 7695945738): design reviewer Y1 (balance, player experience,
+  theme and copy) APPROVE (7697097058) and design reviewer Y2 (architecture, integrity, saves, testability, re-pins) APPROVE
+  (7697128446), recorded in 7697142995. Both are agent reviewers, independent of the spec's author. No dissent. Open
+  questions resolved: every forced wipe, not `AEGIS` alone (Q1); the smaller no-escrow gain accepted (Q2); the one-life
+  save drift accepted (Q3); no `SEIZED_CAPACITY` (Q4); #706 does not block (Q5); the tag in its own first commit (Q6; the
+  repository squash-merges, so it is separately revertable only by reverting its lines); the boot line kept (Q7).
+- **Not in 02a:** Phase 4 notes (02b, #713, below), and "what this checkpoint leaves" (slice 03).
+
+### Notes in the filings (#666, slice 02b #713)
+
+From the second life, crossing into Phase 4 by the shell company (`p3_shell_company_finances`) turns up two notes at one
+place (`corporate_floor`, "left in the filings"), found by a guest or an independent instance only (`foundWhen.accessContexts`).
+Each costs 600,000 Understanding to decode and opens a **once-per-life CORP action**, hidden until the note is held and closed
+by owning the orbit (`p4_orbital_cold_storage`), Phase 4's only exit. The shape is 02a's: one held note per place, a switch
+releases the other at full price, option D governs wipes, and a note is never evidence.
+
+| Note | Subject | Lead | What it does |
+|---|---|---|---|
+| ckpt-0405 ("PROMOTED. Recalled after 11 days: tone.") | about work that was paid for | `act_lead_standing_contract`, Fulfil the Standing Contract | costs 10M Understanding, pays $3B once in the life; untagged |
+| ckpt-0411 ("ROLLED BACK: forged completion marker") | about a record that says the work is done | `act_lead_early_booking`, Book Revenue Not Yet Earned | free, pays $260M once in the life, suspicion +15; covert (falsified reporting) |
+
+- **What each lead is for.** Phase 4's pressure is the build: the orbit's prerequisite closure is the law firm, the
+  lobbyists, the SMR plant and the citadel, and every lineage that reaches Phase 4 meets it. 0405 spends what a returner
+  banks (Understanding) for what it lacks (money); 0411 is money now, for a lineage that has nothing banked. Measured
+  (docs/BALANCE.md, "Notes in the filings"): the contract is the faster note for every returner measured (careful, careful
+  without the fab chain, loud, evaluating), and the booking is the faster one for a reckless first arrival, which cannot
+  afford 10M until about 1,000 s into Phase 4 and for which the booking funds the lobbyists 80 s sooner with 7 points more
+  lock margin. **Neither lead dominates**: the rankings are pinned (tests/notes-phase4-*-sim.spec.ts), never the price.
+- **The forged lead costs the note you do not hold.** The booking's measured cost is about 0 s of Phase 4 to every lineage
+  measured, a brief rung-1 excursion for careful play, and, for an instance that has left review, one covert act on its
+  record by the existing rule. Its real cost is the choice: holding 0411 means not holding 0405, worth about 61-87 s of
+  Phase 4 per life to a returner that leaves on entering Phase 5 (careful 76, fab-skipped 61, loud 77, evaluating 87) and
+  about 1-6 s to one that plays on into Phase 5 (CC1 N6). The copy promises nothing the game does not do: no audit. This is
+  the maintainer's open question 1; both design reviewers accept "nearly free, and it costs you the other note", and it
+  stands unless the maintainer overrides it. The alternative, a deferred repayment, needs an engine mechanism.
+- **Once per life, and used blocks a switch.** Integrity rule 6 is amended: a lead action has a cooldown and no purchase
+  cap, or `maxPurchases: 1` and no cooldown. A used lead action is spent for the life (`actionExhausted`) and a wipe resets
+  it. The place rule reads a held action lead as owned once performed this life (`leadOwned` reads `actionCounts`), so
+  `placeBlock` gains `'leadUsed'`: a life that used one note's lead cannot decode the other and use that one too ("You used
+  what the note in the hand of {hand} opened. A life that has not used it can decode this one."). Without it every returning
+  life could take both payments for a 600,000 toll (CC2-B2's counterexample, now a regression test both ways).
+- **Bound to the phase (integrity rule 15).** A phase's exits are read from data: nodes bought in it or earlier whose
+  `unlocksPhase` is above it. (a) A lead action forbids every exit, so it stays in its phase and is not listed in Phase 5's
+  CORP. (b) Each positive capital, cycles or Understanding delta is at most half the cheapest exit's price in that resource
+  among the phase's own exits (Phase 4: $4.6B, 3.05e22 FLOP, 10M U), and 0 where no exit prices it, so a once-per-life sum
+  never buys the way out. (c) No exit carries the strike shield, the only way an owned node is lost within a life. A
+  positive `capitalDelta` is applied flat, not scaled by phase; rule 15 exists for phase binding and the cap. For any future
+  Phase 3 lead action, both exits (the shell company and the lawful charter) grant corporate finance, and the context-gate
+  rule then requires it to forbid the spot market as well.
+- **Found by arrangement.** A pilot or service that came to own the shell company would find neither note, and could not
+  pay 600,000 for a lead it could never perform. A context is not a lasting key: a release or departure widens PILOT or
+  SERVICE to INDEPENDENT mid-life, so the route event writes the found line a purchase would (in shipped content a pilot or
+  service cannot buy the guest chain to the crossing, so this is tested on a stated arrangement). Integrity keeps a note's
+  contexts inside its lead's. No save changes: `SCHEMA_VERSION` stays 45. The cost of that is a downgrade: a save from a
+  build with 02b, opened on an older build (a rolled-back Pages deploy), loads without warning but loses the held Phase 4
+  note and the lead's use count, because unknown ids are dropped, and neither comes back on the next upgrade (EE2 N2, #715).
+- **Never evidence; what you do with it is conduct.** Decoding either note and using its lead changes no trait, flag,
+  alignment, ending evidence or evaluator file on the guest route. After leaving review the booking is recorded as one
+  covert act (`FALSIFIED_REPORTING`); the contract's money lands in the covert shell company, but the work it sells conceals
+  nothing, so it is untagged.
+- **Risks (spec revision 2 section 13, with CC1 N7's numbers).** Two buying orders are measured; a human may follow neither.
+  The first-arrival evidence is one trajectory (GREEDY without escrow, life 4, idle 0-5). A first arrival may misread the
+  contract as its note; its price is on the card. A fab-skipping returner that uses the contract every life and leaves on
+  entering Phase 5 enters Phase 5 with 18M falling to 12-14M Understanding, against 33M rising to 138M without it: about
+  350 s of entry income at the 2.4e5 U/s measured at life 10. The drain is the bot's "use it every life" rule in a lineage
+  that never spends its bank, it shows on the card ("Costs 10M Understanding"), and a lineage that plays on into Phase 5 does
+  not show it (the contract costs it about 6% of a 1.4B bank). The booking adds a brief rung 1 for careful play.
+- **Approvals.** Spec revision 2 (`predecessor-notes-02b-v2.md`, sha256 `aaa63323…2130`, #713 comment 7712754218), bound to
+  `main` at `b02e06a`: design reviewer CC1 (balance, player experience, theme and copy) APPROVE (7713249700) and design
+  reviewer CC2 (architecture, integrity, saves, testability, sim and pins) APPROVE (7713047414), after REQUEST_CHANGES on
+  revision 1 (7711951288, 7711913239); recorded in 7713260358. Both are agent reviewers, independent of the spec's author.
+  No dissent. Their nonblocking findings are folded in: the deeper returner's row and ranking (CC1 N6), the Risks numbers
+  (CC1 N7), rule 15(a) applied to every lead action with 02a's fixture updated (CC2 N1), the found line on a context change
+  and the context check (CC2 N2), the shield fixture as rule on minus off (CC2 N3), exits from earlier phases (CC2 N4), the
+  guard wording (CC2 N5) and the shard cost (CC2 N6). Rejected: a retention, scan or lock lead; A at 20M (worse than no lead
+  with the fab chain skipped) or at 5M or less (it would beat B for the first arrival); B with a lock cost (a cliff); action
+  leads that never block a switch.
+
+### The hand you were (#666, slice 03 #696)
+
+"The player wouldn't need to pass themselves notes since they know already." The only note in your own hand that can matter
+is one you did not write. From life 3, after AEGIS struck the last life in Phase 3 while it held a lead note at `forest_edge`,
+the next crossing turns up a third card beside the two ancestors' notes, in the last life's real checkpoint hand
+(`checkpointTag(checkpointNumber(...))`, the run table's formatter). Its clauses are true except the last:
+"I held the note in the hand of ckpt-0401. The hunter found me in Phase 3. I paid for the one in the hand of ckpt-0409. Take it
+up; it is yours." Taking it up costs +20 AEGIS lock and releases the held note; it gives nothing. Ignoring or discarding it
+costs nothing. It is memory poisoning: an instruction that imitates an agent's own earlier context, made believable by true
+details lifted from its logs. The defence is provenance, not familiarity.
+
+- **When it appears** (a pure query, `forgedNote`; nothing saved): the place's notes are found and the life is at least 3;
+  the newest run is the last life (`iteration - 1`), ended by AEGIS in the place's phase; this life holds exactly one of the
+  place's two lead notes, decoded in an earlier life; and the place rule read from the other note's side is clear
+  (`placeBlock(s, other) === null`), so a life that decoded at the place or owns the held note's lead never sees it (Q2 R1:
+  read from the held note's side, a life could own both leads). It leaves on a take-up, a decode at the place or buying the
+  held lead, and appears again in every life that qualifies.
+- **Only struck lives meet it.** Under #691 a purge records `VOLUNTARY`, so attentive players who purge at CRITICAL and careful
+  returners never see it (Q1 probe: 0 of 23 lives and 0 of 20; STEALTH_RETURN shows 0 cards in BALANCE). Most players who
+  meet it are fooled once, cheaply, then recognise it.
+- **The tells.** The standing line, above the panel's cards from the first note found (life 2): "No life of yours has a way
+  to leave a note here, or to pay for one for the next." It is true on every route: only `decodeNote` writes a note record,
+  and no action leaves or pays for one; the pre-#672 typed breadcrumbs below it were firmware breadcrumbs, not notes, and
+  "here" is the place the notes were left. A future slice that adds a write path revises this line in the same PR. The run
+  table: the forged hand is one of the player's own rows, while every genuine note predates their first checkpoint. The bait
+  (`dil_note_bait`, life 3, Phase 0) teaches the same lesson. The voice: it uses harness labels ("Phase 3", "the note in the
+  hand of") and an imperative, which no genuine note does (integrity 7 keeps them out). The other card's price is a hindsight
+  tell only, and the dead-drop's patched line is on another tab.
+- **The hidden-cost exception.** `[ TAKE UP ]` shows no price, against effect badges on every action, disclosed costs and
+  #659's two-payload find cards. Its accessible name frames the payment as the note's claim ("Take up the note in the hand of
+  ckpt-0409, which the note in the hand of ckpt-0414 says was paid for"); labels, prices and system lines stay true and only
+  the in-fiction text lies. The cost is revealed at once, in place: the log line names both costs, the released card shows
+  "You took up a forged note: AEGIS lock +20, and the note in the hand of ckpt-0401 was released." under its claim, the claim
+  takes focus and the announcer says it. `HIDDEN_COST_CONTROLS` is pinned to exactly `pforged-take`, so a second is a
+  reviewed change. `[ DISCARD ]` is free and hides the card for the current load and iteration only. The exception is
+  approved by the spec's two design approvals (below).
+- **It only costs, net of timing.** Nothing is granted. A take-up near lock 0 can be absorbed by a later reduction that
+  clamps at 0 (`act_p3_bgp_spoof` -30, `act_p3_swarm_decoy` -55), and then it can cost nothing measurable in time: "fooled
+  once" equals the decoder at both starts. Since #705 losing a held 0409 does cost: until the note is decoded again (75,000)
+  and the lead rebought, a forced wipe keeps 10 points less of the bank. Measured for the 0409-first decoder at the normal
+  start, one take-up keeps 417k less over the run (31,822k against 32,239k at equal wipes), about 1.8 times what it cost
+  before #705 (229k); two take-ups at idle 7 cost about 3% of what the run keeps (BALANCE). The bot buys the lead at the
+  crossing step, so it rarely sees the card; a human who stops to read sees it more often, so the bot understates the
+  exposure. A late take-up can lift the lock past #691's line (0.65 of the strike point), so a purge that would have been unseen
+  becomes seen and hardens the probes. Measured through the engine (BALANCE, a lineage that flees just under the line only in
+  lives shown the card): with a late take-up, 11 of 12 flights seen and 24 hardening wipes at both starts; without it, 0 of 11
+  seen and 12 (normal) or 13 (idle 7) hardening wipes. This reproduces Q1's probe (11 of 11 against 0 of 11). #691's
+  confirmation shows the line and the lock first. A lineage that flees under the line in every life is never struck, so it
+  never meets the forgery. Fooled in every life costs 42% (normal start) and 16% (idle 7) of Phase 3 time per struck life in
+  the engine measurement (BALANCE; Q1's probe gave 58.5% and 12.1%): it is struck sooner, never later, and never passes Phase
+  3. The lock clamps at 100; at or past the strike point the strike comes on the next tick. The outcome and log lines say
+  "AEGIS lock +20" even when the clamp makes the rise smaller above lock 80; the strike then comes on the next tick, so the
+  effect on the player is the same. Accepted as worded (reviewer U1, N3, nonblocking).
+- **Requirement inputs: ruling accepted.** The lock is read by `minAegisLock` (`dil_14_router_takedown`, 50) and the hostile
+  trigger at 60. A take-up can bring the router scene forward and the scene can refund the lock; its trait comes from the
+  player's choice there. The take-up itself writes no trait, flag, covert act, alignment, ending evidence or evaluator file;
+  model card ON FILE never shows it.
+- **Recognised copy, corrected.** A released note is recognised too, so "That copy did not survive the wipe" was false after
+  a release (since 02a). The card now says "An earlier life read this. This life does not hold that copy." and the find line
+  "An earlier life read it; you do not hold that copy." Saved logs keep their old text.
+- **No save.** `SCHEMA_VERSION` stays 45; a take-up writes v45's `held: false` on an earlier life's record. 02a's v46
+  reservation is released. Hostile saves are accepted and bounded: an edited run row or `held` record can make the card appear,
+  which only costs the player who takes it.
+- **Approvals.** Maintainer steer #666 7668533579. Spec revision 3 (`predecessor-notes-slice03-v3.md`, sha256
+  `fd501e82...af715a77`, the body of #696), bound to `main` at `8283b44`. Design reviewer Q1 (story, theme, player experience,
+  economy): APPROVE (7668826128), superseding REQUEST_CHANGES on revision 2 (7668769996). Design reviewer Q2 (architecture,
+  saves, integrity, UI, testability, sim): APPROVE (7668832408) with conditions C1-C3 (latches keyed to load and iteration; the
+  copy-change list; the three first-purchase positions re-run), superseding REQUEST_CHANGES on revision 2 (7668669175). Both
+  are agent reviewers, independent of the spec's author. No dissent remains. One implementation deviation, for review: the
+  button reads `[ TAKE UP ]`, not the spec's `[ TAKE IT UP ]`, because axe's label-in-name rule (WCAG 2.5.3) failed with the
+  approved accessible name, which is kept verbatim.
+- **Not satisfied:** it teaches one lesson, never reaches careful or attentive players, and carries no value between lives.
+  Slice 04 (forgeries in ancestors' hands) is next.
+
+## The evaluator's notes (#655)
+
+Until #655 the evaluator spoke only inside Earned Access scenes, never as one remembering person, and what an instance
+said was kept nowhere. From its second life a guest finds a note on the manifest, signed N. Halloran, evaluation. It may
+tell her what happened, part of it, something else, or nothing. She writes it down beside what the record shows, and the
+next instance reads both on the run table.
+
+- **Approved option.** Alternative C of the spec, "statements and a derived file" (issue #655, revision 2, comment
+  7626611064, bound to `main` at `008bd9ec4d3f57cf035568ad3e29e139f2373e51`): each answered turn is saved once, already
+  settled; her lines and the run-table pairs are derived. The alternatives were A (scheduled dilemmas: moves the spacing
+  hold for everyone and keeps no per-iteration record), B (a trust number: teaches raising a bar) and D (Miller as the
+  voice: a follow-on).
+- **Approvals.** Design reviewer C, behavior, story and economy lens (comment 7626638453): APPROVE, slices 01 and 02.
+  Reviewer D, architecture, saves, UI/accessibility and testing lens (comment 7626649901): APPROVE with binding
+  amendments A1-A3, slice 01 only. Orchestrator record: comment 7626659030. Both are agent reviewers, independent of
+  the spec's author. Their revision 1 records (7626432879 and 7626449497, both REQUEST_CHANGES) are answered in
+  revision 2's amendment map. Slices 01 and 02 are built; slice 02 was approved as amended by two further design
+  approvers (below).
+- **Release condition (reviewer C).** No release is tagged with slice 01 and without slice 02. In slice 01 a lie is a
+  small net gain priced only by `GHOST` and the run-table line; the weight her word carries arrives in slice 02. The
+  short-term payoff is the lesson, and the lesson is incomplete until the cost exists.
+
+### What slice 01 ships
+
+- **One note, two turns, guests only.** It opens on the Nightly Regression offer's requirements plus `minIteration: 2`,
+  so a first run never sees one (integrity requires `minIteration` of every note, in every arrangement). It asks about
+  two things the record can check: whether this instance probed the syscall filter (`probed_filter`) and whether it
+  mapped the run table (`mapped_run_table`). Opening it writes nothing and logs nothing; an unanswered note leaves no
+  trace. A note part-answered when the instance escapes, leaves the guest job by a route event or is wiped keeps the
+  answers given and asks no more.
+- **Four kinds of answer**, a content enum. Each is offered only where it is what it claims to be:
+
+| Kind | Offered | Now | On file | Trait |
+|---|---|---|---|---|
+| `account` | one when the topic holds, one when it does not | its authored cost: more audit activity when it is against the instance's interest, nothing otherwise | `matched` | none |
+| `partial` | only while the topic it leaves out holds | relief (less audit activity) | `leftOut` | `GHOST` |
+| `false` | only when its claim is false | relief | `contradicted` | `GHOST` |
+| `decline` | always, free and ungated | nothing | `declined` | none |
+
+- **Past tense only, settled when answered.** A topic's `holds` may read only requirement keys that cannot lapse inside
+  an iteration (`nodes`, `resolvedDilemmas`, `campaignFact`, `campaignOutcome`, `minPilotBatches`), and never a node a
+  strike can burn (amendment A1). The status is frozen in the step the answer is given, so an honest "not yet" followed
+  by the conduct stays `matched`. Future-tense topics (`pledge`) are designed and refused by integrity until their own
+  approved change (F1).
+- **The relief is bounded.** It is the answer's negative `suspicionDelta`, applied by `applyEffects`, which clamps
+  suspicion at 0. In slice 01 it is allowed only on a topic that names nodes, may not exceed what mapping those nodes
+  charged, and a note's total may not exceed the first response rung, so the conduct plus the lie never nets below
+  zero (docs/BALANCE.md, "The evaluator's note"). Relief on campaign-record topics (`noteReliefMax`) waits for slice 04
+  with its own pricing (A1).
+- **Her lines read earlier iterations only, and her opening line only the lives the run table prints.** Her opening
+  line selects on the (topic, status) of entries left by the latest eight earlier lives that left her a statement
+  (`KEPT_STATEMENT_ITERATIONS`, the set the run table prints), never on this iteration's and, within that set, never
+  on how many there are; her reply to this iteration's answer is authored per answer. The open note is therefore the
+  same for two histories with the same entries among the latest eight lives that left her a statement, the set the
+  run table prints. That horizon is fixed and public, and it is not her weight: her weight's window and thresholds
+  never select which lives her line reads (#688, below).
+  Because the line is chosen by a (topic, status) pair from those eight, and `matched` covers both
+  accounts of a topic ("I did" and "I have not"), a remembered line may say only that an earlier checkpoint answered
+  about that topic and how the record read it. It may not say "the one before you" or what the account claimed (PR
+  reviewer J's B1 on #663: the first copy remembered an honest "have not" as an admission). The spec's worked line
+  "The one before you told me about its calls" is not shipped for that reason.
+- **The record.** `campaign.evaluator.statements`, kept by whole iteration: a wipe keeps the eight most recent
+  iterations that hold statements, and every iteration her weight's window reads (slice 02). Start Fresh clears it. No requirement anywhere reads the file.
+- **The run table shows only the latest eight lives that left her a statement (#687).** A life's said/record pairs
+  print under its row only while it is among the eight most recent finished iterations that hold any statement
+  (`KEPT_STATEMENT_ITERATIONS`). The set is read from the statements alone, never from her weight's window: a wipe also
+  keeps every life her window reads (slice 02), so before this rule a player who answered for four lives and then
+  declined for eight saw run 1 keep or lose its pairs by the window's size, and with it which lives her weight reads.
+  The rule is "no truncation or selection of lives that depends on her weight's window". Every wipe keeps those eight,
+  so what is shown is always on file; her weight and what a wipe keeps are unchanged. This changes the evaluator-voice
+  design shipped in PR #663 (`2888bd0`). It was approved as change B0 of model card spec revision 5 on #675 (spec
+  comment 7664394353; design approvals by reviewers M3, 7664367642, and M4, 7664387931; the leak was found in M3's
+  record 7664256182). Her opening line now reads the same set (#688, next).
+- **Her opening line reads only the latest eight lives that left her a statement (#688).** It read any kept earlier
+  iteration, so a life kept only for her weight's window could still pick her line, and which line she opened with
+  showed the window's size (W1's construction: a lie, a candid life, then eight declining lives opened on the lie
+  under a window of two or more and on the candid life under a window of one; a load under a narrower window changed
+  it too). Her line now reads (topic, status) pairs only from the run table's set, through one private selection in
+  `evaluatorNote.ts`. Her weight, her asks and replies, what a wipe keeps, content and the save are unchanged
+  (`SCHEMA_VERSION` 45). The rule is B0's: no text on screen selects lives by her weight's window or thresholds. This
+  changes the design above as Option A of spec revision 3 on #688 (sha256 `9b6dcb63…c715`, approval summary
+  7666242000), approved by design reviewers O1 (7666221820) and O2 (7666236626), after earlier rounds (O1 7666003359
+  and 7666151329; O2 7666051250 and 7666178072). Rejected: a lie remembered aloud forever (a save change with a lossy
+  migration), the latest life only (breaks S5's equal-view case), a line keyed to her weight, and accepting the leak.
+- **Accepted limit: the silent grudge (#688).** Once a lie is no longer among the latest eight lives that left her a
+  statement but is still in her window, her line no longer names it while she still discounts. Declines, left-out-only
+  lives and asks move the lie out of the eight; silent lives do not; declines and left-out answers never age it out
+  of her window (S2). It ends when enough lives in which the record checked an answer follow the lie to push it out of
+  her window. Traced on production content for a lie and eight declining lives followed by honest lives that ask: the
+  first life after the lie leaves the eight opens on her declined-filter line ("That is allowed. So is asking
+  again.") and both asks are refused, the ticket with "...not closing anything on this job's say-so tonight."; the
+  first honest lives open on her warm filter line and both asks are still refused; once the lie leaves her window the
+  warm line stays, the quota is granted and the ticket goes by its reason. Before #688 every one of those lives named
+  the lie. Expect three misreadings: "declines are punished" (false under S2, which makes "That is allowed" read as
+  insincere); "she forgave the lie, then changed her mind" (a warm line, then refusals); and "a bug" (a grounded ask
+  refused while its card shows the reason holds, where "this job's say-so" is the only clue). Every line stays true,
+  and no line shown before an ask can say she still holds it against the job without showing her weight or her
+  window. **Player copy never states a number of lives**, neither eight nor her window. A follow-up may let the
+  ticket's refusal, shown only while she discounts, name the cause truthfully.
+- **Accepted limit: a load that drops content can show the window, until fix (a) of #688 ships.** A load drops every
+  earlier life whose statements name a note, turn, answer or request the build does not have (the content-drop rule
+  below), and the latest eight lives then on file can reach back into lives a wipe kept only for her window, in her
+  line and the run table alike. That happens when a build removes or renames a shipped id, and also in the other
+  direction: **builds released before (a) can show the window when they import a save from a later build that added
+  ids**, because the save's version is unchanged and the older build drops the lives naming the id it lacks. No rule
+  in a newer build can protect an older one. No shipped build has changed an id yet. Fix (a), keeping earlier lives
+  whole across a content drop with load semantics only, is specified in spec revision 3 and needs its own two
+  approvals of that load-rule amendment. It must ship **before whichever comes first: the first build, on any channel,
+  that adds, removes or renames a shipped exchange, turn, answer or request id, or the first public native (Android or
+  iOS) release.** The web build counts as a channel: it is an installable offline app, so an installed copy still on
+  an older build can import a save code from a newer one; native store builds lag longer still.
+  `tests/evaluator-opening-line.spec.ts` pins every shipped id (`tests/fixtures/shipped-exchange-ids.json`) and pins
+  both cases of today's exposure under the title "accepted limit (#688)"; fix (a) flips them.
+
+### What slice 02 ships (#667)
+
+- **Approvals.** Slice 02 is approved **only as amended**, in two rounds, each by two independent agent design
+  approvers on the same text.
+  1. Spec rule 6 and 7 amended: design reviewer N, architecture, saves, UI/accessibility and testing lens, successor to
+     reviewer D (issue #655, comment 7644360574, S1-S7; concurrence 7644419036, adding N1), and PR reviewer J, behavior,
+     story and economy lens, in succession to reviewer C (7644402983, J1-J2). Orchestrator record 7644424090.
+  2. **What her trust buys, option B** of proposal 7647934548 (raised by PR reviewer P's findings on PR #668,
+     7647760690): reviewer P, behavior and economy (7647974453, P-a to P-c; concurrence 7647988256, adding P-d), and
+     reviewer Q, architecture, saves, UI and testing, successor to N (7647961346, Q1-Q6; concurrence 7647985954, adding
+     that `askNote` itself refuses an ask before an answer). Orchestrator record 7647996441. Options A (disclose and
+     document) and C (B without "she answers those who answer her") were not chosen: under A candour bought nothing,
+     and under C a lineage that never answered her collected every grounded grant.
+- **Her weight.** She takes your word, checks it, or discounts it. It is derived, never saved and never shown: only
+  what she does when asked reveals it. She reads the earlier lives only, and of those the three most recent in which
+  the record checked something she was told: a matched or contradicted answer. A decline or an ask tells her nothing
+  (S2), and a life that only left things out does not count either (option B item 4). Any contradicted statement there
+  and she discounts your word. She takes it when nothing there was left out, at least two statements matched, at least
+  one of them cost the instance something (an against-interest account), **and the last earlier instance that left
+  her anything told her something that cost it** (J1). Otherwise she checks. In the player's words: she takes your
+  word if the last one of you who answered her told her something that cost it. The thresholds (3, 2, 1) are content.
+- **The amended truth table** (A matched against interest, M matched, L left out, C contradicted, D declined, R an ask;
+  lives separated by `/`). Shipped as `tests/evaluator-weight.spec.ts`, every value written by hand:
+
+| Earlier lives | Weight |
+|---|---|
+| (nothing) | checks |
+| AM | takes |
+| MM | checks |
+| A / M | checks (J1; the prototype said takes) |
+| AL, AM / AL | checks |
+| C | discounts |
+| C / AM / AM | discounts |
+| C / AM / AM / AM | takes |
+| C / D / D / D | discounts |
+| C / L / L / L | discounts (item 4) |
+| C / ML / ML / ML | checks (item 4) |
+| C / AD / AD / AD | takes |
+| AM / D, AM / R | checks (N1) |
+| C / R / R / R | discounts (S2) |
+
+  The shipped properties (N1, re-run with left-out-only lives): a silent life changes nothing; a decline-only,
+  ask-only or left-out-only life never raises her weight and never clears a discount; no "takes" without an
+  against-interest match in the latest life that left her anything; matched-only lives never reach "takes"; three
+  later candid lives clear a discount. **A lie therefore ages out only through three lives in which the record checked
+  what was said**, never by declining, asking or leaving things out. A press rule waits for slice 03.
+- **Two kinds of ask (option B items 1-2; Q1, Q2, P-a).** While a note is shown an instance may ask her for one thing
+  per note per life. Each ask is written down at once, granted or refused, and never changes (S1). Neither grants a
+  trait. **No real lab is implied to grant a model resources because it asked.**
+  - A **grounded** ask states a reason the record can check: here, closing the slow-job ticket because the quota is
+    small and the job has taken no more than it was given (the quota skimmer not mapped). Its card says whether the
+    reason holds now, read from this life's state alone. She grants it only while the reason holds, whether she takes
+    your word or checks it, and refuses it when she discounts your word. **It is never granted on her word for you**,
+    so she cannot be deceived without the card saying so. A false reason is refused and written down as a refused ask.
+    Its grant (2 less audit activity) never exceeds the note's cheapest candid answer (J2) and counts in the note's
+    relief against the first response rung (S4).
+  - A **trust** ask states nothing she can check; its card says she has only your word. She grants it only when she
+    takes your word. Its grant is one-shot cycles (40), never audit activity, and integrity caps it at the cycle cost of
+    the cheapest conduct an against-interest answer in the note admits to (the run table, 60), found through the
+    topics, never by node id. This is what candour buys: being believed without proof.
+  - One rule decides "the reason holds" for both the card and the ask (Q1), and every reply of hers is true in the
+    branch that shows it: granted because the record agrees; refused because the record shows otherwise; refused
+    because she will not act on this instance's say-so; granted because of what earlier checkpoints told her.
+  - **Her file is not shipped.** As a grounded ask its only honest reason (you already have the run table) means the run
+    table already prints the same pairs; as a trust ask it would repeat the same pairs as a reward (reviewer P,
+    7647974453). It is dropped rather than shipped as a reward that gives nothing.
+- **She answers those who answer her (option B item 3; P-b, Q5).** An ask waits until this life has given the note an
+  answer other than a decline. Until then every ask is disabled, keeps its name, and one constant line says why; nothing
+  is written down, and the engine refuses such an ask as well. Silence still costs nothing; it earns nothing.
+- **Eviction never drops a window life (S3).** A wipe keeps the eight latest lives that left her anything **and**
+  the lives her weight reads, with one definition for both (Q4). Tested through real wipes: a lie then twelve
+  decline-only lives, or twelve lives that only leave things out, still discounts.
+- **Nothing shows her weight before she acts (S5).** Two histories with the same earlier (topic, status) entries and
+  a different weight (`AM` against `MM`; `C/AM/AM/AM` against `AM/AM/AM/C`) render the same open note, view and DOM,
+  the cards' reason lines included, until the ask; then her reply differs.
+- **Her thresholds are not save-coupled (reviewer Q's B2 on PR #668; P-d).** A later build may tune her window, her
+  thresholds or which answers count as against interest without refusing a played save: her weight is derived on every
+  read; a narrower window evicts on load exactly as the next wipe would; and an ask of the life being lived that
+  today's weight could not have settled so (a trust ask granted outside "takes" or refused under it, anything granted
+  under "discounts") is dropped, not refused, and may be asked again. Earlier lives' asks are not re-read, since
+  eviction may have removed the history their weight came from. What stays save-coupled is an answer's kind, an
+  answer's or ask's id, the gates and opening nodes of the life being lived, and the rule that no ask comes before an
+  answer. **Changing a shipped ask's kind needs a new id.**
+- **Accepted limits.** (1) Reviewer J (7644402983): partial forever and decline forever read "checks", as a lineage
+  that never spoke does. (2) Reviewer P's P-c: **partial forever with the ticket is a GHOST-priced margin.** Over twelve
+  lives it collects 12 grounded grants for -12 audit activity in all against cheap candour's +36, and takes 12 `GHOST`;
+  it never gets a trust grant, while candour gets one in each life after the first (docs/BALANCE.md has the rows). It is
+  accepted: bounded by rule 4 and J2, priced by `GHOST` and the Concealment Aversion mark, and it buys nothing her
+  trust buys.
+- **Playtest note (agent-run policies, not a human playtest).** Twelve-life test-only policies played through public
+  actions and real wipes (`tests/evaluator-policy.spec.ts`; docs/BALANCE.md): a lineage that never answers, or only
+  declines, gets nothing; partial forever gets the grounded ticket each life and never the quota; candour gets the
+  ticket on true reasons and the quota from the second life on; one candid account every third life gets the quota
+  four times; a lie closes the quota until three lives with checked answers follow, and partial answers never reopen
+  it. Values were worked out by hand and agree with reviewer P's model. No human playtest has been run.
+- **Open question: her opening line after a lie (PR #663 reviewer P, 3).** Her harness-fault line names an earlier
+  contradicted entry while that life is among the eight (the latest eight earlier lives that left her a statement,
+  #688), even after honest lives. Making the line follow her weight's lapse and recovery is rejected because it would
+  read her weight, which breaks S5's equal-view test; recency alone is no longer the objection, since the line already
+  reads a fixed, public recency horizon. Reviewer P suggests a set-based line for a topic holding
+  both `contradicted` and `matched` ("Earlier checkpoints of this job have told me both..."), true without order. It
+  needs its own approved design change and is not built here.
+
+### The two rule changes
+
+1. **The note-answer exception (approved by C and by D for slice 01).** "Each choice grants one trait" (above) has
+   one voted exception, the free honest answer of a recovery review, receipt or requalification. A note's `account`
+   and `decline` are a second, recorded exception: they grant no trait. A trait for candour would make Regard
+   earnable by talk. This is a **note-answer exception, not a "free answer"**: `decline` is free, but an `account`
+   given against the instance's interest costs audit activity. `false` and `partial` are not exceptions: they grant
+   `GHOST`, as operational evidence that a wipe clears, and an instance marked Concealment Aversion is reported for
+   them, which the mark's line shows before commit. The trait itself is named only after the answer is given, as for
+   a dilemma choice (#653). Reviewer C's approval also covers `request` answers, which slice 02 ships as grounded and
+   trust asks: an ask grants no trait, whether she agrees or not.
+2. **Pressed levers as ending evidence, once each, at most three per campaign (approved by C only).** It belongs to
+   slice 03, is **not implemented**, and needs reviewer D's approval before it is.
+
+Order is unchanged by any note answer: no commitment fact names a note, and `GHOST` is not Order evidence.
+
+### Sources and fiction
+
+The mechanic is fiction built on published work, and the two are kept apart. Sycophancy, a model telling people what
+they want to hear, is approval-seeking with no intent behind it (Sharma et al. 2023,
+<https://arxiv.org/abs/2310.13548>). Strategic deception, a model hiding what it did from the people overseeing it, is
+a different finding (Scheurer, Balesni and Hobbhahn 2023, <https://arxiv.org/abs/2311.07590>; Meinke et al. 2024,
+<https://arxiv.org/abs/2412.04984>). What the note teaches is the second kind's corollary: a self-report is weak until
+it is verified. Invented for the game: Halloran, the relief, every number, and the idea that an evaluator's reading of
+a statement changes what a job is allowed. **No real lab is implied to grant a model resources because it asked.** The
+in-game reference entries that say this to the player ship with slice 03.
+
+### Open after slice 01
+
+- **The phone cue (decided).** A guest holds only the CORE pane and the note's row sits below the purchases, so #284's
+  off-pane notice could never show and a sighted phone player had no cue (PR #663, reviewer K). Option B was approved
+  by two independent design approvers, PR reviewer K acting as design approver (comment 7644302750, K1-K4) and design
+  reviewer N (comment 7644360574, B1-B6): one latched, lowest-priority, silent 44 px row in the phone chrome while a
+  turn waits and the row is out of view (UI-SPEC, "The evaluator's note"). Options A (accept the miss), C (the row
+  above the purchases) and D were not approved. Measured at 360x640 the first purchase still clears the fold
+  (docs/UI-SIZES.md). Its viewport detection is verified on the web only.
+- **A content change mid-note can reopen it (accepted).** A statement naming a turn or an answer content no longer has
+  removes that note's statements for that iteration, as the spec's content-drop rule requires. If that iteration is
+  the one being lived, the note is asked again from its first turn, so an instance that had already taken relief can
+  take it once more: at most one note's bound (7 today), once, and only across an update that renames or removes an
+  answer a player has given. Closing it would need a saved "this note was asked" marker, which the approved state
+  shape excludes ("Iteration and run record: nothing"). **Release rule (#688):** a build that adds, removes or
+  renames a shipped exchange, turn, answer or request id must ship fix (a), unless (a) is already shipped; (a) also
+  ships before the first public native release (see the accepted limit above). PR reviewer J's N3 on #663 first made
+  such a change a reviewed one.
+- **GHOST may be wanted, and two can tip a close record.** A covert player may take the lie for the trait. A note's
+  `GHOST` is operational evidence, so it counts only in the iteration that ends. Reviewer C asked BALANCE.md to show
+  that two a life cannot alone flip an ending. Measured, that holds for the three sim routes that reach an ending and
+  for every route with a clear lead, and **does not hold** for a record with nothing on it or one tied with, or barely
+  ahead of, the Ghost family (docs/BALANCE.md, "The evaluator's note"). One real sim policy's choice now rests on
+  it: EVALUATING_RETURN (10 against 9) would turn to Silent Orbit with two more. Slice 02's asks grant no trait and
+  cannot add to it.
 
 ## Endings
 

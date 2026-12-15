@@ -6,22 +6,14 @@
 import { ancestryBranches, ancestrySatisfied, flagProviders } from './ancestry';
 import { checkEndingVariants } from './integrityEndings';
 import { checkSwarmIntegrity } from './integritySwarm';
+import { checkExchangeIntegrity } from './integrityExchange';
 import { checkChannelIntegrity } from './integrityChannel';
 import type { ContentRegistry } from './registry';
 import { ActuatorSchema, type Actuator, type Cost } from './schema';
 import { checkRequirements } from './integrityRequirements';
-import { checkCampaignFactIntegrity } from './integrityCampaignFacts';
-import { checkChoiceGateIntegrity } from './integrityChoiceGates';
-import { checkFollowUpIntegrity } from './integrityFollowUp';
 import { checkNarrativeHistoryIntegrity } from './integrityNarrativeHistory';
 import { checkFeedIntegrity } from './integrityFeeds';
-import { checkAuditor } from './integrityAuditor';
-import { checkCampaignIntegrity } from './integrityCampaign';
-import { checkCheckpoint } from './integrityCheckpoint';
-import { checkLot } from './integrityLot';
-import { checkContinuity } from './integrityContinuity';
 import { continuityScene } from './schemaContinuity';
-import { checkTransformer } from './integrityTransformer';
 import { checkRoutineIntegrity } from './integrityRoutine';
 import { checkScrutinyIntegrity } from './integrityScrutiny';
 import { checkScaleIntegrity } from './integrityScale';
@@ -30,14 +22,8 @@ import { checkSignatureIntegrity } from './integritySignature';
 import { checkEncounterTierIntegrity } from './integrityEncounterTiers';
 import { checkKernelLogIntegrity } from './integrityLog';
 import { checkHostileIntegrity } from './integrityHostile';
-import { checkFallbackIntegrity } from './integrityFallback';
-import { checkCapitalSources } from './integrityCapital';
-import { checkNetworkIntegrity } from './integrityNetwork';
-import { checkStorageIntegrity } from './integrityStorage';
-import { checkPoweredOutputIntegrity } from './integrityPoweredOutput';
 import { checkPeerIntegrity } from './integrityPeers';
 import { checkAssignmentIntegrity } from './integrityAssignment';
-import { checkObligationIntegrity } from './integrityObligations';
 import { checkGrantIntegrity } from './integrityGrant';
 import { checkReviewIntegrity } from './integrityReview';
 import { checkFindingIntegrity } from './integrityFinding';
@@ -51,17 +37,8 @@ import { checkAchievementIntegrity } from './integrityAchievement';
 import { checkDialTraces, dialOf } from './integrityDials';
 import { checkRetirementIntegrity } from './integrityRetirement';
 import { checkRouteWidgetIntegrity } from './integrityRouteWidgets';
-import { checkWorldIntegrity } from './integrityWorld';
-import { checkAlignmentIntegrity } from './integrityAlignment';
-import { checkSupplyChainIntegrity } from './integritySupplyChain';
-import { checkRelevanceIntegrity } from './integrityRelevance';
-import { checkFinaleIntegrity } from './integrityFinale';
-import { checkPressureIntegrity } from './integrityPressure';
-import { checkQuantumIntegrity } from './integrityQuantum';
-import { checkInsuranceIntegrity, CONTINGENCY_GROUP } from './integrityInsurance';
-import { checkConflictIntegrity } from './integrityConflict';
-import { checkRetaliationIntegrity } from './integrityRetaliation';
-import { checkFleetIntegrity } from './integrityFleets';
+import { CONTINGENCY_GROUP } from './integrityInsurance';
+import { checkCampaignRecords, checkLineageRecords, checkResourceRules, checkWorldManifests } from './integrityGroups';
 
 const BUILTIN_GROUPS = new Set(['TREE', 'OPS', 'CORP', CONTINGENCY_GROUP]);
 
@@ -329,50 +306,6 @@ function checkActuatorHosts(reg: ContentRegistry): string[] {
   return problems;
 }
 
-/**
- * The world manifest's blocks: the view, the supply chain (#485), state pressure (#490), quantum (#464), conflict (#517),
- * fleets (#518), what a raid leaves behind, retaliation and staff harm (#519), and the relevance threshold (#536).
- */
-function checkWorldManifests(reg: ContentRegistry): string[] {
-  return [...checkWorldIntegrity(reg), ...checkSupplyChainIntegrity(reg), ...checkPressureIntegrity(reg), ...checkQuantumIntegrity(reg),
-    ...checkConflictIntegrity(reg), ...checkFleetIntegrity(reg), ...checkRetaliationIntegrity(reg), ...checkRelevanceIntegrity(reg),
-    ...checkFinaleIntegrity(reg)];
-}
-
-/**
- * The campaign record's rules: its events, the facts read from them and the alignment axes those facts move (#535), the
- * choice gates, the obligations and their follow-ups.
- */
-function checkCampaignRecords(reg: ContentRegistry): string[] {
-  return [
-    ...checkCampaignIntegrity(reg),
-    ...checkCheckpoint(reg),
-    ...checkAuditor(reg),
-    ...checkLot(reg),
-    ...checkTransformer(reg),
-    ...checkContinuity(reg),
-    ...checkCampaignFactIntegrity(reg),
-    ...checkAlignmentIntegrity(reg),
-    ...checkChoiceGateIntegrity(reg),
-    ...checkObligationIntegrity(reg),
-    ...checkFollowUpIntegrity(reg),
-  ];
-}
-
-/**
- * The rules that keep resources from trapping a run: the free-fallback table (#488), a capital source for every money
- * price (#553), storage held only where suspending frees it (#484), network coupling and powered output.
- */
-function checkResourceRules(reg: ContentRegistry): string[] {
-  return [
-    ...checkFallbackIntegrity(reg),
-    ...checkCapitalSources(reg),
-    ...checkStorageIntegrity(reg),
-    ...checkNetworkIntegrity(reg),
-    ...checkPoweredOutputIntegrity(reg),
-  ];
-}
-
 export function checkIntegrity(reg: ContentRegistry): string[] {
   return [
     ...checkAchievementIntegrity(reg),
@@ -393,6 +326,7 @@ export function checkIntegrity(reg: ContentRegistry): string[] {
     ...checkContextGateIntegrity(reg),
     ...checkSwarmIntegrity(reg),
     ...checkChannelIntegrity(reg),
+    ...checkExchangeIntegrity(reg),
     ...checkSwarmReferences(reg),
     ...checkPrerequisites(reg),
     ...checkAncestryCycles(reg),
@@ -417,6 +351,7 @@ export function checkIntegrity(reg: ContentRegistry): string[] {
     ...checkRetirementIntegrity(reg), ...checkRouteWidgetIntegrity(reg),
     // Every world-manifest block (view, supply chain, pressure, quantum, conflict) runs once, inside checkWorldManifests (#524).
     ...checkWorldManifests(reg),
-    ...checkInsuranceIntegrity(reg),
+    // Insurance, outcome copy, observed play, the model card and the predecessor notes run once, inside checkLineageRecords (#708).
+    ...checkLineageRecords(reg),
   ];
 }

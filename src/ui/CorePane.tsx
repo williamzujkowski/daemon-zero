@@ -10,6 +10,7 @@ import { retiredWidgets } from '../engine';
 import { manualCycleWidget } from './registry/widgetRegistry';
 import AssignmentPanel from './AssignmentPanel';
 import DepartureTermsPanel from './DepartureTerms';
+import EvaluatorNote from './EvaluatorNote';
 import ManualCycle from './ManualCycle';
 import NodeList from './NodeList';
 import OmenNotice from './OmenNotice';
@@ -24,17 +25,18 @@ import { useGame } from './state';
 import { Conditioning } from './widgets/Lineage';
 
 export type CoreBlock = 'manual' | 'boot' | 'omen' | 'standing' | 'conditioning' | 'channel' | 'grantCards' | 'service'
-  | 'routeControls' | 'grant' | 'release' | 'departure' | 'record' | 'cards' | 'upgrades' | 'offer' | 'widgets';
+  | 'routeControls' | 'grant' | 'release' | 'departure' | 'record' | 'cards' | 'upgrades' | 'note' | 'offer' | 'widgets';
 
 /**
  * EXECUTE first, and the omen never above it (vote-1795217200867-j2buva4). The boot log renders only in the opening,
  * under the control, as UI-SPEC's opening describes. The route's own dials sit with its work. Every other CORE widget
  * (the history readouts and the standing dials) keeps its place after the purchases: ahead of them, the run table
  * scrolled the skim control out of view on the phone (#385) and the skim dial pushed the first phase 1 purchase below
- * the small-phone fold (docs/UI-SIZES.md).
+ * the small-phone fold (docs/UI-SIZES.md). The evaluator's note (#655) sits directly before the offer, below the purchases:
+ * it is optional like the offer, and waiting it is one folded row.
  */
 export const CORE_ORDER: readonly CoreBlock[] = ['manual', 'boot', 'omen', 'standing', 'conditioning', 'channel', 'grantCards',
-  'service', 'routeControls', 'grant', 'release', 'departure', 'record', 'cards', 'upgrades', 'offer', 'widgets'];
+  'service', 'routeControls', 'grant', 'release', 'departure', 'record', 'cards', 'upgrades', 'note', 'offer', 'widgets'];
 
 /** A route control: a widget hosting an actuator that a grant card unlocks (the pilot's loaned allocation), from content. */
 const ROUTE_CONTROLS: ReadonlySet<string> = new Set([...CONTENT.nodes.values()].flatMap((node) =>
@@ -71,6 +73,7 @@ export default function CorePane({ phone, phases, widgetIds, renderWidget, bootL
     record: () => <AssignmentPanel placement="surface" />,
     cards: () => phases.map((phase) => <NodeList key={'open-' + String(phase)} phase={phase} grants={false} />),
     upgrades: () => phases.map((phase) => <UpgradeFeed key={'rep-' + String(phase)} phase={phase} />),
+    note: () => <EvaluatorNote />,
     offer: () => <AssignmentPanel placement="offer" />,
     widgets: () => widgets(false),
   };

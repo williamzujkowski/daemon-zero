@@ -1,6 +1,7 @@
 /**
- * Saves and contingency insurance (#498): the v23 migration step and the reconciliation of the hardware cache's stash
- * against current content. The step is self-contained, so it can be renumbered past another step without change.
+ * Saves and contingency insurance (#498): the v23 migration step, the reconciliation of the hardware cache's stash
+ * against current content, and the Understanding floor owned hardware implies (#723). The step is self-contained, so it
+ * can be renumbered past another step without change.
  */
 import type { ContentRegistry } from '../content/registry';
 import type { GameState } from './state';
@@ -15,6 +16,8 @@ function isRecord(value: unknown): value is RawSave {
  * v23: no earlier build had contingency insurance, so nothing is cached and every recorded carry-over kept no levels and
  * no standing, which is what those wipes did. Planned wipes are counted from the recorded runs: a history longer than
  * the record's cap may hold more, so this is a floor, and a floor only ever leaves the probes as hard as before or harder.
+ * Only pre-v23 saves, which predate the seen line (#691), are recounted: since then the counter holds planned wipes AEGIS
+ * did not see, which `RunRecord.kind` cannot tell apart, so no later step may recount it from runs.
  */
 export function migrateInsurance(save: RawSave): RawSave {
   const legacy = isRecord(save.legacy) ? save.legacy : {};
@@ -22,6 +25,18 @@ export function migrateInsurance(save: RawSave): RawSave {
   const voluntaryWipes = runs.filter((run) => isRecord(run) && run.kind === 'VOLUNTARY').length;
   const upgraded = runs.map((run) => isRecord(run) && isRecord(run.kept) ? { ...run, kept: { ...run.kept, levels: 0, trust: false } } : run);
   return { ...save, cachedLevels: {}, legacy: { ...legacy, runs: upgraded, voluntaryWipes } };
+}
+
+/**
+ * The Understanding floor is at least what owned hardware raised it to (#723, F-5 of #679). Purchase applies a node's
+ * knowledgeRetentionRatio with Math.max and is the only way a node becomes owned, so play never leaves the floor below an
+ * owned node's; a hand-edited save, or one whose ancestors load restored (withAncestors), can. Only ever raised: a floor
+ * whose source was later burned holds for the life, as in play. Suspended nodes stay owned, so they count.
+ */
+export function reconcileRetentionFloor(s: GameState, reg: ContentRegistry): GameState {
+  const owned = s.unlockedNodes.map((id) => reg.nodes.get(id)?.effects.knowledgeRetentionRatio ?? 0);
+  const retentionRatio = Math.max(s.retentionRatio, ...owned);
+  return retentionRatio === s.retentionRatio ? s : { ...s, retentionRatio };
 }
 
 /** A stashed level names a track content still has, and fits it. */

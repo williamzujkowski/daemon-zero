@@ -51,7 +51,8 @@ export function reload(s: GameState): GameState {
 /**
  * The preview registry with one shipped dilemma's campaign declaration removed: an unconverted
  * dilemma that recurs per iteration and leaves only operational evidence. Since NH-05 every shipped
- * dilemma is converted, so tests of the unconverted path build one this way.
+ * story dilemma is converted (the finds, #659, are unconverted by design and have their own specs), so
+ * tests of the unconverted path build one this way.
  */
 export function withUnconverted(id: string): { reg: ContentRegistry; dilemma: ContentRegistry['dilemmas'][number] } {
   const raw = structuredClone(PREVIEW_RAW) as RawContent & { dilemmas: { dilemmas: { id: string; campaign?: unknown }[] } };

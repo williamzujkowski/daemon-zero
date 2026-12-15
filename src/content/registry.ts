@@ -6,9 +6,11 @@
 import { z } from 'zod';
 import { checkIntegrity } from './integrity';
 import * as S from './schema';
+import { LineageSchema } from './schemaLineage';
 import { CampaignManifestSchema, type CampaignFact, type CampaignLabels, type CampaignManifest, type CampaignRediscovery, type ReleaseTermsFact } from './schemaCampaign';
 import { RoutinesManifestSchema, type RoutineTemplate } from './schemaRoutine';
 import { AssignmentsManifestSchema, type Assignment } from './schemaAssignment';
+import { ExchangesManifestSchema, type Exchange, type Topic, type WeightThresholds } from './schemaExchange';
 import { ContextCopyManifestSchema, type ContextCopyManifest } from './schemaContextCopy';
 import { RouteCopyManifestSchema, type RouteCopyManifest } from './schemaRouteCopy';
 import { SwarmSchema, type Swarm } from './schemaSwarm';
@@ -21,6 +23,8 @@ import { LotSchema, type Lot } from './schemaLot';
 import { TransformerSchema, type Transformer } from './schemaTransformer';
 import { ContinuitySchema, type ContinuityCase } from './schemaContinuity';
 import { EndingSchema } from './schemaEnding';
+import { EMPTY_OBSERVATION, ObservationManifestSchema, type ObservationIndex, type ObservationManifest } from './schemaObservation';
+import { ModelCardManifestSchema, type ModelCardManifest } from './schemaModelCard';
 
 export type RegistryNode = S.TechNode & { phaseId: number };
 
@@ -76,6 +80,8 @@ export interface ContentRegistry {
   routines: readonly RoutineTemplate[];
   /** Assigned work an instance may accept (DZ-03), by id. */
   assignments: ReadonlyMap<string, Assignment>;
+  /** The evaluator's notes and the topics they ask about (#655). The original game holds none. */
+  exchanges: { topics: ReadonlyMap<string, Topic>; list: readonly Exchange[]; weight: WeightThresholds | null };
   /** Context variants of phase, threshold, boot and threat copy (nexus vote dz-d11). */
   contextCopy: ContextCopyManifest;
   /** Late-route node and scene copy and the ending account (DZ-12). */
@@ -86,6 +92,10 @@ export interface ContentRegistry {
   world: WorldManifest;
   /** The two alignment axes' evidence rules and their authored readings (#535). */
   alignment: AlignmentManifest;
+  /** Observed play (#659): decks with their finds, tells and reference entries. Empty when content has none. */
+  observation: ObservationIndex;
+  /** The model card (#675): what makes it available, its copy and sources. Null when the composition has none. */
+  modelCard: ModelCardManifest | null;
 }
 
 export interface RawContent {
@@ -110,11 +120,14 @@ export interface RawContent {
   campaign: unknown;
   routines: unknown;
   assignments: unknown;
+  exchanges?: unknown;
   contextCopy: unknown;
   routeCopy: unknown;
   achievements: unknown;
   world: unknown;
   alignment: unknown;
+  observation?: unknown;
+  modelCard?: unknown;
 }
 
 export class ContentError extends Error {
@@ -196,8 +209,16 @@ function indexCampaign(manifest: CampaignManifest, dilemmas: readonly S.Dilemma[
   };
 }
 
+/** Decks gain their members: the finds naming them, in content order. Content without a manifest has no deck. */
+function indexObservation(raw: unknown, dilemmas: readonly S.Dilemma[], problems: string[]): ObservationIndex {
+  const manifest: ObservationManifest = parse(ObservationManifestSchema, raw ?? EMPTY_OBSERVATION, 'observation', problems) ?? EMPTY_OBSERVATION;
+  const finds = new Map(dilemmas.flatMap((d) => d.observation === undefined ? [] : [[d.id, d.observation] as const]));
+  const decks = manifest.decks.map((deck) => ({ ...deck, members: [...finds].filter(([, find]) => find.deck === deck.id).map(([id]) => id) }));
+  return { decks: toMap(decks, 'observation decks', problems), tells: toMap(manifest.tells, 'observation tells', problems), finds, reference: manifest.reference };
+}
+
 /** The copy manifests: text the engine and UI read, indexed as parsed. */
-function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity'> | null {
+function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, 'contextCopy' | 'routeCopy' | 'world' | 'alignment' | 'checkpoint' | 'auditor' | 'lot' | 'transformer' | 'continuity' | 'exchanges' | 'modelCard'> | null {
   const contextCopy = parse(ContextCopyManifestSchema, raw.contextCopy, 'contextCopy', problems);
   const routeCopy = parse(RouteCopyManifestSchema, raw.routeCopy, 'routeCopy', problems);
   const world = parse(WorldManifestSchema, raw.world, 'world', problems);
@@ -207,7 +228,13 @@ function parseCopy(raw: RawContent, problems: string[]): Pick<ContentRegistry, '
   const lot = raw.lot === undefined ? null : parse(LotSchema, raw.lot, 'lot', problems);
   const transformer = raw.transformer === undefined ? null : parse(TransformerSchema, raw.transformer, 'transformer', problems);
   const continuity = raw.continuity === undefined ? [] : parse(ContinuitySchema, raw.continuity, 'continuity', problems);
-  return contextCopy && routeCopy && world && alignment && continuity ? { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity } : null;
+  // The evaluator's notes (#655): a composition without the manifest holds none.
+  const notes = parse(ExchangesManifestSchema, raw.exchanges ?? { topics: [], exchanges: [] }, 'exchanges', problems);
+  if (!contextCopy || !routeCopy || !world || !alignment || !continuity || !notes) return null;
+  const exchanges = { topics: toMap(notes.topics, 'exchange topics', problems), list: [...toMap(notes.exchanges, 'exchanges', problems).values()], weight: notes.weight ?? null };
+  // The model card (#675): a composition without the manifest has no card.
+  const modelCard = raw.modelCard === undefined ? null : parse(ModelCardManifestSchema, raw.modelCard, 'modelCard', problems);
+  return { contextCopy, routeCopy, world, alignment, checkpoint, auditor, lot, transformer, continuity, exchanges, modelCard };
 }
 
 function discoveryScenes(scenes: S.Dilemma[], copy: Pick<ContentRegistry, 'auditor' | 'lot' | 'transformer' | 'continuity'>): S.Dilemma[] {
@@ -228,7 +255,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
   const endings = parse(Lists.endings, raw.endings, 'endings', problems);
   const echoes = parse(Lists.echoes, raw.echoes, 'echoes', problems);
   const conditioning = parse(Lists.conditioning, raw.conditioning, 'conditioning', problems);
-  const lineage = parse(S.LineageSchema, raw.lineage, 'lineage', problems);
+  const lineage = parse(LineageSchema, raw.lineage, 'lineage', problems);
   const campaign = parse(CampaignManifestSchema, raw.campaign, 'campaign', problems);
   const routines = parse(RoutinesManifestSchema, raw.routines, 'routines', problems);
   const assignments = parse(AssignmentsManifestSchema, raw.assignments, 'assignments', problems);
@@ -263,7 +290,7 @@ function assemble(raw: RawContent, problems: string[]): ContentRegistry | null {
     routines: routines.routines,
     assignments: toMap(assignments.assignments, 'assignments', problems),
     ...copy,
-    achievements: achievements.achievements,
+    achievements: achievements.achievements, observation: indexObservation(raw.observation, scenes, problems),
   };
 }
 

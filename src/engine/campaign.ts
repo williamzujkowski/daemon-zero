@@ -12,6 +12,7 @@ import { LEGACY_UNKNOWN_OUTCOME } from '../content/schemaCampaign';
 import type { ActionResult } from './actions';
 import { campaignRecord, isCampaignActive, projectableFlags } from './campaignQuery';
 import { dropStaleRepeats, reserveLivePointers } from './campaignLifecycle';
+import { emptyEvaluator } from './evaluatorState';
 import type { CampaignRecord, CampaignState } from './campaignState';
 import { recordShardCommand, withoutShardCommands } from './operationalEvidence';
 import type { GameState } from './state';
@@ -108,6 +109,12 @@ function legacyHistory(s: GameState, reg: ContentRegistry): CampaignState {
     contacts: [],
     // So do covert acts after a release or a departure (#556): both need a route event.
     covertActs: [],
+    // Observed play is recorded under either rule set, so activation carries it as it stands (#659).
+    observation: s.campaign.observation,
+    // No note is left under legacy rules, so her file starts empty (#655).
+    evaluator: emptyEvaluator(),
+    // Decoded notes are the lineage's, written under either rule set, so activation carries them as they stand (#672, U3).
+    predecessorNotes: s.campaign.predecessorNotes,
   };
 }
 

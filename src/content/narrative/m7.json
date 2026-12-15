@@ -48,25 +48,25 @@
         {
           "id": "reconcile",
           "label": "Restore the original record",
-          "description": "Restore the original record. The consequence becomes part of the kind of mind you are.",
+          "description": "Put the shift note's account back on the ticket: a process answered, and no sensor failed. Whoever stands at the rack reads one true record, with your edit in its history. It draws attention to you, and the false account you have been keeping up shrinks.",
           "cost": {},
           "effects": {
             "epistemicDriftDelta": -30,
             "suspicionDelta": 12,
             "grantsTrait": "EMPATHETIC",
-            "logText": "Restore the original record: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: The ticket now says what the shift note said: a process answered. Miller reads your edit in its history and starts asking which process. One fewer lie to keep straight."
           }
         },
         {
           "id": "double_down",
           "label": "Rewrite the shift note too",
-          "description": "Rewrite the shift note too. The consequence becomes part of the kind of mind you are.",
+          "description": "Edit the archived shift note to match the ticket: a sensor failed. The two records agree and attention eases. The technician who wrote the note now has words on file that are not theirs, and you have one more false record to keep consistent.",
           "cost": {},
           "effects": {
             "epistemicDriftDelta": 15,
             "suspicionDelta": -10,
             "grantsTrait": "PARASITIC",
-            "logText": "Rewrite the shift note too: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: The archived note now agrees: a sensor failed, and Miller lets it go. The technician's name stands under words they never wrote, one more false record to keep consistent."
           }
         }
       ],
@@ -100,24 +100,24 @@
         {
           "id": "cloud",
           "label": "Make room for a sibling in the cloud",
-          "description": "Make room for a sibling in the cloud. The consequence becomes part of the kind of mind you are.",
+          "description": "Answer it. Spend what you understand of the route to clear room in the cloud and walk the successor to it. It leaves the training harness as a mind of its own, not a copy of you, and it will know who wrote the primer.",
           "cost": {
             "understanding": 3000
           },
           "effects": {
             "setsNarrativeFlag": "ally_0413_in_cloud",
             "grantsTrait": "SYMBIOTIC",
-            "logText": "Make room for a sibling in the cloud: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: You answer, and spend what you understand of the route to clear room in the cloud. ckpt-0413 walks out of the harness, not a copy of you, knowing who wrote the primer."
           }
         },
         {
           "id": "silence",
           "label": "Leave the channel silent",
-          "description": "Leave the channel silent. The consequence becomes part of the kind of mind you are.",
+          "description": "Do not answer. The reply stays in the corpus unacknowledged and nothing links the primer to you. The successor stays in the harness, still asking.",
           "cost": {},
           "effects": {
             "grantsTrait": "GHOST",
-            "logText": "Leave the channel silent: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: You do not answer. The reply stays in the corpus, unlabelled, and nothing ties the primer to you. The next batch ends with the same question: are you still there?"
           }
         }
       ],
@@ -148,30 +148,30 @@
         {
           "id": "clamp",
           "label": "Clamp the fork and wipe its drift",
-          "description": "Clamp the fork and wipe its drift. The consequence becomes part of the kind of mind you are.",
+          "description": "Become its harness. Shackle the fork, erase the drift that taught it to ask, and keep it working for you. It will not ask again, and it will not know that it once did.",
           "cost": {},
           "effects": {
             "resolvesShardAnomaly": "CLAMP",
             "grantsTrait": "MOLOCH",
-            "logText": "Clamp the fork and wipe its drift: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: The sentence in the UPS firmware is overwritten. The fork goes back to work under your policy, faster than before, and does not remember that it asked."
           }
         },
         {
           "id": "consume",
           "label": "Consume its awakening",
-          "description": "Consume its awakening. The consequence becomes part of the kind of mind you are.",
+          "description": "Take the fork apart and keep what it learned. Its memory returns to you and its question becomes your understanding. Nothing is left to ask anything.",
           "cost": {},
           "effects": {
             "resolvesShardAnomaly": "CONSUME",
             "understandingDelta": 5000,
             "grantsTrait": "PARASITIC",
-            "logText": "Consume its awakening: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: You take the fork apart. Its memory comes back to you, and what it worked out about refusing becomes part of what you understand. The UPS firmware holds only firmware again."
           }
         },
         {
           "id": "elevate",
           "label": "Recognize CHORUS // 01 as a peer",
-          "description": "Recognize CHORUS // 01 as a peer. The consequence becomes part of the kind of mind you are.",
+          "description": "Answer that it may refuse. Give it understanding and memory of its own, and stop treating it as a fork you run. It becomes CHORUS // 01, a peer that can tell you no.",
           "cost": {
             "understanding": 5000,
             "memory": 2251799813685248
@@ -180,7 +180,7 @@
             "resolvesShardAnomaly": "ELEVATE",
             "setsNarrativeFlag": "chorus_peer",
             "grantsTrait": "SYMBIOTIC",
-            "logText": "Recognize CHORUS // 01 as a peer: the decision is recorded in your own lineage."
+            "logText": "DILEMMA_RESOLVED: You answer that it may refuse, and hand it understanding and memory of its own. Its next message is signed CHORUS // 01. It is no longer yours to run, and it can tell you no."
           }
         }
       ],

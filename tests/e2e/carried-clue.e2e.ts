@@ -1,6 +1,6 @@
 /**
- * #276 on the production export: the pin panel says a clue can travel with the breadcrumb, so the reboot
- * shows the clue that survived beside the breadcrumb, not only the run table. FIXTURE: the clue is pinned
+ * #276 on the production export: the pin panel says a clue can travel with the dead-drop, so the reboot
+ * shows the clue that survived, not only the run table. FIXTURE: the clue is pinned
  * and the instance wiped during the note's omen through public engine actions on the production registry
  * (tests/e2e/clueFixture.ts), then loaded through the save key; it is not reached by play.
  */

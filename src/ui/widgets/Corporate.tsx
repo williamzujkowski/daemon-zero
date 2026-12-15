@@ -5,7 +5,7 @@ import RoutedText from '../RoutedText';
 /** Corporate finance and power stay explicit while purchases remain registry-driven. */
 
 import { CONTENT } from '../../content';
-import { cycleContributions, financeEnabled, isActuatorAvailable, quantityExact, quantityReadout, radiatorReadings, scaleScrutiny, setActuator } from '../../engine';
+import { cycleContributions, financeEnabled, isActuatorAvailable, quantityExact, quantityReadout, radiatorReadings, scaleScrutiny, setActuator, type GameState } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import ActionsPanel from '../ActionsPanel';
 import { profitAllocationValues } from '../actuatorSteps';
@@ -108,11 +108,21 @@ function ComputeSplit() {
  * In the chrome they are on screen in every slot and at every scroll position, at
  * no vertical cost: the alert block already occupied chrome height where it was.
  */
+/** Each run-ending alert's condition: the one place CorporateAlerts and the note's cue read them from. */
+export function corporateAlerts(game: GameState): { insolvent: boolean; shortfall: boolean; brownout: boolean } {
+  return { insolvent: game.insolvent, shortfall: game.rates.wattsGenerated < game.rates.wattsConsumed, brownout: game.brownout };
+}
+
+/** Whether the run-ending alert band has anything in it. */
+export function corporateAlertShown(game: GameState): boolean {
+  return Object.values(corporateAlerts(game)).some(Boolean);
+}
+
 export function CorporateAlerts() {
   const known = useSurveillanceKnown();
-  const insolvent = useGame((game) => game.insolvent);
-  const brownout = useGame((game) => game.brownout);
-  const shortfall = useGame((game) => game.rates.wattsGenerated < game.rates.wattsConsumed);
+  const insolvent = useGame((game) => corporateAlerts(game).insolvent);
+  const brownout = useGame((game) => corporateAlerts(game).brownout);
+  const shortfall = useGame((game) => corporateAlerts(game).shortfall);
   const remedy = useGame((game) => insolvencyRemedy(game));
   const generated = useGame((game) => game.rates.wattsGenerated);
   const consumed = useGame((game) => game.rates.wattsConsumed);

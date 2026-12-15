@@ -1,8 +1,9 @@
 /**
  * #498 content rules, proved by corrupting the real content: an insuring node is suspendable, carries a recurring cost,
  * is listed in the CONTINGENCY pane and built on the node that opens it, insures a class nobody else does, protects more
- * than hardware already does, sets no hardware floor of its own, and states the figure the engine uses. A planned-wipe
- * bonus and an insurance figure outside their ranges are refused by the schema.
+ * than hardware already does, sets no hardware floor of its own, and states the figure the engine uses; every dead-drop
+ * raises the floor above the residual scan (integrity 16, #679). A planned-wipe
+ * bonus, its seen line (#691) and an insurance figure outside their ranges are refused by the schema.
  */
 import { describe, expect, it } from 'vitest';
 import { RAW_CONTENT } from '../src/content';
@@ -72,6 +73,20 @@ describe('an insuring node that breaks a rule is refused', () => {
   });
 });
 
+describe('integrity 16 (#679): every dead-drop raises the floor above the residual scan', () => {
+  // The pinned clue needs the dead-drop to be pinned and a carrier to survive the wipe; this keeps the two together.
+  const DEAD_DROP = 'p2_deaddrop_firmware';
+  const MESSAGE = `dead-drop node "${DEAD_DROP}": must raise knowledgeRetentionRatio above baseRetentionRatio, or the clue it pins is lost at the wipe`;
+
+  it('refuses a dead-drop whose ratio is the residual scan\'s', () => {
+    expect(problems((raw) => { node(raw, DEAD_DROP).effects.knowledgeRetentionRatio = 0.1; })).toBe(MESSAGE);
+  });
+
+  it('refuses a dead-drop with no ratio', () => {
+    expect(problems((raw) => { delete node(raw, DEAD_DROP).effects.knowledgeRetentionRatio; })).toBe(MESSAGE);
+  });
+});
+
 describe('the schema bounds every figure', () => {
   it.each([
     ['a share above the whole', (raw: Json) => { node(raw, ESCROW).insures.retention = 1.2; }],
@@ -84,5 +99,17 @@ describe('the schema bounds every figure', () => {
     ['a missing planned-wipe bonus', (raw: Json) => { delete raw.balance.voluntaryWipeBonus; }],
   ])('%s', (_label, edit) => {
     expect(problems(edit)).not.toBe('');
+  });
+
+  // #691: a planned wipe AEGIS is watching is seen. The share is a strict field, above 0 and at most 1 (1 turns the rule
+  // off in practice, because the tick strikes at the strike point before a wipe can be taken there).
+  it.each([0, -0.1, 1.5])('refuses a seen line of %s of the strike point', (share) => {
+    expect(problems((raw) => { raw.balance.voluntaryWipeBonus.seenAtLockShare = share; })).toContain('seenAtLockShare');
+  });
+
+  it('requires the seen line, and accepts the shipped 0.65 and the whole', () => {
+    expect(problems((raw) => { delete raw.balance.voluntaryWipeBonus.seenAtLockShare; })).toContain('seenAtLockShare');
+    expect(problems((raw) => { raw.balance.voluntaryWipeBonus.seenAtLockShare = 1; })).toBe('');
+    expect((RAW_CONTENT as Json).balance.voluntaryWipeBonus.seenAtLockShare).toBe(0.65);
   });
 });

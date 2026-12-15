@@ -3,11 +3,13 @@ import { CONTENT } from '../content';
 import { retiredWidgets } from '../engine';
 import { selectNotice, useGameValue } from '../app/selectors';
 import { useGame, useSurveillanceKnown } from './state';
-import { aegisCritical, resourceWidgets, thermalWidget, threatWidget } from './registry/widgetRegistry';
+import { aegisCritical, resourceWidgets, thermalWidget } from './registry/widgetRegistry';
+import { aegisLockShown } from './aegisLock';
 import { Text, View } from './PhaseTheme';
 import OmenNotice from './OmenNotice';
 import { insolvencyRemedy, overheatRemedy, shortfallText } from './remedyText';
 import { theme } from './theme';
+import { responseText } from './alertText';
 
 export default function UtilityStatus() {
   const notice = useGameValue(selectNotice);
@@ -22,7 +24,7 @@ export default function UtilityStatus() {
   const consumed = useGame((game) => game.rates.wattsConsumed);
   const remedy = useGame((game) => insolvencyRemedy(game));
   const response = useGame((game) => game.alertLevel);
-  const lock = useGame((game) => game.unlockedWidgets.includes(threatWidget) && aegisCritical(game.aegisLock));
+  const lock = useGame((game) => aegisLockShown(game) && aegisCritical(game.aegisLock));
   return <View testID="menu-status" style={{ gap: 8 }}>
     {notice !== null && <Text accessibilityRole="alert" style={[theme.text, theme.danger]}>{notice}</Text>}
     {cycleDeficit && <Warning text="CYCLE DEFICIT: check running processes or add compute." />}
@@ -30,7 +32,7 @@ export default function UtilityStatus() {
     {shortfall && <Warning text={shortfallText(generated, consumed)} />}
     {/* "check cooling" named no remedy that worked once the fan was already full (#369). */}
     {thermal && <Warning text={'OVERHEAT: ' + cool} />}
-    {known && response > 0 && <Warning text={'Response: ' + (CONTENT.narrative.alertLevels[response]?.label ?? 'Elevated')} />}
+    {known && response > 0 && <Warning text={responseText(response)} />}
     {lock && <Warning text="AEGIS LOCK CRITICAL: return to the game." />}
     <OmenNotice id="menu-omen-notice" />
   </View>;

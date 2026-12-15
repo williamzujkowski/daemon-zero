@@ -6,7 +6,7 @@
  */
 import type { Cost, TickDelta } from '../content/schema';
 import { amountFigure, groupDigits } from './amount';
-import { computeDimension, quantityExact, type ComputeUnit, type Dimension } from './physicalUnits';
+import { computeDimension, quantityExact, quantityPrice, type ComputeUnit, type Dimension } from './physicalUnits';
 
 /** The dimension a price key is stored in; understanding is a plain count. */
 export const COST_DIMENSION: Readonly<Record<keyof Cost, Dimension | null>> = {
@@ -20,6 +20,14 @@ export const COST_DIMENSION: Readonly<Record<keyof Cost, Dimension | null>> = {
 export function costPart(key: keyof Cost, value: number, unit: ComputeUnit = 'FLOP'): string {
   const dimension = key === 'cycles' ? computeDimension(unit) : COST_DIMENSION[key];
   return dimension === null ? `${groupDigits(value)} understanding` : quantityExact(dimension, value);
+}
+
+/**
+ * One physical part of a price as a card shows it (#652): `costPart`, unless the exact figure has no short form, when
+ * it reads at its size ("about 41 TFLOP"). Understanding has no unit; the UI's price text writes it.
+ */
+export function pricePart(key: Exclude<keyof Cost, 'understanding'>, value: number, unit: ComputeUnit = 'FLOP'): string {
+  return quantityPrice(key === 'cycles' ? computeDimension(unit) : key === 'capital' ? 'money' : key, value);
 }
 
 /** A whole price, its parts joined: "45 TFLOP · 1,500 understanding · 256 MB". */

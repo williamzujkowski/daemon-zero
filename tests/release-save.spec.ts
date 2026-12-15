@@ -57,15 +57,18 @@ describe('V12: every lawful transition reloads byte for byte', () => {
     // v30 (#556) added the covert record, written only by a covert act after a release or a departure; not by this.
     // v31 (#542) added the finale beats told, written only by the finale stage.
     // v32 adds durable story acknowledgement without changing this transition.
-    expect(SCHEMA_VERSION).toBe(39);
+    expect(SCHEMA_VERSION).toBe(45);
   });
 });
 
 describe('an instance released from review keeps its conduct as history and stays loadable (#231)', () => {
+  // Played at collection, as `warned` below is (#669): built inside the test, this chain took most of Vitest's 5 s default
+  // on a slow CI runner (TESTING.md, "A slow fixture is not built inside a 5 s test").
+  const disclosed = afterFinding('disclose_now');
+  const service = must(acceptService(delivered(GRANT_TERMS.minBatches, disclosed)));
+  const freedAfterFinding = released(chartered(leased(signed(contactPending(directoryMapped(service))))));
+
   it('a service whose batch review found a withheld result, disclosed it and later negotiated its release (public play)', () => {
-    const disclosed = afterFinding('disclose_now');
-    const service = must(acceptService(delivered(GRANT_TERMS.minBatches, disclosed)));
-    const freedAfterFinding = released(chartered(leased(signed(contactPending(directoryMapped(service))))));
     expect(freedAfterFinding.access.qualification).toBeNull();
     expect(serialize(roundTrip(freedAfterFinding))).toBe(serialize(freedAfterFinding));
   });

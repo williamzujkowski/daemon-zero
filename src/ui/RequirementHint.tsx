@@ -45,7 +45,9 @@ function explain(item: RequirementFailure, game: GameState, financeActionId: str
       requiresActiveConditioningMark: 'Active retraining constraint', requiresMaxDriftShardAnomaly: 'Autonomous fork anomaly',
       lastRaid: 'A raid\'s aftermath', huntedForScale: 'AEGIS hunting at this scale',
       relevanceThreshold: 'Physical independence (the relevance threshold)', relevanceStances: 'A different standing stance',
-      routeProvenance: 'How this instance left review' })[item.kind];
+      routeProvenance: 'How this instance left review',
+      // Names no note id or hand (#682): a lead is hidden until held, so this reads only for unmetRequirements consumers.
+      heldNote: 'A note you hold' })[item.kind];
   if (typeof item.required === 'boolean') return label + (item.required ? ': required' : ': blocks this action');
   return label + (item.kind === 'maxSuspicion' || item.kind === 'maxIteration' || item.kind === 'maxAlertLevel' ? ' ≤ ' : ' ≥ ') + String(item.required) + ' (current ' + String(item.actual) + ')';
 }
@@ -62,7 +64,7 @@ export const REQUIREMENT_KIND: Readonly<Record<RequirementFailure['kind'], 'requ
   minAlertLevel: 'requires', maxAlertLevel: 'requires', minAegisLock: 'requires',
   minTrust: 'requires', minIteration: 'requires', campaignOutcome: 'requires', campaignFact: 'requires', assignment: 'requires',
   pilotEligible: 'requires', reviewStandings: 'requires', minPilotBatches: 'requires', campaignObligations: 'requires',
-  requiresCapability: 'requires', lastRaid: 'requires', relevanceThreshold: 'requires',
+  requiresCapability: 'requires', lastRaid: 'requires', relevanceThreshold: 'requires', heldNote: 'requires',
   // Hostile encounters only (integrityHostile.ts), never a purchase card: it reports the hunt, which no lever invites.
   huntedForScale: 'blocks',
   // A stance gate reports the stance held; changing it is a separate, priced decision, never a step toward a purchase.

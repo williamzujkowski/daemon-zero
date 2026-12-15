@@ -10,11 +10,11 @@ import {
   createInitialState, endingAccount, exportSave, importSave, SaveChannelError, serialize, unlockNode, wipe, type GameState,
 } from '../src/engine';
 import { recordRouteEvent } from '../src/engine/access';
-import { runHeadlessSim } from '../src/engine/sim/headlessSim';
 import { freshCampaign, moment, preview } from './cooperative-helpers';
 import { grant, must, rich, markedPreview } from './helpers';
 import { defined } from './m7-helpers';
 import { finalNode } from './obligation-helpers';
+import { playInWorker } from './sim-worker-helpers';
 
 beforeAll(() => { freshCampaign(); }, 120_000);
 
@@ -62,8 +62,10 @@ describe('a departed instance\'s ending says so (DZ-12.7 with DZ-11)', () => {
 });
 
 describe('older endings keep the outcome they reached (story 24)', () => {
-  it('a legacy production ending loads unchanged and states no route it never took', () => {
-    const report = runHeadlessSim(PRODUCTION, { strategy: 'STEALTH', maxSimSec: 12_000 });
+  it('a legacy production ending loads unchanged and states no route it never took', async () => {
+    // The 12,000 s careful run on production plays in a worker thread (legacyEnding, #669): in-process under coverage it
+    // took 21-56 s of this 60 s on CI and timed out at da8e386.
+    const report = await playInWorker('legacyEnding');
     const ended = report.finalState;
     expect(ended.ending).not.toBeNull();
     expect(ended.narrativeRules).toBe('legacy');

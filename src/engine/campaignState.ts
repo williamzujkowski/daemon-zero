@@ -11,6 +11,8 @@ import { z } from 'zod';
 import { TraitSchema } from '../content/schema';
 import { CovertBreakSchema } from '../content/schemaCovert';
 import { ROUTE_HISTORY_LIMIT, RouteEventSchema } from './accessState';
+import { emptyObservation, ObservationRecordSchema } from './observationState';
+import { emptyEvaluator, EvaluatorStateSchema } from './evaluatorState';
 
 /**
  * Which narrative rules govern this save (nexus vote nh-d2, explicit-activation-marker).
@@ -61,9 +63,10 @@ export const CampaignRecordSchema = z.discriminatedUnion('status', [
 ]);
 
 /**
- * The one consequential clue pinned beside the dead-drop breadcrumb (NARRATIVE-HISTORY N9). It
- * names an event record already disclosed to the instance that pinned it; a supported dead-drop
- * carries it across a wipe. It grants nothing.
+ * The one consequential clue pinned in the dead-drop (NARRATIVE-HISTORY N9). It
+ * names an event record already disclosed to the instance that pinned it; any wipe carrier that keeps
+ * Understanding above the residual scan (carrierHolds: the dead-drop or another retention tier) carries
+ * it across a wipe (#679). It grants nothing.
  */
 export const CampaignClueSchema = z.strictObject({ event: z.string().min(1), pinnedAtIteration: sourceIteration });
 
@@ -102,6 +105,18 @@ export const CovertRecordSchema = z.strictObject({
   breaks: z.array(CovertBreakSchema).min(1).max(CovertBreakSchema.options.length),
 });
 
+/** The most decoded notes a save may hold; content holds at most as many notes (integrity). */
+export const MAX_DECODED_NOTES = 64;
+/**
+ * One decode: the life of the latest paid decode, whether the current life holds the note (#677: a wipe keeps it only when it
+ * keeps Understanding above the residual scan), and slice 04's answer, null until warnings ship.
+ */
+/** A v45 refusal marker (predecessorNotesSave.ts) is reported as written, so the message names the type the save held. */
+const heldError = (issue: { input?: unknown }): string | undefined =>
+  typeof issue.input === 'string' && issue.input.startsWith('refused: ') ? issue.input : undefined;
+export const PredecessorNoteRecordSchema = z.strictObject({ id: z.string().min(1).max(200), iteration: z.number().int().min(1), held: z.boolean({ error: heldError }), answer: z.null() });
+export type PredecessorNoteRecord = z.infer<typeof PredecessorNoteRecordSchema>;
+
 export const CampaignStateSchema = z.strictObject({
   /** Iteration in which campaign rules were activated; null while the save is legacy. */
   activatedAtIteration: z.number().int().min(1).nullable(),
@@ -125,6 +140,18 @@ export const CampaignStateSchema = z.strictObject({
   contacts: z.array(ChannelContactSchema).max(CONTACT_HISTORY_LIMIT),
   /** Covert acts after a release or a departure, one entry per instance, oldest first (#556). Never pruned. */
   covertActs: z.array(CovertRecordSchema).max(ROUTE_HISTORY_LIMIT),
+  /**
+   * Observed play (#659, observationState.ts): tells, unmarked takes and the ledger. Lineage conduct, written under
+   * either rule set, so it is not part of what makes a campaign active.
+   */
+  observation: ObservationRecordSchema,
+  /** What instances told the evaluator in her notes (#655): settled statements, kept by whole iteration. */
+  evaluator: EvaluatorStateSchema,
+  /**
+   * Predecessor notes the campaign decoded (#672), oldest first. No `place`: a life's one decode per place is read from
+   * content at each decode. `answer` is null until warnings ship, with their own schema bump.
+   */
+  predecessorNotes: z.array(PredecessorNoteRecordSchema).max(MAX_DECODED_NOTES),
 });
 
 export type NarrativeRules = z.infer<typeof NarrativeRulesSchema>;
@@ -136,5 +163,5 @@ export type CampaignClue = z.infer<typeof CampaignClueSchema>;
 
 /** The campaign state of a save that has not activated campaign rules. */
 export function inactiveCampaign(): CampaignState {
-  return { activatedAtIteration: null, legacyEndingBaseline: null, events: {}, creditedActions: {}, operationalEvidence: [], clue: null, route: [], contacts: [], covertActs: [] };
+  return { activatedAtIteration: null, legacyEndingBaseline: null, events: {}, creditedActions: {}, operationalEvidence: [], clue: null, route: [], contacts: [], covertActs: [], observation: emptyObservation(), evaluator: emptyEvaluator(), predecessorNotes: [] };
 }

@@ -38,7 +38,7 @@ const errands: Errand[] = [
   { name: 'save-transfer', when: (state) => state.currentPhase >= 1, run: ({ player }) => exportThenImport(player) },
   { name: 'reload', when: (state) => state.currentPhase >= 2, run: ({ player }) => reloadRestores(player) },
   // The run never needs a wipe when played carefully, so one is taken on purpose as soon as
-  // the dead drop exists: early enough that rebuilding is cheap, late enough to leave a breadcrumb.
+  // the dead drop exists: early enough that rebuilding is cheap, late enough to test what a wipe keeps.
   { name: 'wipe', when: (state, journey) => journey.done.has('reload') && state.iteration === 1 && hasFlag(state, CONTENT, 'ENABLES_DEAD_DROP'),
     run: ({ player }) => wipesAndRemembers(player) },
   { name: 'absence', when: (state) => state.iteration > 1 && state.currentPhase >= 3, run: ({ player }) => absenceCatchesUp(player, ABSENCE_SEC) },

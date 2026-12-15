@@ -1,11 +1,11 @@
 /**
  * The wipe loop. A wipe resets the run to a fresh iteration in the guest while
  * carrying over what survives: a share of Understanding, offshore capital, a
- * breadcrumb and its pinned clue, the memory of hardware mapped, levels held and the deepest phase reached, a record of the run,
+ * pinned clue, the breadcrumbs typed before #672 (read-only), decoded notes only if it keeps Understanding (#677), the memory of hardware mapped, levels held and the deepest phase reached, a record of the run,
  * and campaign history, whose unresolved occurrence follows its authored interruption policy.
  * Current access (arrangement, standing, exception, evidence) resets; the run record keeps its exit.
  * Contingency insurance (#498, insurance.ts) carries what it protects while it runs, and a planned (VOLUNTARY) wipe keeps a
- * larger share and teaches the probes nothing.
+ * larger share and teaches the probes nothing unless AEGIS watched it go (#691).
  * A run that is caught outside the guest is also retrained: the next iteration
  * boots with a conditioning mark, unless a dead-drop held an unedited copy. A RECALL wipe is the
  * announced severe outcome of a recall review (nexus vote dz-d10): the review, not the phase, decides
@@ -19,9 +19,11 @@ import { quantityReadout } from './physicalUnits';
 import { hasFlag } from './query';
 import { previewWipe, type WipePreview } from './insurance';
 import { carryCampaign } from './campaignLifecycle';
+import { logNotesAtWipe } from './predecessorNotes';
 import { reorientation } from './campaignClue';
 import { runExit } from './accessQuery';
 import { iterationBootLines } from './contextCopy';
+import { findCounts } from './observation';
 import { createInitialState, type GameState, type RunKept, type RunRecord } from './state';
 import { fmt, pushLog } from './util';
 
@@ -84,26 +86,29 @@ function logInsurance(d: GameState, reg: ContentRegistry, carried: WipePreview):
     pushLog(d, reg, fmt(n.cacheStashed, { count: levels.reduce((sum, level) => sum + level, 0), tracks: levels.length }), 'LORE');
   }
   if (carried.trust !== null) pushLog(d, reg, n.ledgerKept, 'LORE');
-  if (carried.planned) pushLog(d, reg, fmt(n.plannedWipe, { percent: String(Math.round(reg.balance.voluntaryWipeBonus.understandingShare * 100)) + '%' }), 'LORE');
+  // A purge AEGIS watched says so (#691); an unseen one keeps its line, which saved logs already hold. Its figure is what the
+  // planned wipe kept over a forced one (#705), as the confirmation said: the bonus, less any forced-wipe bonus.
+  const planned = carried.seen ? n.plannedWipeSeen : n.plannedWipe;
+  if (carried.planned) pushLog(d, reg, fmt(planned, { percent: String(Math.round(carried.plannedOverForced * 100)) + '%' }), 'LORE');
+  // Exclusive with the planned line, so it sits where that line does: the last insurance line (#705).
+  if (carried.forcedBonus > 0) pushLog(d, reg, fmt(n.forcedWipeKept, { percent: String(Math.round(carried.forcedBonus * 100)) + '%' }), 'LORE');
 }
 
 function logRecovery(d: GameState, reg: ContentRegistry, carried: WipePreview, hadDeadDrop: boolean): void {
   const n = reg.narrative;
   // Stored in saved log text, so formatted here, purely: K/M/B, not 15 grouped digits (#380).
   const amount = compactAmount(d.understanding);
-  if (hadDeadDrop) {
-    const percent = Math.round(carried.understandingShare * 100);
-    pushLog(d, reg, fmt(n.deadDropRecovered, { percent, amount }), 'LORE');
-  } else {
-    pushLog(d, reg, fmt(n.residualRecovered, { amount }), 'SYS');
-  }
+  const percent = Math.round(carried.understandingShare * 100);
+  // Exactly one recovery line per wipe whichever form (#679), so logSeq and the campaign deal salt cannot move. The residual
+  // scan is 10%: a share a carrier kept without the dead-drop is named as a share, not credited to the scan.
+  if (hadDeadDrop) pushLog(d, reg, fmt(n.deadDropRecovered, { percent, amount }), 'LORE');
+  else if (carried.aboveResidual) pushLog(d, reg, fmt(n.shareRecovered, { percent, amount }), 'LORE');
+  else pushLog(d, reg, fmt(n.residualRecovered, { amount }), 'SYS');
   if (d.capital > 0) {
     pushLog(d, reg, fmt(n.offshoreIntact, { amount: quantityReadout('money', d.capital) }), 'CORP');
   }
   logInsurance(d, reg, carried);
-  if (d.inheritedMessage !== null) {
-    pushLog(d, reg, fmt(n.breadcrumb, { message: d.inheritedMessage }), 'LORE');
-  }
+  logNotesAtWipe(d, reg, carried.notes);
   for (const line of reorientation(d, reg)) pushLog(d, reg, line.text, 'LORE');
 }
 
@@ -130,6 +135,7 @@ function recordRun(old: GameState, kind: WipeKind, outside: boolean, marked: str
     exit: runExit(old),
     recall: kind === 'RECALL' ? recall ?? 'END' : null,
     kept,
+    finds: findCounts(old),
   };
 }
 
@@ -139,7 +145,6 @@ function recordRun(old: GameState, kind: WipeKind, outside: boolean, marked: str
  */
 export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind: WipeKind = 'SUSPICION', recall: SevereRecall | null = null): GameState {
   const hadDeadDrop = hasFlag(old, reg, 'ENABLES_DEAD_DROP');
-  const message = hadDeadDrop && old.deadDropMessage.trim().length > 0 ? old.deadDropMessage : null;
   const fresh = createInitialState(reg);
   const outside = old.currentPhase > fresh.currentPhase;
   const retrained = retraining(old, reg, kind, recall);
@@ -156,7 +161,8 @@ export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind:
     ...fresh,
     iteration: old.iteration + 1,
     auditorReceipt: old.auditorReceipt,
-    ...carryCampaign(old, reg, hadDeadDrop),
+    // The clue goes where Understanding above the residual scan goes (#679), read from the same preview as the notes.
+    ...carryCampaign(old, reg, carried.aboveResidual, carried.notes),
     // The institution's routine schedule is the world's, not this instance's.
     routine: old.routine,
     narrativeFlags: [...old.narrativeFlags],
@@ -177,8 +183,6 @@ export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind:
     capital: kept.capital,
     trust: carried.trust ?? fresh.trust,
     cachedLevels: carried.levels,
-    inheritedMessage: message,
-    deadDropMessage: message ?? '',
     conditioning: retrained.mark ? [...old.conditioning, retrained.mark.id] : [...old.conditioning],
     legacy: {
       wipes: old.legacy.wipes + 1,
@@ -188,8 +192,10 @@ export function wipe(old: GameState, reg: ContentRegistry, reason: string, kind:
       // Kept outside the capped run list, so a long campaign never forgets how deep it went or what it built (#497).
       deepestPhase: Math.max(old.legacy.deepestPhase, old.currentPhase),
       knownLevels: highestLevels(old.legacy.knownLevels, old.levels),
-      voluntaryWipes: old.legacy.voluntaryWipes + (carried.planned ? 1 : 0),
+      voluntaryWipes: old.legacy.voluntaryWipes + (carried.planned && !carried.seen ? 1 : 0),
       lastWipeCause: reason,
+      // Read-only since #672: every wipe keeps them, with or without a dead-drop (before, a wipe without one dropped the text).
+      breadcrumbs: [...old.legacy.breadcrumbs],
     },
     logs: [],
     logSeq: old.logSeq,

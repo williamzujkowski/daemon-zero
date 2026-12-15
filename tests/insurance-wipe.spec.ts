@@ -1,7 +1,7 @@
 /**
  * Contingency insurance at a wipe, per class and per wipe kind (#498, docs/SCALE.md "Insurance as a choice"): each
  * investment protects its class only while it runs, a planned wipe keeps balance's bonus over a forced one and teaches
- * the probes nothing, and previewWipe is what the wipe boots with and what the run record keeps.
+ * the probes nothing unless AEGIS watched it (#691, tests/aegis-seen-wipe.spec.ts), and previewWipe is what the wipe boots with and what the run record keeps.
  */
 import { describe, expect, it } from 'vitest';
 import type { WipeKind } from '../src/content/schema';
@@ -54,10 +54,12 @@ describe('weights escrow: the Understanding share (#498)', () => {
     expect(wipe({ ...suspended, understanding: 10_000 }, reg, 'test', 'AEGIS').understanding).toBe(Math.floor(10_000 * suspended.retentionRatio));
   });
 
-  it('a planned wipe adds the bonus to the share, capped at the whole', () => {
+  it('a planned wipe adds the bonus to the share, capped at understandingShareCap', () => {
     const insured = grant(atDeadDrop(), ESCROW);
     expect(understandingShare(insured, reg, 'VOLUNTARY')).toBeCloseTo(retention + BONUS.understandingShare, 12);
-    expect(understandingShare({ ...insured, retentionRatio: 1 }, reg, 'VOLUNTARY')).toBe(1);
+    // A forged floor of 1 (no content floor passes 0.60): the cap replaced the whole as the ceiling (#705, re-pin R1).
+    expect(understandingShare({ ...insured, retentionRatio: 1 }, reg, 'VOLUNTARY')).toBe(reg.balance.understandingShareCap);
+    expect(reg.balance.understandingShareCap).toBe(0.9);
     for (const kind of ['SUSPICION', 'AEGIS', 'RECALL'] as const) expect(understandingShare(insured, reg, kind)).toBe(retention);
   });
 });
@@ -202,6 +204,16 @@ describe('previewWipe is what the wipe boots with and records, for every class a
     expect(preview.planned).toBe(kind === 'VOLUNTARY');
     expect(preview.cover.map((entry) => entry.node.id)).toEqual([ESCROW, WALLET, CACHE, LEDGER]);
   });
+
+  // #691: whether AEGIS watched the wipe is previewed and performed by the same computation, on both sides of the line.
+  it.each(KINDS.flatMap((kind) => [[kind, 10, false, kind === 'VOLUNTARY' ? 1 : 0], [kind, 99, kind === 'VOLUNTARY', 0]] as const))(
+    '%s at lock %s: seen %s, planned wipes counted +%s', (kind, aegisLock, seen, counted) => {
+      const before = { ...everything(), aegisLock };
+      const preview = previewWipe(before, reg, kind);
+      const next = wipe(before, reg, 'test', kind, kind === 'RECALL' ? 'END' : null);
+      expect(preview.seen).toBe(seen);
+      expect(next.legacy.voluntaryWipes - before.legacy.voluntaryWipes).toBe(counted);
+    });
 });
 
 describe('a planned wipe is a migration, not a crash (#498)', () => {

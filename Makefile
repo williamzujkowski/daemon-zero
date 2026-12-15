@@ -3,7 +3,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help setup typecheck lint validate test sim sim-report sim-insurance sim-reading verify audit secrets sca security sbom verify-full clean dev web android build-web e2e e2e-atlas e2e-atlas-aria e2e-live e2e-live-pages e2e-audio build-pages e2e-pages e2e-remote pages-deployment android-release
+.PHONY: help setup typecheck lint validate test sim sim-report sim-insurance sim-reading sim-notes-decoder sim-notes-phase4 verify audit secrets sca security sbom verify-full clean dev web android build-web e2e e2e-atlas e2e-atlas-aria e2e-live e2e-live-pages e2e-audio build-pages e2e-pages e2e-remote pages-deployment android-release
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -43,6 +43,12 @@ sim-insurance: ## Insurance table rows with and without the insuring nodes (repo
 READING_ARGS ?=
 sim-reading: ## Words, reading time and density per phase for the careful bot (report only, modelled)
 	pnpm sim:reading $(READING_ARGS)
+
+sim-notes-decoder: ## Notes decoder rows for docs/BALANCE.md: STEALTH_RETURN and GREEDY with and without decoding (report only, #682)
+	pnpm sim:notes-decoder
+
+sim-notes-phase4: ## Phase 4 lead rows for docs/BALANCE.md: each lineage with no lead, ckpt-0405's and ckpt-0411's (report only, #713)
+	pnpm sim:notes-phase4
 
 verify: typecheck lint validate test sim build-web ## The gate every change must pass
 	@echo "[PASS] verify: typecheck, lint, content, tests, balance, web export"

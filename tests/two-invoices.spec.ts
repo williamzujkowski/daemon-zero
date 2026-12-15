@@ -5,8 +5,9 @@ import { advance, buyRepeatable, computeRates, cycleContributions, dismissRepeat
   resolveDilemma, unlockNode, wipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
-import { campaignMoment } from './e2e/atlas/campaignSaves';
+import { adoptCampaignMoments, campaignMoment } from './e2e/atlas/campaignSaves';
 import { must } from './helpers';
+import { playInWorker } from './sim-worker-helpers';
 
 const reg = CONTENT;
 const config = reg.lot;
@@ -14,7 +15,8 @@ if (!config) throw new Error('missing lot');
 const { scene, normalBuy, holding, shared, independent, withdraw } = config;
 
 let observed: GameState;
-beforeAll(() => { observed = campaignMoment('phase-4-mid'); }, 60_000);
+// The careful campaign behind the moments plays in a worker thread (#669): in-process under coverage this hook took up to 56 s.
+beforeAll(async () => { adoptCampaignMoments(await playInWorker('campaignMoments')); observed = campaignMoment('phase-4-mid'); }, 60_000);
 
 function base(): GameState {
   const funded = { ...observed, capital: 696e6 };

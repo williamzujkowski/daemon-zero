@@ -3,14 +3,23 @@
  * A stale dist folder cannot make a development-hook leak pass this gate, and since the release (#233)
  * every platform must carry the Earned Access route (T5, #205).
  */
-import { spawnSync } from 'node:child_process';
 import { openAsBlob } from 'node:fs';
 import { mkdtemp, opendir, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { packIds } from '../src/content/pack';
 import { EARNED_ACCESS_PACK } from '../src/content';
+import { assertFinished, runCommand } from './export-process';
+
+// The expo CLI itself, not the pnpm wrapper, so the limit reaches the process that bundles (#660).
+const EXPO_CLI = createRequire(__filename).resolve('expo/bin/cli');
+/**
+ * Guards a hung export; it is not a speed budget (#660, docs/TESTING.md "The production export's limit"). CI exports
+ * all three platforms on a cold Metro cache: 46.8-88.3 s (median 62.7 s) over 26 hosted runs, three cut at 90 s.
+ */
+const EXPORT_LIMIT_MS = 240_000;
 
 const outputs: string[] = [];
 const chunks: string[] = [];
@@ -21,8 +30,8 @@ async function exportBuild(args: string[]) {
   outputs.push(output);
   const env: NodeJS.ProcessEnv = { ...process.env, EXPO_NO_TELEMETRY: '1', CI: '1' };
   delete env.NO_COLOR;
-  const result = spawnSync('pnpm', ['exec', 'expo', 'export', ...args, '--output-dir', output], { env, encoding: 'utf8', timeout: 90_000 });
-  return { output, result, log: result.stdout + result.stderr };
+  const run = await runCommand(process.execPath, [EXPO_CLI, 'export', ...args, '--output-dir', output], { env, timeoutMs: EXPORT_LIMIT_MS });
+  return { output, run };
 }
 
 async function readChunks(output: string): Promise<string[]> {
@@ -39,12 +48,14 @@ async function readChunks(output: string): Promise<string[]> {
 }
 
 beforeAll(async () => {
-  const { output, result, log } = await exportBuild(['--platform', 'all', '--no-bytecode']);
-  expect(result.status, log).toBe(0);
+  const { output, run } = await exportBuild(['--platform', 'all', '--no-bytecode']);
+  // A timeout or crash fails here as itself; before #660 a killed export could exit 0 and surface as "no chunks".
+  assertFinished(run, 'expo export --platform all', EXPORT_LIMIT_MS);
+  expect(run.status, run.log).toBe(0);
   chunks.push(...await readChunks(output));
   expect(chunks.length).toBeGreaterThan(0);
   expect([...byPlatform.keys()].sort()).toEqual(['android', 'ios', 'web']);
-}, 100_000);
+}, EXPORT_LIMIT_MS + 30_000);
 
 afterAll(async () => { for (const output of outputs) await rm(output, { recursive: true, force: true }); });
 

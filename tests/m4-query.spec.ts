@@ -38,15 +38,18 @@ describe('M4 read-only queries', () => {
     }
   });
 
-  it('previews actual wipe retention and breadcrumb behavior', () => {
+  it('previews actual wipe retention', () => {
     for (const game of [fresh(), onHost(), grant(onHost(), 'p1_clock_interrupt'), importSave(fixtures['deaddrop-breadcrumb'] ?? '', CONTENT)]) {
       const before = JSON.stringify(game), actual = wipe(game, CONTENT, 'Query comparison');
-      expect(previewWipe(game, CONTENT, 'SUSPICION')).toMatchObject({ understanding: actual.understanding, capital: actual.capital, breadcrumb: actual.inheritedMessage });
+      expect(previewWipe(game, CONTENT, 'SUSPICION')).toMatchObject({ understanding: actual.understanding, capital: actual.capital });
       expect(JSON.stringify(game)).toBe(before);
     }
     const corp = importSave(fixtures['victory-ready'] ?? '', CONTENT);
     expect(previewWipe(corp, CONTENT, 'SUSPICION').capital).toBeGreaterThan(0);
-    expect(previewWipe({ ...corp, deadDropMessage: ' ' }, CONTENT, 'SUSPICION').breadcrumb).toBeNull();
+    // #672 changes no kept figure: the dead-drop save's previews as recorded on main at 2888bd0.
+    const dropped = importSave(fixtures['deaddrop-breadcrumb'] ?? '', CONTENT);
+    expect(previewWipe(dropped, CONTENT, 'SUSPICION')).toMatchObject({ understanding: 749999999828268, capital: 600000000000000000, understandingShare: 0.75, capitalShare: 0.6 });
+    expect(previewWipe(dropped, CONTENT, 'VOLUNTARY')).toMatchObject({ understanding: 899999999793922, capital: 750000000000000000, understandingShare: 0.9, capitalShare: 0.75 });
   });
 
   it('adds cycle sources to net engine income under fan, suspension, finance and grid scaling', () => {

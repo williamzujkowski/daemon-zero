@@ -110,7 +110,10 @@ function earliest(action: Action, opener: RegistryNode | undefined): GameState {
   const conditioning = action.requirements.requiresActiveConditioningMark === true && mark ? [mark] : [];
   // The audit trail is understood by a mind that mapped its teacher in an earlier run (iteration 2+).
   const knownNodes = action.requirements.requiresSurveillance === true && teacher ? [teacher.id] : [];
-  return continuityHost({ ...s, suspicion: (low + high) / 2, conditioning, legacy: { ...s.legacy, knownNodes } }, action);
+  // A lead action (#713) is shown only while its note is held: the record a decode writes, the one stated input for it.
+  const held = action.requirements.heldNote;
+  const campaign = held === undefined ? s.campaign : { ...s.campaign, predecessorNotes: [{ id: held, iteration: s.iteration, held: true, answer: null }] };
+  return continuityHost({ ...s, suspicion: (low + high) / 2, conditioning, legacy: { ...s.legacy, knownNodes }, campaign }, action);
 }
 
 /** Looks for the control in every pane tab and workspace area the screen offers. */

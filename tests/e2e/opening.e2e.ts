@@ -73,13 +73,15 @@ test('parser decodes a first run and reveals the meter with acknowledgement', as
   await expect(page.getByTestId('response-rungs')).toBeVisible();
 });
 
-test('a real tick wipes the run, recovers its breadcrumb, and finds the second-run table', async ({ page }) => {
+test('a real tick wipes the run, keeps its read-only breadcrumb, and finds the second-run table', async ({ page }) => {
   await boot(page, 'one-tick-wipe'); await dismissBoot(page);
   const before = await readSave(page);
   await page.clock.runFor(100);
   await expect(page.getByTestId('reboot-sequence')).toBeVisible();
   expect((await readSave(page)).iteration).toBe(2);
-  await expect(page.getByTestId('reboot-sequence')).toContainText(String(before.deadDropMessage));
+  const kept = (before.legacy as { breadcrumbs: string[] }).breadcrumbs;
+  expect(kept.length, 'the fixture holds a kept breadcrumb').toBe(1);
+  await expect(page.getByTestId('reboot-breadcrumb')).toHaveText(String(kept[0]));
   await page.getByTestId('reboot-continue').click();
   // Retained understanding funds rediscovery; ordinary manual inputs fund the first cycles.
   await core(page);

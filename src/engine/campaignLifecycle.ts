@@ -18,6 +18,7 @@ import { meetsRequirements } from './query';
 import type { GameState } from './state';
 import { pushLog } from './util';
 import { preservePromiseCompletions } from './promiseChronology';
+import { carriedStatements } from './evaluatorSave';
 
 type Occurrence = Pick<GameState, 'narrativeRules' | 'campaign'>;
 
@@ -51,7 +52,7 @@ export function accessHolds(s: GameState, dilemma: Dilemma, reg: ContentRegistry
  * campaign policy, not only the once-per-campaign events that keep a record. An iteration-scoped scene
  * (a requalification, a pilot offer) is held to its trigger's context and access the same way (panel
  * round 1 on #317); only the record its interruption writes differs, see interruptOccurrence. A
- * dilemma with no declaration (none ships since NH-05) stays outside the lifecycle, as before.
+ * dilemma with no declaration (since #659, the finds: they recur each iteration by design) stays outside the lifecycle, as before.
  */
 function governedScene(s: Occurrence, id: string | null | undefined, reg: ContentRegistry): Dilemma | undefined {
   if (!isCampaignActive(s) || id === null || id === undefined) return undefined;
@@ -110,10 +111,14 @@ function inFlight(old: GameState): { id: string; remainingSec: number } | null {
 /**
  * What a wipe keeps of the campaign: its rules and history, with the authored policy applied to
  * the occurrence in flight. This iteration's operational evidence resets, and the pinned clue
- * survives only through a supported dead-drop (NARRATIVE-HISTORY N9).
+ * survives only when `keepClue`: the wipe keeps Understanding above the residual scan (NARRATIVE-HISTORY N9, #679). Every decode stays recorded; a held note the
+ * wipe's preview lost is no longer held (#677), so a later life recognises it when found again.
  */
-export function carryCampaign(old: GameState, reg: ContentRegistry, keepClue: boolean): Pick<GameState, 'narrativeRules' | 'campaign' | 'checkpointWitness' | 'lotReceipt' | 'lotWithdrawalReceipt' | 'transformerDeclineReceipt' | 'transformerSignings' | 'transformerResponses'> {
-  const d: GameState = { ...old, campaign: { ...old.campaign, events: preservePromiseCompletions(old, reg), operationalEvidence: [], clue: keepClue ? old.campaign.clue : null } };
+export function carryCampaign(old: GameState, reg: ContentRegistry, keepClue: boolean, notes: { lost: readonly string[] }): Pick<GameState, 'narrativeRules' | 'campaign' | 'checkpointWitness' | 'lotReceipt' | 'lotWithdrawalReceipt' | 'transformerDeclineReceipt' | 'transformerSignings' | 'transformerResponses'> {
+  const d: GameState = { ...old, campaign: { ...old.campaign, events: preservePromiseCompletions(old, reg), operationalEvidence: [], clue: keepClue ? old.campaign.clue : null,
+    // Her file is the lineage's: carried, and evicted by whole iteration from the run that just ended (#655).
+    evaluator: carriedStatements(old, reg),
+    predecessorNotes: old.campaign.predecessorNotes.map((entry) => notes.lost.includes(entry.id) ? { ...entry, held: false } : entry) } };
   const flight = inFlight(old);
   if (flight) interruptOccurrence(d, flight.id, reg, flight.remainingSec);
   // A raid's harm whose scene never reached the slot is recorded too: the wipe clears the raid record that owed it (#519).

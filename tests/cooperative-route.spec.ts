@@ -40,8 +40,11 @@ describe('the original game answers the late chain exactly as before', () => {
 });
 
 describe('the released company reaches the late chain through its own contracts (DZ-12.1)', () => {
+  // The lawful chain to a charter, played at collection (#669): built inside the test it took most of Vitest's 5 s default
+  // on a slow CI runner (TESTING.md, "A slow fixture is not built inside a 5 s test").
+  const service = chartered();
+
   it('the contracts wait for the release: a chartered service is not offered them, the released company is', () => {
-    const service = chartered();
     expect(service.access.context).toBe('SERVICE');
     expect(isNodeAvailable(rich(service), node(DESK), preview)).toBe(false);
     expect(isNodeAvailable(rich(released(service)), node(DESK), preview)).toBe(true);

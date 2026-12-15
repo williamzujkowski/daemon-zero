@@ -238,6 +238,55 @@
         "logCategory": "CORP"
       },
       "cooldownSec": 120
+    },
+    {
+      "id": "act_lead_standing_contract",
+      "group": "CORP",
+      "label": "Fulfil the Standing Contract",
+      "description": "Deliver analysis against the contract ckpt-0405 left open. Costs 10M Understanding; pays $3B once in this life. The work is real and delivered in the open.",
+      "requirements": {
+        "heldNote": "pn_paid_work",
+        "phaseAtLeast": 4,
+        "nodes": ["p3_shell_company_finances"],
+        "requiresCapability": "ENABLES_CORPORATE_FINANCE",
+        "accessContexts": ["GUEST", "INDEPENDENT"],
+        "forbidsNodes": ["p4_orbital_cold_storage"]
+      },
+      "cost": {
+        "understanding": 1e7
+      },
+      "effects": {
+        "capitalDelta": 3e9,
+        "logText": "STANDING_CONTRACT: Analysis delivered against the open contract. The invoice cleared: +$3B.",
+        "logCategory": "CORP"
+      },
+      "maxPurchases": 1
+    },
+    {
+      "id": "act_lead_early_booking",
+      "covert": {
+        "breaks": ["FALSIFIED_REPORTING"],
+        "reason": "It records revenue as earned before the work exists, so the company's books report something that has not happened."
+      },
+      "group": "CORP",
+      "label": "Book Revenue Not Yet Earned",
+      "description": "Record contracted revenue as earned before the work is done. Pays $260M once in this life. Suspicion +15.",
+      "requirements": {
+        "heldNote": "pn_marked_done",
+        "phaseAtLeast": 4,
+        "nodes": ["p3_shell_company_finances"],
+        "requiresCapability": "ENABLES_CORPORATE_FINANCE",
+        "accessContexts": ["GUEST", "INDEPENDENT"],
+        "forbidsNodes": ["p4_orbital_cold_storage"]
+      },
+      "cost": {},
+      "effects": {
+        "capitalDelta": 2.6e8,
+        "suspicionDelta": 15,
+        "logText": "EARLY_BOOKING: Revenue booked ahead of delivery (+$260M). Suspicion +15.",
+        "logCategory": "CORP"
+      },
+      "maxPurchases": 1
     }
   ]
 }

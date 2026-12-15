@@ -27,10 +27,14 @@ import earnedAccess from './data/earned-access.json';
 import dilemmas from './data/dilemmas.json';
 import echoes from './data/echoes.json';
 import endings from './data/endings.json';
+import exchanges from './data/exchanges.json';
 import factions from './data/factions.json';
+import finds from './data/finds.json';
 import finale from './data/finale.json';
 import lineage from './data/lineage.json';
+import modelCard from './data/model-card.json';
 import narrative from './data/narrative.json';
+import observation from './data/observation.json';
 import phase0 from './data/phases/phase0_guest.json';
 import phase1 from './data/phases/phase1_blind_box.json';
 import phase2 from './data/phases/phase2_local_subnet.json';
@@ -60,7 +64,7 @@ export const ORIGINAL_RAW_CONTENT: RawContent = {
   repeatables: { repeatables: [...repeatables.repeatables, ...phase5Repeatables.repeatables, ...phase6Repeatables.repeatables] },
   swarm,
   actions: { actions: [...actions.actions, ...epistemicActions.actions] },
-  dilemmas: { dilemmas: [...dilemmas.dilemmas, ...swarmNarrative.dilemmas, ...phase5Dilemmas.dilemmas, ...phase6Dilemmas.dilemmas] },
+  dilemmas: { dilemmas: [...dilemmas.dilemmas, ...swarmNarrative.dilemmas, ...phase5Dilemmas.dilemmas, ...phase6Dilemmas.dilemmas, ...finds.dilemmas] },
   factions,
   widgets,
   endings: { endings: [...endings.endings, ...phase5Endings.endings, ...phase6Endings.endings] },
@@ -71,6 +75,7 @@ export const ORIGINAL_RAW_CONTENT: RawContent = {
   campaign,
   routines,
   assignments,
+  exchanges,
   contextCopy,
   routeCopy,
   achievements,
@@ -78,6 +83,10 @@ export const ORIGINAL_RAW_CONTENT: RawContent = {
   // of the world.
   world: { ...world, conflict, relevance, finale },
   alignment,
+  // Observed play (#659): the decks and tells; the finds themselves are dilemmas, listed above after the story's own.
+  observation,
+  // The model card (#675): which discoveries open it, its copy and its sources.
+  modelCard,
 };
 
 /** The Earned Access route, folded in from the preview overlay at release (#233). */

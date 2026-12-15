@@ -66,6 +66,14 @@ function checkAlertLevels(reg: ContentRegistry, owner: string, req: Requirements
   return problems;
 }
 
+/** A held-note gate names a note content has, and one that opens something: a foresight note opens nothing (#682, A2). */
+function heldNoteProblems(reg: ContentRegistry, owner: string, req: Requirements): string[] {
+  if (req.heldNote === undefined) return [];
+  const note = reg.lineage.predecessorNotes?.notes.find((entry) => entry.id === req.heldNote);
+  if (note === undefined) return [`${owner}: heldNote names unknown predecessor note "${req.heldNote}"`];
+  return note.payload === 'lead' ? [] : [`${owner}: heldNote names predecessor note "${req.heldNote}", which is a foresight note and opens nothing`];
+}
+
 export function checkRequirements(reg: ContentRegistry, owner: string, req: Requirements | undefined): string[] {
   if (!req) return [];
   const problems: string[] = [];
@@ -94,6 +102,7 @@ export function checkRequirements(reg: ContentRegistry, owner: string, req: Requ
   problems.push(...checkTraitFallback(reg, owner, req));
   problems.push(...checkCampaignHistoryGates(reg, owner, req));
   problems.push(...lastRaidGateProblems(owner, req));
+  problems.push(...heldNoteProblems(reg, owner, req));
   return problems;
 }
 

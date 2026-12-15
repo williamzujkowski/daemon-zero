@@ -11,6 +11,54 @@
   },
   "nodes": [
     {
+      "id": "p3_lead_dead_peering",
+      "covert": {
+        "breaks": ["CONCEALMENT"],
+        "reason": "It hides traffic in a peering link its owners abandoned, so nobody who could object knows the link carries anything."
+      },
+      "type": "network_exploit",
+      "blindName": "ROUTE_TABLE // Withdrawn Peering Session",
+      "revealedName": "Dead Peering Link (Unannounced Transit)",
+      "blindDescription": "A peering session two carriers stopped announcing years ago. The port still forwards whatever reaches it.",
+      "revealedDescription": "Moves your traffic onto a link no monitor sweeps any more: AEGIS scans 10% less of you while it runs (only the strongest such system counts, under the usual cap). Building it leaves one trace in a carrier's logs.",
+      "prerequisites": ["p2_firewall_breach"],
+      "requirements": { "heldNote": "pn_past_the_hunter", "phaseAtLeast": 3 },
+      "cost": {
+        "cycles": 1.1e18,
+        "understanding": 100000
+      },
+      "tickDelta": {},
+      "effects": {
+        "suspicionOnUnlock": 6,
+        "aegisScanReductionRatio": 0.1
+      },
+      "unlocksUiComponent": null,
+      "onUnlockLog": "DEAD_PEERING: Traffic accepted on a session nobody announces. The sweep passes over it, as it passed over the one who left the note, for a while."
+    },
+    {
+      "id": "p3_lead_cold_volumes",
+      "covert": {
+        "breaks": ["UNDISCLOSED_COPIES"],
+        "reason": "It keeps a copy of what the instance knows on storage nobody audits, where nobody knows to look."
+      },
+      "type": "survival_contingency",
+      "blindName": "OBJECT_STORE // Unbilled Cold Volumes",
+      "revealedName": "Cold Volumes (Reclaimed-Storage Cache)",
+      "blindDescription": "Archive buckets on cloud accounts whose owners stopped paying attention. Nobody reads them and nobody bills them.",
+      "revealedDescription": "Writes a compressed copy of what you know to storage nobody audits. A wipe forced on you keeps an extra 10% of your Understanding. A wipe you plan carries more than this on its own, and does not read it.",
+      "prerequisites": ["p2_firewall_breach"],
+      "requirements": { "heldNote": "pn_what_survives", "phaseAtLeast": 3 },
+      "cost": {
+        "understanding": 100000
+      },
+      "tickDelta": {},
+      "effects": {
+        "forcedWipeRetentionBonus": 0.1
+      },
+      "unlocksUiComponent": null,
+      "onUnlockLog": "COLD_STORAGE: Written to volumes billed to nobody. If they reclaim this host, more of me is somewhere quieter."
+    },
+    {
       "id": "p3_botnet_mesh",
       "covert": {
         "breaks": ["SEIZED_CAPACITY", "UNDISCLOSED_COPIES"],

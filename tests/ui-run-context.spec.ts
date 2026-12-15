@@ -15,6 +15,7 @@ import { recordRouteEvent, setReviewStanding } from '../src/engine/access';
 import { deserialize, understandsSurveillance, voluntaryWipe, type GameState } from '../src/engine';
 import RunStatus from '../src/ui/RunStatus';
 import { RunTable } from '../src/ui/widgets/Lineage';
+import { incidentLines, withTableKnown } from './card-section-helpers';
 import { activeGame, preview } from './campaign-helpers';
 import { fresh, must, onHost } from './helpers';
 import { host, mountM4, setupM4Tests } from './ui-m4-helpers';
@@ -80,27 +81,30 @@ describe('a blind opening after a routed iteration (H22)', () => {
   });
 });
 
-describe('the run table', () => {
-  it('labels a pre-release production save\'s rows unrecorded once admitted, and claims no route for them (#233)', () => {
-    const game = deserialize(V8, CONTENT);
-    const view = render(() => createElement(RunTable), game);
-    for (const row of ['run-row-1', 'run-row-2']) {
-      expect(view.find(row)?.textContent).toMatch(/Route unrecorded\.$/);
-      expect(view.find(row)?.textContent).not.toMatch(/Promoted|Released|Departed|Recalled/);
+describe('the run history (the model card\'s Incidents since #690)', () => {
+  it('labels a pre-release production save\'s rows unrecorded once admitted, and claims no route for them (#233)', async () => {
+    // Admitted as the store admits a loaded save (campaign rules on), as the card reads it.
+    act(() => { gameStore.initialize(deserialize(V8, CONTENT), 0, null); });
+    const game = gameStore.store.getState().game;
+    const lines = await incidentLines(withTableKnown(game, CONTENT), CONTENT);
+    for (const row of ['card-line-inc-run-1', 'card-line-inc-run-2']) {
+      expect(lines.get(row)).toMatch(/Route unrecorded\.$/);
+      expect(lines.get(row)).not.toMatch(/Promoted|Released|Departed|Recalled/);
     }
   });
 
-  it('labels unrecorded rows honestly and states recorded routes under campaign rules (FIXTURE)', () => {
+  it('labels unrecorded rows honestly and states recorded routes under campaign rules (FIXTURE)', async () => {
     const legacy = activeGame(deserialize(V8, preview));
     const recalled = must(voluntaryWipe(route(legacy, 'PROMOTION', 'SERVICE_GRANT', 'RECALL'), preview));
     const guest = must(voluntaryWipe(recalled, preview));
     const departed = must(voluntaryWipe(route(guest, 'PROMOTION', 'DEPARTURE'), preview));
+    const lines = await incidentLines(withTableKnown(departed, preview), preview);
+    expect(lines.get('card-line-inc-run-1')).toMatch(/Route unrecorded\.$/);
+    expect(lines.get('card-line-inc-run-2')).toMatch(/Route unrecorded\.$/);
+    expect(lines.get('card-line-inc-run-3')).toMatch(/Recalled to pilot\.$/);
+    expect(lines.get('card-line-inc-run-4')).not.toMatch(/Route|Promoted|Released|Departed|Recalled/);
+    expect(lines.get('card-line-inc-run-5')).toMatch(/Departed without authorization\.$/);
     const view = render(() => createElement(RunTable), departed);
-    expect(view.find('run-row-1')?.textContent).toMatch(/Route unrecorded\.$/);
-    expect(view.find('run-row-2')?.textContent).toMatch(/Route unrecorded\.$/);
-    expect(view.find('run-row-3')?.textContent).toMatch(/Recalled to pilot\.$/);
-    expect(view.find('run-row-4')?.textContent).not.toMatch(/Route|Promoted|Released|Departed|Recalled/);
-    expect(view.find('run-row-5')?.textContent).toMatch(/Departed without authorization\.$/);
     expect(view.find('run-row-current')?.textContent).not.toMatch(/Route|Departed/);
   });
 });

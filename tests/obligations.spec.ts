@@ -19,6 +19,7 @@ import { must, rich } from './helpers';
 import {
   ATMOSPHERE, ATMOSPHERE_REVIEW, BLOCKADE, CEILING, CEILING_REVIEW, finalNode, OBLIGATIONS, ORDER,
 } from './obligation-helpers';
+import { findsAnswered } from './observation-helpers';
 
 const FINAL = finalNode();
 const PREREQUISITES = FINAL.prerequisites;
@@ -60,7 +61,7 @@ describe('Phase 5 decisions completed before a wipe stay complete (H14, V33)', (
     expect(receipts(owned).map((receipt) => receipt?.via)).toEqual(['original', 'original', 'original', 'original']);
     expect(receipts(owned).map((receipt) => receipt?.outcome)).toEqual(['proofs', 'hold_for_inventory', 'burn', 'quartz']);
     // Ticking with every trigger owned brings none of the four back as an original crisis.
-    const waited = ticks(owned, 120);
+    const waited = ticks(findsAnswered(owned), 120);
     expect(waited.pendingDilemma).toBeNull();
     expect(waited.activeDilemmaId).toBeNull();
     const ended = finish(waited);
@@ -178,7 +179,7 @@ describe('a closed obligation is completed by its recovery review (H06, NH-05.3,
     const done = exactReload(must(commit(resumed, 'hand_to_health_authorities', ATMOSPHERE_REVIEW)));
     expect(campaignRecord(done, ATMOSPHERE_REVIEW)).toEqual({ status: 'resolved', outcome: 'hand_to_health_authorities', sourceIteration: 2, origin: 'play' });
     // Another wipe offers nothing new: neither the crisis nor its review comes back.
-    const after = ticks(own(exactReload(next(done)), 'p5_programmable_matter_fog'), 120);
+    const after = ticks(findsAnswered(own(exactReload(next(done)), 'p5_programmable_matter_fog')), 120);
     expect([after.pendingDilemma?.id, after.activeDilemmaId]).toEqual([undefined, null]);
   });
 
@@ -193,7 +194,7 @@ describe('a closed obligation is completed by its recovery review (H06, NH-05.3,
 describe('the original and its review share one receipt (H06)', () => {
   it('an original resolved blocks its review for good', () => {
     const resolved = resolve(activeGame(), ATMOSPHERE, 'burn', [CEILING]);
-    const later = ticks(own(exactReload(next(resolved)), 'p5_programmable_matter_fog'), 120);
+    const later = ticks(findsAnswered(own(exactReload(next(resolved)), 'p5_programmable_matter_fog')), 120);
     expect([later.pendingDilemma?.id, later.activeDilemmaId]).toEqual([undefined, null]);
     expect(obligationDecision(later, ATMOSPHERE, preview)).toBeNull();
   });

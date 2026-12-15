@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * The NH-02 surfaces on the preview composition: the clue pin beside the breadcrumb, the compact
+ * The NH-02 surfaces on the preview composition: the clue pin in the dead-drop, the compact
  * reorientation in the run table, and the dilemma modal committing under its presentation token.
  * Production renders none of the new parts, which the existing production UI specs cover.
  */
@@ -56,7 +56,7 @@ async function mount(state: GameState, element: ReactElement) {
 
 const game = () => gameStore.store.getState().game;
 
-describe('the clue pin beside the breadcrumb', () => {
+describe('the clue pin in the dead-drop', () => {
   it('offers only the disclosed record, pins it, shows it and clears it', async () => {
     const view = await mount(withDeadDrop(noteOmen()), createElement(DeadDrop));
     expect(view.find('clue-pinned')?.textContent).toBe('Pinned: None');
@@ -82,7 +82,7 @@ describe('the clue pin beside the breadcrumb', () => {
 
   it('starts each iteration folded: a reboot is not a remount (#411 panel)', async () => {
     const view = await mount(withDeadDrop(noteOmen()), createElement(DeadDrop));
-    // A pinned clue travels with the breadcrumb, so the widget and its control are still there after the wipe.
+    // A pinned clue travels with the dead-drop, so the widget and its control are still there after the wipe.
     view.click('clue-choose');
     view.click('clue-pin-' + note.id);
     view.click('clue-choose');
@@ -97,7 +97,7 @@ describe('the clue pin beside the breadcrumb', () => {
 
   it('renders nothing before this instance has seen any record', async () => {
     const view = await mount(withDeadDrop(caught(noteOmen())), createElement(DeadDrop));
-    expect(view.find('deaddrop-input')).not.toBeNull();
+    expect(view.find('deaddrop-patched')).not.toBeNull();
     expect(view.find('clue-pin')).toBeNull();
   });
 });
@@ -114,7 +114,7 @@ describe('the reorientation in the run table', () => {
   });
 });
 
-// #276: the pin panel says a clue can travel with the breadcrumb, so the reboot shows it beside it.
+// #276: the pin panel says a clue can travel with the dead-drop, so the reboot shows it.
 describe('the carried clue on the reboot screen', () => {
   it('shows the retained clue and its lead when one survived, and nothing when none did', async () => {
     const pinned = must(pinClue(withDeadDrop(noteOmen()), note.id, preview));

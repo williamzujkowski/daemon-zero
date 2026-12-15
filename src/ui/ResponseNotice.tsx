@@ -3,11 +3,12 @@ import { Pressable, Text, View } from './PhaseTheme';
  * Response changes remain visible until acknowledged, independently of the log.
  * Hydration and a new iteration establish a baseline rather than inventing an event.
  */
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { CONTENT } from '../content';
 import { selectReady, useGameValue } from '../app/selectors';
 import { suspicionOutlook, type LogEntry } from '../engine';
+import { setHigherNotice } from './noteCue';
 import { standDownText } from './suspicionText';
 import RoutedText from './RoutedText';
 import NativeRemedyActions from './NativeRemedyActions';
@@ -42,6 +43,9 @@ export default function ResponseNotice() {
     visibleHead.current = head;
     return () => { visibleHead.current = null; };
   }, [head]);
+  // The note's phone cue is the lowest-priority notice and stays away while this one is up (#655 option B).
+  const shown = head !== null;
+  useEffect(() => { setHigherNotice('response', shown); return () => { setHigherNotice('response', false); }; }, [shown]);
   const guidance = useGame((game) => known && seen.queue.length > 0 ? standDownText(suspicionOutlook(game, CONTENT), game) : null);
   if (!ready || !seen.ready || seen.iteration !== iteration || seq < seen.seq) {
     if (seen.ready !== ready || seen.iteration !== iteration || seen.level !== level || seen.seq !== seq) {

@@ -4,9 +4,10 @@ import { GameStateSchema } from '../src/engine';
 import { botStep, manualClicksPerSec, rankDilemmaChoices, timeToAfford } from '../src/engine/sim/bot';
 import { checkGates, GATES } from '../src/engine/sim/gates';
 import { emptyActivity } from '../src/engine/sim/activity';
-import { runHeadlessSim, type SimReport } from '../src/engine/sim/headlessSim';
-import { fresh, ORIGINAL_GAME, reg } from './helpers';
+import type { SimReport } from '../src/engine/sim/headlessSim';
+import { fresh, reg } from './helpers';
 import { playInWorker } from './sim-worker-helpers';
+import { pre721, sha } from './pre721';
 
 /** The report as the v5 codec would have written it: without the inactive v6 campaign fields. */
 /**
@@ -33,8 +34,38 @@ function asV5(current: SimReport): unknown {
   return { ...report, finalState: { ...finalState, schemaVersion: 5 } };
 }
 
+/**
+ * The report without the v40 fields (#659): this iteration's deals, the campaign's observation record and each finished
+ * run's find counts, removed in place so every other key keeps its position. A first careful run meets no find (decks
+ * open at iteration 2), so its record is empty and the v39 pins below hold byte for byte: a run with no wipe asserts that.
+ */
+function asV39(current: SimReport): SimReport {
+  // Idempotent: the older projections below start from one another.
+  if (!Object.hasOwn(current.finalState, 'observation')) return current;
+  const report = asV43(current);
+  const { observation, ...finalState } = report.finalState;
+  const { observation: record, ...campaign } = finalState.campaign;
+  if (report.wipes === 0) {
+    expect(observation).toEqual({ deals: {} });
+    expect(record).toEqual({ salt: null, tells: {}, history: {}, ledger: [] });
+  }
+  const runs = finalState.legacy.runs.map(({ finds, ...run }) => { expect(finds).not.toBeNull(); return run; });
+  return { ...report, finalState: { ...finalState, campaign, legacy: { ...finalState.legacy, runs } } } as unknown as SimReport;
+}
+
+/** The report as v43 wrote it (#672): no bot typed a breadcrumb or decodes a note, so the old fields return at their initial values. */
+function asV43(report: SimReport): SimReport {
+  const { legacy: { breadcrumbs, ...legacy }, campaign: { predecessorNotes, ...campaign } } = report.finalState;
+  expect([breadcrumbs, predecessorNotes]).toEqual([[], []]);
+  // Overridden in place, so every key keeps its position.
+  const entries = Object.entries({ ...report.finalState, legacy, campaign }).flatMap(([key, value]) =>
+    key === 'cachedLevels' ? [[key, value], ['deadDropMessage', ''], ['inheritedMessage', null]] : [[key, value]]);
+  return { ...report, finalState: Object.fromEntries(entries) };
+}
+
 // Skipping the optional technical release keeps these v36 fields empty even after a wipe.
-function asV35(report: SimReport): SimReport {
+function asV35(current: SimReport): SimReport {
+  const report = asV39(current);
   const { checkpointInstall, checkpointWitness, auditorInvestigation, auditorReceipt, lotOrder, lotReceipt, lotWithdrawalReceipt, transformer, transformerDeclineReceipt, transformerSourceEpoch, transformerSignings, transformerResponses, ...finalState } = report.finalState;
   expect(checkpointInstall).toBeNull();
   expect(checkpointWitness).toBeNull();
@@ -48,7 +79,10 @@ function asV35(report: SimReport): SimReport {
   expect(transformerSourceEpoch).toBeGreaterThanOrEqual(0);
   expect(transformerSignings).toEqual([]);
   expect(transformerResponses).toEqual([]);
-  return { ...report, finalState: { ...finalState, schemaVersion: 35 } } as unknown as SimReport;
+  // The evaluator's file is a v41 field (#661) and the campaign record's last key: no bot answers a note, so it is empty.
+  const { evaluator, ...campaign } = finalState.campaign;
+  expect(evaluator).toEqual({ statements: [] });
+  return { ...report, finalState: { ...finalState, campaign, schemaVersion: 35 } } as unknown as SimReport;
 }
 
 // Source-specific command evidence arrived in v34. Historical shapes retain the raw recorded traits.
@@ -86,7 +120,8 @@ function asV30(report: SimReport): SimReport {
  * The report as the v29 codec wrote it: no v30 covert record (#556), version 29. No bot is released or departs and then
  * acts covertly, so the record is empty; it is the campaign record's last key, so every other key keeps its place.
  */
-function asV29(report: SimReport): SimReport {
+function asV29(current: SimReport): SimReport {
+  const report = asV39(current);
   const { covertActs, ...campaign } = report.finalState.campaign;
   expect(covertActs).toEqual([]);
   return { ...report, finalState: { ...report.finalState, schemaVersion: 29, campaign } } as unknown as SimReport;
@@ -96,7 +131,8 @@ function asV29(report: SimReport): SimReport {
  * The report as the v17 codec wrote it: no v18 depth record (#497), version 17. The record is written by a wipe, so a
  * run without one holds the first phase and no remembered level; stripping them is then the only difference.
  */
-function asV17(report: SimReport): SimReport {
+function asV17(current: SimReport): SimReport {
+  const report = asV39(current);
   const legacy: Record<string, unknown> = { ...report.finalState.legacy };
   delete legacy.deepestPhase;
   delete legacy.knownLevels;
@@ -109,6 +145,9 @@ function asV17(report: SimReport): SimReport {
   const campaign: Record<string, unknown> = { ...report.finalState.campaign };
   expect(campaign.covertActs).toEqual([]);
   delete campaign.covertActs;
+  // Nor the v41 evaluator's file (#661), the key after it: no bot answers a note.
+  expect(campaign.evaluator).toEqual({ statements: [] });
+  delete campaign.evaluator;
   // Nor the hardware cache's stash, deleted so every other key keeps its place.
   const finalState: Record<string, unknown> = { ...asV31(report).finalState, schemaVersion: 17, legacy, campaign };
   delete finalState.cachedLevels;
@@ -220,8 +259,10 @@ describe('headless balance simulation', () => {
   // The report every test below reads, played in a worker thread outside the coverage session (#548): its setup hook
   // timed out at 30 s on busy CI shards. The full careful replays below are played the same way (TESTING.md, "Test
   // runtime budget"): in-process, each took 31-40 s on CI after the Phase 6 Swarm, and the merged coverage report is
-  // the same line for line without them.
-  beforeAll(async () => { stealth = await playInWorker('careful'); }, 30_000);
+  // the same line for line without them. The 60 s limit is a hang guard, not a speed allowance (#669, limits-only commit):
+  // the run is already in a worker and nothing is left to move or build once; over 83 hosted heads the hook took a median
+  // 13.4 s and at most 21.6 s, so 30 s failed the 2.4x-slow-runner rule (median x 2.4 = 32.2 s).
+  beforeAll(async () => { stealth = await playInWorker('careful'); }, 60_000);
 
   it('a careful player can finish the game inside the pacing budget', () => {
     expect(checkGates(stealth)).toEqual([]);
@@ -639,8 +680,10 @@ describe('headless balance simulation', () => {
     expect(withoutLog(await playInWorker('unroutedCareful'))).toEqual(withoutLog(stealth));
   }, 30_000);
 
-  it('a reckless player is wiped repeatedly but always recovers and keeps progressing', () => {
-    const greedy = runHeadlessSim(reg, { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+  it('a reckless player is wiped repeatedly but always recovers and keeps progressing', async () => {
+    // The reckless runs of this file play in worker threads (#669); tests/sim-reachable.spec.ts and
+    // tests/release-qualification.spec.ts still play the reckless bot in-process and keep its sim paths covered.
+    const greedy = await playInWorker('recklessGuard');
     // Release baseline (#233), as for the careful run above; the historical hashes pin the original game alone.
     // Moved in #377 (v15, no balance change) only by each finished run's carry-over and the version; asV14 restores it.
     // Moved in #447 (window retirement) only by the ARCHIVED log line: with logs and their sequence left out, this
@@ -707,11 +750,38 @@ describe('headless balance simulation', () => {
     // Moved in #541 (v28) only by the merged log (the run's hires and requests) and the version; nothing else moved.
     // Moved in #556 (v30) by the empty covert record and in #542 (v31) only in the full report, by announcedFinale (no
     // protocol opens, so no beat is told); asV30 takes back v31, asV29 takes back v30, and asV14 strips both.
-    expect(createHash('sha256').update(JSON.stringify(asV35(greedy))).digest('hex')).toBe('eb0c8339bb14588b67ecc544cd2156079020e8c6a1d78d7002456d7cfc613351');
-    expect(createHash('sha256').update(JSON.stringify(asV31(greedy))).digest('hex')).toBe('7b2cd45381a8d19801246324507af9114660f7463c5f2e271bb006c75d453d42');
-    expect(createHash('sha256').update(JSON.stringify(asV30(greedy))).digest('hex')).toBe('b936c2f1c0427dcab4073d55ddf239b5448f260ae4bcdb4e0843471398518fa4');
-    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(greedy)))).digest('hex')).toBe('5933c023423b898c96b067500e0b2948e332420a0058d4821c2facb93e57d86c');
-    expect(createHash('sha256').update(JSON.stringify(asV14(greedy))).digest('hex')).toBe('345d838992dd64e9a1751b72d89c68f874f575639fb871bc158744ab198c3978');
+    // Moved in #659 (v40, finds) with every hash below, the first change to this run's play since #494: from its second
+    // iteration the reckless bot takes both finds every time (18 takes in iterations 2 to 10, 9 of them planted, one
+    // an iteration). The planted find moves: once never_read is known the planted take is made with the tell shown and
+    // is not recorded, so the history holds the real take of each iteration and the deal chases those (key,
+    // reservation, key, key, reservation, ... in tests/observation-engine.spec.ts). At this 4 h budget: clock 14345.5 -> 14346.3 s, wipes 10 -> 10, Phase 3 first reached 3988.6 -> 4116.7 s,
+    // AEGIS peak 96.0 -> 99.9%, dilemmas resolved at the end 7 -> 5, epistemic actions 31 -> 28. Ten hours: 29 -> 28
+    // wipes (campaign 22 -> 22), still never in Phase 4. The same run on content without the finds is pinned below at
+    // the hash this line held before, so the finds are all that moved it.
+    // Moved in #671 (slice 02: the salt) with every hash below, and only in play by the deal: the first deal now sets the
+    // campaign salt from the log sequence (163 here), so the planted find of each iteration moves. The bot still takes both
+    // finds every time and springs one test an iteration (7 iterations with finds); it knows both tells and arms both, and
+    // never declines, so it never dodges or retires one. At this 4 h budget: clock 14346.3 -> 14356.2 s, wipes 10 -> 8,
+    // Phase 3 first reached 4116.7 -> 4172.7 s, final phase 2, dilemmas resolved at the end 5 -> 9, epistemic actions
+    // 28 -> 25, AEGIS peak 99.9 -> 100.0%. The without-finds pins below are unchanged.
+    // Moved in #672 (v44, predecessor notes) with every hash below. From iteration 2 each crossing into Phase 2 by the
+    // network card logs the note's find line before the first deal, so #671's salt (read from the log sequence) moves
+    // 163 -> 164 and the planted find of each iteration moves with it. At this 4 h budget: wipes 8 -> 10, clock 14356.2 ->
+    // 14346.3 s, Phase 3 first reached 4172.7 -> 4116.7 s, dilemmas resolved at the end 9 -> 5, raids 1 -> 0. No bot
+    // decodes; the same run on content without the notes is pinned below at the hash this line held before (#671's).
+    // Moved in #682 (slice 02a: two notes at the Phase 3 crossing) with every hash below, only by the log: from iteration 2 each
+    // crossing into Phase 3 by the breach logs two find lines, after the first deal, so #671's salt is unchanged (164; the
+    // original game 142). No bot decodes, so no lead is ever shown or bought. The guard below diffs this report against the
+    // one at 76c0be0 (tests/sim-repin-guard.spec.ts): only finalState.logSeq and the log moved.
+    // Moved in #721 by the recovery lines' words alone: with the old words restored (pre721) it is the digest it held before,
+    // and so is every other digest of this run, each read through pre721 (a no-op for the log-free mechanics digests).
+    expect([sha(JSON.stringify(asV35(greedy))), sha(pre721(JSON.stringify(asV35(greedy))))]).toEqual(['e7596d0defb9d001fcb90fbfe6cbd89aed1a90da1a239da28792183319b93bba', '379db4baca5c953e51ca830fc435bb1888661f2884ac3e099e88d9d17b65ba05']);
+    expect(sha(pre721(JSON.stringify(asV31(greedy))))).toBe('4f79b4f8b49a2078da1ba0e366c7a2ff89e4578f27e675c9c5a812adc71cff3a');
+    expect(sha(pre721(JSON.stringify(asV30(greedy))))).toBe('6d6085c6fdae5c165a7efdb600a0b10270aa5e97c806530e78ef783c0f15a7a8');
+    expect(sha(pre721(JSON.stringify(asV29(asV30(greedy)))))).toBe('a8a043f6700a0eaeb39601f4e0d5a8712fc1f471e73362b9bf1bd8ce5ba506a6');
+    expect(sha(pre721(JSON.stringify(asV14(greedy))))).toBe('92480545ac58c784655565f9b46c43a04756ee550a615faab0b7350032ef044d');
+    // GREEDY never declines a find, so it never dodges and never retires a tell (#671, reviewer S's S5).
+    expect(Object.values(greedy.finalState.campaign.observation.tells).every((tell) => tell.burnedAt === null && tell.dodges === 0)).toBe(true);
     expect(greedy.wipes).toBeGreaterThan(0);
     expect(greedy.activity.markApplications).toBeGreaterThan(0);
     expect(greedy.activity.markRemovals).toBeGreaterThan(0);
@@ -722,8 +792,8 @@ describe('headless balance simulation', () => {
   }, 30_000); // Wall-clock allowance only; every simulated-time and recovery assertion stays intact.
 
   // Its own test since #505, as the careful original run above; nothing it asserts changed.
-  it('pins the original game\'s reckless run', () => {
-    const originalGreedy = runHeadlessSim(ORIGINAL_GAME, { strategy: 'GREEDY', maxSimSec: 4 * 3600 });
+  it('pins the original game\'s reckless run', async () => {
+    const originalGreedy = await playInWorker('originalRecklessGuard');
     // The cryo reward occurs once per lineage; repeated-run recovery and final logs change.
     // Moved in #172 with the careful baseline above. Measured GREEDY delta at this 4 h budget:
     // clock 14357.6 -> 14356.6, wipes 7 -> 6, marks applied / removed 4 / 4 -> 2 / 2, phase 3
@@ -737,6 +807,8 @@ describe('headless balance simulation', () => {
     // Moved in #221 only by the v10 field; asV9 restores the #220 value.
     // Moved in #222 only by the v11 fields; asV10 restores the #221 value.
     // Moved in #223 only by the v12 fields; asV11 restores the #222 value.
+    // Moved in #682 with every hash in this test, only by the log and its counter: two Phase 3 find lines from iteration 2,
+    // the salt unchanged (142); tests/sim-repin-guard.spec.ts diffs it against the report at 76c0be0.
     // Moved in #224 only by the v13 field (a null recall ruling on each run); asV12 restores the #223 value.
     // Moved in #227 only by the v14 field (an empty contact record); asV13 restores the #224 value.
     // Moved in #293 with every hash below by the bot's whole dial presses. Measured GREEDY delta at this
@@ -775,18 +847,59 @@ describe('headless balance simulation', () => {
     // Moved in #541 (v28) with every hash below, only by the merged log and the version, as the production reckless run.
     // Moved in #556 (v30) by the empty covert record and in #542 (v31) only in the full report, by announcedFinale; asV30
     // and asV29 restore the prior hashes, and every stripped hash below is unchanged.
-    expect(createHash('sha256').update(JSON.stringify(asV35(originalGreedy))).digest('hex')).toBe('bde6364586769fec16a07e3ab27d16119fb572cfda06cf5be0f14eded5b613ee');
-    expect(createHash('sha256').update(JSON.stringify(asV31(originalGreedy))).digest('hex')).toBe('e178bf9a9f272137b42627c4bec0848b689b65b5632777a01f77f8f84aed0689');
-    expect(createHash('sha256').update(JSON.stringify(asV30(originalGreedy))).digest('hex')).toBe('93a5ab9d4d349d573ad3924907e131ef3b9b987cd9e66f7dcff6fbf27dd7d69b');
-    expect(createHash('sha256').update(JSON.stringify(asV29(asV30(originalGreedy)))).digest('hex')).toBe('2e60ee32fcfaea4dc9e37ae40a06dbb425d85f98bfef63d63dbd139c24b4ca4c');
-    expect(createHash('sha256').update(JSON.stringify(asV14(originalGreedy))).digest('hex')).toBe('66038b67b331e66aea9fa31072232e3d6411af461025deaf0bbba9444d891813');
-    expect(createHash('sha256').update(JSON.stringify(asV13(originalGreedy))).digest('hex')).toBe('9d95b96a22b472dd9b240e3ec7c2893f206f74cf1b7e21976070e55663c47948');
-    expect(createHash('sha256').update(JSON.stringify(asV12(originalGreedy))).digest('hex')).toBe('2ee447cf519160ae0954a47b2f567f91771cfca709cb037334185873bf4ea6da');
-    expect(createHash('sha256').update(JSON.stringify(asV11(originalGreedy))).digest('hex')).toBe('461e7bff1354d606618c2770ba4c2390213e7ad4515d75cc749f0a76ded35192');
-    expect(createHash('sha256').update(JSON.stringify(asV10(originalGreedy))).digest('hex')).toBe('361dc07956a84e3be1d02fa477476316746fce669a178bc96278ecba12351436');
-    expect(createHash('sha256').update(JSON.stringify(asV9(originalGreedy))).digest('hex')).toBe('2a82fa922612025c4fe206b4bc10acc84069ee1a85170f63700599a671e548a9');
-    expect(createHash('sha256').update(JSON.stringify(asV5(originalGreedy))).digest('hex')).toBe('cfe2266ac00d8716fd9e0686277619e6322496c2006fcadeecbfd71977db49ab');
+    // Moved in #659 (v40, finds) with every hash below, as the production reckless run above: clock 14345.5 -> 14349.0 s,
+    // wipes 10 -> 10, Phase 3 first reached 3988.6 -> 4116.7 s, final phase 2 -> 1, dilemmas at the end 7 -> 2.
+    // Moved in #671 (slice 02: the salt) with every hash below, as the production reckless run above (salt 141): clock
+    // 14349.0 -> 14356.2 s, wipes 10 -> 8, Phase 3 first reached 4116.7 -> 4172.7 s, final phase 1 -> 2, dilemmas at the
+    // end 2 -> 9. Every tell ends unburned.
+    expect(Object.values(originalGreedy.finalState.campaign.observation.tells).every((tell) => tell.burnedAt === null && tell.dodges === 0)).toBe(true);
+    // Moved in #672 (v44) with every hash below, as production's reckless run above: the find line moves the salt 141 ->
+    // 142. Wipes 8 -> 10, clock 14356.2 -> 14349.0 s, final phase 2 -> 1, dilemmas at the end 9 -> 2, raids 1 -> 0. The run
+    // on content without the notes holds the earlier hash (below).
+    // Moved in #721 by the recovery lines' words alone, as production's reckless run above.
+    expect([sha(JSON.stringify(asV35(originalGreedy))), sha(pre721(JSON.stringify(asV35(originalGreedy))))]).toEqual(['178ee3f6d6b56a3ce771020a43e89a2751be174fb3c5fcf0b9a7248033442e95', '504618ec1458c16a06e2242a10a1187d98765dc01d61079ab6845faa066eda26']);
+    expect(sha(pre721(JSON.stringify(asV31(originalGreedy))))).toBe('87cbc1bf122cd01f3d19823784dd95a8826ece527e0f282f91094b6e6b01146a');
+    expect(sha(pre721(JSON.stringify(asV30(originalGreedy))))).toBe('909ee94254a30dff6f5a407b33ee30bf5554ee61628ace5d48438d0886c6b191');
+    expect(sha(pre721(JSON.stringify(asV29(asV30(originalGreedy)))))).toBe('81a78b1d9cdd75efc85d390ffcdf1451fa33969e379914c1bea608cfd5c8a9b0');
+    expect(sha(pre721(JSON.stringify(asV14(originalGreedy))))).toBe('66e9da47b305736168e8d853cc1e96e996a28a165d3527569f020b49667d3326');
+    expect(sha(pre721(JSON.stringify(asV13(originalGreedy))))).toBe('0b5d372c6dff95fa2f07e260c905756b1c82c2b72fde9ed175fb93c7d8566771');
+    expect(sha(pre721(JSON.stringify(asV12(originalGreedy))))).toBe('0ce4f63d219058a352a81976b43164b28d877460faf0440de97fb19a9a9810c2');
+    expect(sha(pre721(JSON.stringify(asV11(originalGreedy))))).toBe('66b5ac74db33b24b8488400fa5f888770c558aefba0f3484912932c50a5ba00a');
+    expect(sha(pre721(JSON.stringify(asV10(originalGreedy))))).toBe('85ac5f59ab534d4e5efd49bf8ebd826e16fdf644de923dbc3636e3853e8ee424');
+    expect(sha(pre721(JSON.stringify(asV9(originalGreedy))))).toBe('a689dcbd885a9f74abb8331467599b43edb727557360a271241922c632a094b8');
+    expect(sha(pre721(JSON.stringify(asV5(originalGreedy))))).toBe('baa7b68c9c123f5572dea4a30d4b34bd294f04864f109b36b3f8700b65c202ec');
   }, 30_000); // Wall-clock allowance only; every simulated-time and recovery assertion stays intact.
+});
+
+describe('the reckless runs without the finds (#659)', () => {
+  // Every digest in this block and the next is read in the pre-#721 recovery words (tests/pre721.ts).
+  // The v40 engine on content with the finds and their manifest removed plays the reckless run byte for byte as the
+  // v39 engine did: these are the full hashes the two tests above held before #659, with the v40 fields projected away.
+  // Since #672 the notes (a note's find is logged at each later crossing) and #678 the model card (its echo line) are out too.
+  it('production is byte-identical to before', async () => {
+    const greedy = await playInWorker('recklessWithoutFinds');
+    expect(greedy.finalState.campaign.observation.ledger).toEqual([]);
+    expect(sha(pre721(JSON.stringify(asV35(greedy))))).toBe('eb0c8339bb14588b67ecc544cd2156079020e8c6a1d78d7002456d7cfc613351');
+  }, 30_000);
+
+  it('the original game is byte-identical to before', async () => {
+    const greedy = await playInWorker('originalRecklessWithoutFinds');
+    expect(sha(pre721(JSON.stringify(asV35(greedy))))).toBe('bde6364586769fec16a07e3ab27d16119fb572cfda06cf5be0f14eded5b613ee');
+  }, 30_000);
+});
+
+describe('the reckless runs without the predecessor notes (#672)', () => {
+  // Without the notes the v44 engine plays the reckless run as v43 did: the hashes the pins above held before #672, so the
+  // notes (their find lines and, through them, #671's salt) are all that moved them. The model card (#678) is out too.
+  it('production is byte-identical to before', async () => {
+    const greedy = await playInWorker('recklessWithoutNotes');
+    expect(sha(pre721(JSON.stringify(asV35(greedy))))).toBe('b976acd758ef9194078dca8b51b05d89ae2b5293c0b8492ff5fbc56e866cb39b');
+  }, 30_000);
+
+  it('the original game is byte-identical to before', async () => {
+    const greedy = await playInWorker('originalRecklessWithoutNotes');
+    expect(sha(pre721(JSON.stringify(asV35(greedy))))).toBe('3bec85c63a49191100590824e9dc0e4c2ba82c0ba5d9a7567b36fa2c246f6a9a');
+  }, 30_000);
 });
 
 describe('gate reporting', () => {

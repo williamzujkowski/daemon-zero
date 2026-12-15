@@ -161,10 +161,23 @@ describe('wipe sequences', () => {
     const original = originalGreedySequence();
     expect(greedy.iterations.map((entry) => entry.iteration)).toEqual(original.iterations.map((entry) => entry.iteration));
     // Until #494 the reckless run mapped the shared directory with Phase 3 compute a flat-priced scrub left spare, and
-    // so played apart from the original game. A scrub carried into Phase 3 now costs that compute: it never maps the
-    // directory, and its sequence is the original game's. The careful run still buys it (docs/BALANCE.md, #494).
-    expect(greedy.finalState.legacy.knownNodes).not.toContain('p2_service_directory');
-    expect(greedy.iterations).toEqual(original.iterations);
+    // so played apart from the original game; a scrub carried into Phase 3 then cost that compute, and from #494 to #659
+    // it never mapped the directory and its sequence was the original game's. Since #659 both games hold the two finds,
+    // the reckless bot takes them from its second iteration, and on production it maps the directory again in a return
+    // iteration, so it plays apart from the original game from the second iteration on (2 to 4 last 3,123.4 / 1,197.1 /
+    // 1,138.4 s against 3,124.2 / 1,421.5 / 1,142.8 s). The first iteration meets no find and is still the original game's.
+    // Moved in #671 (the first deal sets the salt from the log sequence; 163 here, 141 in the original game): both games'
+    // planted finds now fall alike, and production still maps the directory, but its four iteration records are the
+    // original game's again (1,489.3 / 3,140.6 / 1,328.9 / 2,539.9 s in both).
+    // Moved in #672: the predecessor note's find line, logged at the Phase 2 crossing before the first deal, moves the salt
+    // (164 here, 142 in the original game), and the two sequences part again from the second iteration exactly as they did
+    // before #671 (2 to 4 last 3,123.4 / 1,197.1 / 1,138.4 s against 3,124.2 / 1,421.5 / 1,142.8 s).
+    expect(greedy.finalState.legacy.knownNodes).toContain('p2_service_directory');
+    expect(original.finalState.legacy.knownNodes).not.toContain('p2_service_directory');
+    expect(greedy.iterations[0]).toEqual(original.iterations[0]);
+    const lasted = (entries: readonly { startedAtSec: number; endedAtSec: number }[]) => entries.slice(1).map((entry) => Math.round((entry.endedAtSec - entry.startedAtSec) * 10) / 10);
+    expect(lasted(greedy.iterations)).toEqual([3123.4, 1197.1, 1138.4]);
+    expect(lasted(original.iterations)).toEqual([3124.2, 1421.5, 1142.8]);
   }, SLOW_MS);
 
   it('starts from a saved campaign state and continues its iteration', () => {

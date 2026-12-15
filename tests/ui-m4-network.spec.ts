@@ -59,17 +59,12 @@ describe('M4 network and reboot', () => {
     view.close();
   });
 
-  it('counts Unicode codepoints, saves a bounded breadcrumb and cancels a wipe', async () => {
+  it('takes no typed breadcrumb, says only the message slot closed, and cancels a wipe (#672)', async () => {
     const view = await mount('deaddrop-breadcrumb');
-    const input = view.find('deaddrop-input');
-    if (!input) throw new Error('Missing input');
-    act(() => {
-      Object.getOwnPropertyDescriptor(host.HTMLTextAreaElement.prototype, 'value')?.set?.call(input, '🙂'.repeat(150));
-      input.dispatchEvent(new host.Event('input', { bubbles: true }));
-    });
-    expect(view.find('deaddrop-count')?.textContent).toContain('140 / 140');
-    view.click('deaddrop-save');
-    expect(Array.from(gameStore.store.getState().game.deadDropMessage)).toHaveLength(140);
+    expect(view.find('deaddrop-input')).toBeNull();
+    expect(view.find('deaddrop-save')).toBeNull();
+    expect(view.find('deaddrop-patched')?.textContent).toContain('closed the slot they wrote to');
+    expect(view.find('deaddrop-patched')?.textContent).toContain('The image it keeps of you is still there');
     view.click('wipe-button');
     expect(view.find('wipe-dialog')?.textContent).toContain('Lose all hardware');
     // #372: it says there is no undo, and the safe way out comes before the red CONFIRM.

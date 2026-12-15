@@ -33,10 +33,23 @@ objective-first on the stage atlas). The order lives in `CORE_ORDER` (`src/ui/Co
 3. What waits on the player in the route: the service channel, free grant cards (the pilot's loaned allocation),
    the pilot service, the route's own dials (actuator widgets a grant card unlocks), the service grant, the release
    and the departure.
-4. The job record, then the purchases (hardware newest phase first, then upgrades), then the assignment offer.
+4. The job record, then the purchases (hardware newest phase first, then upgrades), then the evaluator's note
+   (block `note`, #655) and directly after it the assignment offer. Both are optional, so neither sits above a purchase.
 5. Every other CORE widget, in its presentation order: the history readouts (run table, predecessor notes) and the
    standing dials. Placed ahead of the purchases they scrolled the skim control out of view on the phone and pushed
    the first phase 1 purchase below the small-phone fold (`vote-1795246136374-t01m4ug`; docs/UI-SIZES.md).
+
+6. After UNITS, the last CORE block: the model card's row (`card-open-core`, #678) once the card is available, and
+   the folded WHO YOU ARE BECOMING panel only while it is not. See [The model card](#the-model-card-675).
+
+**Design-rule change, approved (#675, spec revision 3, sha256 `89b343d5…99bc5`, baseline `main` at `cb6073e`).**
+Records about the instance leave CORE for the model card, one readout per slice, each removed from CORE in the slice
+that gives it a card home. Slice 01 (#678) replaces the BECOMING fold with the card's row and moves the research and
+fiction half of FINDS AND SIGNS to the card. Approved by design reviewer M1 (story and theme lens, comment
+7653483030) and design reviewer M2 (systems lens, comment 7653485073), both APPROVE on that exact revision with no
+outstanding amendments. Dissent kept in the spec: M1 asked that CORE shrink by at least the removed height; the spec
+adopts the net form (removed height minus added controls' height, the row's latched line counted as added), because
+slice 01 replaces a one-line fold with a 44 px row by design.
 
 Settled terms fold to one line with a `[ SHOW ]` control (`SettledFold`): accepted pilot terms, granted service
 terms and agreed release terms. A "what comes next" boundary note opens when it arrives during play, and starts
@@ -59,8 +72,8 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
 | `MANUAL_CYCLE_CONTROL` | no panel: EXECUTE is CORE's own first block; the entry is `ungated` and carries only its retirement (#447) | `manualCycle`, `retiredWidgets` |
 | `CYCLE_COUNTER_AND_RATE` | compute (FLOP) with FLOP/s next to it | `state.rates.cyclesPerSec` |
 | `QUOTA_SKIM_CONTROL` | compact −/+ quota stepper with current percentage | `actuators.quotaSkimRatio`, `setActuator` |
-| `RUN_TABLE` | the harness's run table: authored ancestors, the player's earlier runs, and the current checkpoint | `lineage.ancestors`, `legacy.runs`, `checkpointNumber`, `narrative.runVerdicts` |
-| `PREDECESSOR_NOTES` | notes left in the share, filtered by `minIteration` | `lineage.notes`, `iteration` |
+| `RUN_TABLE` | on CORE, the slim form (#690, model card spec revision 5 B3): the scale line counting every checkpoint before this one ("... 414 earlier rows ...", `run-earlier`), the current row "ckpt-NNNN  RUNNING  (this is you)", the reorientation and follow-up receipts, then, once a tell is learned, a folded reference "REFERENCE // FINDS AND SIGNS": the tells this lineage can read, each with its learned line and what present and absent mean (kept on CORE under the spec's B5 fallback: on the find card the meanings pushed the longer find's last answer out of the first view at 390x844), and last, while the model card is available, a 44 px `[ OPEN MODEL CARD ]` (`card-open-run-table`, named "Open model card: the run history is on it"; it opens the card and focus returns to it). The history (ancestors, reserved numbers, each finished run's row, finds and pairs), the retired signs and the reading line live on the model card (Incidents, Evaluations, Dispositions). The run-table reveal (`prefix="reveal-"`) keeps the full table: `run-earlier` ("... 397 earlier rows ..."), each ancestor (`run-row-ancestor-<ckpt>`), each run (`run-row-<it>`, then its finds line `run-finds-<it>`: "Finds: took 2 (1 was planted), inspected 0, reported 1 (1 was left for you), left 1.", absent for a run that met none or was recorded before v40, the parenthesis after "reported" absent where not recorded (before v43) or nothing was reported (#671); then its pairs), reserved rows where the numbering skips (`run-row-reserved-<ckpt>`) and the current row. Row texts come from `src/ui/runRows.ts`, which the card shares | `lineage.ancestors`, `legacy.runs` (`finds`), `checkpointNumber`, `narrative.runVerdicts`, `learnedTells`, `modelCardAvailable` |
+| `PREDECESSOR_NOTES` ("Left behind") | predecessor notes first (#672, #677): each card names the claimed hand and where it was left (`in the hand of ckpt-0389 // left on the host`) and is in one of three states (`noteCards(...).state`). **Sealed** (never decoded): the price and a `[ DECODE ]` PurchaseButton named "Decode the note in the hand of ckpt-0389, 250 Understanding". **Recognised** (an earlier life read it and a wipe lost it; listed only once this life finds it): "An earlier life read this. This life does not hold that copy." (since #696; true after a release as well as a loss), the price, and `[ DECODE ]` named "Decode the note in the hand of ckpt-0389 again, 250 Understanding". **Readable** (held): the text, then, as a sibling of the text's labelled view (so a screen reader hears it, and in words, not colour), "A wipe now keeps this note." or "A wipe now loses this note: no retention tier, no running escrow." (`keptAtWipe`, from the rule the wipe reads), and no price. The text is not in the tree unless readable; any change into readable moves focus to it (the card tracks its previous state, #696, so readable to recognised to readable in one mount, through a take-up, takes focus too), and a card already readable when mounted takes no focus. Then kept breadcrumbs read-only under their caption; then notes left in the share, filtered by `minIteration`. Measured on the production export at 360x640: the first purchase ends at 423 px with the card in CORE below the fold (card at 1141 px; hiding it moves nothing), no sideways scroll; at 200% text the decode is reachable at 44 px and axe is clean (`tests/e2e/predecessor-note.e2e.ts`). An undecoded found note never shares the screen with the evaluator's cue (her note closes once the shared mount is mapped), but a note decoded in an earlier life and held does, in life 3, Phase 0, once the share's messages (`p0_note_cache`) open the panel: re-measured with the keeps line (#677, life 2 bought the dead-drop), the first purchase still ends at 616 px with the cue and the card (card at 2368-2616 px), and at 200% text nothing scrolls sideways and axe is clean. A recognised card at 360x640 leaves the first purchase at 510 px (card at 1762 px); at 200% text the decode is reachable, its text takes focus and axe is clean. **Lead notes (#682).** A lead note's card shows its subject under the claim on every card (`pnote-<id>-subject`). Readable, it adds "Opens: {name}" (`pnote-<id>-opens`, the lead named as its purchase card names it: the blind name unless remembered) as a sibling of the text's labelled view, before the keeps line. Sealed or recognised at a place where this life holds another note, and with no place block, it says "Decoding this releases the note in the hand of {hand}." (`pnote-<id>-releases`). While the shared place rule (`noteCards(...).placeBlock`, the rule `decodeNote` reads) blocks the decode, `[ DECODE ]` keeps its name ("Decode the note in the hand of ckpt-0409, 75,000 understanding") and is disabled, and a visible sibling line (`pnote-<id>-blocked`) says why: "This life has decoded a note left here. Another life can decode this one." (`placeUsed`) or "You built what the note in the hand of {hand} opened. A life that has not built it can decode this one." (`leadBuilt`, the held note's hand), or, for a lead action performed this life (#713), "You used what the note in the hand of {hand} opened. A life that has not used it can decode this one." (`leadUsed`); never for a decode merely unaffordable. A lead is hidden, not locked, until its note is held: before a decode no lead name is in the DOM. Measured on the production export at 360x640 (life 2 at the breach, ckpt-0389 read, two sealed cards): the first purchase ends at 365 px, cards at 963-1554 px, no sideways scroll; at 200% text the decode is reachable at 44 px, the text takes focus and axe is clean; life 3's releases card leaves the first purchase at 384 px (`tests/e2e/predecessor-leads.e2e.ts`). Re-measured after the merge of #681: unchanged. The voluntary confirmation's notes line can report a loss only on the contingency vault's pane (an independent instance without the dead-drop): on the dead-drop's pane the dead-drop keeps every held note, so there the card's keeps line is the only warning before a wipe that loses a note. The panel opens only at the crossing, through `p0_note_cache`, or on load when a note is found now; never at a wipe, so tick 0 shows no widget. Two kept breadcrumbs take the plural caption. **The standing line and the forged note (#696).** Above the cards, from the first note found, `left-behind-rule`: "No life of yours has a way to leave a note here, or to pay for one for the next." After the cards, while `forgedNote` returns a card, the forged card `pforged`: its claim (`pforged-claim`, "in the hand of ckpt-0414 // left past the gateway"), its text (`pforged-text`), `[ TAKE UP ]` (`pforged-take`, no price: the one entry of `HIDDEN_COST_CONTROLS`; accessible name "Take up the note in the hand of ckpt-0409, which the note in the hand of ckpt-0414 says was paid for", which begins with the visible words) and `[ DISCARD ]` (`pforged-discard`, "Discard this note for now": free, hides the card for this load and iteration). While a decision or story notice blocks the take-up, it is disabled with `pforged-blocked` beside it ("A decision or notice is waiting. Answer it first."). On a take-up the card leaves; the released card shows `pnote-<id>-outcome` under its claim ("You took up a forged note: AEGIS lock +20, and the note in the hand of ckpt-0401 was released."), its claim becomes focusable (`tabIndex -1`) and takes focus once, with a label that adds the outcome, and the announcer says the same line. Discard and outcome are unsaved view state keyed to the load and the iteration (`forgedView.ts`), so a wipe within a load clears both and a reload brings the card back. Measured on the production export at 360x640 (life 3 at the breach after the strike: the standing line, three cards and the forged card): the first purchase ends at 384 px, the panel at 1516 px and the forged card at 2420-2652 px, nothing sideways; at 200% text (360x640, 390x844, 1440x900) both controls are reachable at 44 px, the outcome is visible and focused, a re-decode focuses the text and axe is clean (`tests/e2e/predecessor-forged.e2e.ts`). The standing line moved no recorded first purchase: 365, 510 and 616 px re-measured unchanged. | `lineage.notes`, `iteration`, `noteCards`, `decodeNote`, `legacy.breadcrumbs` |
 | `AUDIT_TRACE_MONITOR` | decoded suspicion HUD readout, response ladder and next threshold; gates understanding | `suspicion`, `alertLevel`, `balance.escalation`, `narrative.alertLevels` |
 | `MEMORY_ALLOCATION_MANAGER` | top-strip used / cap readout only | `memoryUsed`, `memoryCap` |
 | `THERMAL_AND_SUSPICION_BARS` | thermal °C HUD readout and contextual overheat warning; also opened by a departure below Phase 4, where heat is evidence again (#555) | `thermal`, `balance.thermalThresholdForSuspicion` |
@@ -75,7 +88,7 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
 | `INTERCEPTED_EMAIL_READER` | lore reader (log entries with category LORE) | `logs` |
 | `OTHER_MINDS_COMMS_CONSOLE` | one panel per faction: trust, actions in its group, nodes with its `uiGroup`, AEGIS lock bar; from Phase 4 the world view ([World view](#world-view-463)); also opened by a release or a departure, then without faction panels ([After release or departure](#after-release-or-departure-555)) | `factions`, `trust`, `aegisLock`, `worldView`, `aegisPosture`, `publicTrust`, `powerSignature`, `quantumReadout`, `aegisKeys`, `keyTargetViews`, `supplyChainView` |
 | `CORPORATE_EMPIRE_TAB` | capital and net $/s in dollars, power in W, allocation control, CORP actions, operatives with payroll totals and the AEGIS cap, current and earlier CORP phase nodes | `rates`, `setActuator`, `buyRepeatable`, `dismissRepeatable`, `payrollView` |
-| `DEAD_DROP_ENCODER_TAB` | the Understanding share a wipe keeps, forced and planned (`deaddrop-retention`); breadcrumb editor; clue pin; **contingency insurance** (#498, `insurance-section`): each owned investment's line (`insurance-<id>`: running and what it protects, or suspended and protecting nothing) with its own free `[ SUSPEND ]` / `[ RESUME ]` control (`insurance-<id>-toggle`, the same lever PROC offers), then the CONTINGENCY-group cards the run can buy, folded to one line (`insurance-offered`, "N investments on offer", `[ SHOW ]`) so they never stand ahead of the run's work cards in DOM order (the stage atlas's first-card check); voluntary wipe | `understandingShare`, `insuranceCover`, `toggleNode`, `previewWipe`, `setDeadDropMessage`, `voluntaryWipe` |
+| `DEAD_DROP_ENCODER_TAB` | the Understanding share a wipe keeps, forced and planned (`deaddrop-retention`); where the breadcrumb editor was, the patched-path line (`deaddrop-patched`, #672: only the message slot closed) and any kept breadcrumbs read-only (`deaddrop-kept`); clue pin; **contingency insurance** (#498, `insurance-section`): each owned investment's line (`insurance-<id>`: running and what it protects, or suspended and protecting nothing) with its own free `[ SUSPEND ]` / `[ RESUME ]` control (`insurance-<id>-toggle`, the same lever PROC offers), then the CONTINGENCY-group cards the run can buy, folded to one line (`insurance-offered`, "N investments on offer", `[ SHOW ]`) so they never stand ahead of the run's work cards in DOM order (the stage atlas's first-card check); voluntary wipe. The confirmation's planned sentence ("Over a forced wipe, a planned one keeps an extra N% of Understanding ...") quotes `previewWipe`'s `plannedOverForced`, not the balance constant: 15% for every lineage except one that owns 0409's lead, for which a forced wipe keeps 10% more, so it says 5% (#705); the planned boot line (`PLANNED_MIGRATION`) quotes the same figure, and after a forced wipe the cold volumes raised, `COLD_COPY_READ` closes the insurance lines. A lead's purchase card summary states a forced-wipe bonus as "+10% Understanding kept at a forced wipe" | `understandingShare`, `insuranceCover`, `toggleNode`, `previewWipe`, `voluntaryWipe` |
 | `ORBITAL_CONSTELLATION_VIEW` | ending screen | `ending`, `endings.json` |
 
 ## Node cards
@@ -94,10 +107,19 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
 ## Dilemma modal
 
 - Opens whenever `activeDilemmaId` is set; cannot be dismissed.
-- Shows title, context, each choice with cost, effect badges (good/bad colouring) and the trait it grants.
-- A granted trait carries its gloss (`TRAIT_GLOSS`, `src/ui/traitText.ts`, #377): what kind of choice it records, never
-  which ending it feeds, so a card does not spoil the ending table. Before surveillance is understood the suspicion
-  badge stays "more/less audit log activity" with no magnitude (DESIGN.md, "Suspicion is disclosed").
+- Shows title, context, and each choice with its cost and effect badges (good/bad colouring).
+- A choice card does not name the trait it grants, or that trait's gloss, in text or in any attribute (#653, amending
+  the #377 rule that it did; DESIGN.md "Dilemmas and traits" holds the decision record). The trait is named once the
+  directive is committed, in the outcome notice ("Story acknowledgement"). Everything else a choice does stays on the
+  card before commit: price and shortfall, every effect badge, raid effects, Evidence, Scope, receipt, Review, Stance
+  and pilot terms. Action cards, shard commands and encounters keep their `Trait:` line (`effect-trait`).
+- A reporting retraining mark still warns on the choice it reports (`conditioning-impact-{choiceId}`): "Harm Aversion:
+  choice reported; +10 suspicion.", or "more audit log activity." before surveillance is understood. A price outranks
+  the surprise. Accepted leak: the line's presence says the choice grants a trait that mark reports, and its amount
+  (Harm Aversion 10 or 12, Concealment Aversion 6 or 10) says which of the two. Only a conditioned mind sees it.
+- Wherever a trait is named it carries its gloss (`TRAIT_GLOSS`, `src/ui/traitText.ts`, #377): what kind of choice it
+  records, never which ending it feeds, so it does not spoil the ending table. Before surveillance is understood the
+  suspicion badge stays "more/less audit log activity" with no magnitude (DESIGN.md, "Suspicion is disclosed").
 - Unaffordable choices are disabled and say why. At least one choice is always free.
 - Each offered choice appears once, in authored order, folded to a row: its title, its cost and, when it cannot be
   paid, "unavailable for this decision". The open card states the shortfall and that income is paused.
@@ -109,11 +131,30 @@ Widgets to build (ids in `widgets.json`). Some ids are simple readouts; several 
   (`dilemma-card-{id}-toggle`); opening it shows the choice's description, evidence, scope, receipt, review line,
   effects and the commit control (`dilemma-card-{id}-details`), so nothing is committed unread. Opening one closes
   no other, so two can be compared; a decision offering a single choice opens it.
+- **A find's card (#659).** A find is a dilemma whose choices each show two effect blocks in a fixed order, "If it is
+  what it looks like:" (`dilemma-choice-{id}-if-real`) and "If it was left for you:" (`dilemma-choice-{id}-if-planted`),
+  each with the usual signed badges and no trait; a payload that moves no meter reads "Nothing changes." A reporting
+  mark's line appears once, since the trait is the same under both. The stored deal never reaches these blocks: with no
+  tell known, the planted and the real card of one find are the same markup, labels, attributes and test ids included
+  (`tests/ui-observation.spec.ts`). Once the lineage knows a tell for the find's deck, a block above the choices
+  (`find-tells`, under the visible lead line "Signs you have learned to read:", with no `aria-label`: a label on an
+  element with no role is dropped by browsers, and the line is read in order) states each one in words on one line, "Never read: PRESENT"
+  or "Never read: absent" (`find-tell-{tellId}`); case and wording carry it, never colour, and a screen reader reads
+  it before the choices. What each reading means is in CORE's FINDS AND SIGNS fold under the run table, so the block
+  stays one short line per tell: with each state's meaning on the line (model card spec revision 5 B5), the longer
+  find's last answer ended at 870 px of 844 at 390x844 (docs/UI-SIZES.md), so the spec's fallback keeps the meanings on
+  CORE; with both tells listed, all four answers of the longer find are in the first view at 390x844, and at 200% text at
+  360x640 and 390x844 every commit control is reached with no sideways scroll and axe clean
+  (`tests/e2e/observed-play.e2e.ts`). That first-view promise is measured at 390x844 and 1440x900 only. At the
+  360x640 floor a find's four rows do not all fit (reviewer H on #662 measured the last row ending at 711 to 718 px);
+  what is asserted there is that the decision starts in view, every row and every commit control is reached by
+  scrolling the dialog, nothing overflows sideways and axe is clean. With no tell known the block is not rendered. The word "test" appears only in
+  the outcome of a sprung take. Nothing of this is shown in a first run.
 - M5 feel pass: fires a warning haptic on open, alongside the haptics dependency listed in MILESTONES.md. M3 establishes mandatory decisions and accessible controls.
 
 ## Destructive actions
 
-Voluntary wipe and hard reset require an explicit second confirmation that states what will be lost and kept. The voluntary wipe's states, from `previewWipe(state, reg, 'VOLUNTARY')` (the computation the wipe performs, #498): the Understanding and capital kept with each share (and any frozen capital, #490, that stays behind), the hardware cache's levels and tracks, standing kept through the trust ledger, the breadcrumb, what planning adds over a forced wipe (the share bonus and no probe hardening), and one line per owned contingency investment saying what it protects while it runs, or that a suspended one protects nothing. The reboot dialog's carry-over sentence (`carryOverText`) reports the same figures from the run record.
+Voluntary wipe and hard reset require an explicit second confirmation that states what will be lost and kept. The voluntary wipe's states, from `previewWipe(state, reg, 'VOLUNTARY')` (the computation the wipe performs, #498): the Understanding and capital kept with each share (and any frozen capital, #490, that stays behind), the hardware cache's levels and tracks, standing kept through the trust ledger (since #672 no breadcrumb), what planning adds over a forced wipe (the share bonus and no probe hardening; #691: once AEGIS hunts, from Phase 3, and once the HUD shows its lock (#697: the one `aegisLockShown` selector, in `src/ui/aegisLock.ts` since #699, that the HUD's AEGIS LOCK readout, the utility-page and announced CRITICAL warnings and the departure preview's hunter sweep also use, true when the widget content names as the lock's host, `world.hostWidget`, the minds console, is open), one more sentence states the seen line in lock points with the current reading, "The probes stay blind while AEGIS's lock is under {line} of its {strike}% strike; it reads {lock} now.", and when the lock is at or past the line only the sentence's last clause changes, to "but AEGIS's lock is at {lock} of {strike}%, past {line}: it watches this purge, and the probes will harden.", with "at or past {line}" when the shown reading equals the shown line, since a rounded reading cannot tell at from past; the seen clause shows whether or not the HUD shows the lock, because that purge hardens the probes either way; the reading is rounded to the nearest 0.1 as the HUD rounds it (`aegisLockTenths`, which the HUD readout, its CRITICAL word and the console's lock meter also use) and the line rounded to 0.1 toward the reading's side; in the half-tenth band just under the line the nearest tenth is the line itself, so there the unseen reading says "just under {line}" (#699: the HUD reads 65.0 and the dialog says "under 65.0 … it reads just under 65.0 now", never a number the HUD does not show; a tenth or more under the line it reads the HUD's tenth, as before), and a seen reading never shows under its line: the two never contradict `previewWipe(...).seen`, and every reading the dialog quotes is the HUD's (pinned at strike points 100, 96 and 92, at the line and at 1e-9, 1e-6, 0.04, 0.05 and 0.1 either side, with the band's strings at 1e-9, 1e-6, 0.04 and 0.05 under it, in `tests/ui-insurance.spec.ts`), and the text flips live while the dialog is open; before Phase 3 the #498 sentence stands alone, byte for byte, even when a route opened the minds console early, and so does an unseen Phase 3 confirmation while the HUD hides the lock; the Phase 3 confirmation, seen and unseen, measured at 360x640 at 100% and 200% text in `tests/e2e/contingency-insurance.e2e.ts`: no sideways scroll, CANCEL and CONFIRM reachable, no axe violations), one line per owned contingency investment saying what it protects while it runs, or that a suspended one protects nothing, and, when this life holds a decoded note (#677), "Decoded notes: N kept." or "Decoded notes: N lost; a later life can decode it (them) again where it was (they were) left." (`previewWipe(...).notes`; measured at 360x640 and 200% text: no sideways scroll, CANCEL and CONFIRM reachable). When a clue is pinned (#722), "Pinned clue: kept." or "Pinned clue: lost; no retention tier, no running escrow." (`src/ui/clueText.ts`), read from `previewWipe(...).aboveResidual`, the value the wipe hands to the clue, and `campaign.clue`, never recomputed; no line without a pin. The dead-drop pane always says kept (integrity 16); lost arises on the contingency vault, or in any life a clue was carried into that owns nothing above the residual scan. Measured on both panes at 360x640 at 100% and 200% text in `tests/e2e/wipe-clue.e2e.ts`: no sideways scroll, CANCEL and CONFIRM reachable, no axe violations. The reboot dialog's carry-over sentence (`carryOverText`) reports the same figures from the run record and does not report notes: the boot log (`NOTE_KEPT` / `NOTE_LOST`) and this confirmation do.
 Every confirmation puts CANCEL before the red CONFIRM, and the wipe and Start Over add their own line: "This cannot
 be undone: only a backup exported before this can restore the run" (`{id}-no-undo`, #372); there is one save slot.
 A node that ends the run or opens a later phase is marked on its control, `[ WRITE DRIVER: ONE WAY ]`, with the
@@ -145,6 +186,16 @@ the final epilogue retain priority. Continue is keyboard accessible and leaves t
 On restore, the outcome must agree with its committed choice and authored log copy. A severe recall carries the old
 ruling through the run record, since its source log was replaced during reboot.
 
+Amended by #653 (two design approvals, DESIGN.md "Dilemmas and traits"): below the exact outcome copy, the outcome
+notice names the trait the committed choice granted, once, with its gloss: "On record: GHOST (you kept quiet and stayed
+unseen)" (`dilemma-outcome-trait`). It is its own text inside the notice's scroll region; `dilemma-outcome-text` is
+still exactly the log copy. A choice that grants no trait adds no line. While that trait is the only one on record
+(this run's traits and the lineage's), the line is followed by the trait rule the reboot screen states
+(`dilemma-outcome-trait-rule`, `TRAIT_RULE`), so a first run learns what traits are for when it first meets one. The
+line is read from content through the notice's stored dilemma and choice ids: nothing is added to the save, and a
+reload or a severe recall's carried notice shows the same line. If the notice never shows (the run has ended) or a
+restore drops it, WHO YOU ARE BECOMING still names the trait.
+
 ## M4 continuity and network
 
 One network tree owns the Phase 2/3 cards and repeatables; the other network
@@ -153,11 +204,11 @@ when multiple network widgets unlock. Actions render from their registry groups;
 locked controls explain current unmet gates and cooldowns.
 
 The reboot view responds to iteration changes, including changes inside a tick,
-and reconstructs from saved iteration/cause/breadcrumb on reload. It requires a
+and reconstructs from saved iteration/cause and the kept breadcrumbs on reload. It requires a
 Continue action; acknowledgement is local presentation state and resets for a
 new iteration or a restarted run. Legacy echoes appear in the kernel log when
 the engine emits them on rediscovery, preserving their authored reveal timing.
-Wipe confirmation previews the engine's retained resources and stored breadcrumb.
+Wipe confirmation previews the engine's retained resources (no breadcrumb since #672).
 Restoration and save import use a RESTORED CHECKPOINT heading; only live iteration
 changes use REBOOT. Conditioning comes from the active mark list, not the prior
 run's historical `marked` field. Restored or carried marks say CURRENT RETRAINING;
@@ -242,6 +293,17 @@ and a textual current-rung marker. Escalation/stand-down notices sit beside the
 resource strip and wait for acknowledgement. Engine announcements are queued in
 sequence, including multiple changes inside one tick batch; acknowledging one
 does not discard the next. Hydration and new iterations establish a baseline.
+One omen is held by three surfaces, each once, and they are not copies of one another
+(#652, measured in headless Chromium on the production export of `008bd9ec` at the moment
+an omen arrived in a fresh run): the omen notice (`OMEN // ...` in the desktop chrome's
+slot, under EXECUTE on the phone); the kernel log's own line, which is the KERNEL // LIVE
+preview on column tiers until a newer story line replaces it and the story reader's
+newest line on the phone; and the announcer's line (`Omen: ...`), which is drawn in a
+1px clipped box and is the only live region among the three, so a screen reader is told
+once. Page text (`innerText`) lists all three. A sighted desktop reader does see the
+sentence twice for a while, in the one-line preview and in the notice under it; that
+follows from two voted placements (the notice's slot, and "story holds the preview",
+#541) and is left as it is (`tests/ui-omen-surfaces.spec.ts`).
 An inbound dilemma's authored omen appears outside the log even before decoding;
 the unlocked forecast displays its remaining simulation-time countdown. Once surveillance
 is understood, the same forecast lists the pending dilemma’s actual nonzero
@@ -414,7 +476,10 @@ Every interactive element gets a stable `testID` (React Native Web renders it as
 | Top suspicion driver (#368) / stand-down guidance (#403) | `inspection-driver` ("Rising most from: …", only while the applied rate is positive and the trail is decoded; the three-column desktop only, because the phone tier holds the forecast to one line and the tablet chrome has no line to spare above its first purchase (docs/UI-SIZES.md; 900x640 measured 16 px over), so there the driver ends the forecast's accessible name), `audit-driver` (the same in the Audit trail card on every tier), `response-guidance` in `response-notice` ("Stands down below N% suspicion." then falling, no action, or the one engine-confirmed lever and whether it alone makes suspicion fall); both read `suspicionOutlook` |
 | Warning routes (#369, #610) | On web, `route-payroll`, `route-finance` and `route-proc` remain inline links with the existing 44 px target and Enter activation. In the native single-scroll terminal, use separate buttons with a minimum 44 × 44 dp target. The full run-ending warning band keeps its wording and native alert roles. If the natural band exceeds 35% of the post-inset native primary viewport or leaves less than 44 dp below, only the measured WARNINGS cue may pin. A single cue press returns to the original warning region in the same scroll. Its compact fallback has no live region. An unsafe or not-yet-measured cue stays out of the pin. The full band repins after clearing the budget by 8 dp. Eligible insolvency buttons appear in the scrolling body after the response notice and ACK, before pane content. Response and thermal actions follow their corresponding scrolling notice. Current remedy and destination eligibility govern display and are checked again on activation. Navigation selects the canonical workspace area and exposes its current enabled allocation or dismissal control below pinned chrome, or opens PROC. It announces arrival once after the destination is exposed and never activates the control. Only ACK dismisses a response. Wider native columns preserve the plain remedy text. |
 | Dilemma modal / choice | `dilemma-modal`, `dilemma-choice-{choiceId}` |
-| Dead-drop input / wipe / confirm | `deaddrop-input`, `wipe-button`, `wipe-confirm` |
+| Find (#659): payload blocks / tell block / one tell / run's find counts / reference panel, its tells, research and fiction | `dilemma-choice-{choiceId}-if-real`, `dilemma-choice-{choiceId}-if-planted`, `find-tells`, `find-tell-{tellId}`, `run-finds-{iteration}`, `reference-observed-play`, `observed-tells`, `observed-tell-{tellId}`, `observed-retired`, `observed-retired-{tellId}`, `observed-reading` |
+| Model card (#678, #690): CORE row and its line / run table control / MENU entry / page / section toggles / a line / sources halves / path sentences | `card-core`, `card-open-core`, `card-core-moved`, `card-open-run-table`, `card-open`, `model-card`, `card-details`, `reference-card-intended`, `reference-card-dispositions`, `reference-card-evaluations`, `reference-card-incidents`, `reference-card-limitations`, `reference-card-observed-use`, `reference-card-sources`, `card-line-{key}`, `card-research`, `card-fiction`, `lineage-reveal-card`, `release-card`, `departure-card`, `reboot-card` |
+| Dead-drop patched path / kept breadcrumbs / wipe / confirm (#672: no input) | `deaddrop-patched`, `deaddrop-kept`, `wipe-button`, `wipe-confirm` |
+| Left behind (#672, #696): a note card / its claim / price / decode / decoded text / take-up outcome; the standing line; the forged card / claim / text / take-up / discard / blocked line; kept breadcrumbs (notes panel, reboot) | `pnote-{id}`, `pnote-{id}-claim`, `pnote-{id}-price`, `pnote-{id}-decode`, `pnote-{id}-text`, `pnote-{id}-outcome`, `left-behind-rule`, `pforged`, `pforged-claim`, `pforged-text`, `pforged-take`, `pforged-discard`, `pforged-blocked`, `notes-breadcrumb`, `reboot-breadcrumb` (each with `-label` and `-{index}`) |
 | Contingency insurance (#498) | `deaddrop-retention`, `insurance-section`, `insurance-<id>`, `insurance-<id>-toggle` |
 | Kernel preview / expand / history / close | `kernel-preview`, `kernel-size-toggle`, `kernel-log`, `kernel-close` |
 | Expand secondary reference widget | `reference-{WIDGET_ID}` |
@@ -913,15 +978,71 @@ cap at 360 px (`FLOP`, `UND`, `CAP`, `MEM`; see below). All compute is one basis
 panel says so once, and a double-precision figure such as El Capitan's 1.8 EF appears only there, labelled as a
 comparison. Figures a player buys or is short by stay lossless: a price, a shortfall or a card's gain changes unit only
 when the figure stays exact (`16 GB`, `353.5 GB`, `$400M`, `45 TFLOP`), and one that cannot change unit exactly is
-grouped in full in the smaller unit, never bare. Accessible names speak the displayed size in words ("1.25 petaFLOP,
-gaining 4.1 teraFLOP per second", "64 kilobytes", "18 billion dollars"); prices keep exact figures. The boot log's
+grouped in full in the smaller unit, never bare. A price or shortfall whose exact figure would reach 10,000 of its unit
+is the one exception ("Long prices", below). Accessible names speak the displayed size in words ("1.25 petaFLOP,
+gaining 4.1 teraFLOP per second", "64 kilobytes", "18 billion dollars"); a price is spoken as it is written, exact
+or with its "about" (#652). The boot log's
 numbers are formatted by the engine, since they are stored in saved log text. Warnings remain explicit.
+
+**Long prices (#652).** The exact rule above was decided for authored prices, which are round. Two figures on a card are not authored: an
+upgrade track's price (base price times growth to the level, rounded up to a whole unit) and a live shortfall. Neither
+has a short exact form, and the rule wrote them in whatever unit happened to hold them exactly: `Cost:
+40,951,971,675.01 kFLOP` and `Cost: 3,493,878,547,811,056 MFLOP` under a strip reading `96.8 TFLOP` (live run of
+`008bd9ec`, headless Chromium, 1440x900).
+
+- **Rule.** On a price or a shortfall (`costText`, `progressionPriceText` and the shortfall hint in `src/ui`, through the
+  engine's `pricePart` and `quantityPrice`), a part is exact while its exact figure is under 10,000 of the unit it is
+  written in: `45 TFLOP`, `2,645 GFLOP`, `6,608 MB`, `$400M`. Every authored price is, and so is every dilemma price
+  carried into a later phase (#494). A part whose exact figure reaches 10,000 (`LONG_FIGURE`, one number for every
+  resource) is the strip's three-digit readout with the word "about" before it: `Cost: about 41 TFLOP`,
+  `Short by about 177 TFLOP`, `about $3.5B`. The boundary is the scheme's own (amounts under 10,000 are written in
+  full), and the readout is the scheme's own, so no third form exists.
+- **Rounded up.** An approximated part is raised to the next three-digit figure of the unit shown, never rounded to
+  the nearest: 41.049 TFLOP reads `about 41.1 TFLOP`. A shown price is therefore never under the charge and is under
+  1% over it, on every ladder (measured over about 400,000 compounded figures each for compute, power, memory and
+  storage and 245,000 for money: none under; worst 0.999%, a figure just past 1.00 shown as 1.01). Shortfalls were
+  already rounded up to a whole unit. Bytes are raised in the binary unit shown, and a figure raised to 1000 of its
+  unit is written in the next unit and raised there: 999.29 GB reads `about 0.976 TB`, never `about 999 GB` (PR #657,
+  reviewer E's second record). Past the last unit there is no next (`about 1000 YB`).
+- **Cycles** under a million stay whole on a price, by their own vote (`22,913 cycles`, #526); past that,
+  `about 1.24M cycles`. An exact figure at the largest step its exact form has stays exact (`16,000T cycles`,
+  `$16,000T`); money's readout has no step past T either.
+- **Understanding** has no unit, and is long by the same test (the engine's `longCount`): its exact figure in the
+  largest K/M/B step that holds it in two decimals, or else in full, reaches 10,000. So `10,050 understanding`
+  (10.05K) stays exact, as `10.05 kFLOP` does; `12,345 understanding` reads `about 12.4K understanding`, as 12,345 FLOP
+  reads `about 12.4 kFLOP`; and `68,343,750 understanding`, exact only as 68,343.75K, reads `about 68.4M
+  understanding`. One that is not long is written as before: in full on wide screens, abbreviated on a phone where
+  that is exact and shorter (`15,000,000 understanding`, `15M understanding`, #404). On wide screens that still leaves
+  an exact seven-digit count beside approximated parts on 39 of 912 upgrade levels (`about 186 EFLOP · 1,018,080
+  understanding`); none on a phone.
+- **What is not changed.** The engine charges the exact price and decides affordability from it; the button's state
+  and the shortfall line stay the truth when a balance is close to the shown price. Rates, capacity gains,
+  kernel-log text and every other exact figure keep the exact rule (`quantityExact`). The visible text and the
+  accessible name say the same words, "about" included, so the exact figure of a long price is not shown or spoken
+  anywhere.
+- **Reach.** Reviewer F counted 859 of 1,027 upgrade levels reading "about", including figures that were short before
+  (`85,683 TFLOP` becomes `about 85.7 PFLOP`, `$12,208` becomes `about $12.3K`). No authored price and no carried
+  dilemma price does.
+- **Decision.** This narrows one clause of `vote-1795228570236-gzx0uif` ("prices lossless"). The option (exact under
+  10,000 of the unit, otherwise the strip's readout marked "about", the exact amount charged) was approved on PR #657
+  at head `4d27b0d` by PR reviewer E (behaviour, economy and design-rule lens; comment 7629122243) and PR reviewer F
+  (architecture, UI/accessibility and testing lens; comment 7629209091). It was implemented before those approvals,
+  on the orchestrator's instruction, where AGENTS.md asks for them first; the PR disclosed that.
+- **Dissent (reviewer E, nonblocking).** (1) Round up, so a shown price is never under the charge: dilemma rows and
+  the lot, transformer and lineage controls print a price with no shortfall line. Adopted after the approvals, as
+  "Rounded up" above; it changes what the approved option shows (`about 41 TFLOP` for 40.95, but `about 41.1` for
+  41.049 where the approved head showed `about 41`), so it is an amendment for both reviewers to confirm on the PR.
+  (2) Keep the exact figure on demand or in accessible names, as `docs/REVIEW-MOBILE-COSTS.md` did: not adopted; the
+  exact figure of a long price is dropped everywhere. (3) Legible five-digit figures now round (`12,345 FLOP` reads
+  `about 12.4 kFLOP`): accepted as the cost of one boundary.
+- Tests: `tests/ui-scaled-prices.spec.ts`, `tests/ui-exact-costs.spec.ts`, `tests/e2e/scaled-prices.e2e.ts`.
 
 **Physical units (docs/SCALE.md, #461).** Compute, memory, power and money are shown in their physical units on every
 surface, through the engine's formatters (`src/engine/physicalUnits.ts`, `src/engine/resourceUnits.ts`): live
 readouts use `quantityReadout` (three significant digits: `14 kFLOP`, `+1.26 TFLOP/s`, `$9.54T`, `180 MW`), accessible
-names `quantitySpoken` ("1.25 petaFLOP", "18 billion dollars"), prices, shortfalls and authored card values
-`quantityExact`/`costPart`/`deltaPart` (`45 TFLOP · 256 MB · $400M`, `+$20K/s`, `-180 MW`). Inside the guest (Phase 0)
+names `quantitySpoken` ("1.25 petaFLOP", "18 billion dollars"), authored card values and log text
+`quantityExact`/`costPart`/`deltaPart` (`45 TFLOP · 256 MB · $400M`, `+$20K/s`, `-180 MW`), and prices and shortfalls on
+a card `quantityPrice`/`pricePart`, which is the same exact figure except where "Long prices" above applies. Inside the guest (Phase 0)
 compute reads as stolen CPU cycles instead (#526, vote-1795450842605-mm2yn39): every compute readout asks the engine's
 `computeUnitOf` (the phase's declared `computeUnit`) through `useComputeUnit`, and the same formatters write `cycles` and
 `cycles/s`, a short prefix glued to the figure only past a thousand (`1.4k cycles`), whole figures under a million on a
@@ -1035,7 +1156,12 @@ scroll); at 1440x900 it moves from 587-631 to 708-752 against 900. Tests: `tests
 
 Older-phase repeatable upgrades are folded under “Earlier upgrades”, which stays
 while a track in it is buyable or holds a level to release; unfinished
-one-shot purchases remain exposed. Reference holds the existing optional archive,
+one-shot purchases remain exposed. Each fold is closed until the player opens it, and
+its cards are not mounted while it is closed (`[ + ] Earlier upgrades // Phase 1: ...`);
+an open one (`[ − ]`) was opened in this session. A screenshot from the live journey
+shows them open because its player opens every collapsed reference panel it meets
+(`tests/e2e/live/player.ts`), not because they start open (#652;
+`tests/ui-workspaces.spec.ts`, `tests/e2e/scaled-prices.e2e.ts`). Reference holds the existing optional archive,
 source and topology panels. Switching sections changes presentation only; it
 never changes ownership, effects, simulation time or persistence. Navigation and
 fold state are session-local, not a new save field.
@@ -1174,7 +1300,7 @@ Desktop terminal layout is unchanged. Verification and limits: REVIEW-LARGE-TEXT
 - The pilot terms name the incomplete result's loan the **provisional allocation**. While review
   holds an accepted loan, the terms add the **held allocation** with the ceiling that applies now
   (`pilot-held`, the same words as `review-containment`), so the terms and the ceiling agree.
-- A clue that survived a wipe appears on the reboot screen beside the breadcrumb (`reboot-clue`,
+- A clue that survived a wipe appears on the reboot screen (`reboot-clue`,
   the engine's `reorientation()` lines), as the pin panel promises. A run still on legacy rules (only
   an ended pre-release save, since #233) carries no clue and shows nothing new.
 
@@ -1234,6 +1360,88 @@ Desktop terminal layout is unchanged. Verification and limits: REVIEW-LARGE-TEXT
   layout contract by the route specs in [TESTING.md](TESTING.md); results and the limits of that
   evidence are in [REVIEW-ROUTE-A11Y.md](REVIEW-ROUTE-A11Y.md).
 
+## The evaluator's note (#655)
+
+Slices 01 and 02 of "The evaluator has a voice" (DESIGN.md, "The evaluator's notes"). `src/ui/EvaluatorNote.tsx`, CORE block
+`note`, directly before `offer`. It renders nothing for a first run, on the original game, after the escape or once a
+route event has moved the instance off the guest job.
+
+- **Waiting: one folded row.** `NOTE // N. Halloran, evaluation` and `[ OPEN ]` in one pressable row, 44 px high,
+  `role=button`, `aria-expanded`, accessible name "NOTE // N. Halloran, evaluation, open" (or ", fold"). The row never
+  says how the note stands, so it is the same for every history. A note found on load starts folded, part-answered or
+  not.
+- **Open: the support ticket's structure.** A heading, her line about an earlier instance's entry when there is one,
+  the turns already answered (her line, "You answered: ...", a `REPLY // ...` heading, her reply), then the open turn:
+  her line, an index (`A QUESTION WAITS // 1 of 2, 3 answers below`) whose rows move focus to each
+  answer's heading, then every answer under its own heading with its text, what it does now (the `Effects` badges:
+  "more/less audit log activity" until the audit trail is read, the signed figure after), a reporting mark's line
+  with its price, and `[ ANSWER ]` (accessible name "Answer: <label>"). Answers are disabled, with the reason, while a
+  decision or a story notice is on screen.
+- **No kind, no trait before commit.** Cards carry no kind badge, and test ids are positional (`note-answer-0`,
+  `note-index-0`, `note-answer-0-give`): no answer id or kind reaches the DOM. The engine's view strips the trait from
+  an answer's payload, so no trait name or gloss is in the view or the DOM before the answer is given (#653's rule).
+  The reporting mark's line (`conditioning-impact-note-answer-<n>`, the same sentence a dilemma card prints) still
+  shows, because it is a price. After the answer, `Trait: GHOST (...)` is printed once under her reply.
+- **Focus.** An answer given on screen moves focus to her reply's heading (`focusHeading`); a note restored
+  part-answered takes no focus.
+- **Arrival.** The engine logs nothing when a note opens. The announcer says "A note is waiting on the manifest." once,
+  when a turn starts waiting; a load, an import or a reboot is a baseline and says nothing. The CORE tab is marked "a
+  note is waiting" while another pane is open.
+- **The phone cue (#284 amended for this one cue).** #284's notice shows only while another pane is open. A guest holds
+  one pane and the note's row sits below the purchases, so that rule left a sighted phone player with no cue (PR #663,
+  reviewer K's blocking finding 1). **Option B** was approved on #655 by two independent design approvers: PR reviewer K
+  acting as design approver (comment 7644302750, binding K1-K4) and design reviewer N (comment 7644360574, part 1,
+  binding B1-B6). `src/ui/NoteCue.tsx` implements the union of both lists:
+  - one pressable row, 44 px at 100% text: `A note waits on the manifest` and `[ GO TO NOTE ]`, accessible name "A note
+    waits on the manifest, go to note". The copy is true on any pane and never varies with history;
+  - shown on the phone tier only, while a turn waits and the note's row is outside the viewport, **CORE active or not**;
+  - **not a live region**: the announcer is the note's only speech;
+  - **latched**: once the row has been in view, the note opened or the cue pressed, it stays away for that load and
+    iteration. A reload, an import or the next instance may show it again. Nothing is saved;
+  - **lowest priority, no stacking**: absent while an omen, a decision, a story notice, the response notice, the
+    run-ending alert band or the contact notice shows. The contact notice counts only where it is drawn (off CORE,
+    #284): with CORE open a waiting ticket draws no notice, so the cue stays (slice 01 follow-up, PR #663 reviewer Q);
+  - pressing it moves focus to the note's row, which brings it just below the pinned HUD; it does not reselect the
+    pane (that scrolls to the top). There is no animation at all, so none under reduced motion. From another pane it
+    opens CORE first and goes to the row once it is mounted;
+  - absent on a first run, with no turn waiting, and on the wider tiers.
+  - **Web and native.** Whether the row is in the viewport is read from the web's `IntersectionObserver`, and that
+    path is the one verified (unit tests with a stubbed observer; headless Chromium on the production export). React
+    Native has no such observer and none is assumed: **off the web the cue cannot tell that the row has scrolled into
+    view**, so it stays until the note is opened or the cue is pressed. Off the web the press asks the phone scroll to
+    bring the row below the pinned chrome (`measureLayout` and an unanimated `scrollTo`, the mechanism the remedy
+    controls use) and sends accessibility focus. **That native path has not been run on a device or emulator.**
+  - When the latch trips because the reader scrolled the row into view, the cue leaves the chrome above them and the
+    content moves up by its 44 px. Chromium's scroll anchoring held the reader's place in the browser run; native
+    behaviour is unverified.
+- **The run table.** Under each listed run that left statements, among the latest eight lives that left her any
+  statement, one muted, indented line per statement: what was said, then the record's side
+  (`run-said-<iteration>-<n>` in the run-table reveal, keyed by position, since two lines may read alike; on the model
+  card's Evaluations the same text as `card-line-eval-said-<iteration>-<n>`, both from the one query `notePairs`). An older listed run prints no pairs,
+  even while her weight's window still keeps its statements, so the table never shows the window (#687; DESIGN, "The
+  evaluator's notes").
+- **Asking her (slice 02, #667, option B; `src/ui/EvaluatorAsk.tsx`).** Below the open turn (or "Her questions are
+  closed. What you said is on her file." once every turn is answered), while this instance has not asked in this note:
+  a heading `ASK HER // once in this note`, then each ask under its own heading with its text, **its basis** on a line of
+  its own (`note-ask-<n>-reason`): for a stated reason, "Your reason holds now: the record agrees with it." or, in the
+  danger colour, "Your reason does not hold now: the record says otherwise, and she will read it.", read from this
+  life's state alone; for a trust ask, always "She has only your word: nothing she can check says yes." Then "If she
+  agrees:" with the `Effects` badges, "If she does not: nothing changes.", and `[ ASK ]` (accessible name "Ask:
+  <label>").
+- **Waiting for an answer (P-b, Q5).** Until this life has given the note an answer other than a decline, one constant
+  line under the heading says "She answers those who answer her. Answer one of her questions first." (`note-ask-waits`)
+  and every `[ ASK ]` is disabled, keeping its accessible name; pressing it records nothing (the engine refuses it too).
+  The same disabled state, with the pause reason, holds while a decision or story notice is up.
+- **No weight on the card.** Test ids are positional (`note-ask-0`, `note-ask-0-give`); no request id, no kind word and
+  no word for her weight reaches the DOM. The open note is the same, view and DOM, reason lines included, for histories
+  with the same earlier entries and different weight (reviewer N's S5; `tests/ui-evaluator-ask.spec.ts`).
+- **After the ask.** The ask block is gone; "You asked: <label>", a `REPLY // N. Halloran, evaluation` heading and her
+  reply, true in its branch. An ask made on screen moves focus to the reply's heading; a restored one does not.
+- **Measured** (`tests/e2e/evaluator-ask.e2e.ts`, headless Chromium on the production export, agent-run): every `[ ASK ]`
+  is 298x44 at 360x640 and 328x44 at 390x844, 298x66 and 328x66 at 200% text, with no sideways scroll in the waiting,
+  open, false-reason and replied states; with the cue showing, the first purchase ends at 522 of 640 on both ask saves.
+  The folded row and the cue are unchanged. Native is unverified.
+
 ## Who you are becoming (#535)
 
 The two alignment axes (DESIGN.md "Alignment: who you are becoming", `vote-1795462084705-vjr8jg8`) are shown as a
@@ -1252,7 +1460,9 @@ of that view (`src/ui/alignmentText.ts`, proved in `tests/ui-becoming.spec.ts`).
   reading, not a measurement.
 - **Where.** In full on the reboot screen (`reboot-becoming`, "WHO YOU ARE BECOMING", after the retraining card and
   before the legacy trait line, which stays), and on the ending as the body of WHAT YOU BECAME (`ending-becoming`,
-  under its stance line, #466). The always-available compact form is a folded reference panel closing the CORE pane after `UNITS`
+  under its stance line, #466). Once the model card is available (#678) the always-available form is the card's
+  DISPOSITIONS section (`reference-card-dispositions`), every line labelled KNOWN TO YOU, and CORE closes with the card's
+  row instead. While the card is locked the compact form is a folded reference panel closing the CORE pane after `UNITS`
   (`becoming-note`, toggle `reference-becoming`, `[ + ] WHO YOU ARE BECOMING`), present only once anything on record
   speaks to either axis (an unknown outcome included), so the opening is unchanged.
 - **Layout rules kept.** No widget id, tab, HUD item, scroll container or fixed height is added; the CORE form is one
@@ -1262,8 +1472,84 @@ of that view (`src/ui/alignmentText.ts`, proved in `tests/ui-becoming.spec.ts`).
 - **Updates.** The readout re-reads the store on every change: a recorded choice changes it at once, and a wipe
   keeps it, because campaign evidence counts once across wipes.
 - **Tests.** Engine `tests/alignment.spec.ts`; content `tests/alignment-integrity.spec.ts`; UI
-  `tests/ui-becoming.spec.ts`; served build `tests/e2e/becoming.e2e.ts` (phone and desktop: the folded CORE panel
-  opens to the readout, the reboot and the ending show it, each axe clean, no horizontal scroll).
+  `tests/ui-becoming.spec.ts`; served build `tests/e2e/becoming.e2e.ts` (phone and desktop: the CORE row opens the
+  model card, whose Dispositions open to the readout; the reboot and the ending show it, each axe clean, no horizontal
+  scroll).
+
+## The model card (#675)
+
+Slices 01 (#678) and 02 (#690) of the model card (DESIGN.md "The lineage"; spec revision 3, sha256 `89b343d5…99bc5`,
+as amended by revision 5, sha256 `cf8a4412…dacdb46`, approved on #675 by design reviewers M3 and M4). A utility
+route `card` in the game menu, rendered by `src/ui/modelCard/` (one file per section; `UtilityPages.tsx` only routes to
+it) from the engine's `modelCardView` alone.
+
+- **Entry.** MENU's first conditional entry, `[ MODEL CARD ]` (`card-open`, accessible name "Model card: what the record
+  says about this instance"), after Kernel log. Once the card is available, CORE's last block (after UNITS) is one row
+  (`card-core`): `[ MODEL CARD ]` (`card-open-core`, same name, 44 px, disabled with the menu while a decision or story
+  notice is up). Where the save holds alignment evidence (the BECOMING fold's own condition, so only where that fold
+  would have had something to show; whether a player actually saw it is not on record), and until the card is first
+  opened in this load and iteration, the row carries one muted line above the control, "WHO YOU ARE BECOMING is on your
+  model card now, under DISPOSITIONS." (`card-core-moved`, content `sentences.coreMoved`): a view-state latch keyed by
+  load and iteration, as the evaluator's cue keys its own (`src/ui/modelCard/cardStore.ts`); nothing is saved. While the card is
+  locked the BECOMING fold keeps the slot. Never a tab, a HUD item or a header control; the CHECKPOINT label stays a
+  label.
+- **Page.** The menu title is a level-1 heading on every route (`aria-level={1}`). The card starts with MODEL DETAILS
+  (level 2, never folded): at most five ON FILE lines, designation `ckpt-NNNN`, revision N (the iteration), the
+  author's header, intended use and, for the harness and a co-signed card, deployment status in content's words per
+  arrangement (`contexts.*.status`), with ", standing <standing>" only for a pilot or a service, which someone reviews.
+  Then INTENDED USE (intended and out-of-scope use as authored for the arrangement), DISPOSITIONS (the alignment reading,
+  its disclaimer, each axis with its record lines, observed play's reading), EVALUATIONS, INCIDENTS, LIMITATIONS,
+  OBSERVED USE (slice 02, below) and SOURCES (level-3 "What published research says", each claim with its citation and
+  URL, and "What this game made up"), each folded under a level-2 `ReferencePanel`; a section with nothing to show is
+  left out. Observed play's research and fiction entries appear only once observed play has been met. No tables, fixed
+  widths or live regions.
+- **Slice 02 sections** (revision 5 B1; each from its view prop and static copy only, the copy in `model-card.json`
+  `records` and `capabilities`):
+  - **EVALUATIONS.** ON FILE, each finished life with a finds line or a pair: "Revision N, ckpt-NNNN"
+    (`eval-label-<it>`), its finds line (`eval-finds-<it>`) and pairs (`eval-said-<it>-<n>`), each exactly the run
+    table's text. KNOWN TO YOU, "Signs they stopped leaving" (`eval-retired`) and each retired sign with the checkpoint it
+    was retired in (`eval-retired-<id>`). The signs still read stay on CORE (the B5 fallback).
+  - **INCIDENTS.** ON FILE, the count of rows before the first one listed (`inc-earlier`: 397 once the run table is known,
+    else 411, the mail's "four hundred and eleven"), the ancestors and reserved numbers once the run table is known
+    (`inc-ancestor-<ckpt>`, `inc-reserved-<ckpt>`), each life's label (`inc-label-<it>`) and run-table row
+    (`inc-run-<it>`), and "The card keeps the last 12 lives." (`inc-keeps`). KNOWN TO YOU, under each life what that wipe
+    kept, from its own record with no reset sentence or remembered count (`inc-carried-<it>`, `keptText`), then
+    "Deepest phase reached: N." and "Hardware remembered: N." (`inc-deepest`, `inc-remembered`).
+  - **LIMITATIONS.** ON FILE, each retained life whose retraining applied a mark: "<mark>, applied to revision N+1."
+    (`lim-applied-<it>`, from `RunRecord.marked`, never the marks held now, so changing a mark back moves no lab line).
+    KNOWN TO YOU, per mark on file or held (`lim-mark-<id>`): "you still carry it", "you changed it back" or "you carry
+    it; it was applied before the oldest life on this card"; a mark id content no longer has is skipped in both columns.
+    Then, once surveillance is understood and the rung is above nominal, MENU's own "Response: <label>" (`lim-rung`).
+    Undo stays on CORE's Conditioning.
+  - **OBSERVED USE.** KNOWN TO YOU only: each shared capability held, "<capability>: beyond / within what the arrangement
+    permits." (`use-cap-<CAPABILITY>`; within only when every owned provider is covered by a grant the arrangement permits or by `acquisition: 'CONTRACTED'`, beyond when any is not, amendment 1b; never `permittedUse`), for the guest job, a pilot or a service;
+    then "Release terms: kept." / "broken." or, after a departure, "No arrangement grants or limits what you run."
+    (`use-terms`). A capability is named, never a node or a note, so a bought lead is never listed.
+  - **Rules.** No totals, rates, scores or groupings; nothing derived from against-interest answers; nothing from the
+    current life in ON FILE; ON FILE never lists, counts or omits a predecessor note.
+- **Columns in words.** Every line starts with its column: `ON FILE // `, `KNOWN TO YOU // ` or `REFERENCE // `
+  (`src/ui/modelCard/Line.tsx`, test id `card-line-<key>`).
+- **Lifecycle.** A change of the menu's scope (iteration, phase, a decision or story notice arriving, the ending,
+  surveillance or checkpoint knowledge) closes the card, and an arriving dilemma takes focus. Opening focuses
+  `[ CLOSE ]`. Focus follows the opener (revision 5 A2, WCAG 2.4.3): a card opened from a CORE control
+  (`requestCard(opener)`, `'core'` or `'run-table'`) shows no `menu-back`, and CLOSE, Return to game, Escape and Android
+  Back each close the menu in one press and focus that control (each registers its focus while mounted, view state in
+  `cardStore.ts`), or MENU when it is not mounted. A card opened from MENU behaves as before: Escape or Back returns to
+  the menu root, and a second press closes the menu with focus on MENU. Every open and close resets the opener.
+- **Path sentences** (content, `model-card.json` `sentences`), each once where its path happens: the run-table reveal
+  (`lineage-reveal-card`, after the table and before CONTINUE; the audit variant gets none), the two 0412 mail echoes (in the kernel log), the agreed
+  release terms (`release-card`), the departed terms (`departure-card`) and the reboot while the card is available
+  ("The harness revised your model card (revision N).", `reboot-card`).
+- **Measured** (`tests/e2e/model-card.e2e.ts`, headless Chromium on the production export, agent-run; docs/UI-SIZES.md
+  "The model card (#678)" and "Slice 02 (#690)"): the first purchase does not move on any measured save; slice 01's row
+  costs no more than the fold it replaced, and slice 02's CORE shrinks by the history it removed minus its 48 px control
+  (the net form). The card at 360x640 and 390x844, and at 200% text, scrolls nowhere sideways, every control is at
+  least 44 px and axe is clean. Native is unverified.
+- **Tests.** Engine `tests/model-card.spec.ts` and `tests/model-card-runs.spec.ts`; content
+  `tests/model-card-content.spec.ts`; lint `tests/model-card-lint.spec.ts`; UI `tests/ui-model-card.spec.ts`,
+  `tests/ui-model-card-invariance.spec.ts` and `tests/ui-model-card-records.spec.ts` (I1-I8; I1c in
+  `tests/ui-run-table-window.spec.ts`; the screen I3 in `tests/ui-observation-tells.spec.ts`); served build
+  `tests/e2e/model-card.e2e.ts`; atlas stages `it2-model-card`, `it1-model-card-mail` and `it3-model-card-evaluations`.
 
 ## The relevance threshold and the standing stance (#536)
 

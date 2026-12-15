@@ -249,3 +249,109 @@ progress and no decision was open. Every guest balance is still at the v17 FLOP 
 `tests/cycles-migration.spec.ts` loads each through the v24 (conflict, #517) and v25 steps: the guest's balance and rate move by the frozen
 ratios, the pilot's batch keeps its share of the smaller batch, the host's FLOP are untouched, one log line in the
 guest, and play continues.
+
+## The save before the evaluator's file (v39, #661)
+
+Made on `main` at `28c21bc` (save v39) by a script outside the repository: the public factory admitted to campaign
+rules, manual cycles and one-second ticks until each node was affordable, `unlockNode`, one `voluntaryWipe`, then
+`serialize`. A second-iteration guest with the manifest, the run table, the skimmer and the filter probe mapped: the
+state in which the note's every answer is offered.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-evaluator-v39.json` | 0 (iteration 2) | 65.0 | `519b46280cdaaddd6cbac61d9a4e85f1731faba648210bc8b86a943f483a86b2` |
+
+`tests/evaluator-save.spec.ts` loads it through the v40 (observed play, #659) and v41 (evaluator) steps, and runs those two steps in both orders: her file starts empty, nothing else changes, and the
+note is waiting with every answer offered.
+
+## The save before asks (v41, #667)
+
+Made on branch `feat/evaluator-voice-01-note` at `1bc8bff` (PR #663, save v41) by a script outside the repository,
+through the repository's own test helpers: the public factory admitted to campaign rules, the manifest, skimmer, filter
+probe and run table unlocked with `unlockNode` (balances raised by the helpers' `rich` state edit first), both turns
+answered candidly with `answerNote` (`mapped_filter`, `read_table`), `voluntaryWipe`, the manifest, skimmer and probe
+mapped again, the first turn answered falsely (`harness_fault`), then `serialize`. Iteration 3 with three statements
+across two iterations and no ask, which v41 could not hold.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-request-v41.json` | 0 (iteration 3) | 72.0 | `225608ae75644ef7931793818fe9a48b43e620a972c997c938420bd6e6e5c29f` |
+
+`tests/evaluator-request-save.spec.ts` loads it through the v42 step: the statements are unchanged, her weight reads
+"takes" from them, and an ask is granted and reloads unchanged.
+
+Bot decision input (#669):
+- `bot-loud-growth-v42.json`: genuine version 42 codec output from `2888bd0`, made by playing
+  `inCampaign(STEALTH_RETURN)` on production content with `runPolicySim` (the ten-hour replay of
+  `tests/note-ghost-margin.spec.ts`) and serializing the input of the first `botStep` (iteration 3,
+  10,084.9 simulated seconds) at which the careful bot meets a node that would push cycle income
+  negative with only loud cycle growth on offer. `tests/bot-loud-growth.spec.ts` replays that step, so
+  the line keeps in-process coverage after the replay moved to a worker. SHA256:
+  `d592cb0d30d9a2b70ed18c1128d93b4117e63c32e089d5200fb639a370da899f`.
+
+## The save before tells could be lost (v42, #671)
+
+Made on `main` at `2888bd0` (save v42), before any slice 02 change, by a script outside the repository through the
+repository's own test helpers (`tests/observation-helpers.ts`): the public factory, planned wipes into funded
+iterations (the helpers' `rich` state edit), both finds' trigger hardware owned with every other dilemma out of the
+way (`atFinds`), iteration 2 Inspect on both finds (the planted key taught `never_read`), a wipe, iteration 3 Report on
+the real key, then `serialize`. Iteration 3 with the planted reservation dealt and still to come, a known tell, two
+recorded runs with find counts, and a mid-iteration ledger entry holding a report.
+
+| File | Phase | Iteration | SHA256 |
+|---|---|---|---|
+| `pre-tells-v42.json` | 2 | 3 | `933f53a4ae4c83beb2177b0849cc475707eb8c8a617237ab1fea96357691659a` |
+
+`tests/observation-tells-save.spec.ts` migrates it through the v43 step (null `burnedAt` and `reportedPlanted`, armed,
+dodges and salt kept) and loads it: a report of the planted reservation leaves that iteration's entry null.
+
+## The save before predecessor notes (v42, #672)
+
+Made on `main` at `2888bd0` (save v42), before any edit for #672, by a script outside the repository through the
+repository's own test helpers: the public factory with the helpers' `rich` balances, Phases 0 to 2 unlocked with
+`unlockNode`, `setDeadDropMessage` ("the skimmer is safe below twelve percent"), `voluntaryWipe`, Phases 0 to 2 unlocked
+again on `rich` balances, `setDeadDropMessage` again ("the second breadcrumb: do not trust the NIC"), then `serialize`.
+Iteration 2 holding two different typed breadcrumbs: the inherited one and the current one.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-notes-v42.json` | 3 (iteration 2) | 0.0 | `a2ee5a97039cebc8c3135a600cf036f955b60ef359a6cd1dd844321877df097a` |
+
+`tests/predecessor-notes-save.spec.ts` loads it through the breadcrumb archive step: both texts are kept read-only,
+the inherited one first, and the wipe-preview figures equal the values recorded at `2888bd0`.
+
+## The save before predecessor notes, after tells (v43, #672)
+
+Made on `main` at `cb6073e` (save v43, after #671's tells step), before #672 merged, by the same script as
+`pre-notes-v42.json` (outside the repository, through the repository's own test helpers): `rich` balances, Phases 0 to 2
+with `unlockNode`, `setDeadDropMessage` ("the skimmer is safe below twelve percent"), `voluntaryWipe`, Phases 0 to 2 again,
+`setDeadDropMessage` ("the second breadcrumb: do not trust the NIC"), then `serialize`.
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-notes-v43.json` | 3 (iteration 2) | 0.0 | `68a061537fb1527b61b0730c890a542d8eb6a4d8799eb017eaa8fdffe5fd44cb` |
+
+`tests/predecessor-notes-save.spec.ts` loads it through the v44 step, and runs `pre-notes-v42.json` through v43 and v44.
+
+## The save before note retention (v44, #677)
+
+Made on `main` at `447fee8` (save v44, the #674 merge), before any edit for #677, by a script outside the repository
+through the repository's own test helpers: the public factory, `voluntaryWipe`, Phases 0 and 1 unlocked on `rich`
+balances with `unlockNode` (the network card crosses into Phase 2 and finds the note), `decodeNote`, `voluntaryWipe`
+without a dead-drop, Phases 0 and 1 again on `rich` balances, then `serialize`. Iteration 3 past the crossing, holding a
+decode record from iteration 2 (`{ id, iteration: 2, answer: null }`, no `held`).
+
+| File | Phase | Simulated s | SHA256 |
+|---|---|---|---|
+| `pre-retention-v44.json` | 2 (iteration 3) | 0.0 | `0c842c95a4b7478946bf56fed80c994c6ea25ad49b479b17c8f3897f79cadb63` |
+
+`tests/predecessor-notes-retention-save.spec.ts` loads it through the v45 step: the decode is grandfathered as held and
+reads free, as slice 01 promised when it was paid for.
+
+## The shipped exchange ids (#688)
+
+`shipped-exchange-ids.json` is not a save. It lists every shipped note, turn, answer and request id with its note, turn
+and kind, and `tests/evaluator-opening-line.spec.ts` asserts that content ships exactly these. A build that adds,
+removes or renames one must ship fix (a) of #688 unless it has already shipped (DESIGN.md, the release rule under "A
+content change mid-note"). The build that ships (a) turns this file into a ledger whose lines are marked `retired`,
+never deleted.

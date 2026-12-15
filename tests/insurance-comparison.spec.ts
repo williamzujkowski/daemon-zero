@@ -17,6 +17,9 @@ describe('the no-insurance composition (#524)', () => {
     expect([...bare.nodes.keys()]).toEqual([...CONTENT.nodes.keys()].filter((id) => !insuring.includes(id)));
     expect([...bare.repeatables.keys()]).toEqual([...CONTENT.repeatables.keys()]);
     expect(bare.dilemmas.map((dilemma) => dilemma.id)).toEqual(CONTENT.dilemmas.map((dilemma) => dilemma.id));
+    // The notes manifest names only sources the content has (#677): without the cover, the hardware floor alone keeps a note.
+    expect(bare.lineage.predecessorNotes?.keptAtWipeBy).toEqual(['HARDWARE_FLOOR']);
+    expect(bare.lineage.predecessorNotes?.notes).toEqual(CONTENT.lineage.predecessorNotes?.notes);
   });
 
   it('leaves the raw content it was given untouched', () => {

@@ -11,7 +11,7 @@ import { useGameValue } from '../app/selectors';
 import { useNativeRemedyOverlay } from './routeRequest';
 import { useUnreadStory } from './PhoneStory';
 
-const titles = { root: 'GAME MENU', save: 'SAVE CODE', help: 'HELP // ABOUT', audio: 'AUDIO', log: 'KERNEL LOG', import: 'REPLACE RUN', reset: 'START FRESH' };
+const titles = { root: 'GAME MENU', save: 'SAVE CODE', help: 'HELP // ABOUT', audio: 'AUDIO', log: 'KERNEL LOG', card: 'MODEL CARD', import: 'REPLACE RUN', reset: 'START FRESH' };
 
 export function MenuLauncher({ menu: { setTrigger, route, disabled, open }, unread = 0 }: { menu: UtilityMenu; unread?: number }) {
   const status = unread > 0 ? `${String(unread)} unread story ${unread === 1 ? 'line' : 'lines'}` : '';
@@ -36,8 +36,9 @@ export function UtilityPanel({ menu, ending = false }: { menu: UtilityMenu; endi
   if (menu.route === null) return null;
   return <View testID="menu-dialog" style={styles.panel}>
     <View style={styles.navigation}>
-      {menu.route !== 'root' && <MenuButton id="menu-back" label="Back in game menu" caption="Back" press={menu.back} />}
-      <Text accessibilityRole="header" style={[theme.heading, { flexShrink: 1 }]}>{titles[menu.route]}</Text>
+      {/* No Back on a card a CORE control opened: it would close the whole menu under the name "Back" (WCAG 3.2.4). */}
+      {menu.route !== 'root' && menu.opener === null && <MenuButton id="menu-back" label="Back in game menu" caption="Back" press={menu.back} />}
+      <Text accessibilityRole="header" aria-level={1} style={[theme.heading, { flexShrink: 1 }]}>{titles[menu.route]}</Text>
       <Pressable ref={focus} testID="menu-close" accessibilityRole="button" accessibilityLabel="Close game menu"
         style={theme.button} onPress={menu.close}><Text style={theme.text}>[ CLOSE ]</Text></Pressable>
     </View>

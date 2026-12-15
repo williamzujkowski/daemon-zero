@@ -1,6 +1,8 @@
 /** An engine-owned story pause stays visible across a save, reload, or import. */
+import type { ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { CONTENT } from '../content';
+import type { Trait } from '../content/schema';
 import { acknowledgeStoryNotice, boundaryNotice, pendingStoryNotice, savedBoundaryNotice } from '../engine';
 import { selectReady, useGameValue } from '../app/selectors';
 import { gameRuntime } from '../app/session';
@@ -9,6 +11,7 @@ import { Pressable, Text, View } from './PhaseTheme';
 import { SafeOverlay } from './safeArea';
 import { useGame } from './state';
 import { palette, theme } from './theme';
+import { TRAIT_RULE, traitWithGloss } from './traitText';
 
 type Kind = NonNullable<ReturnType<typeof pendingStoryNotice>>;
 
@@ -22,8 +25,20 @@ function shownWords(label: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function StoryNotice({ kind, heading, label, description, route, button, name }: {
-  kind: Kind; heading: string; label: string; description: string; route?: string; button: string; name: string;
+/**
+ * The trait a committed choice put on record (#653): named here, once, and not on the choice card before it. With the
+ * first trait on record it carries the rule the reboot screen otherwise teaches a run later.
+ */
+function OutcomeTrait({ trait }: { trait: Trait }) {
+  const first = useGame((game) => game.traits.length <= 1 && [...game.traits, ...game.legacy.traitsEver].every((held) => held === trait));
+  return <>
+    <Text testID="dilemma-outcome-trait" style={theme.text}>{'On record: ' + traitWithGloss(trait)}</Text>
+    {first && <Text testID="dilemma-outcome-trait-rule" style={theme.muted}>{TRAIT_RULE}</Text>}
+  </>;
+}
+
+function StoryNotice({ kind, heading, label, description, route, button, name, children }: {
+  kind: Kind; heading: string; label: string; description: string; route?: string; button: string; name: string; children?: ReactNode;
 }) {
   const id = kind === 'phase' ? 'phase-threshold' : 'dilemma-outcome';
   const close = () => { gameRuntime.dispatch((game) => acknowledgeStoryNotice(game, kind)); };
@@ -34,6 +49,7 @@ function StoryNotice({ kind, heading, label, description, route, button, name }:
           <Text accessibilityRole="header" style={theme.heading}>{heading}</Text>
           {route !== undefined && <Text style={theme.muted}>{route}</Text>}
           <DisclosureText testID={id + '-text'} style={theme.text}>{description}</DisclosureText>
+          {children}
           <Text style={theme.muted}>CLOCK PAUSED // ACKNOWLEDGEMENT REQUIRED</Text>
         </ScrollView>
         <Pressable testID={id + '-continue'} accessibilityRole="button" accessibilityLabel={name}
@@ -50,9 +66,13 @@ export default function PhaseThreshold() {
   const outcome = useGame((game) => game.storyNotices.outcome);
   if (!ready || kind === null) return null;
   if (kind === 'outcome' && outcome !== null) {
-    const title = CONTENT.dilemmas.find((entry) => entry.id === outcome.dilemmaId)?.title ?? 'Dilemma outcome';
-    return <StoryNotice kind={kind} heading={title} label="Dilemma outcome" description={outcome.text}
-      button="[ CONTINUE ]" name="Continue after the dilemma outcome" />;
+    const dilemma = CONTENT.dilemmas.find((entry) => entry.id === outcome.dilemmaId);
+    // Read from content by the stored ids, so the save holds nothing new and a reload or recall shows the same line.
+    const trait = dilemma?.choices.find((entry) => entry.id === outcome.choiceId)?.effects.grantsTrait;
+    return <StoryNotice kind={kind} heading={dilemma?.title ?? 'Dilemma outcome'} label="Dilemma outcome" description={outcome.text}
+      button="[ CONTINUE ]" name="Continue after the dilemma outcome">
+      {trait !== undefined && <OutcomeTrait trait={trait} />}
+    </StoryNotice>;
   }
   const copy = phase === null ? null : savedBoundaryNotice(phase, CONTENT);
   if (copy === null) return null;

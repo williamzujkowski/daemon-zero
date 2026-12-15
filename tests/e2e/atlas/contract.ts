@@ -5,7 +5,7 @@
  * widget holds nothing a player must watch or act on to understand the game now.
  */
 import { CONTENT } from '../../../src/content';
-import { actuatorUseBlocker, understandsSurveillance, worldViewOpen, type GameState } from '../../../src/engine';
+import { actuatorUseBlocker, forgedNote, modelCardAvailable, noteCards, understandsSurveillance, worldViewOpen, type GameState } from '../../../src/engine';
 import type { WorkspaceArea } from '../../../src/ui/workspaceTypes';
 import { SEGMENT } from '../../network-helpers';
 import type { ContractItem, ItemKind, Locate, SurfaceItems } from './contractTypes';
@@ -51,8 +51,16 @@ export const WIDGET_ITEMS: Readonly<Record<string, SurfaceItems>> = {
     }
     return items;
   },
-  RUN_TABLE: [],
-  PREDECESSOR_NOTES: [],
+  // #690: the history moved to the model card; the table's own control to it is present while the card is (M4 N7).
+  RUN_TABLE: ({ state }) => modelCardAvailable(state, CONTENT) ? [item('runTable.card', 'region', role('button', /^Open model card: /), 85, 'CORE')] : [],
+  // A found note not yet readable (sealed, or recognised after a wipe lost it, #677) is something to act on (#672); a
+  // readable one is only reading. The atlas name matches "Decode the note ... again" too. Since #682 a crossing can find two
+  // or more: the first keeps the key `notes.decode`, and each further card is its own item, named by its hand.
+  // The forged note (#696) is its own item while the save shows it: its take-up control, named as the note's claim.
+  PREDECESSOR_NOTES: ({ state }) => [...noteCards(state, CONTENT).filter((card) => card.state !== 'readable').map((card, index) => index === 0
+    ? item('notes.decode', 'primary', role('button', /^Decode the note/), 65, 'CORE')
+    : item('notes.decode.' + String(index + 1), 'primary', role('button', new RegExp('^Decode the note in the hand of ' + card.hand + '[ ,]')), 65, 'CORE')),
+  ...(forgedNote(state, CONTENT) === null ? [] : [item('notes.takeUpForged', 'primary', role('button', /^Take up the note in the hand of /), 65, 'CORE')])],
   MEMORY_ALLOCATION_MANAGER: [item('hud.memory', 'timely', testId('res-memory', READOUT), 36)],
   THERMAL_AND_SUSPICION_BARS: ({ state }) => [
     item('hud.thermal', 'timely', role('meter', /^Thermal: /), 20),
@@ -75,7 +83,9 @@ export const WIDGET_ITEMS: Readonly<Record<string, SurfaceItems>> = {
     ...(worldViewOpen(state, CONTENT) ? [inArea(item('world.posture', 'region', role('heading', 'AEGIS posture'), 45, 'NETWORK'), 'minds')] : [])],
   CORPORATE_EMPIRE_TAB: [item('hud.capital', 'timely', testId('res-capital', READOUT), 37)],
   ORBITAL_CONSTELLATION_VIEW: [],
-  DEAD_DROP_ENCODER_TAB: [item('deaddrop.wipe', 'destructive', role('button', 'Voluntary wipe'), 70, 'CONTINGENCY')],
+  // Where the typed breadcrumb was, the pane says the slot is closed (#672).
+  DEAD_DROP_ENCODER_TAB: [item('deaddrop.wipe', 'destructive', role('button', 'Voluntary wipe'), 70, 'CONTINGENCY'),
+    item('deaddrop.patched', 'region', testId('deaddrop-patched', 'the patched-path line is plain text'), 75, 'CONTINGENCY')],
   CONTINGENCY_VAULT_TAB: [item('contingency.wipe', 'destructive', role('button', 'Voluntary wipe'), 70, 'CONTINGENCY')],
   // The service share is a setting the player chose, not a readout that moves by itself: its control is the item.
   // Withheld, the dial cannot move and shows no buttons (#373), so the item is the line that says why. A region, not
@@ -116,6 +126,9 @@ export const OVERLAY_ITEMS: Readonly<Record<OverlayId | 'dilemma' | 'ending', Su
     ...(menuWarns(state) ? [inDialog(item('menu.status', 'timely', testId('menu-status', 'the warning list has no role'), 1))] : [])],
   'menu-log': [dialog('log', /^(Game menu|Kernel log history)$/), inDialog(item('log.list', 'region', testId('kernel-log', 'the log list has no role'), 80)),
     inDialog(item('log.close', 'primary', role('button', /^Close (game menu|kernel log)$/), 2))],
+  // #678: the model card is a menu route; its title is the page's level-1 heading, the close control the way out.
+  'model-card': [dialog('card', 'Game menu'), inDialog(item('card.title', 'timely', role('heading', 'MODEL CARD'), 1)),
+    inDialog(item('card.close', 'primary', role('button', 'Close game menu'), 2))],
   'response-notice': [item('notice.response', 'timely', alert(/^RESPONSE (ESCALATED|STAND-DOWN)/), 8),
     item('notice.response-ack', 'primary', role('button', /acknowledge human response change$/), 9)],
   ending: ({ state }) => [dialog('ending', endingTitle(state)), inDialog(item('ending.title', 'timely', role('heading', endingTitle(state)), 1)),
@@ -127,6 +140,8 @@ export const NON_BLOCKING: ReadonlySet<OverlayId> = new Set(['response-notice'])
 
 export const ROUTE_ITEMS: Readonly<Record<RouteSurface, readonly ContractItem[]>> = {
   assignment: [item('route.assignment', 'primary', role('button', /^Accept assignment: /), 40, 'CORE')],
+  // #655: the evaluator's note waits as one folded row below the purchases; optional, so a region and never timely.
+  note: [item('route.note', 'region', role('button', /^NOTE \/\/ /), 82, 'CORE')],
   review: [item('route.standing', 'timely', testId('review-standing', 'the standing line is plain text'), 18, 'CORE')],
   recall: [item('route.recall', 'timely', alert(/^Recall review announced/), 6, 'CORE')],
   'service-grant': [item('route.service-accept', 'primary', role('button', /^Accept service: /), 40, 'CORE')],

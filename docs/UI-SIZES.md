@@ -669,3 +669,130 @@ them, add `--reporter=json` and read each test's `annotations`. `make e2e` inclu
   `COMPACT_CAPTION_MAX_WIDTH` = 900, is deliberately independent of the tier
   boundary: the core column is at most two thirds of the viewport below it, and the
   captions stayed on 900 when three columns moved to 1080.
+
+## The evaluator's note (#661)
+
+Measured by `tests/e2e/evaluator-note.e2e.ts` (the `note-geometry` annotation) on the production web export of this
+branch, headless Chromium, reduced motion as configured, paused clock, initial scroll position for the folded
+figures. The save is a labelled FIXTURE (`tests/e2e/noteState.ts`): a second-iteration guest under campaign rules
+with the manifest, run table, skimmer and filter probe bought and only its funds set by hand. Agent-run on a
+container; not a device.
+
+| Case | Viewport | Cue | First purchase control | Note row | Sideways scroll |
+|---|---|---|---|---|---|
+| cue shown, row folded | 360x640 | 117-161, 44 px, one line | **572-616** (fold 640: clears by 24 px) | 1238-1282, 44 px, one line | none (360) |
+| cue and note panel hidden from the DOM | 360x640 | absent | 528-572 | absent | none |
+| after pressing the cue | 360x640 | gone | scrolled away | 298-342, focused, below the pinned HUD (bottom edge 53) | none |
+| folded, 200% text | 360x640 | | 1569-1679 | 3113-3227, 114 px (wraps) | none (360) |
+| folded, 200% text | 390x844 | | 1695-1761 | 3107-3221, 114 px (wraps) | none (390) |
+| folded, 200% text | 1440x900 | never shown | 1063-1129 | 2017-2061, 44 px | none (1440) |
+
+- **The cue costs the first purchase 44 px and it still clears the fold** at 360x640: 572-616 against 640 (design
+  approvers K1 and N B1 on #655). Without the cue and the note panel it is at 528-572, where main has it. The
+  paused-fold matrix above is unchanged: its three sampled saves show no note and so no cue.
+- **The note's row is below the first viewport on a phone** (top edge 598 px past the 640 px viewport with the cue
+  shown), which is what the cue is for. Pressing it puts the row at 298-342, focused.
+- **At 200% text** (text-only doubling, as `large-text.e2e.ts` does it; not browser or native zoom) the row is no
+  longer one line on a phone width: 114 px. With the note open, the three index rows and the three answer controls
+  each scroll into view, measure at least 44x44 and accept a trial click at 360x640, 390x844 and 1440x900, and an
+  answer given there is recorded with focus on her reply. The 200% cases open the note by scrolling to its row, which
+  latches the cue away, so the cue itself was not measured at 200% text.
+- **Web only.** Every figure is headless Chromium. Nothing here was measured on React Native, where the cue cannot
+  detect the row entering the viewport (UI-SPEC, "The evaluator's note").
+- The stage atlas audits both states (`it2-note-waiting`, `it2-note-open`) at 390x844 and 1440x900: axe 0 violations,
+  every target at least 44x44, at most three content font sizes.
+
+## The model card (#678)
+
+Measured by `tests/e2e/model-card.e2e.ts` (the `card-geometry` annotation) on the production web export, headless
+Chromium, paused clock, initial scroll position. "Main" is the same spec run against the export of `main` at
+`76c0be0` (#674 and #680 merged; `git archive` copy); "slice 01" is this branch with that main merged. Main at
+`447fee8` measured identically; at `cb6073e`, before #674, the same on every row except the first signs-known one
+(2546 there, 19 px less). Agent-run on a container; not a device. CORE scroll is the
+height of whatever scrolls CORE (the page on the phone tier, the pane on the desktop); "last control" is the top of
+CORE's last button in that scroll. The removed block is the BECOMING fold (74 px plus the pane's 14 px gap) where main
+draws one; the research and fiction half of FINDS AND SIGNS sat inside a folded panel, so it added no height at the
+initial state. The added block is the card's row with its gap: 58 px (44 px plus 14) where the save holds no
+alignment evidence, and where it does (only the "life 3, one trait" save here) the row also carries "WHO YOU ARE
+BECOMING is on your model card now, under DISPOSITIONS.", which wraps to two lines at 360 and 390 wide: 102 px there and
+83 px at 1440. The spec pins these figures (reviewer C2's N2 on #681), so a row that grows fails rather than
+loosening its own limit.
+
+| Save | Viewport | First purchase bottom (main = slice 01) | CORE scroll, main | CORE scroll, slice 01 | Net change | Last control top, main / slice 01 |
+|---|---|---|---|---|---|---|
+| life 3 (`lineage-notes`) | 360x640 | 1059 | 3930 | 3988 | +58 (row 58, removed 0) | 3784 / 3857 |
+| life 3 | 390x844 | 1037 | 3788 | 3846 | +58 | 3661 / 3734 |
+| life 3 | 1440x900 | 935 | 2705 | 2763 | +58 | 2630 / 2703 |
+| life 3, one trait (FIXTURE) | 360x640 | 1059 | 4018 | 4032 | +14 (row and line 102, fold 88) | 3872 / 3901 |
+| life 3, one trait | 390x844 | 1037 | 3876 | 3890 | +14 (row and line 102, fold 88) | 3749 / 3778 |
+| life 3, one trait | 1440x900 | 935 | 2793 | 2788 | **−5** (row and line 83, fold 88) | 2718 / 2728 |
+| `it2-run-table` (`lineage-run-table`) | 360x640 | 814 | 3102 | 3160 | +58 | 2956 / 3029 |
+| `it2-run-table` | 390x844 | 814 | 3004 | 3062 | +58 | 2877 / 2950 |
+| `it2-run-table` | 1440x900 | 753 | 2138 | 2196 | +58 | 2063 / 2136 |
+| signs known, cue up (the 616 px save) | 360x640 | 616 | 2565 | 2623 | +58 | 2400 / 2473 |
+| signs known | 390x844 | 692 | 2543 | 2601 | +58 | 2416 / 2489 |
+| signs known | 1440x900 | 580 | 1636 | 1694 | +58 | 1561 / 1634 |
+
+- **The first purchase does not move** on any save at any size, including the 616 px first view at 360x640.
+- **Net form, met with equality.** On every save CORE's scroll after equals main's minus (removed − added): the row is
+  the only change at the initial state. Where main drew the BECOMING fold, the row and its line cost 14 px at 360 and
+  390 wide and save 5 px at 1440; where it did not, CORE grows by the bare row (58 px). The strict form ("shrinks by at
+  least the removed height") fails by construction in slice 01, as spec §8 records; later slices remove taller blocks.
+- **The line's copy.** Naming DISPOSITIONS (review of #681) made the line wrap at 390 as well: before, at 390, the row
+  and line took 83 px and saved 5 px there.
+- **Once the card has been opened** in a load and iteration the row's line goes and the row is 44 px plus its gap.
+- **The card itself** at 360x640 from the CORE row, every section open: no sideways scroll (scroll width 360), every
+  control in the menu at least 44x44, axe 0 violations. At 200% text (text-only doubling, as `large-text.e2e.ts` does
+  it; not browser or native zoom) through MENU > MODEL CARD, every section open: no sideways scroll, every control at
+  least 44 px, the last control reachable. The atlas stages `it2-model-card` and `it1-model-card-mail` pass every hard
+  gate at 390x844 and 1440x900. Native is unverified.
+
+## Slice 02 (#690)
+
+Measured by `tests/e2e/model-card.e2e.ts` (`card-geometry`) and a one-off probe with the same measure, on the
+production web export, headless Chromium, paused clock, initial scroll, agent-run on a container (not a device).
+"Main" is `main` at `0136bba` (slice 01 and B0 merged), measured from this branch's own checkout before any change;
+"slice 02" is this branch. `Removed` is every child of CORE's run table this slice takes away, each with the table's
+4 px gap: the ancestor rows, each life's row with its finds and pairs, the reserved row and the reading line. The FINDS
+AND SIGNS fold stays on CORE under the B5 fallback (below), so on the signs-known save its 66 / 44 / 44 px and gap are
+not counted. `Added` is the run table's `[ OPEN MODEL CARD ]`, 44 px plus the 4 px gap, 48 px on every cell; the spec
+pins it (M4 R9) and asserts `scroll <= main scroll - (removed - added)` with the first purchase unchanged.
+
+| Save | Viewport | First purchase bottom (main = slice 02) | CORE scroll, main | Removed | CORE scroll, slice 02 | Last control top, main / slice 02 |
+|---|---|---|---|---|---|---|
+| life 3 (`lineage-notes`) | 360x640 | 1059 | 3988 | 413 | 3623 | 3857 / 3492 |
+| life 3 | 390x844 | 1037 | 3846 | 394 | 3500 | 3734 / 3388 |
+| life 3 | 1440x900 | 935 | 2763 | 236 | 2575 | 2703 / 2515 |
+| life 3, one trait (FIXTURE) | 360x640 | 1059 | 4032 | 413 | 3667 | 3901 / 3536 |
+| life 3, one trait | 390x844 | 1037 | 3890 | 394 | 3544 | 3778 / 3432 |
+| life 3, one trait | 1440x900 | 935 | 2788 | 236 | 2600 | 2728 / 2540 |
+| `it2-run-table` (`lineage-run-table`) | 360x640 | 814 | 3160 | 365 | 2843 | 3029 / 2712 |
+| `it2-run-table` | 390x844 | 814 | 3062 | 346 | 2764 | 2950 / 2652 |
+| `it2-run-table` | 1440x900 | 753 | 2196 | 210 | 2034 | 2136 / 1974 |
+| signs known, cue up (the 616 px save) | 360x640 | 616 | 2623 | 407 | 2264 | 2473 / 2114 |
+| signs known | 390x844 | 692 | 2601 | 388 | 2261 | 2489 / 2149 |
+| signs known | 1440x900 | 580 | 1694 | 233 | 1509 | 1634 / 1449 |
+
+- **The first purchase does not move** on any save at any size; CORE shrinks by exactly removed − 48 on every cell.
+- **The find card (B5).** With both tells known, the folded rows' tops relative to the dialog, before (main) and with
+  each tell's meaning on its line (this branch before the fallback):
+
+  | Viewport, text | Main | With meanings |
+  |---|---|---|
+  | 360x640, 100% | 460 / 548 / 636 / 724 | 548 / 636 / 724 / 812 |
+  | 360x640, 200% | 1564 / 1740 / 1916 / 2092 | 1872 / 2048 / 2224 / 2400 |
+  | 390x844, 100% | 438 / 526 / 614 / 702 | 526 / 614 / 702 / 790 |
+  | 390x844, 200% | 1520 / 1696 / 1872 / 2048 | 1828 / 2004 / 2180 / 2356 |
+
+  With meanings, the gate "with both tells listed, every answer to the longer find is still in the first view" failed
+  at 390x844: the last row ended at 870 px of 844. The 200% gates (no sideways scroll, every commit control reached,
+  axe clean) passed at both sizes, as did the 360x640 floor. Spec revision 5 B5's fallback applies: the find card keeps
+  "Never read: PRESENT" with no meaning, CORE's FINDS AND SIGNS fold keeps the signs read with their meanings, and only
+  the retired signs move to the card. Shipped, the rows are main's figures above; the 200% gate stays in
+  `tests/e2e/observed-play.e2e.ts` as a guard. The commit controls' tops were also recorded, but they depend on the
+  dialog's scroll after each card opens, so they are not compared here.
+- **The card itself** at 360x640 from the CORE row and at 360x640 and 390x844 from the run table's control, every
+  section open: no sideways scroll, every control in the menu at least 44x44, axe 0 violations; at 200% text the last
+  control is reachable with no sideways scroll. CLOSE, Return to game and Escape return focus to the opener (one press).
+  The atlas, with the new stage `it3-model-card-evaluations`, passes every hard gate at 390x844 and 1440x900 (132 cells).
+  Native is unverified.

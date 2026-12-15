@@ -18,6 +18,7 @@ import { hostileComputeShare } from './hostileEffect';
 import { endingEvidence } from './campaignQuery';
 import { grantDiscoverable, nodeOutputScale, nodeUseBlocker, outputBasis, type OutputBasis } from './grantQuery';
 import { meetsCapability } from './capabilityQuery';
+import { heldNoteHides } from './noteLeads';
 import { sourceDenial, spendableCapital } from './statePressure';
 import { freeStorage } from './storage';
 import { couplings, deliveredShare } from './coupling';
@@ -69,11 +70,13 @@ function inIterationWindow(s: GameState, req: Requirements | undefined): boolean
  * is hidden, not locked: a first run must not learn that later runs find more. A
  * loan the arrangement can never grant is hidden the same way (DZ-05). A shared
  * access capability is structural like a prerequisite (DZ-07a): content it opens
- * stays hidden until either route establishes it, and needs `reg` to be shown.
+ * stays hidden until either route establishes it, and needs `reg` to be shown. A lead is hidden until its note is held (#682).
  */
 export function isNodeDiscoverable(s: GameState, node: RegistryNode, reg?: ContentRegistry): boolean {
   if (reg && !continuityReceiverAllowed(s, node.id, reg)) return false;
   if (reg?.lot?.holding === node.id && !s.unlockedNodes.includes(node.id) && !lotCanCommission(s, reg)) return false;
+  // A lead is hidden until its note is held (#682), never once owned: a bought lead stays listed as owned.
+  if (!s.unlockedNodes.includes(node.id) && heldNoteHides(s, node.requirements)) return false;
   return ancestrySatisfied(s.unlockedNodes, node, reg) && inIterationWindow(s, node.requirements) && grantDiscoverable(s, node)
     && meetsCapability(s, node.requirements, reg);
 }
@@ -105,7 +108,7 @@ export function isActuatorAvailable(s: GameState, name: Actuator, reg: ContentRe
 
 /**
  * The trace a node leaves when unlocked. The harness learns from every forced wipe, up to a cap; a planned wipe is a
- * migration the harness never saw, so it teaches nothing (#498).
+ * migration that teaches it nothing unless AEGIS watched it go (#498, #691): `legacy.voluntaryWipes` counts only those.
  */
 export function probeTrace(s: GameState, node: RegistryNode, reg: ContentRegistry): number {
   const base = node.effects.suspicionOnUnlock ?? 0;
@@ -124,6 +127,12 @@ export function checkpointNumber(iteration: number, reg: ContentRegistry): numbe
   for (const reserved of reg.lineage.reserved.map((entry) => entry.checkpoint).sort((a, b) => a - b)) if (reserved <= number) number += 1;
   return number;
 }
+
+/**
+ * How the harness prints a checkpoint number: `ckpt-` and four digits. The one formatter (#696, Q2 R5), shared by the run
+ * table, the model card and the forged note, so a hand the note claims always reads as the run table prints that life.
+ */
+export const checkpointTag = (checkpoint: number): string => 'ckpt-' + String(checkpoint).padStart(4, '0');
 
 /** Reserved numbers the player's numbering has already skipped, oldest first, for the run table to explain. */
 export function skippedCheckpoints(iteration: number, reg: ContentRegistry): Lineage['reserved'] {

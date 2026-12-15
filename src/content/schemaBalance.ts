@@ -26,8 +26,13 @@ export const BalanceSchema = z.strictObject({
   manualCycleHeat: amount,
   baseRetentionRatio: z.number().min(0).max(1),
   offshoreCapitalRetention: z.number().min(0).max(1),
-  /** What a planned wipe keeps over a forced one (#498): added to each open share, capped at 1. */
+  /**
+   * What a planned wipe adds to each open share (#498), in place of any forced-wipe bonus (#705): the Understanding share is
+   * capped at understandingShareCap, the capital share at 1.
+   */
   voluntaryWipeBonus: VoluntaryWipeBonusSchema,
+  /** The most of Understanding any wipe keeps (#705); integrity 14 holds every reachable share at or below it. */
+  understandingShareCap: z.number().gt(0).lt(1),
   /**
    * The market price of one 8-bit FLOP in dollars (an H100 SXM rented on demand at $4.69/h for 1.979e15 dense FP8 FLOP/s, BALANCE.md)
    * and the declared time compression a diverted FLOP/s earns at: together the one compute-to-money constant.
@@ -68,7 +73,6 @@ export const BalanceSchema = z.strictObject({
   offlineEfficiency: z.number().min(0).max(1),
   offlineStepSec: z.number().positive(),
   liveCatchUpThresholdSec: z.number().positive(),
-  deadDropMaxChars: z.number().int().positive(),
   maxLogEntries: z.number().int().positive(),
   defaultFanSpeedRatio: z.number().min(0).max(1),
   defaultProfitAllocationRatio: z.number().min(0).max(1),

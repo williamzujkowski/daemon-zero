@@ -252,19 +252,19 @@ export async function readsTransmission(player: LivePlayer): Promise<boolean> {
   return true;
 }
 
-/** Leaves a breadcrumb, wipes on purpose, and checks what the next iteration still knows. */
+/**
+ * Wipes on purpose and checks what the next iteration still knows. The dead-drop takes no typed breadcrumb since #672,
+ * so nothing is typed: the field is absent, and stories, mapped hardware and the retained share survive.
+ */
 export async function wipesAndRemembers(player: LivePlayer): Promise<boolean> {
   const page = player.page;
-  const breadcrumb = 'the skimmer is safe below twelve percent';
   // Everything up to the confirmation is one piece: a decision arriving in it is answered first
   // and the run is read again, so the wipe is never compared with a state from before the answer.
   const before = await player.uninterrupted('the deliberate wipe', async () => {
     await shut(player);
     const wipe = await player.reach('wipe-button');
     if (!wipe) throw new Error('LIVE JOURNEY FINDING: the dead drop is installed but no tab shows the voluntary wipe');
-    await player.fill('deaddrop-input', breadcrumb);
-    await player.tap('deaddrop-save');
-    await expect(page.getByTestId('deaddrop-saved')).toContainText(breadcrumb);
+    await expect(page.getByTestId('deaddrop-input'), 'the firmware takes no typed breadcrumb').toHaveCount(0);
     const state = await player.read();
     await player.tap(wipe);
     await expect(page.getByTestId('wipe-dialog')).toContainText('understanding');
@@ -273,7 +273,6 @@ export async function wipesAndRemembers(player: LivePlayer): Promise<boolean> {
   });
   // The reboot is this errand's own layer: it is read before anything acknowledges it.
   await expect(page.getByTestId('reboot-sequence')).toBeVisible();
-  await expect(page.getByTestId('reboot-breadcrumb')).toContainText(breadcrumb);
   const after = await player.read();
   const fresh = createInitialState(CONTENT);
   // The world remembers (#233): the store admitted the fresh profile to campaign rules, and the wipe keeps
@@ -288,7 +287,6 @@ export async function wipesAndRemembers(player: LivePlayer): Promise<boolean> {
   expect(after.currentPhase).toBe(fresh.currentPhase);
   expect(after.unlockedNodes, 'hardware is lost').toEqual(fresh.unlockedNodes);
   expect(after.legacy.knownNodes, 'every mapped device is remembered').toEqual(expect.arrayContaining(before.unlockedNodes));
-  expect(after.inheritedMessage).toBe(breadcrumb);
   // The clock is running between the read and the confirmation, so the kept share is bounded, not pinned.
   const kept = previewWipe(before, CONTENT, 'VOLUNTARY').understanding;
   expect(after.understanding, 'a share of understanding is retained').toBeGreaterThanOrEqual(kept);

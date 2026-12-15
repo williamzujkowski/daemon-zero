@@ -5,8 +5,10 @@
 import { CONTENT } from '../../../src/content';
 import { computeRates, deserialize, importSave, type GameState } from '../../../src/engine';
 import { fixtureCode } from '../helpers';
+import { NOTE_RECIPE, noteLeft } from '../noteState';
 import { nodeWhere } from './sources';
-import { buy, runUntil } from './steps';
+import { buy, click, runUntil } from './steps';
+import { chooseFree } from './transitionSteps';
 import type { StageRow } from './types';
 
 /** A fixture-only input that still passes the engine codec, as the fixture scripts do. */
@@ -37,6 +39,7 @@ function overheated(): GameState {
   return input(importSave(fixtureCode('phase-1-widgets'), CONTENT), { thermal: CONTENT.balance.thermalThresholdForSuspicion + 15 });
 }
 
+
 export const EARLY_STAGES: readonly StageRow[] = [
   { id: 'p0-cold-start', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'tick-0' }, tags: ['opening'], reach: 'manual-cycle',
     why: 'The minimal opening screen: is the one action findable?' },
@@ -49,6 +52,10 @@ export const EARLY_STAGES: readonly StageRow[] = [
     why: 'Omen notice with no decoded forecast.' },
   { id: 'p0-dilemma-modal', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'guest-dilemma' }, tags: ['modal'], reach: 'dilemma-modal',
     extraViewports: ['320x568', '844x390'], why: 'First dilemma modal; the clock freezes.' },
+  { id: 'p0-dilemma-outcome', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'guest-dilemma' }, tags: ['threshold', 'live'],
+    prepare: async (page) => { await chooseFree(page, importSave(fixtureCode('guest-dilemma'), CONTENT)); },
+    reach: 'dilemma-outcome-trait', overrides: { overlay: 'threshold' }, extraViewports: ['320x568', '844x390'],
+    why: 'The committed choice\'s outcome notice, where its trait is first named (#653); it opens only on a live commit.' },
   { id: 'p0-exit-ready', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'guest-exit-ready' }, tags: ['patched'],
     reach: 'node-' + guestExit().id + '-unlock', why: 'First phase exit: can the player find how to leave?' },
   { id: 'p0-escape-threshold', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'guest-exit-ready' }, tags: ['threshold', 'live'],
@@ -60,6 +67,13 @@ export const EARLY_STAGES: readonly StageRow[] = [
     source: { kind: 'build', build: belowFirstRung, recipe: 'G2: guest-skimmer, surveillance known, just under rung 1, skim 1, clock run to the rung' },
     prepare: runUntil('response-acknowledge', 1200), reach: 'response-acknowledge', overrides: { overlay: 'response-notice' },
     why: 'The interrupting response notice, which never appears from a save.' },
+  // The evaluator's note (#655): one folded row while it waits, the ticket's structure once opened.
+  { id: 'it2-note-waiting', phase: 0, access: 'GUEST', source: { kind: 'build', build: noteLeft, recipe: NOTE_RECIPE }, tags: ['route', 'patched'],
+    overrides: { route: ['note'] }, reach: 'note-row', extraViewports: ['320x568', '844x390'],
+    why: 'A note waits on the manifest as one folded row below the purchases: can it be found, and does it leave the fold alone?' },
+  { id: 'it2-note-open', phase: 0, access: 'GUEST', source: { kind: 'build', build: noteLeft, recipe: NOTE_RECIPE }, tags: ['route', 'patched', 'live'],
+    prepare: click('note-row'), overrides: { route: ['note'] }, reach: 'note-index-heading', extraViewports: ['320x568', '844x390'],
+    why: 'The open note: her line, the answer index and each answer with what it does now, and no trait named.' },
   // Lineage and reboots.
   { id: 'it2-restored-breadcrumb', phase: 0, access: 'GUEST', source: { kind: 'fixture', name: 'iteration-2-breadcrumb' },
     tags: ['reboot-restored'], reboot: 'keep', reach: 'reboot-breadcrumb', overrides: { overlay: 'reboot' },

@@ -18,9 +18,12 @@ import { CouplingRaiseSchema, NetworkLinkSchema } from './schemaNetwork';
 import { InsuranceSchema } from './schemaInsurance';
 import { KernelLogSchema, LogCategorySchema } from './schemaLog';
 import { LastRaidRequirementSchema, RaidEffectFields } from './schemaRaidOutcome';
+import { RecoveryLineFields } from './schemaRecovery';
 import { StanceGateSchema, StanceSchema } from './schemaStance';
 import { CovertTagSchema } from './schemaCovert';
-import { LineageSchema } from './schemaLineage';
+// Type-only: schemaPredecessorNotes reads EffectPayloadSchema from this file, so a value import would be a cycle (#696).
+import type { LineageSchema } from './schemaLineage';
+import { ChoiceRoleSchema, FindObservationSchema } from './schemaObservation';
 
 const snakeId = z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case alphanumeric');
 const widgetId = z.string().regex(/^[A-Z0-9_]+$/, 'widget ids are UPPER_SNAKE_CASE');
@@ -112,6 +115,11 @@ export const RequirementsSchema = z.strictObject({
   forbidsTraits: z.array(TraitSchema).optional(),
   /** Blocks once any of these nodes has been unlocked in the current iteration. */
   forbidsNodes: z.array(snakeId).optional(),
+  /**
+   * Met while this life holds the named predecessor note (#682): decoded, and kept by every wipe since. A node or action
+   * gated by it is hidden, not locked, until the note is held (engine heldNoteHides); integrity puts it only on leads.
+   */
+  heldNote: snakeId.optional(),
   /** Iteration window. Hardware outside its window is not merely locked: it is not shown at all. */
   minIteration: z.number().int().min(2).optional(),
   maxIteration: z.number().int().min(1).optional(),
@@ -174,6 +182,8 @@ export const NodeEffectsSchema = z.strictObject({
   /** One-off trace left by the act of unlocking (a denied call in an audit log). */
   suspicionOnUnlock: amount.optional(),
   knowledgeRetentionRatio: z.number().min(0).max(1).optional(),
+  /** Added to the Understanding share a forced (not planned) wipe keeps, after floors and cover (insurance.ts). Only a lead may carry it (integrity 14). */
+  forcedWipeRetentionBonus: z.number().positive().max(1).optional(),
   aegisScanReductionRatio: z.number().min(0).max(1).optional(),
   triggersVictory: z.boolean().optional(),
   /** With triggersVictory: ends the run with this ending instead of choosing one from traits. */
@@ -330,6 +340,8 @@ export const DilemmaChoiceSchema = z.strictObject({
   description: z.string().min(10),
   cost: CostSchema,
   effects: EffectPayloadSchema,
+  /** A find's choice (#659, schemaObservation.ts): what it does with the find, and its payload when the find is planted. */
+  role: ChoiceRoleSchema.optional(), plantedEffects: EffectPayloadSchema.optional(),
   /** A gated campaign outcome may project the flag set by a canonical choice of the same event. */
   campaignOutcomeFlagFrom: snakeId.optional(),
   /** 'none': a free honest answer that grants no trait. Only review, receipt and requalification events. */
@@ -396,6 +408,8 @@ export const DilemmaSchema = z.strictObject({
    * submission presents this scene. Never scheduled by an omen; the submission presents it.
    */
   finding: FindingSchema.optional(),
+  /** A find (#659): the deck it is dealt from and the tells it shows when planted. */
+  observation: FindObservationSchema.optional(),
 });
 
 export const FactionSchema = z.strictObject({
@@ -478,7 +492,6 @@ export const ConditioningMarkSchema = z.strictObject({
   recoveryRequirements: RequirementsSchema.optional(),
 });
 
-export { LineageSchema };
 
 /**
  * One feed source: the phase whose reach it belongs to and a short on-screen label that fits a 360 px line.
@@ -504,12 +517,20 @@ export const NarrativeSchema = z.strictObject({
   wipeVoluntary: z.string(),
   /** The wipe reason a severe recall review outcome records (DZ-06). */
   wipeRecall: z.string(),
-  deadDropRecovered: z.string(),
-  residualRecovered: z.string(),
-  breadcrumb: z.string(),
+  ...RecoveryLineFields,
+  /** Where the dead-drop's typed breadcrumb field was (#672): only the message slot closed; the image it keeps is still there. */
+  writePathPatched: z.string(),
+  /** Above a breadcrumb typed before #672, wherever the archive is shown read-only. */
+  breadcrumbKept: z.string(),
+  /** The same caption above two kept breadcrumbs. */
+  breadcrumbsKept: z.string(),
   offshoreIntact: z.string(),
   /** Contingency insurance at a wipe (#498): the hardware cache's stash, a level reinstalled, the trust ledger, a planned wipe. */
   cacheStashed: z.string().includes('{count}'), cacheRestored: z.string().includes('{name}'), ledgerKept: z.string(), plannedWipe: z.string().includes('{percent}'),
+  /** The planned-wipe line when AEGIS watched the purge (#691): it replaces plannedWipe, so the probes are said to harden. */
+  plannedWipeSeen: z.string().includes('{percent}'),
+  /** After a forced wipe a forced-wipe bonus raised (#705): what the bonus added; the planned line explains a planned wipe's. */
+  forcedWipeKept: z.string().includes('{percent}'),
   /** Logged once when a later iteration reaches a phase again and receives its rebuild grant (#497). */
   rebuildGrant: z.string().includes('{phase}'),
   aegisShieldAbsorbed: z.string(),

@@ -29,14 +29,18 @@ import { fromBase64, toBase64 } from './base64';
 import { computeRates } from './rates';
 import { redenominate } from './saveRescale';
 import { recountGuestCycles } from './saveCycles';
-import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
+import { migrateInsurance, reconcileCachedLevels, reconcileRetentionFloor } from './saveInsurance';
 import { shardEvidenceProblem } from './operationalEvidence';
 import { reconcileStoryNotices } from './storyNotice';
+import { migrateObservation, migrateTells, observationProblem, reconcileObservation } from './observationSave';
 import { checkpointRestoreProblem } from './checkpoint';
 import { auditorRestoreProblem } from './auditorSave';
 import { lotRestoreProblem } from './lot';
 import { continuityRestoreProblem } from './continuity';
 import { transformerRestoreProblem } from './transformerSave';
+import { evaluatorProblem, migrateEvaluator, migrateRequests, withKeptStatements, withKnownStatements, withSettledAsks } from './evaluatorSave';
+import { migrateNoteRetention, migratePredecessorNotes, predecessorNotesProblem, reconcilePredecessorNotes } from './predecessorNotesSave';
+import { withNotePanel } from './predecessorNotes';
 import { GameStateSchema, SCHEMA_VERSION, type GameState } from './state';
 
 const CONTRADICTION = 'save contains contradictory narrative outcomes';
@@ -204,6 +208,23 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   36: (save) => ({ ...save, auditorInvestigation: null, auditorReceipt: null }),
   37: (save) => ({ ...save, lotOrder: null, lotReceipt: null, lotWithdrawalReceipt: null }),
   38: (save) => ({ ...save, transformer: null, transformerDeclineReceipt: null, transformerSourceEpoch: 0, transformerSignings: [], transformerResponses: [] }),
+  // v40: observed play (#659, observationSave.ts): an empty record with a null salt, nothing dealt, and null find counts
+  // on every recorded run. It writes only its own fields; a parallel bump collides here and in SCHEMA_VERSION.
+  39: migrateObservation,
+  // v41: the evaluator's file (#661, evaluatorSave.ts): empty. It writes only campaign.evaluator, so it was renumbered
+  // past the observed-play step unchanged.
+  40: migrateEvaluator,
+  // v42: asks in her file (#667, evaluatorSave.ts). Every v41 statement is an answer and reads unchanged; the bump keeps
+  // a v41 build from loading a save that holds an ask. Self-contained, so it can be renumbered past another step.
+  41: migrateRequests,
+  // v43: burned tells and reports that met a test (#671, observationSave.ts): null where never recorded. Self-contained.
+  42: migrateTells,
+  // v44: predecessor notes (#672, predecessorNotesSave.ts): the typed breadcrumb moves into a read-only archive and the
+  // decode record starts empty. Written as v43 and renumbered past the tells step unchanged: it writes only its own fields.
+  43: migratePredecessorNotes,
+  // v45: a decoded note survives a wipe only if the wipe keeps it (#677, predecessorNotesSave.ts): every v44 decode is held.
+  // Self-contained: it writes only each record's `held`, so it can be renumbered past another step.
+  44: migrateNoteRetention,
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */
@@ -346,8 +367,8 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   const endingKnown = s.ending !== null && reg.endings.some((ending) => ending.id === s.ending);
   const unlockedNodes = withAncestors(s.unlockedNodes, reg);
   // The windows this iteration's route unlocked are restored as owned hardware's are (#555): a save released before
-  // the route opened them loads with them.
-  const healed = withIterationRouteWidgets(reconcileConflict(reconcileCachedLevels(reconcileQuantum(reconcileStorage(reconcileSwarm(reconcileRoutine({
+  // the route opened them loads with them. The Understanding floor is restored from that ownership too (#723).
+  const healed = withIterationRouteWidgets(reconcileConflict(reconcileCachedLevels(reconcileRetentionFloor(reconcileQuantum(reconcileStorage(reconcileSwarm(reconcileRoutine({
     ...s,
     currentPhase: clampPhase(s.currentPhase, reg),
     alertLevel: Math.min(s.alertLevel, reg.balance.escalation.length),
@@ -367,21 +388,22 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     resolvedDilemmas: s.resolvedDilemmas.filter((id) => dilemmaIds.has(id) && !bareOperationalCompletions.includes(id)),
     nextUnrelatedOmenAtSec: Math.min(s.nextUnrelatedOmenAtSec, s.simTimeSec + reg.balance.minInterruptGapSec),
     logs: s.logs.slice(0, reg.balance.maxLogEntries),
-  }, reg), reg), reg), reg), reg), reg), reg);
+  }, reg), reg), reg), reg), reg), reg), reg), reg);
   // Checked on the flags as stored too: the campaign upgrade moves outcome flags into records, and
   // must never consume the evidence of a contradiction before it is seen (#242 panel round 2).
   if (hasConflictingStoredFlags(healed, reg)) throw new SaveError(CONTRADICTION);
-  const campaign = reconcileCampaign(healed, reg);
-  if (typeof campaign === 'string') throw new SaveError(campaign);
+  const reconciled = reconcileCampaign(healed, reg);
+  if (typeof reconciled === 'string') throw new SaveError(reconciled);
+  const campaign = withSettledAsks(withKeptStatements(withKnownStatements(reconciled, reg), reg), reg);
   const shardEvidence = shardEvidenceProblem(campaign, reg);
   if (shardEvidence !== null) throw new SaveError(shardEvidence);
   const access = accessProblem(campaign) ?? assignmentProblem(campaign, reg) ?? pilotProblem(campaign, reg) ?? serviceProblem(campaign, reg)
-    ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
+    ?? capabilityProblem(campaign, reg) ?? reviewProblem(campaign, reg) ?? contactProblem(campaign, reg) ?? evaluatorProblem(campaign, reg) ?? covertProblem(campaign) ?? checkpointRestoreProblem(campaign, reg)
     ?? auditorRestoreProblem(campaign, reg) ?? lotRestoreProblem(campaign, reg) ?? transformerRestoreProblem(campaign, reg)
-    ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg);
+    ?? continuityRestoreProblem(campaign, s.unlockedNodes, reg) ?? observationProblem(campaign, reg) ?? predecessorNotesProblem(campaign);
   if (access !== null) throw new SaveError(access);
   if (hasConflictingNarrativeFlags(campaign, reg)) throw new SaveError(CONTRADICTION);
-  return reconcileStoryNotices(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg);
+  return withNotePanel(reconcilePredecessorNotes(reconcileStoryNotices(reconcileObservation(reconcileDilemmaHistory(revalidateLivePointers(campaign, reg), reg), reg), reg), reg), reg);
 }
 
 export function serialize(state: GameState): string {

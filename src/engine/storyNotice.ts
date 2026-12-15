@@ -6,6 +6,7 @@ import { iterationRoute } from './accessQuery';
 import { OperatingContextSchema, RouteEventKindSchema } from './accessState';
 import type { ActionResult } from './actions';
 import { isCampaignActive } from './campaignQuery';
+import { choicePayload } from './observation';
 import { lastRaidMatches } from './raidOutcome';
 import { choiceText } from './routeCopy';
 import { thresholdCopy, type ThresholdCopy } from './contextCopy';
@@ -86,7 +87,7 @@ function resolutionStillRecorded(s: GameState, outcome: DilemmaOutcome, reg: Con
     if (battle?.named === true && !lastRaidMatches(s, battle, reg)) return false;
     if (choiceText(s, dilemma, choice, reg).logText !== outcome.text) return false;
     return s.logs.some((entry) => entry.seq === outcome.logSeq && entry.simTimeSec === s.simTimeSec &&
-      entry.category === choice.effects.logCategory && entry.text === outcome.text);
+      entry.category === choicePayload(s, dilemma.id, choice, reg).logCategory && entry.text === outcome.text);
   }
   // A severe recall replaces the source log. Its run record and exact campaign ruling still prove the choice.
   const run = s.legacy.runs.at(-1);

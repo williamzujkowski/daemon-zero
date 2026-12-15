@@ -22,8 +22,9 @@ import { LotOrderSchema, LotReceiptSchema, LotWithdrawalSchema } from './lotStat
 import { CheckpointInstallSchema, CheckpointWitnessSchema } from './checkpointState';
 import { AuditorInvestigationSchema, AuditorReceiptSchema } from './auditorState';
 import { StoryNoticesSchema } from './storyNotice';
+import { FindCountsSchema, IterationObservationSchema } from './observationState';
 
-export const SCHEMA_VERSION = 39;
+export const SCHEMA_VERSION = 45;
 
 const finite = z.number().refine(Number.isFinite, 'must be finite');
 const nonNegative = finite.refine((value) => value >= 0, 'must be >= 0');
@@ -91,6 +92,8 @@ export const RunRecordSchema = z.strictObject({
   recall: SevereRecallSchema.nullable(),
   /** What it carried into the next iteration. Null for runs recorded before v15: never reconstructed. */
   kept: RunKeptSchema.nullable(),
+  /** How its finds were answered (#659). Null for runs recorded before v40: never reconstructed. */
+  finds: FindCountsSchema.nullable(),
 });
 
 /** A cohort shares its autonomy policy and quirk; new forks inherit that policy. Fleets (#518) take the same modes. */
@@ -185,6 +188,8 @@ export const GameStateSchema = z.strictObject({
   cooldowns: z.record(z.string(), nonNegative),
 
   activeDilemmaId: z.string().nullable(),
+  /** This iteration's deals of finds (#659, observationState.ts): stored at a deck's first omen; a wipe starts it empty. */
+  observation: IterationObservationSchema,
   storyNotices: StoryNoticesSchema,
   /**
    * Counts presentations; with the iteration it forms the presentation token a choice must name
@@ -206,8 +211,6 @@ export const GameStateSchema = z.strictObject({
    * free, once its track's requirements hold (systems/cacheRestore.ts). Empty without a cache.
    */
   cachedLevels: z.record(z.string(), count),
-  deadDropMessage: z.string().max(1000),
-  inheritedMessage: z.string().max(1000).nullable(),
   legacy: z.strictObject({
     wipes: count,
     traitsEver: z.array(TraitSchema),
@@ -219,9 +222,17 @@ export const GameStateSchema = z.strictObject({
     deepestPhase: count,
     /** The highest level any earlier iteration held of each track at its end (#497): levels below it are rediscovered. */
     knownLevels: z.record(z.string(), count),
-    /** Planned (VOLUNTARY) wipes (#498): the harness never saw them, so they add no probe hardening. */
+    /**
+     * Planned wipes AEGIS did not see (#498, #691): they add no probe hardening. Not derivable from `RunRecord.kind`, so no
+     * future migration may recount it from runs.
+     */
     voluntaryWipes: count,
     lastWipeCause: z.string().nullable(),
+    /**
+     * Breadcrumbs typed into the dead-drop before #672, read-only, oldest first: written only by the v44 step, kept by
+     * every wipe, cleared by Start Fresh.
+     */
+    breadcrumbs: z.array(z.string().max(1000)).max(2),
   }),
 
   rates: RatesSchema,
@@ -273,9 +284,10 @@ function defaultActuators(reg: ContentRegistry): GameState['actuators'] {
   };
 }
 
-function initialDilemmas(): Pick<GameState, 'activeDilemmaId' | 'storyNotices' | 'presentationSeq' | 'pendingDilemma' | 'resolvedDilemmas'> {
+function initialDilemmas(): Pick<GameState, 'activeDilemmaId' | 'observation' | 'storyNotices' | 'presentationSeq' | 'pendingDilemma' | 'resolvedDilemmas'> {
   return {
     activeDilemmaId: null,
+    observation: { deals: {} },
     storyNotices: { phase: null, outcome: null },
     presentationSeq: 0,
     pendingDilemma: null,
@@ -326,9 +338,7 @@ export function createInitialState(reg: ContentRegistry): GameState {
     shardCommandEvidence: {},
     conditioning: [],
     retentionRatio: b.baseRetentionRatio, cachedLevels: {},
-    deadDropMessage: '',
-    inheritedMessage: null,
-    legacy: { wipes: 0, traitsEver: [], knownNodes: [], runs: [], deepestPhase: reg.phases[0]?.phaseId ?? 0, knownLevels: {}, voluntaryWipes: 0, lastWipeCause: null },
+    legacy: { wipes: 0, traitsEver: [], knownNodes: [], runs: [], deepestPhase: reg.phases[0]?.phaseId ?? 0, knownLevels: {}, voluntaryWipes: 0, lastWipeCause: null, breadcrumbs: [] },
     rates: ZERO_RATES,
     logs,
     logSeq: logs.length,

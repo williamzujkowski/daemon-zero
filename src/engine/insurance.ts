@@ -1,17 +1,20 @@
 /**
  * What a wipe keeps (#377, #498): the one computation behind the wipe confirmation, the iteration the wipe boots and
- * the run record's `kept`. Hardware sets a floor for each share; an optional contingency investment (content's
- * `insures`) protects its class only while it runs, so suspending one to stop its upkeep also drops its cover; and a
- * planned (VOLUNTARY) wipe adds balance's bonus to each share that is open. Capital a state actor's freeze holds (#490)
+ * the run record's `kept`, and whether AEGIS watches a planned wipe (#691). Hardware sets a floor for each share; an optional contingency investment (content's
+ * `insures`) protects its class only while it runs, so suspending one to stop its upkeep also drops its cover; a
+ * planned (VOLUNTARY) wipe adds balance's bonus to each share that is open; a forced wipe adds an owned node's
+ * forced-wipe bonus to the Understanding share instead (#705); and no Understanding share passes balance's
+ * understandingShareCap. Capital a state actor's freeze holds (#490)
  * stays with the freeze: every capital share applies to the spendable balance only, cold wallet included, because the
  * frozen accounts are the ones the investigators already hold.
  */
 import type { ContentRegistry, RegistryNode } from '../content/registry';
 import type { WipeKind } from '../content/schema';
 import type { Insurance, InsuranceClass } from '../content/schemaInsurance';
+import { NoteKeeperSchema, type NoteKeeper } from '../content/schemaPredecessorNotes';
 import { isPeerLost } from './campaignQuery';
 import { hasFlag } from './query';
-import { spendableCapital } from './statePressure';
+import { aegisStrikeAt, spendableCapital } from './statePressure';
 import type { GameState } from './state';
 
 /** One owned contingency investment and whether it protects anything at a wipe now. */
@@ -25,9 +28,15 @@ export interface Cover {
 export interface WipePreview {
   understanding: number;
   capital: number;
-  breadcrumb: string | null;
-  /** The share of Understanding this wipe keeps, after any planned-wipe bonus. */
+  /** The share of Understanding this wipe keeps, after any planned-wipe or forced-wipe bonus and the cap. */
   understandingShare: number;
+  /** What a forced-wipe bonus (#705) added to that share: 0 at a planned wipe and for a life that owns no bonus node. */
+  forcedBonus: number;
+  /**
+   * How much more of Understanding a planned wipe keeps than a forced one now, whatever this wipe's kind: the planned bonus,
+   * less any forced-wipe bonus (#705). The confirmation and the planned boot line quote it, so neither overstates it.
+   */
+  plannedOverForced: number;
   /** The share of spendable capital this wipe keeps; 0 when nothing holds any. */
   capitalShare: number;
   /** Capital a freeze in force holds now (#490): it never crosses the wipe, whatever the share. */
@@ -36,10 +45,18 @@ export interface WipePreview {
   levels: Record<string, number>;
   /** Faction standing the next iteration boots with when the trust ledger runs; null when standing resets. */
   trust: Record<string, number> | null;
-  /** Whether this wipe is planned, so the planned-wipe bonus applies and the probes do not harden. */
+  /** Whether this wipe is planned, so the planned-wipe bonus applies. */
   planned: boolean;
+  /** Whether AEGIS watches this planned wipe (#691): the bonus still applies, but the probes harden as after a forced wipe. */
+  seen: boolean;
+  /** The lock, in lock points, at or above which a planned wipe is seen now: balance's share of AEGIS's strike point. */
+  seenAtLock: number;
   /** Every owned contingency investment, in content order, for the confirmation to say what each protects. */
   cover: Cover[];
+  /** The notes this life holds, in content order: all kept or all lost (#677). The wipe writes exactly this. */
+  notes: { kept: string[]; lost: string[] };
+  /** Some carrier keeps Understanding above the residual scan (#679): the pinned clue and the recovery line read this. */
+  aboveResidual: boolean;
 }
 
 /** Every owned contingency investment, in content order. */
@@ -62,11 +79,108 @@ export function isPlannedWipe(kind: WipeKind): boolean {
   return kind === 'VOLUNTARY';
 }
 
-/** The share of Understanding a wipe of `kind` keeps now: hardware's floor or running escrow, plus a planned wipe's bonus. */
-export function understandingShare(s: GameState, reg: ContentRegistry, kind: WipeKind): number {
+/** The lock at or above which a planned wipe is seen now (#691): balance's share of the strike point AEGIS holds now. */
+function seenAtLock(s: GameState, reg: ContentRegistry): number {
+  return reg.balance.voluntaryWipeBonus.seenAtLockShare * aegisStrikeAt(s, reg);
+}
+
+/**
+ * Whether AEGIS watches a wipe of `kind` now (#691): a planned wipe taken with the lock at or above the seen line. A seen
+ * wipe hardens the probes as a forced one does; a forced wipe already hardens them, so it is never "seen".
+ */
+export function wipeSeen(s: GameState, reg: ContentRegistry, kind: WipeKind): boolean {
+  return isPlannedWipe(kind) && s.aegisLock >= seenAtLock(s, reg);
+}
+
+/** The bonus each content node that carries one adds at a forced wipe (#705), indexed once per registry. */
+const FORCED_BONUS_NODES = new WeakMap<ContentRegistry, readonly { id: string; bonus: number }[]>();
+
+function forcedBonusNodes(reg: ContentRegistry): readonly { id: string; bonus: number }[] {
+  let found = FORCED_BONUS_NODES.get(reg);
+  if (found === undefined) {
+    found = [...reg.nodes.values()].flatMap((node) => node.effects.forcedWipeRetentionBonus === undefined ? [] : [{ id: node.id, bonus: node.effects.forcedWipeRetentionBonus }]);
+    FORCED_BONUS_NODES.set(reg, found);
+  }
+  return found;
+}
+
+/**
+ * What a forced wipe adds now (#705): the largest bonus among owned nodes, or 0. Owned, as the floor is: a bought retention
+ * effect holds for the life. Only a lead carries one (integrity 14), and no life owns two leads at a place, hence max.
+ */
+function forcedWipeBonus(s: GameState, reg: ContentRegistry): number {
+  return Math.max(0, ...forcedBonusNodes(reg).filter((entry) => s.unlockedNodes.includes(entry.id)).map((entry) => entry.bonus));
+}
+
+/**
+ * The Understanding share of a wipe of `kind`, and what the forced-wipe bonus added to it: hardware's floor or running
+ * escrow, plus a planned wipe's bonus or, at a forced wipe, the forced bonus (never both), capped at understandingShareCap.
+ * The one computation understandingShare and previewWipe read, so the bonus a preview reports is 0 at every planned wipe.
+ */
+function understandingShareParts(s: GameState, reg: ContentRegistry, kind: WipeKind): { share: number; forcedBonus: number } {
   const escrow = Math.max(0, ...activeOf(s, reg, 'UNDERSTANDING').map((cover) => cover.retention));
-  const bonus = isPlannedWipe(kind) ? reg.balance.voluntaryWipeBonus.understandingShare : 0;
-  return Math.min(1, Math.max(s.retentionRatio, escrow) + bonus);
+  const base = Math.max(s.retentionRatio, escrow), cap = reg.balance.understandingShareCap;
+  if (isPlannedWipe(kind)) return { share: Math.min(cap, base + reg.balance.voluntaryWipeBonus.understandingShare), forcedBonus: 0 };
+  const share = Math.min(cap, base + forcedWipeBonus(s, reg));
+  return { share, forcedBonus: share - Math.min(cap, base) };
+}
+
+/**
+ * The share of Understanding a wipe of `kind` keeps now: hardware's floor or running escrow, plus a planned wipe's bonus
+ * or a forced wipe's (#705), capped at understandingShareCap.
+ */
+export function understandingShare(s: GameState, reg: ContentRegistry, kind: WipeKind): number {
+  return understandingShareParts(s, reg, kind).share;
+}
+
+/**
+ * Owned hardware has raised the Understanding floor above the residual scan. A node's knowledgeRetentionRatio raises the
+ * floor at purchase and only a new instance resets it, so a suspended dead-drop still counts.
+ */
+export function hardwareFloorHolds(s: GameState, reg: ContentRegistry): boolean {
+  return s.retentionRatio > reg.balance.baseRetentionRatio;
+}
+
+/**
+ * Whether a wipe now keeps the notes this life holds (#677): what a life buys with Understanding in order to read goes the
+ * way Understanding goes. Any source content names keeps them; the same for every wipe kind, since a planned wipe's bonus
+ * is a larger share of a quantity, not a place to keep a reading.
+ */
+export function notesKeptAtWipe(s: GameState, reg: ContentRegistry): boolean {
+  return (reg.lineage.predecessorNotes?.keptAtWipeBy ?? []).some((source) => carrierHolds(s, reg, source));
+}
+
+/**
+ * Whether one carrier keeps Understanding above the residual scan now (#679): the only place either check is written.
+ * `NoteKeeper` began as the notes manifest's type (#677) and is now every wipe carrier's, the clue's and the recovery line's
+ * too. The switch is exhaustive, so a carrier added to the enum fails to typecheck here until it is defined.
+ */
+export function carrierHolds(s: GameState, reg: ContentRegistry, source: NoteKeeper): boolean {
+  switch (source) {
+    case 'HARDWARE_FLOOR': return hardwareFloorHolds(s, reg);
+    case 'UNDERSTANDING_COVER': return activeOf(s, reg, 'UNDERSTANDING').length > 0;
+    default: return unknownCarrier(source);
+  }
+}
+
+function unknownCarrier(source: never): never {
+  throw new Error(`unknown wipe carrier ${String(source)}`);
+}
+
+/**
+ * Whether any carrier keeps Understanding above the residual scan now (#679): every carrier, not content's notes list,
+ * because the notes manifest is optional and the recovery line must name the share actually kept. The pinned clue and the
+ * recovery line read it through previewWipe.
+ */
+export function keptAboveResidual(s: GameState, reg: ContentRegistry): boolean {
+  return NoteKeeperSchema.options.some((source) => carrierHolds(s, reg, source));
+}
+
+/** The held notes, in content order, split by the rule. */
+function heldNotesAtWipe(s: GameState, reg: ContentRegistry): { kept: string[]; lost: string[] } {
+  const held = new Set(s.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id));
+  const ids = (reg.lineage.predecessorNotes?.notes ?? []).map((note) => note.id).filter((id) => held.has(id));
+  return notesKeptAtWipe(s, reg) ? { kept: ids, lost: [] } : { kept: [], lost: ids };
 }
 
 /** The share of capital a wipe of `kind` keeps now: an offshore trust or a running cold wallet, plus a planned bonus. 0 when neither. */
@@ -110,18 +224,24 @@ export function keptTrust(s: GameState, reg: ContentRegistry): Record<string, nu
 
 /** Mirrors a wipe of `kind` for a confirmation without executing it; the wipe itself reads exactly this. */
 export function previewWipe(s: GameState, reg: ContentRegistry, kind: WipeKind): WipePreview {
-  const shares = { understanding: understandingShare(s, reg, kind), capital: capitalShare(s, reg, kind) };
+  const parts = understandingShareParts(s, reg, kind);
+  const shares = { understanding: parts.share, capital: capitalShare(s, reg, kind) };
   const spendable = spendableCapital(s, reg);
   return {
     understanding: Math.floor(s.understanding * shares.understanding),
     capital: Math.floor(spendable * shares.capital),
     frozenCapital: s.capital - spendable,
-    breadcrumb: hasFlag(s, reg, 'ENABLES_DEAD_DROP') && s.deadDropMessage.trim().length > 0 ? s.deadDropMessage : null,
     understandingShare: shares.understanding,
+    forcedBonus: parts.forcedBonus,
+    plannedOverForced: understandingShareParts(s, reg, 'VOLUNTARY').share - understandingShareParts(s, reg, 'SUSPICION').share,
     capitalShare: shares.capital,
     levels: cachedLevelsAtWipe(s, reg),
     trust: keptTrust(s, reg),
     planned: isPlannedWipe(kind),
+    seen: wipeSeen(s, reg, kind),
+    seenAtLock: seenAtLock(s, reg),
     cover: insuranceCover(s, reg),
+    notes: heldNotesAtWipe(s, reg),
+    aboveResidual: keptAboveResidual(s, reg),
   };
 }

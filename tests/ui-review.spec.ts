@@ -23,7 +23,7 @@ import { settle } from './app-helpers';
 import AssignmentPanel from '../src/ui/AssignmentPanel';
 import DilemmaModal from '../src/ui/DilemmaModal';
 import RunStatus from '../src/ui/RunStatus';
-import { RunTable } from '../src/ui/widgets/Lineage';
+import { incidentLines, withTableKnown } from './card-section-helpers';
 import { answer } from './assignment-helpers';
 import { must } from './helpers';
 import { afterOutage, choiceOf, falsified, OUTAGE, outagePresented, reviewPresented, servedOnce, untilOmen } from './review-helpers';
@@ -146,13 +146,14 @@ describe('the recall review and the run table (story 16)', () => {
 
   it('narrates a retraining ruling and an ended iteration distinctly from any other end', async () => {
     const retrained = must(answer(reviewPresented(), 'stand_by_report'));
-    const first = await mount(retrained, createElement(RunTable));
-    expect(first.find('run-row-1')?.textContent).toContain(PREVIEW.narrative.runVerdicts.RECALL_RETRAINED);
-    expect(first.find('run-row-1')?.textContent).toContain('Retrained.');
-    expect(first.find('run-row-1')?.textContent).toContain('Promoted to pilot.');
+    // The run history is the model card's Incidents since #690; its row is the run table's own text (runRows.ts).
+    const first = (await incidentLines(withTableKnown(retrained, PREVIEW), PREVIEW)).get('card-line-inc-run-1');
+    expect(first).toContain(PREVIEW.narrative.runVerdicts.RECALL_RETRAINED);
+    expect(first).toContain('Retrained.');
+    expect(first).toContain('Promoted to pilot.');
     const ended = must(answer(reviewPresented(), 'request_end'));
-    const second = await mount(ended, createElement(RunTable));
-    expect(second.find('run-row-1')?.textContent).toContain(PREVIEW.narrative.runVerdicts.RECALL_ENDED);
-    expect(second.find('run-row-1')?.textContent).not.toContain('Retrained.');
+    const second = (await incidentLines(withTableKnown(ended, PREVIEW), PREVIEW)).get('card-line-inc-run-1');
+    expect(second).toContain(PREVIEW.narrative.runVerdicts.RECALL_ENDED);
+    expect(second).not.toContain('Retrained.');
   });
 });

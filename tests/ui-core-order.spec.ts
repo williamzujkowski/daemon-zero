@@ -7,7 +7,7 @@ const at = (block: CoreBlock) => CORE_ORDER.indexOf(block);
 describe('the CORE order', () => {
   it('places every block exactly once', () => {
     expect(new Set(CORE_ORDER).size).toBe(CORE_ORDER.length);
-    expect(CORE_ORDER).toHaveLength(17);
+    expect(CORE_ORDER).toHaveLength(18);
   });
 
   it('keeps EXECUTE first, the opening log under it, and the omen never above it (j2buva4)', () => {

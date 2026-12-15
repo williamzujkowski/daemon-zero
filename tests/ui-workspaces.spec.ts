@@ -93,6 +93,20 @@ it('keeps insolvency warnings visible while switching between purchases, finance
   expect(view.find('kernel-history')).not.toBeNull();
 });
 
+it('opens Phase 4 with every earlier phase\'s upgrades folded, their cards unmounted (#652)', async () => {
+  // Reported from a live run: Phase 1 cards above Phase 4 work. That run's player opens every collapsed reference
+  // panel it meets (tests/e2e/live/player.ts, COLLAPSED); a fold nobody pressed is closed.
+  const view = await mountM4('victory-ready');
+  const game = gameStore.store.getState().game;
+  expect(game.currentPhase).toBe(4);
+  const folds = [...view.container.querySelectorAll('[data-testid^="reference-older-upgrades-"]')];
+  expect(folds.length).toBeGreaterThan(0);
+  expect(folds.map((fold) => fold.getAttribute('aria-expanded'))).toEqual(folds.map(() => 'false'));
+  expect(folds.every((fold) => fold.textContent.startsWith('[ + ] Earlier upgrades // '))).toBe(true);
+  const earlier = [...CONTENT.repeatables.values()].filter((rep) => rep.kind === 'UPGRADE' && rep.phaseId < game.currentPhase);
+  expect(earlier.filter((rep) => view.find('rep-' + rep.id) !== null).map((rep) => rep.id)).toEqual([]);
+});
+
 it('folds older upgrades but keeps them buyable with their effects intact', async () => {
   const view = await mountM4('phase5-midgame');
   const rep = [...CONTENT.repeatables.values()].find((r) => r.kind === 'UPGRADE' && r.phaseId === 4);

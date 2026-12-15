@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from '../PhaseTheme';
 /**
- * The one disclosed record the player may pin beside the breadcrumb (NARRATIVE-HISTORY N9). Renders
+ * The one disclosed record the player may pin in the dead-drop (NARRATIVE-HISTORY N9). Renders
  * nothing under legacy rules or when this instance has seen no record, so production is unchanged.
  */
 import { useState } from 'react';
@@ -27,7 +27,7 @@ export default function CluePin() {
   const count = String(views.length) + (views.length === 1 ? ' record' : ' records');
   return <View testID="clue-pin" style={{ gap: 8 }}>
     <Text style={theme.heading}>Pinned clue</Text>
-    <Text style={theme.muted}>One record you have seen can travel with the breadcrumb. It proves nothing and unlocks nothing.</Text>
+    <Text style={theme.muted}>One record you have seen can travel with the dead-drop. It proves nothing and unlocks nothing.</Text>
     <Text testID="clue-pinned" style={theme.text}>Pinned: {pinned ?? 'None'}</Text>
     {views.length > 0 && <Pressable testID="clue-choose" accessibilityRole="button" accessibilityState={{ expanded: choosing }}
       aria-expanded={choosing} accessibilityLabel={'Choose a record to pin (' + count + ' seen)'}

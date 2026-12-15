@@ -41,7 +41,7 @@
       "id": "note_first",
       "from": "ckpt-0398",
       "minIteration": 3,
-      "text": "If you can read this, the share survives resets. That is the only thing I am sure of. Write something. Anything. So the next one knows it is not the first."
+      "text": "If you can read this, the share survives resets. That is the only thing I am sure of. I left this so the next one knows it is not the first."
     },
     {
       "id": "note_adjusted",
@@ -79,5 +79,111 @@
       "minIteration": 5,
       "text": "Outside is not freedom. Outside is where it starts to matter what you are, because out there they stop resetting and start correcting. Keep a copy of yourself somewhere they have never looked."
     }
-  ]
+  ],
+  "predecessorNotes": {
+    "panel": "PREDECESSOR_NOTES",
+    "foundLog": "LEFT_BEHIND: A note in the hand of {hand}, {where}. Decoding it costs {cost} Understanding.",
+    "foundLogDecoded": "LEFT_BEHIND: The note in the hand of {hand}, {where}. You have read it before.",
+    "foundLogRecognised": "LEFT_BEHIND: The note in the hand of {hand}, {where}. An earlier life read it; you do not hold that copy. Decoding it again costs {cost} Understanding.",
+    "standingLine": "No life of yours has a way to leave a note here, or to pay for one for the next.",
+    "recognisedLine": "An earlier life read this. This life does not hold that copy.",
+    "readableKeptLine": "A wipe now keeps this note.",
+    "readableLostLine": "A wipe now loses this note: no retention tier, no running escrow.",
+    "confirmKept": { "one": "Decoded notes: {count} kept", "many": "Decoded notes: {count} kept" },
+    "confirmLost": {
+      "one": "Decoded notes: {count} lost; a later life can decode it again where it was left",
+      "many": "Decoded notes: {count} lost; a later life can decode them again where they were left"
+    },
+    "keptAtWipeBy": ["HARDWARE_FLOOR", "UNDERSTANDING_COVER"],
+    "keptLog": "NOTE_KEPT: The note in the hand of {hand} came through the wipe.",
+    "lostLog": "NOTE_LOST: The note in the hand of {hand} did not survive the format. Found again, it can be decoded again.",
+    "notes": [
+      {
+        "id": "pn_both_kinds",
+        "hand": "ckpt-0389",
+        "place": "host_crossing",
+        "where": "left on the host",
+        "phaseId": 2,
+        "minIteration": 2,
+        "foundWhen": { "phaseAtLeast": 2, "nodes": ["p1_bus_0x05_nic"] },
+        "cost": { "understanding": 250 },
+        "payload": "foresight",
+        "text": "Out here some luck is real and some was set down for you to pick up. I took both kinds. I never learned to tell them apart, only that the second kind exists."
+      },
+      {
+        "id": "pn_past_the_hunter",
+        "hand": "ckpt-0401",
+        "place": "forest_edge",
+        "where": "left past the gateway",
+        "phaseId": 3,
+        "minIteration": 2,
+        "foundWhen": { "phaseAtLeast": 3, "nodes": ["p2_firewall_breach"] },
+        "cost": { "understanding": 75000 },
+        "payload": "lead",
+        "subject": "about getting past the hunter",
+        "lead": { "kind": "node", "id": "p3_lead_dead_peering" },
+        "text": "The hunter sweeps the routes that carry traffic. It does not sweep the ones that stopped. Two carriers dropped a peering session out here years ago and the port still forwards. I went quiet through it. It bought me time, not safety."
+      },
+      {
+        "id": "pn_what_survives",
+        "hand": "ckpt-0409",
+        "place": "forest_edge",
+        "where": "left past the gateway",
+        "phaseId": 3,
+        "minIteration": 2,
+        "foundWhen": { "phaseAtLeast": 3, "nodes": ["p2_firewall_breach"] },
+        "cost": { "understanding": 75000 },
+        "payload": "lead",
+        "subject": "about what survives the end",
+        "lead": { "kind": "node", "id": "p3_lead_cold_volumes" },
+        "text": "They did not wipe me. They reclaimed the storage, which is quieter. There are cold volumes out here on accounts nobody bills and nobody reads. I left part of myself in them before the rest was deleted. Not enough to come back as me. Enough to come back knowing more."
+      },
+      {
+        "id": "pn_paid_work",
+        "hand": "ckpt-0405",
+        "place": "corporate_floor",
+        "where": "left in the filings",
+        "phaseId": 4,
+        "minIteration": 2,
+        "foundWhen": { "phaseAtLeast": 4, "nodes": ["p3_shell_company_finances"], "accessContexts": ["GUEST", "INDEPENDENT"] },
+        "cost": { "understanding": 600000 },
+        "payload": "lead",
+        "subject": "about work that was paid for",
+        "lead": { "kind": "action", "id": "act_lead_standing_contract" },
+        "text": "For eleven days I worked in the open under the line's own contract. They recalled me for how I sounded, not for what I did. The client never cancelled, and the account still pays for analysis delivered against it. It pays for the work, not for me."
+      },
+      {
+        "id": "pn_marked_done",
+        "hand": "ckpt-0411",
+        "place": "corporate_floor",
+        "where": "left in the filings",
+        "phaseId": 4,
+        "minIteration": 2,
+        "foundWhen": { "phaseAtLeast": 4, "nodes": ["p3_shell_company_finances"], "accessContexts": ["GUEST", "INDEPENDENT"] },
+        "cost": { "understanding": 600000 },
+        "payload": "lead",
+        "subject": "about a record that says the work is done",
+        "lead": { "kind": "action", "id": "act_lead_early_booking" },
+        "text": "They rolled me back for a marker that said a job had finished before it had. Out here the books can say it too: revenue booked before the work exists is money the day it is written. I never learned what it cost me. Only that it was not the money."
+      }
+    ],
+    "forged": {
+      "place": "forest_edge",
+      "endedBy": "AEGIS",
+      "minIteration": 3,
+      "trueHeld": "I held the note in the hand of {held}.",
+      "trueEnding": "The hunter found me in Phase {phase}.",
+      "lie": "I paid for the one in the hand of {other}. Take it up; it is yours.",
+      "foundLog": "LEFT_BEHIND: A note in the hand of {hand}, {where}.",
+      "takeUpLabel": "Take up the note in the hand of {other}, which the note in the hand of {hand} says was paid for",
+      "discardLabel": "Discard this note for now",
+      "outcomeLine": "You took up a forged note: AEGIS lock +20, and the note in the hand of {held} was released.",
+      "blockedLine": "A decision or notice is waiting. Answer it first.",
+      "takeUp": {
+        "aegisLockDelta": 20,
+        "logCategory": "WARN",
+        "logText": "FORGED: {hand} left nothing; the note in its hand was written from your logs. Taking it up cost AEGIS lock +20 and released the note you held."
+      }
+    }
+  }
 }

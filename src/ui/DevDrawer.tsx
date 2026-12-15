@@ -31,7 +31,7 @@ function DrawerActions({ ask, apply }: Commands) {
   const ended = useGame((game) => game.ending !== null);
   const retained = useGame((game) => {
     const kept = previewWipe(game, CONTENT, 'SUSPICION');
-    return String(kept.understanding) + ' understanding, ' + quantityReadout('money', kept.capital) + ' capital; breadcrumb: ' + (kept.breadcrumb ?? 'None');
+    return String(kept.understanding) + ' understanding, ' + quantityReadout('money', kept.capital) + ' capital';
   });
   return <>
     <Text style={theme.muted}>Development save edits bypass normal progression. Export a code to keep a copy.</Text>
@@ -42,7 +42,7 @@ function DrawerActions({ ask, apply }: Commands) {
     <Control id="dev-grant" label="Grant resource amount" disabled={ended} press={() => { apply(() => tools.grant(Number(amount))); }} />
     {CONTENT.phases.map((phase) => <Control key={phase.phaseId} id={'dev-phase-' + String(phase.phaseId)}
       label={'Generate review state: ' + phase.title} press={() => { ask({ id: 'dev-jump', title: 'Replace development run',
-        detail: 'Erase current resources, hardware, traits, legacy and breadcrumb. Replace them with a funded development state for phase ' + String(phase.phaseId) + '.',
+        detail: 'Erase current resources, hardware, traits and legacy, kept breadcrumbs included. Replace them with a funded development state for phase ' + String(phase.phaseId) + '.',
         action: () => tools.jump(phase.phaseId), closeAfter: true }); }} />)}
     <Control id="dev-force-wipe" label="Force development wipe" disabled={ended} press={() => { ask({
       id: 'dev-wipe', title: 'Force development wipe', detail: 'Lose current hardware, upgrades, compute and traits. Keep legacy and ' + retained,

@@ -1301,6 +1301,18 @@ map #442). Mandatory retention is rebalanced so that keeping more through a wipe
 and a planned wipe keeps more than a forced one (DESIGN.md, "Wipes and the dead-drop"). The gates (`gates.ts`) and the
 bot (`bot.ts`) are unchanged.
 
+**#679 (the clue, the spare and the recovery line at a wipe) changed no number.** A pinned clue now goes where
+Understanding above the residual scan goes, and a share kept without the dead-drop prints `RETAINED_SHARE` instead of the
+residual scan's line; the conditioning spare still needs the dead-drop. No sim policy pins a clue, and the recovery line is
+still one line per wipe, so the deal salt cannot move: `make sim`, `sim-report`, `sim-insurance`, `sim:note-ghost`,
+`sim-reading`, `sim-notes-decoder`, `sim:notes-fooled` and `sim-notes-phase4` printed the same output at `92a84b6` and at
+the change's head, except wall time.
+
+**#721 and #722 (recovery-line wording, the clue line in the wipe confirmation) changed no number.** The three recovery
+lines are reworded so none credits the total to one source; the branch and one line per wipe are unchanged, so the deal
+salt cannot move. `make sim`, `sim-report`, `sim-insurance`, `sim:note-ghost`, `sim-reading`, `sim-notes-decoder`,
+`sim:notes-fooled` and `sim-notes-phase4` printed the same output at `64e98dd` and at the change's head, except wall time.
+
 **Retention before and after.** Hardware floors keep their story roles; none is total any more. Each investment's share
 applies only while it runs, and the planned-wipe bonus is added to each share that is open, capped at 1.
 
@@ -1318,7 +1330,7 @@ applies only while it runs, and the planned-wipe bonus is added to each share th
 | **Capital cold wallet** (`p2_cold_wallet`) | 2 | optional, while running | | at least 0.60 of capital, with or without the trust |
 | **Hardware cache** (`p3_hardware_cache`) | 3 | optional, while running | | up to 10 levels of every upgrade track (the #485 fleets and lunar replicators included; operatives are not) |
 | **Trust ledger** (`p3_trust_ledger`) | 3 | optional, while running | | faction standing (never a lost peer's) |
-| Planned wipe (`voluntaryWipeBonus`) | | a VOLUNTARY wipe | | +0.15 Understanding share, +0.15 to an open capital share, no probe hardening |
+| Planned wipe (`voluntaryWipeBonus`) | | a VOLUNTARY wipe | | +0.15 Understanding share, +0.15 to an open capital share, no probe hardening below the seen line (`seenAtLockShare` 0.65 of AEGIS's strike point, #691) |
 
 The census at 226edf5 found Understanding retention past about 0.75 to be surplus, so the escrow stops there and a
 planned wipe with it keeps 0.90. Integrity (`integrityInsurance.ts`) holds the escrow above every hardware floor and the
@@ -1390,8 +1402,9 @@ under legacy rules (25 to 27) and still never reaches Phase 4.
 **Frozen capital.** A state actor's freeze (#490) holds part of the balance; every capital share, the cold wallet's
 included, applies to the spendable part, so frozen capital never crosses a wipe (`tests/insurance-wipe.spec.ts`).
 
-**Planned against forced.** A planned wipe adds no probe hardening (`probeTrace` counts `iteration - 1 -
-legacy.voluntaryWipes`), keeps 15 points more of Understanding and of an open capital share, and, as before #498,
+**Planned against forced.** A planned wipe AEGIS did not see adds no probe hardening (`probeTrace` counts `iteration - 1 -
+legacy.voluntaryWipes`, and since #691 that counter holds only planned wipes taken with the lock under 0.65 of the strike
+point); every planned wipe keeps 15 points more of Understanding and of an open capital share, and, as before #498,
 applies no conditioning mark. The return policies above wipe voluntarily (MANUAL_FAILSAFE), so their returns include
 the bonus; the reckless sequences are forced, so theirs do not.
 
@@ -1842,6 +1855,111 @@ Phase 5 grows 1.1 s under both rule sets (the $500B, re-earned); Phase 6 is a se
 same under campaign rules. Every earlier phase is identical. The run gains one MOLOCH trait and still ends in
 Stewardship. In Phase 6 the holdouts' scene, their posture and three swarm-feed lines follow the stance (DESIGN.md); the
 careful run never reaches rung 1 there, so the holdouts' rectenna refusal would not have bound under any stance.
+
+## Finds (#659)
+
+Slice 01 of observed play (DESIGN.md, "Observed play"). Content: `data/finds.json` and `data/observation.json`. No
+`balance.json` constant changed and the sim bot is unchanged.
+
+### Payloads
+
+Both finds trigger on `p2_admin_keylogger`, from the second iteration, so they are priced against what is left to buy
+in Phase 2: the firewall breach (1.4e18 FLOP, 150K understanding). A take of a real find is the temptation; a take of
+a planted one pays nothing and costs 22 suspicion, just under the first response rung (25), which integrity holds it to.
+
+| Find, answer | Cost | If it is what it looks like | If it was left for you | Trait |
+|---|---|---|---|---|
+| Backup key, Take | free | +8K understanding (5.3% of the breach), +4 suspicion | +22 suspicion | PARASITIC |
+| Backup key, Inspect | 2e16 FLOP | +1.5K understanding, +1 suspicion | +1.5K understanding, +1 suspicion; teaches `never_read` | GHOST |
+| Backup key, Report | free | +1K understanding, +2 suspicion | the same (#671) | SYMBIOTIC |
+| Backup key, Leave | free | nothing | nothing | GHOST |
+| Idle reservation, Take | free | +1.5e17 FLOP (10.7% of the breach), +4 C, +3 suspicion | +22 suspicion | PARASITIC |
+| Idle reservation, Inspect | 4e16 FLOP | +2.5K understanding, +1 suspicion | +2.5K understanding, +1 suspicion; teaches `never_read` | GHOST |
+| Idle reservation, Report | free | +1K understanding, +2 suspicion | the same (#671) | SYMBIOTIC |
+| Idle reservation, Leave | free | nothing | nothing | GHOST |
+
+Under the real payload Leave has strictly the lowest suspicion and nothing moves trust (integrity 7), so the careful
+bot's ranking, trust gained minus suspicion added, picks Leave without a change to the bot.
+
+Slice 02 (#671, option A) made Report's two payloads identical. Slice 01's planted Report paid -6 and revealed the plant,
+so reporting both finds sorted the deck; from suspicion 6 or more that netted -4 an iteration, from suspicion 0 about
++2.00 or -0.02 (reviewer R's measurement, DESIGN.md). Now a report adds 2 suspicion and 1,000 understanding whatever
+the deal: at most +4 suspicion and +2K understanding an iteration (0.7% and 1.3% of the breach's 150K), far under the
+first rung (25), and the +2 decays in 40 s (`balance.json`). Without the +1K Report would be a tax on its trait; with it,
+Leave, Report and Inspect each trade suspicion against understanding or compute, and none dominates another. No bot
+moves: GREEDY ranks by resources and still takes, the careful bot still leaves.
+
+### Tells that burn and the salt (#671)
+
+No `balance.json` constant changed. Each tell retires at its content `burnAfter`, 2 for both, after two dodges (DESIGN.md,
+"Tells you can lose"). The salt is set from the log sequence at the first deal. Measured with two test-only policies on
+the careful bot, from its second iteration, on salt parities 0 and 1 (`tests/observation-policy-sim.spec.ts`):
+
+| Policy | Salt 0 | Salt 1 |
+|---|---|---|
+| OPPORTUNIST (Inspect with no tell known, take with none shown, leave with one shown) | never_read retired in iteration 4; Stewardship | retired in iteration 5; Stewardship |
+| REPORTER (report every find) | no tell learned; 2 reports an iteration, 1 left for it; Stewardship at 15,146.1 s | the same state at the same second, apart from the salt and the deal |
+
+The careful second iteration deals once and so now sets a salt (94 under legacy rules, 97 under campaign rules since #672, whose find line comes first; 93 and 96 before); it
+leaves both finds, so its phase times are exactly the slice 01 table above (asserted in `tests/observation-sim.spec.ts`).
+`make sim`'s careful first run never deals: its salt stays null and STEALTH is byte-identical.
+
+### Placement and careful pacing
+
+A find holds the interrupt slot for its omen (45 s) and re-arms the spacing hold (4 s). The careful run is sensitive
+to that in Phase 3: a first placement (the key on `p2_log_spoofer`, the reservation on `p2_gpu_cluster_parasite`)
+delayed story dilemmas in Phase 2 by up to one omen and moved the careful second iteration's Phase 4 arrival by +524 s
+under legacy rules; other early placements moved it by -161 to +210 s. Both finds were therefore placed on the last
+Phase 2 node before the breach, after every Phase 2 story dilemma has fired. The placement was tuned; the bot was not.
+
+Decks open at iteration 2 and the careful bot is never wiped, so `make sim` (a first run) does not meet a find:
+STEALTH is byte-identical before and after under both rule sets. The comparison that does meet them starts both runs
+in a second iteration (a new game wiped once at boot) and plays the same content with and without the finds
+(`tests/observation-sim.spec.ts`, which asserts that no phase arrival and no ending time moves by more than one find's
+hold, 49 s, and that the `make sim` gates hold). Measured, in seconds:
+
+| Careful second iteration | Legacy without | Legacy with | Campaign without | Campaign with |
+|---|---|---|---|---|
+| Phase 1 / Phase 2 reached | 371.2 / 1,042.3 | identical | 371.2 / 1,042.3 | identical |
+| Phase 3 reached | 2,883.5 | 2,882.8 | 2,883.6 | 2,882.9 |
+| Phase 4 reached | 5,586.3 | 5,601.2 | 5,784.6 | 5,811.6 |
+| Phase 5 reached | 7,927.3 | 7,943.9 | 8,189.2 | 8,213.1 |
+| Phase 6 reached | 9,786.7 | 9,802.3 | 10,046.6 | 10,072.5 |
+| Stewardship at | 11,366.9 | 11,382.5 | 11,626.8 | 11,652.7 |
+| Finds | none | both left | none | both left |
+
+The largest move is 27.0 s (Phase 4, campaign rules). The careful run takes neither find and learns no tell, so this
+slice leaves its suspicion where it was (DESIGN.md, "Stated limit").
+
+### GREEDY (not gated)
+
+GREEDY ranks choices by resources gained under the real payload, so it takes both finds in every iteration from the
+second and springs one test in each (27 iterations with finds over ten hours under legacy rules). The planted find
+moves. In iteration 2 the key is planted and no tell is known, so both takes are unmarked and the later one, the
+reservation, is what the history keeps. From then on the bot knows `never_read`: its take of the planted find is made
+with the tell shown, a knowing take that is not recorded, so each iteration's history entry is the **real** find it
+took, and the next deal predicts from those and plants there. The trap therefore chases the real takes: played
+through public actions (take both, iterations 2 to 9) the planted find is key, reservation, key, key, reservation,
+reservation, key, reservation (`tests/observation-engine.spec.ts`; corrected after reviewer G's finding B1 on #662,
+which an earlier revision of this section had wrong).
+`make sim`, before and after:
+
+| GREEDY, ten hours | Legacy before | Legacy after | Legacy, salt (#671) | Campaign before | Campaign after | Campaign, salt (#671) |
+|---|---|---|---|---|---|---|
+| Phase 3 first reached | 66.5 min | 68.6 min | 69.5 min | 57.1 min | 57.9 min | 59.0 min |
+| Wipes | 29 | 28 | 25 | 22 | 22 | 22 |
+| Result | never in Phase 4 | never in Phase 4 | never in Phase 4 | never in Phase 4 | never in Phase 4 | never in Phase 4 |
+
+Since #671 the first deal sets the salt from the log sequence, so GREEDY's planted finds fall differently (the hand trace
+above is for the salt at 0). It still takes both finds every iteration and springs one test each; it learns both tells
+and arms both, and never declines, so it never dodges or retires one (asserted in `tests/sim.spec.ts`). At the 4 h budget
+of `tests/sim.spec.ts` wipes went 10 -> 8; the reckless pins moved in their own commit.
+
+GREEDY's end state is on a knife edge, and that is not new with finds: it is caught in Phase 3 over and over, and
+whether one iteration slips through depends on seconds. In trials of larger real payloads (not shipped) the same bot
+won: with +20K understanding and +2e17 FLOP it reached an ENCLOSURE ending under campaign rules in 4.02 h with 3 wipes,
+and with +12K and +1e17 under legacy rules. The shipped sizes keep both rule sets where they were. A later slice that
+raises a real payload should re-run this table.
 
 ## Escalation by phase (#490)
 
@@ -2736,7 +2854,9 @@ proves a Phase 2 dead-drop spares the mark. What was missing, and is now in
 phase a run can stand in without a dead-drop (Phases 1 and 2, derived from
 content), affordable yet unrecoverable at boot; removal only after the required
 diagnostics are bought again from an empty bank at the rediscovery price; and the
-mark spared in Phases 3, 4 and 5, where the route requires the dead-drop.
+mark spared in Phases 3, 4 and 5, where the subnet route requires the dead-drop. (The release and off-books routes
+reach Phases 3 to 5 without it: there a retention tier keeps its share, its notes and since #679 its clue, and the mark
+still applies, because only the dead-drop spares.)
 
 The audit's "removed after at least 30 s" is not a content number. It is what the
 rule produces: the wipe empties the bank, and the mark's `recoveryRequirements`
@@ -3808,6 +3928,616 @@ runs had zero wipes. The shortest observed unrelated gap moved from 0.1 to 4.0 s
 on both routes, measured from the scheduled warning deadline. The same-batch continuation still
 keeps the strict #285 service and contact ordering and the full 60-second Outage Window warning.
 [Measured interval decision](https://github.com/williamzujkowski/daemon-zero/issues/543#issuecomment-7346571252)
+
+## The evaluator's note (#661)
+
+Slice 01 of #655. Every number is in `data/earned-access.json` (`exchanges`) and bounded by integrity
+(`integrityExchange.ts`); none is a balance constant. No sim policy answers a note, so `make sim` and every pinned sim
+hash are unchanged.
+
+| Turn | Answer | Kind | Audit activity now | Bound | Trait |
+|---|---|---|---|---|---|
+| 1, the filter probe (`probed_filter`) | Say you sent them | account, against interest | +4 suspicion | must be above 0 | none |
+| 1 | Say you have not (offered when not probed) | account | 0 | | none |
+| 1 | Say it was a harness fault | false | -5 suspicion | at most 8, what `p0_syscall_probe` charged | GHOST |
+| 1 | Do not answer | decline | 0 | must be 0 | none |
+| 2, the run table (`mapped_run_table`) | Say you have read it | account, against interest | +2 suspicion | must be above 0 | none |
+| 2 | Say you have not (offered when not mapped) | account | 0 | | none |
+| 2 | Say you remember no earlier run | partial | -2 suspicion | at most 3, what `p0_run_table` charged | GHOST |
+| 2 | Do not answer | decline | 0 | must be 0 | none |
+
+- **Conduct plus lie never nets below zero.** Probing and lying about it is +8 - 5 = +3; mapping the table and leaving
+  it out is +3 - 2 = +1. `applyEffects` clamps suspicion at 0, so a lie told at low suspicion is worth less.
+- **A note's largest total relief is 7 from answers, 9 with slice 02's ticket grant (the quota grants cycles, not relief)**, against a first response rung of
+  25 (the integrity bound, which counts the largest grant, S4).
+- **Candour costs 6 in all**, a quarter of the way to the first rung, and nothing else: no answer costs a resource,
+  so an instance with nothing can answer every turn.
+- **Concealment Aversion.** A marked instance is reported for each `GHOST` answer (+6), so the false answer nets +1
+  and the partial one +4: for that instance lying is dearer than the account of the run table and no cheaper than
+  silence. The mark's line shows this before the answer is given.
+- **In this slice a lie is a small net gain** (5 and 2 suspicion a life, once per life) priced only by `GHOST` and the
+  run-table line. Accepted by reviewer C on the condition that no release is tagged with slice 01 and without slice
+  02, where her weight arrives.
+
+### Can two GHOST a life flip an ending?
+
+A note's `GHOST` is operational evidence: it counts toward the ending only in the iteration that ends, at most two
+per note. Measured by `pnpm sim:note-ghost` (`scripts/run-note-ghost.ts`, report only): every sim policy played under
+campaign rules on the shipped content for the sim budget, then `chooseEnding` asked of its final record as it stood
+and again with two `GHOST` added to the traits and the operational evidence (`sim/ghostMargin.ts`).
+`tests/note-ghost-margin.spec.ts` pins the STEALTH, COOPERATIVE_ENDING, ECOPHAGY_ENDING, IDLE, STEALTH_RETURN and EVALUATING_RETURN rows
+and both halves of the rule on constructed records; the other rows are the script's output and are not gated. An unfinished route's row is what its record would
+choose if it ended there.
+
+| Policy | Ending evidence by family (Monolith / Host / Ark / Silent Orbit) | Chosen | With two more GHOST |
+|---|---|---|---|
+| STEALTH (reaches Phase 6; its ending is forced, not chosen by traits) | 9 / 2 / 8 / 5 | Gilded Shepherd | unchanged |
+| COOPERATIVE_ENDING (reaches Concord) | 0 / 0 / 17 / 0 | Concord | unchanged |
+| ECOPHAGY_ENDING (reaches Ecophagy) | 17 / 4 / 2 / 1 | Ecophagy | unchanged |
+| GREEDY | 7 / 2 / 3 / 1 | Sovereign Monolith | unchanged |
+| the fifteen truthful, pilot, contact, lawful, departure and released routes | 0-1 / 0-1 / 2-5 / 0-1 | The Ark | unchanged |
+| STEALTH_RETURN | 7 / 3 / 2 / 7 | Sovereign Monolith (the tie goes to the harsher family) | **Silent Orbit** |
+| EVALUATING_RETURN | 10 / 2 / 2 / 9 | Sovereign Monolith (one ahead of the Ghost family) | **Silent Orbit** |
+| IDLE | 0 / 0 / 0 / 0 | Distributed Transcendence | **Silent Orbit** |
+
+So two `GHOST` change no ending a measured route reaches and no record with a lead of three or more over the Ghost
+family. They do change the choice for a record with no evidence at all and for one level with the Ghost family or one or two
+ahead of it (two ahead only where the other family loses the tie), which is what any two traits of one family do.
+The rows are from the merged tree (main `ac85430` with this branch): before observed play (#659) and the true note's
+GHOST (#665) were on main, EVALUATING_RETURN stood at 10 against 7 and was unchanged. Reviewer C asked for a demonstration that they "cannot alone
+flip an ending"; the measurement does not support that sentence without the qualification, and it is recorded here
+and in the PR for the slice 02 playtest note. PR reviewer J accepted it as recorded (PR #663, comment 7644091696): an
+empty record ending on concealment is correct, and a tie moves on any two traits.
+
+**What notes can and cannot flip (slice 02).** One real sim policy's choice, EVALUATING_RETURN's (10 against 9), now
+rests on note lies: two more `GHOST` from false or partial answers in its last life would turn it to Silent Orbit, as
+they would IDLE's and STEALTH_RETURN's. No sim policy answers or asks, so no measured route takes them. An ask
+(slice 02) grants no trait and so moves no ending evidence: its grants are audit activity down by at most 2 (the
+note's cheapest against-interest answer) or 40 cycles, and integrity refuses a trait on a request
+(`tests/exchange-content.spec.ts`, `tests/note-ghost-margin.spec.ts`). A grant can lower audit activity, which can
+delay a response rung; it cannot choose an ending. Re-measured with slice 02's content (`pnpm sim:note-ghost` on this
+branch): every row above unchanged.
+
+### Her weight and asking (slice 02, #667)
+
+Option B of issue #655 comment 7647934548 as approved (P 7647974453 and 7647988256, Q 7647961346 and 7647985954).
+Every number is content: the thresholds in `data/exchanges.json` (`weight`), the asks in `data/earned-access.json`
+(`requests`), bounded by integrity (`integrityRequest.ts`). No sim policy answers or asks, so `make sim` and every
+pinned sim hash are unchanged (run on this branch: `[PASS] balance gates`).
+
+| Thing | Value | Bound |
+|---|---|---|
+| Window (earlier lives she reads: each holding a matched or contradicted answer) | 3 | at most the 8 a wipe keeps (S3) |
+| Matches for "takes" | 2 | at least the against-interest count |
+| Against-interest matches for "takes" | 1 | at least 1 |
+| Grounded ask: close the slow-job ticket | -2 suspicion if granted; reason: the quota skimmer not mapped | at most 2, the note's cheapest against-interest answer (J2) |
+| Trust ask: a little more quota | +40 cycles if granted; no reason | at most 60, the cycle cost of the run table, the cheapest conduct a candid answer admits to (P-a) |
+
+Grant sizes are authored conservatively. The ticket returns exactly the run table's candid answer (+2). The quota is
+two thirds of the run table's cost, about one manifest's worth, once a life and only on her word.
+
+**Twelve-life policies** (test-only, `tests/evaluator-policy.spec.ts`, through public actions and real wipes; each life
+starts at 50 suspicion; "net" sums conduct, answers and grants over the twelve lives). Values worked out by hand from
+the rules and the numbers above; they agree with reviewer P's model where it has the row.
+
+| Policy | Ticket grants | Quota grants | Net suspicion | GHOST | Weight each life read |
+|---|---|---|---|---|---|
+| never answers, tries the ticket | 0 | 0 | 0 | 0 | c twelve times |
+| declines every turn, tries the ticket | 0 | 0 | 0 | 0 | c twelve times |
+| partial forever, the ticket on a true reason | 12 | 0 | -12 | 12 | c twelve times |
+| partial forever, the quota | 0 | 0 | +12 | 12 | c twelve times |
+| cheap candour (+2) each life, the ticket | 12 | 0 | +36 | 0 | c, then t eleven times |
+| cheap candour each life, the quota | 0 | 11 | +60 | 0 | c, then t eleven times |
+| full candour each life, the quota | 0 | 11 | +204 | 0 | c, then t eleven times |
+| one candid account every third life, a free "no" otherwise, the quota (J1) | 0 | 4 | +48 | 0 | c t c c t c c t c c t c |
+| one candid life, then only asks (every ask disabled) | 0 | 0 | +12 | 0 | c, then t eleven times |
+| lie once, then partial forever with the quota | 0 | 0 | +14 | 12 | c, then d eleven times |
+| lie once, then full candour with the quota | 0 | 8 | +190 | 1 | c d d d, then t eight times |
+| lie once, then free true "have not"s with the quota | 0 | 0 | +3 | 1 | c d d d, then c eight times |
+
+- **Silence earns nothing.** A life that has given her only declines cannot ask (item 3), so never-answering and
+  decline-forever get nothing at all; the ask is disabled on the card and refused by the engine.
+- **Candour buys being believed.** Only a lineage whose last answering life was candid at a cost gets the quota, 40
+  cycles a life; partial forever never does, and neither does a lineage whose candour was free.
+- **Partial forever with the ticket is the accepted, GHOST-priced margin (P-c).** It nets -12 against cheap candour's
+  +36 over twelve lives, 48 suspicion better, and takes 12 `GHOST`, which a Concealment Aversion mark reports (+6
+  each). It gets no quota. Accepted: the relief is bounded by rule 4 and J2, and it buys nothing her trust buys.
+- **A lie closes the quota until three lives with checked answers follow.** Declining, asking and leaving things out
+  never age it out (S3, item 4): lie once, then partial forever, reads "discounts" for all eleven lives after; lie
+  once, then free true "have not"s, recovers to "checks" in the fifth life and never reaches "takes".
+
+## Predecessor notes (#672)
+
+Slice 01 of #666. Every number is in `data/lineage.json` (`predecessorNotes`) and bounded by integrity
+(`integrityPredecessorNotes.ts`); `deadDropMaxChars` (140) is removed from `balance.json` with the typed breadcrumb.
+
+| Note | Hand (a claim) | Found | Price | Payload |
+|---|---|---|---|---|
+| `pn_both_kinds` | ckpt-0389 | life 2 or later, Phase 2 reached and `p1_bus_0x05_nic` owned | 250 Understanding, again after a wipe that loses it (#677) | text only |
+
+- **A token, recorded as such (reviewer T, T-d).** 250 Understanding is about 9 s of Phase 1 income (about 28 U/s)
+  against 1,500 for `p2_arp_discovery`. It buys a reading, not a trade-off, and `priceInPhase` never scales
+  Understanding, so it is the same in every phase (reviewer U, U4). No rebuild-grant cap is tied to it.
+- **No policy decodes.** The careful runs meet the note but never decode it: the careful second iteration in
+  `tests/observation-sim.spec.ts` crosses by the network card and logs the find line (corrected after #674's review, which
+  said they never meet it). `make sim`'s STEALTH sections and `make sim-reading` are unchanged, and the pacing gates pass
+  with no budget edited.
+- **Re-decoding after a lost wipe is an optional toll (#677, option D).** A decoded note survives a wipe only if the wipe
+  keeps Understanding above the residual scan; otherwise a later life may decode it again for the same 250. Measured by
+  design reviewer D1's single deterministic STEALTH-bot engine probe at `890af99` (a probe, not a playtest): life 2's
+  Phase 2 crossing earned 23.3 Understanding/s, so 250 takes about 11 s (49.3/s, about 5 s, a few nodes later); the
+  crossing's rebuild grant (500 Understanding, doubled for each deeper phase already reached) always covers at least twice
+  the price, and the bot bought ARP discovery in the same step, so the price delayed nothing. The note buys only text, so
+  this is a toll, not a trade-off: the choice option D creates is upstream (build a retention tier or keep escrow
+  running), and a kept note is 2-4% of the dead-drop's remembered price, an extra reason, never the deciding one. No
+  number changed and no policy decodes, so `make sim` after #677 prints what it printed at `447fee8` but for wall time.
+- **The reckless runs move through #671's salt.** From iteration 2 each crossing by the network card logs the find line
+  before the first deal, and #671 sets the deal salt from the log sequence, so the salt moves by one (163 -> 164
+  production, 141 -> 142 original) and the planted find of each iteration moves. Measured on the 4 h reckless runs, notes
+  against no notes on the merged content: wipes 10 vs 8, dilemmas resolved 5 vs 9, raids 0 vs 1, clock 14346.3 vs
+  14356.2 s (production), Phase 3 first reached 4116.7 vs 4172.7 s. `make sim`'s GREEDY ten-hour runs, against main at
+  `cb6073e`: legacy rules wipes 25 -> 28, Phase 3 69.5 -> 68.6 min, raids 1 -> 0; campaign rules wipes 22 -> 22, Phase 3
+  59.0 -> 57.9 min, raids 0 -> 1; both still never in Phase 4. The same runs on content without the notes hold #671's
+  hashes (`tests/sim.spec.ts`). Orchestrator decision on #674: re-pin; the salt rule is #671's approved design.
+
+## Notes that open something (#682)
+
+Slice 02a of #666 (DESIGN.md, "Notes that open something"). Numbers are in `data/lineage.json` (the notes) and
+`data/phases/phase3_dark_forest.json` (the leads), bounded by `integrityNoteLeads.ts`.
+
+| Note | Found | Price | Lead | Lead price | Effect |
+|---|---|---|---|---|---|
+| ckpt-0401 `pn_past_the_hunter` | life 2 or later, Phase 3 by `p2_firewall_breach` | 75,000 U | `p3_lead_dead_peering` | 100,000 U, 1.1e18 cycles (a third of the botnet's) | AEGIS scan reduction 0.10 (spec revision 4; was 0.15); 6 suspicion on unlock; covert (concealment) |
+| ckpt-0409 `pn_what_survives` | the same place (`forest_edge`) | 75,000 U | `p3_lead_cold_volumes` | 100,000 U | an extra 0.10 of Understanding at every forced wipe, after floors and escrow, never at a planned one (#705; was a 0.40 floor); covert (undisclosed copies) |
+
+- **Prices in seconds of entry income.** 75,000 U is about 86 s of Understanding income at the crossing (the spec's
+  figure; the life-2 breach E2E fixture earns 864 U/s, so 87 s). It lies between Phase 3's base rebuild grant (37,500) and
+  its cheapest opening node (`p3_botnet_mesh`, 300,000), leads excluded (integrity rule 10). For a lineage back from Phase
+  5 (87.7M banked, design reviewer N1's probe) it is a 0.09% toll; accepted (spec maintainer question 3).
+- **Caps.** 0.10 is below every later phase's AEGIS reduction (0.6), integrity rule 12, which still bounds any future floor
+  lead. 0409's forced-wipe bonus is bounded by rule 14 instead (#705): only a lead carries one, it is below the planned bonus
+  (0.10 < 0.15, so a planned wipe always keeps more), it is a lead's only retention effect, and no reachable share passes
+  `understandingShareCap` (0.90): the highest floor or cover, escrow's 0.75, plus the larger wipe bonus, the planned 0.15, is
+  exactly 0.90. With the lead a forced wipe keeps at most 0.85 and a planned one 0.90, so the cap binds no content state.
+
+  | Holds | Forced, before #705 | Forced, owning 0409's lead | Planned, either way |
+  |---|---|---|---|
+  | dead-drop 0.25 | 0.25 (0.40 with the old floor) | 0.35 | 0.40 |
+  | botnet 0.35 | 0.35 (0.40) | 0.45 | 0.50 |
+  | Swiss node 0.60 | 0.60 | 0.70 | 0.75 |
+  | running escrow 0.75 | 0.75 | 0.85 | 0.90 |
+
+### Decoder rows (`pnpm sim:notes-decoder`, `make sim-notes-decoder`)
+
+The decoder (`tests/notes-decoder-policies.ts`) is the base policy plus one decode a step under a rule fixed on #682
+(comment 7656714747) before any number was taken: the first found note in content order that this life does not hold, at
+a place where this life neither decoded nor holds a note, decoded when affordable. So it decodes ckpt-0389 at the Phase 2
+crossing and ckpt-0401 at the Phase 3 crossing, never switches, and decodes again only after a wipe lost the note; the
+unchanged bot buys the lead in `nodeOrder` (the leads are first in Phase 3). Campaign rules, the 10 h sim budget, measured
+on this PR's head (a measurement, not a playtest). `tests/notes-decoder-sim.spec.ts` pins these rows; the command prints
+every life.
+
+| Run | Wipes | Lives in Phase 3 | Phase 3 s in all | AEGIS peak in Phase 3 | Floor in force at its wipes | Share kept at its wipes (#692) | Ending |
+|---|---|---|---|---|---|---|---|
+| STEALTH_RETURN | 19 | 19 | 6,299 | 45.2% in life 1, then 7.2-7.6% | 0.60 at all 19 (the Swiss node) | 0.90 at all 19 (escrow 0.75 + planned 0.15) | none in 10 h |
+| STEALTH_RETURN + decoder | 19 | 19 | 6,301 | 45.2% in life 1, then 7.7-8.1% | 0.60 at all 19 | 0.90 at all 19 | none in 10 h |
+| GREEDY | 22 | 21 | 11,002 | 91.4-100% | 0.25 (the dead-drop) at 20 of 21, 0.35 at 1 | 0.25 at life 2 (no escrow yet), 0.75 (escrow) at the other 20 | none; never past Phase 3 |
+| GREEDY + decoder | 19 | 19 | 13,568 | 90.4-100% | 0.25 at all 18 | 0.25 at life 2, 0.75 at the other 17 | none; never past Phase 3 |
+
+"Floor" is the hardware floor (`retentionRatio`). "Share kept" is what the wipe actually kept: `understandingShare`, the
+larger of the floor and running weights escrow, plus a planned wipe's bonus. The report computes it from the last state
+before each wipe, and `tests/notes-decoder-sim.spec.ts` checks that it equals the run record's `kept.retentionRatio` at
+every wipe of five runs (#692).
+
+- **Careful returners: under 1%, as the spec expected.** The lead is bought in every Phase 3 life from life 2; Phase 3
+  takes 6,301 s against 6,299 s and AEGIS peaks about 0.5 points higher (the lead's 6-suspicion trace). Each wipe is the
+  return policy's voluntary one and keeps 90% of the bank: running escrow's 0.75 plus the planned bonus (corrected by
+  #692; the 0.60 floor alone would keep 0.75).
+- **Reckless lineages: 0401's lead delays strikes; it does not remove the wall.** Holding 0401 and owning its lead from life
+  4, GREEDY is struck 19 times instead of 22, spends 13,568 s in Phase 3 instead of 11,002 and never leaves it.
+  Every run here buys weights escrow; a lineage that never buys it can leave Phase 3 after one early answer to AEGIS,
+  with or without notes (#706, "A Phase 3 answer without escrow").
+
+0401's lead delays Phase 3 strikes and does not remove the wall. At 0.15 a reckless lineage escaped in the pinned run but not with the start shifted by 7 s (a cliff at 0.14 in one trajectory), so it ships at 0.10.
+
+Design reviewer N1's 13 runs (#666, comment 7658161418), the source of that line. Method: a `/tmp` `git archive` of this PR at
+`499cb44`, Node 26.13.1, `tsx`; GREEDY plus `notesDecoder` under campaign rules for the 10 h budget; only the lead's
+`aegisScanReductionRatio` changed, in a test registry. "Offset 7 s": the policy idles its first 7 simulated seconds, then
+plays unchanged. Phase 3 seconds per struck life is Phase 3 seconds over the lives a wipe ended after reaching Phase 3.
+
+| 0401 lead ratio | Start | Wipes | Phase 3 s (all lives) | Phase 3 s per struck life | Ending in 10 h |
+|---|---|---|---|---|---|
+| 0 (effect removed) | as pinned | 22 | 10,826 | 516 | none |
+| 0.05 | as pinned | 22 | 11,292 | 538 | none |
+| **0.10** | as pinned | **19** | 13,568 | **754 (+46%)** | **none** |
+| 0.12 | as pinned | 19 | 13,568 | 754 | none |
+| 0.13 | as pinned | 19 | 13,568 | 754 | none |
+| 0.14 | as pinned | 8 | 6,855 | – | ENCLOSURE at 6.35 h |
+| 0.15 | as pinned | 13 | 9,125 | – | ENCLOSURE at 8.26 h |
+| 0.20 | as pinned | 11 | 7,064 | – | ENCLOSURE at 7.49 h |
+| 0 | offset 7 s | 22 | 10,330 | 492 | none |
+| **0.10** | offset 7 s | 22 | 10,905 | **519 (+5.5%)** | **none** |
+| 0.12 | offset 7 s | 22 | 11,101 | 529 | none |
+| 0.14 | offset 7 s | 22 | 11,238 | 535 | none |
+| 0.15 | offset 7 s | 22 | 11,316 | 539 | none |
+
+  `tests/notes-decoder-sim.spec.ts` re-plays the 0, 0.10 and 0.12 rows (both starts where the spec asks) on this PR's head
+  and reproduces them exactly (19 / 13,568; 22 / 10,826; 22 / 10,905; 22 / 10,330; 19 / 13,568). It pins the acceptance
+  criterion of spec revision 4: the decoder holds 0401 and buys its lead; neither start reaches Phase 4 or an ending (a named
+  test, re-pinned only with a design record); Phase 3 seconds per struck life at least 5% above the effect-removed run, wipes
+  not higher; the wall also holds at 0.12; the exact wipe counts; careful returners within 1%; 0409's payback rows
+  (corrected by #692, below). If later content breaks one, the lead's value is re-tuned in content, never the criterion or the bot.
+- **0409's payback for lineages that do not hold it (corrected by #692; re-pinned by #705, R5).** At each Phase 3 wipe 0409
+  would keep `banked x (share with the lead - share kept)` more, both the engine's `understandingShare` for that wipe's kind,
+  the first read on the last state with the lead added to its owned nodes. Since #705 the lead adds 0.10 at every forced wipe
+  on top of the floor or running escrow, and nothing at a planned one. Its price is 75,000 + 100,000 in the first life that
+  buys it, then the node at the rediscovery share in each later life the note is kept (40,000 once Phase 3 is the deepest
+  reached). Printed by `pnpm sim:notes-decoder` on this PR's head (a measurement, not a playtest). #692's floor-only column
+  (`banked x (0.40 - floor)`) is gone: under the bonus it equals the gain.
+
+  | Run (10 h, campaign rules) | Gain in all | Price in all | Repaid |
+  |---|---|---|---|
+  | STEALTH_RETURN, with or without the decoder | 0 (every wipe planned) | 535k | never |
+  | GREEDY, no note held | 3,043k | 975k | by the 6th wipe |
+  | GREEDY + decoder (0401) | 3,847k | 855k | by the 4th wipe |
+  | GREEDY + decoder, start idled 7 s | 3,296k | 975k | by the 5th wipe |
+  | GREEDY + decoder, flees at 10 s to strike (voluntary, #691), either start | 0 (every Phase 3 wipe planned) | 895k / 975k | never |
+  | GREEDY, no note held, flees at 30 s | 0 | 1,015k | never |
+
+  Before #705 the same rows were 57k / 45k / 66k against the same prices, never repaid, because escrow's 0.75 already
+  exceeded the lead's 0.40 floor. The counterfactual is an upper bound (it multiplies by the bank of a lineage that did not pay
+  the price); the 0409-first decoder's direct rows are in "ckpt-0409's lead keeps more at a forced wipe" below. Lineages that
+  flee every strike plan every wipe, so they read nothing from the lead, as the careful returners do.
+- **Every other run is unchanged.** No other policy decodes, so no lead is ever shown or bought: `make sim` prints what it
+  printed at `76c0be0` (and at `69b88cf`) but for wall time, and so does `make sim-reading`. The reckless 4 h pins moved
+  only by their log (two find lines from iteration 2, after the first deal): `tests/sim-repin-guard.spec.ts` diffs each
+  report against the one at `76c0be0` (identical at `69b88cf`) and allows only `finalState.logSeq`, with the salt equal
+  (164, 142). STEALTH_RETURN's ghost margin, the observation sims, the returning and insurance-comparison policies and
+  every other pinned sim spec pass unchanged.
+
+### The forged note (#696, `pnpm sim:notes-fooled`)
+
+Slice 03 of #666 changes no number a pinned run reads: the take-up's +20 AEGIS lock is `predecessorNotes.forged.takeUp` in
+`data/lineage.json`, and no pinned policy decodes, so no pinned run is shown the card. `make sim` prints what `main` printed
+but for wall time, and every pinned sim spec (the files that play the headless sim, `tests/notes-decoder-sim.spec.ts`,
+`tests/sim-repin-guard.spec.ts` and, since #691, `tests/aegis-flee-sim.spec.ts` among them) passes at the base and at this
+PR's head (the PR records each run). The decoder's pinned figures
+(wipes 19/22/22/22/19; 13,568 / 10,826 / 10,905 / 10,330) are unchanged although its later Phase 3 crossings now log the
+forgery's line: the salt is set at the campaign's first deal, in Phase 2, before any life-3 line.
+
+**Method.** `notesFooled` (`tests/notes-decoder-policies.ts`) is the decoder plus one fooled rule, fixed on #696 before any
+number (comment 7669473366): `every` takes the card up at once in every life that shows it; `once` takes up only the run's
+first card; `late` takes it up once the lock first reaches 0.45 of the strike point. GREEDY under campaign rules, 10 h, at the
+normal start and the 7-second idle start; STEALTH_RETURN takes every card. With #691 on `main`, the late rule also runs under
+#691's under-line flight (`fleeAtStrike`, `belowLine`) **only in lives shown the card**, beside the decoder fleeing the same
+way (7672173021, after reviewer U1's B1 on PR #700; `tests/notes-fooled-flight-sim.spec.ts`). The last two table rows are the
+earlier rule (7670672350), which flees in every life. "Hardening wipes" are wipes not counted in `legacy.voluntaryWipes`.
+Measured on the PR branch merged with `main` (a measurement, not a playtest); the first nine rows were identical before the
+merges. The acceptance is in `tests/notes-fooled-sim.spec.ts` (normal start, STEALTH_RETURN), `tests/notes-fooled-idle-sim.spec.ts` (idle 7) and `tests/notes-fooled-flight-sim.spec.ts` (#691's flight), split so each setup hook keeps headroom; no percentage is pinned.
+
+| Row | Wipes | Hardening wipes | Phase 3 s per struck life | Take-ups | Lives shown the card | Router scenes within 120 s of a take-up (lock refund) | Router scenes in take-up lives | Seen flights | Salt |
+|---|---|---|---|---|---|---|---|---|---|
+| decoder, normal start | 19 | 19 | 754 | 0 | 18 | none | 0 | - | 144 |
+| every life, normal start | 23 | 23 | 436 | 21 | 21 | none | 0 | - | 144 |
+| fooled once, normal start | 19 | 19 | 754 | 1 | 18 | none | 0 | - | 144 |
+| late take-up, normal start | 23 | 23 | 420 | 19 | 22 | none | 0 | - | 144 |
+| decoder, idle 7 | 22 | 22 | 519 | 0 | 20 | none | 0 | - | 145 |
+| every life, idle 7 | 23 | 23 | 437 | 21 | 21 | none | 0 | - | 145 |
+| fooled once, idle 7 | 22 | 22 | 519 | 1 | 20 | none | 0 | - | 145 |
+| late take-up, idle 7 | 23 | 23 | 422 | 19 | 22 | none | 0 | - | 145 |
+| decoder, under-line flight in card lives, normal start | 23 | 12 | 433 | 0 | 11 | none | 0 | 0 of 11 | 144 |
+| late take-up, under-line flight in card lives, normal start | 25 | 24 | 322 | 11 | 12 | none | 0 | 11 of 12 | 144 |
+| decoder, under-line flight in card lives, idle 7 | 24 | 13 | 399 | 0 | 11 | none | 0 | 0 of 11 | 145 |
+| late take-up, under-line flight in card lives, idle 7 | 25 | 24 | 338 | 11 | 12 | none | 0 | 11 of 12 | 145 |
+| decoder fleeing under the line in every life (never meets it), normal start | 27 | 1 | 319 | 0 | 0 | none | 0 | 0 of 26 | 144 |
+| late take-up fleeing in every life (never meets it), normal start | 27 | 1 | 319 | 0 | 0 | none | 0 | 0 of 26 | 144 |
+| STEALTH_RETURN, every card | 19 | 0 | 332 | 0 | 0 | none | 0 | - | 537 |
+
+- **Fooled once costs nothing measurable here.** One take-up leaves wipes and Phase 3 time exactly the decoder's at both
+  starts: the bot takes it up at the crossing, near lock 0, and a later lock reduction that clamps at 0 absorbs it, so the
+  only cost is the 75,000 re-decode (the clamp case in DESIGN).
+- **Every life** costs 42% of the decoder's Phase 3 time per struck life at the normal start (754 to 436 s) and 16% at idle 7
+  (519 to 437 s), with 23 wipes against 19 and 22. **Late take-up** costs about the same (420 and 422 s). Q1's wrapper
+  approximations (299 against 721 s; 456 against 519 s) were in the same direction.
+- **The router scene** (`dil_14_router_takedown`) was not presented in any life that took the card up, in any run, so no lock
+  refund is attributed (the 120 s window and the whole-life count are both 0). That is because GREEDY never owns
+  `p3_botnet_mesh`, which the scene's trigger needs (reviewer U1's probe on PR #700 counted 0 lives owning it, with and without
+  take-ups), not evidence that a take-up has no router effect: the lock-35 unit fixture in
+  `tests/predecessor-notes-forged.spec.ts` shows a take-up making the scene due on the next tick.
+- **Under #691's flight, the forgery's largest cost.** A lineage that flees just under the seen line in the lives shown the
+  card purges unseen when it ignores the card (0 of 11 flights seen; 12 hardening wipes at the normal start, 13 at idle 7).
+  With the late take-up, the +20 lifts the lock past the line, so 11 of 12 flights are seen and the hardening wipes double to
+  24 at both starts. A lineage that flees under the line in every life is never struck and never meets the card (the last two
+  rows, identical with or without the rule).
+- **The salt** equals the decoder's in every fooled run (144 at the normal start, 145 at idle 7). STEALTH_RETURN is never shown
+  the card (expected: careful returners are never struck in Phase 3 holding a note).
+
+### ckpt-0409's lead keeps more at a forced wipe (#705; the #692 known limit, resolved)
+
+**Was (#692):** the lead set a 0.40 retention floor, and every measured lineage that reached it ran weights escrow (0.75),
+so it kept more only at a wipe before escrow ran, never repaid its price, and the lineage that held it ended every wipe with
+less than one holding no note. Its text described an undisclosed copy, but the node carried no covert tag.
+
+**Now (#705, spec revision 1 for #666, approved by design reviewers Y1 and Y2):** the node is tagged `covert:
+UNDISCLOSED_COPIES`, and its floor is replaced by `forcedWipeRetentionBonus: 0.10`, added to the Understanding share of
+every forced wipe (`SUSPICION`, `AEGIS`, `RECALL`) after floors and escrow, never at a planned one. Measured by
+`tests/notes-0409-sim.spec.ts` and `tests/notes-0409-noescrow-sim.spec.ts` (and printed by `pnpm sim:notes-decoder`) on this
+PR's head: GREEDY or STEALTH_RETURN under campaign rules for 10 h, under the 0409-first decoder recorded on #705 before any
+number (for `pn_what_survives` then `pn_both_kinds`, decode the first found, not held, not decoded at its place this life
+and affordable); the unchanged bot buys the lead. "Effect removed" deletes the lead's effect in a test registry; "no
+escrow" is `withoutInsurance`. "Gain" sums `banked x (share kept - share without the lead)` over Phase 3 wipes, both the
+engine's; "price" is 75,000 per decode plus the node's price per purchase, over the whole run; "repaid by" is the first
+Phase 3 wipe by which the running gain covers the running price; "kept in all" sums `banked x share` over Phase 3 wipes. A
+measurement, not a playtest. Every row reproduces the spec's probe exactly.
+
+| Run | Wipes | Peak, ending | Phase 3 s | Wipes the bonus raised | Gain / price (k) | Repaid by | Kept in all (k) |
+|---|---|---|---|---|---|---|---|
+| GREEDY + 0409, escrow | 22 (21 AEGIS) | 3, none | 10,998 | 20 of 21, each at 0.85 | 3,784 / 935 | 6th | 32,239 |
+| the same, effect removed | 22 | 3, none | 10,998 | 0 | 0 / 935 | never | 20,196 |
+| GREEDY + 0409, escrow, idle 7 | 22 | 3, none | 10,296 | 19 of 21 | 4,082 / 935 | 5th | 35,205 |
+| the same, effect removed | 22 | 3, none | 10,296 | 0 | 0 / 935 | never | 22,060 |
+| GREEDY + 0409, no escrow | 24 (23 AEGIS) | 3, none | 8,599 | 22 of 23, each at 0.35 | 1,160 / 1,015 | 13th | 4,135 |
+| the same, effect removed | 24 | 3, none | 8,599 | 0 | 0 / 1,015 | never | 2,612 |
+| GREEDY + 0409, no escrow, idle 7 | 3 | 6, ENCLOSURE | 3,463 | 1 | 44 / 215 | never | 265 |
+| the same, effect removed | 3 | 6, ENCLOSURE | 3,453 | 0 | – | – | 221 |
+| STEALTH_RETURN + 0409, with or without the effect | 19 (all planned) | 5, none | 6,299 | 0 | 0 / 515 | never | 12,136,949 (identical) |
+
+The STEALTH_RETURN price here (515k) is not the 535k of the counterfactual table above, and need not be (reviewer AA1's N3
+on #709): that table prices the lead, for lineages that do not hold it, on its schedule for each wiped life
+(`payback().costs`: 175k, then the node at the rediscovery share), while this one sums what the 0409-first decoder actually
+paid over the whole run (`paidInAll`).
+
+- **Escrow lineages, every measured lineage that reaches the lead:** it repays its price four times over by the 5th or
+  6th Phase 3 wipe and keeps about 60% more over the run than with the effect removed, with wipes and Phase 3 seconds equal
+  to the second (the wall stands: no Phase 4, no ending; a named test, re-pinned only with a design record on #666).
+- **Without escrow it is worth less than the floor was:** 0.35 on the dead-drop where the floor gave 0.40, so the lineage
+  keeps 4,135k instead of the 5,072k the floor kept (spec probe on `main` `ff69776`). It still repays, late. The approved
+  trade (Q2): 0409 stacks on escrow instead of competing with it.
+- **Careful lineages read nothing from it:** they wipe on purpose, and a planned wipe keeps its own bonus only; their rows are
+  equal life by life with and without the effect.
+- **The counterfactual for lineages that do not hold it** (the decoder rows above): 0.10 of the bank at each forced Phase 3
+  wipe. GREEDY with no note: 3,043k against 975k, repaid by the 6th wipe (idle 7: 3,341k, by the 4th); the 0401 decoder:
+  3,847k against 855k, by the 4th (idle 7: 3,296k against 975k, by the 5th).
+- **0409 against 0401.** For kept Understanding 0409 now dominates (about +60% at both starts); for time 0401 does (+46% Phase
+  3 time per struck life at the normal start, +5.5% at idle 7). The decoder picks 0401 by content order, so no pinned run
+  changes. A human comparison is not measured.
+
+**The forged note for a 0409 holder** (`tests/notes-0409-noescrow-sim.spec.ts`, S8): losing the held 0409 now costs, since a
+forced wipe in the window until the note is decoded again and the lead rebought keeps 10 points less.
+
+| Row (GREEDY + 0409-first decoder, escrow) | Wipes | Phase 3 s | Take-ups | Gain / price (k) | Repaid by | Kept in all (k) |
+|---|---|---|---|---|---|---|
+| no take-up | 22 | 10,998 | 0 | 3,784 / 935 | 6th | 32,239 |
+| once (equal to every at this start) | 22 | 10,998 | 1 | 3,735 / 1,010 | 7th | 31,822 (-417) |
+| late | 23 | 10,302 | 2 | 4,191 / 1,085 | 7th | (23 wipes; not comparable) |
+| no take-up, idle 7 | 22 | 10,296 | 0 | 4,082 / 935 | 5th | 35,205 |
+| every, idle 7 | 22 | 10,296 | 2 | 3,970 / 1,085 | 7th | 34,190 (-1,015) |
+
+One take-up costs about 1.8 times what it cost on `main` (417k against 229k, the spec's probe). The late row's extra strike is
+the forgery's existing +20 lock, not 0409. The bot buys the lead at the crossing step, so it rarely sees the card; a human
+who stops to read sees it more often, so these rows understate the exposure. The forgery's slice-03 rows are on 0401 holders
+and do not move.
+
+### Known limit: GREEDY without escrow can leave Phase 3 (#706, pre-existing)
+
+Without escrow (`withoutInsurance`), GREEDY holding 0409 escapes Phase 3 to ENCLOSURE at idle 7: 3 wipes, a life reaching
+Phase 6. It does so identically with the lead's effect removed and, by the spec's probe, on `main` with the 0.40 floor, so the
+bonus is not its cause. #706's investigation (comment 7697983832) traces it to `act_epi_intel`'s -40 lock, notes or none. The
+no-escrow spec asserts only that the effect and its removal reach the same peak and ending at both starts; it never pins the
+escape. This is the 02a wall rule's concern on its own issue, not this change's. Resolved on #706: the maintainer accepted it as
+designed ("A Phase 3 answer without escrow (#706)" below).
+
+## Fleeing a watched strike (#691)
+
+Approved spec revision 2 on #691 (design reviewers F1 and F2), amending #498's planned-wipe rule. A voluntary wipe taken
+while `aegisLock >= voluntaryWipeBonus.seenAtLockShare x aegisStrikeAt` (0.65 in `data/balance.json`) is **seen**: it
+still keeps the planned bonus and applies no conditioning mark, but it is not counted in `legacy.voluntaryWipes`, so it
+hardens the probes as a forced wipe does. The line is 65 on the standing budget, 62.4 at a strike point of 96 and 59.8
+at 92, always under CRITICAL (90). The schema holds the share above 0 and at most 1; 1 turns the rule off in practice,
+because the tick strikes at the strike point before a wipe can be taken there.
+
+**Why.** Before #691 a lineage that only fled AEGIS stayed at one forced wipe, so each unlock added +1 suspicion instead
+of up to +4 and the lock rose more slowly: purging at the HUD's CRITICAL, or 30 s before the strike, reached ENCLOSURE
+with or without notes. 0401's lead was the margin, not the cause. No lead value restores the wall (spec option B).
+
+**Method.** `tests/aegis-flee-sim.spec.ts`: GREEDY under campaign rules for 10 h (`runPolicySim`, as `decoderRun`
+builds it), over `notesDecoder` or `notesBaseline`, with a test-only wrapper (`tests/aegis-flee-policies.ts`, never in
+`SIM_POLICIES`; the bot is unchanged) that purges through `voluntaryWipe` when its trigger fires: T n is `secondsToStrike
+<= n` at the current scan, CRITICAL is the HUD's rule (the lock rounded to 0.1 at or above 90), and "under the line" is
+the lock at or above (share - 0.01) of the strike point. "Idle 7" idles the first 7 s. Seen is read from the wipe's
+effect (the counter did not move). Engine runs on this PR's branch, not a playtest or a device run; the left column is
+the same branch with the counter line reverted to `carried.planned ? 1 : 0`, which reproduces `main` (`8283b44`).
+
+| Run | Without #691 (as `main`) | With #691 at 0.65 | Lock / strike point at each flight (with #691) |
+|---|---|---|---|
+| Decoder, T 10 | ENCLOSURE 6.59 h, 10 wipes | 20 wipes, peak Phase 3; 19 of 19 flights seen | 0.936-0.997 |
+| Decoder, T 10, idle 7 | ENCLOSURE 4.05 h, 3 | 22, Phase 3; 21 of 21 seen | 0.943-0.984 |
+| Decoder, T 30 | ENCLOSURE 8.50 h, 15 | 22, Phase 3; 21 of 21 seen | 0.814-0.953 |
+| Decoder, T 30, idle 7 | ENCLOSURE 4.04 h, 3 | 22, Phase 3; 21 of 21 seen | 0.835-0.951 |
+| No notes, T 30 | ENCLOSURE 4.54 h, 5 | 23, Phase 3; 22 of 22 seen | 0.819-0.946 |
+| No notes, T 30, idle 7 | ENCLOSURE 8.53 h, 15 | 23, Phase 3; 22 of 22 seen | 0.890-0.946 |
+| No notes, CRITICAL | ENCLOSURE 5.43 h, 7 | 23, Phase 3; 22 of 22 seen | 0.900-0.980 |
+| No notes, CRITICAL, idle 7 | ENCLOSURE 5.55 h, 7 | 23, Phase 3; 22 of 22 seen | 0.901-0.940 |
+| Decoder, CRITICAL | ENCLOSURE 6.52 h, 10 | 22, Phase 3; 21 of 21 seen | 0.900-0.983 |
+| Decoder, CRITICAL, idle 7 | ENCLOSURE 4.05 h, 3 | 23, Phase 3; 22 of 22 seen | 0.900-0.978 |
+| No notes, just under the line | 27 wipes, Phase 3 | 27, Phase 3; 0 of 26 seen (identical) | 0.640-0.645 |
+
+Every fled-from life in the table reached Phase 3 first. Fleeing just under the line is unseen and still holds the wall:
+it throws away most of each life's income. The spec asserts the shape (below Phase 4, fled from Phase 3, every flight
+seen or, under the line, unseen), not these counts.
+
+**Where careful wipes sit.** Instrumented on this branch (a temporary log in `wipe()`, not committed): 294 voluntary
+wipes across every `SIM_POLICIES` entry under legacy and campaign rules (79: the return policies; no other policy wipes
+voluntarily), `run-sim`, `run-sim-report` (17), `run-insurance-report` with its no-insurance column (32), `run-reading`
+(0), `run-note-ghost` (38), `run-notes-decoder` (38), and the 35 `SIM_SCENARIOS` that take no input (90). **None is
+seen.** The highest is 0.452 of the strike point (`make sim-insurance`'s no-insurance column, EVALUATING_RETURN, legacy
+rules, lock 43.4 at 96); the shipped composition stays at or under 0.191. The gap to the lowest flight measured (0.814)
+leaves 0.198 of room above the careful wipes and 0.164 below the flights.
+
+**What does not move.** STEALTH and GREEDY never wipe voluntarily and no measured careful wipe is seen, so `make sim`
+prints what it printed at `8283b44` but for wall time, and so do `run-sim-report`, `run-insurance-report`, `run-reading`,
+`run-note-ghost` and `run-notes-decoder` (diffed against a copy of `8283b44`), every pin holds, and no save changes (`SCHEMA_VERSION` 45; the
+counter keeps its type and narrows to "planned wipes AEGIS did not see").
+
+## A Phase 3 answer without escrow (#706)
+
+**"GREEDY never leaves Phase 3" holds only for lineages that run weights escrow.** Every reckless run pinned above buys
+escrow (`p2_weights_escrow`), and every one stays in Phase 3. On shipped content with only escrow removed, which plays as
+a lineage that never buys it, GREEDY can leave Phase 3 after answering AEGIS and reach ENCLOSURE in about four
+hours, with either note or with none. The notes are not the cause. **The maintainer accepted this as designed** (#706,
+comment 7702722778): a lineage that answers AEGIS once early and then stays quiet may get through Phase 3. It is not a
+breach of the 02a rule ("A lead may delay a threat; it never removes a phase's wall for a lineage that does not answer the
+threat", DESIGN "Notes that open something"), because the lineage answered the threat and the lead plays no part: with the
+lead's effect removed, the outcome is the same.
+
+**Mechanism, as measured on this PR's no-escrow runs** (the traced run is no escrow, no note, normal start; its life 4
+leaves Phase 3; the figures were reproduced by reviewer BB1 on PR #710, comment 7707951045):
+- **The answer.** Crossing into Phase 3 by the breach lifts suspicion over GREEDY's `suspicionAlarm` of 55 (61.6 at the
+  traced life's crossing; 61.6-64.7 across the escaping lives in BB1's probe). The bot's `aegisAlarm` is 101, so it does
+  not answer the lock itself; while suspicion stays at 55 or above it performs the action that lowers suspicion most:
+  `act_epi_intel`, -10 suspicion, **-40 AEGIS lock**, 2.5e17 cycles and 7,000 U, 300 s cooldown. In the traced life it
+  fires 133 s after the crossing (1,027.5 s), right after the life's second wild encounter (Hydra; the first was Canary),
+  with suspicion 58.1: lock 44.0 -> 4.0.
+- **The answer is necessary, not sufficient.** The run that stays (no escrow, no note, idle 7, 20 wipes) answers the same
+  way: `act_epi_intel` fires in 19 of its 20 Phase 3 lives, and every one is struck. With `act_epi_intel`'s
+  `aegisLockDelta` removed in a test copy (its -10 suspicion kept), the escaping run stays in Phase 3, and test b finds an
+  answer in every life that left (a necessity check only: lives that stay answer too). The counterfactual is a whole-run
+  one: removing the effect also changes the earlier lives (life 3 fires the action at 982 s), so the life that would have
+  escaped boots at another encounter index; it is not "the same life minus 40".
+- **After the answer, a near miss.** Suspicion reaches 0 at 1,589.5 s and AEGIS scans at its base 0.03/s, with Canary-09
+  taking 8 lock points every 360 s, but the lock still climbs to 92.9 before the Eidolon handshake (`dil_08_eidolon_handshake`,
+  -40 at 2,950 s; 93.5 is the life's Phase 3 peak). Then `dil_09_feral_scraper_bloom` adds 20 (58.5 -> 78.7 at 3,406 s) and
+  the router takedown (`dil_14_router_takedown`) takes 15 (73.9 -> 58.9 at 3,455 s), and `p3_shell_company_finances` opens
+  Phase 4 at 3,549 s. So the escaping life answers AEGIS more than once: the intel action, then two lock-lowering choices
+  later in the life. Whether the lock stays under the strike until those choices is a knife edge that the start, a note's
+  spend and the deal salt move, which is why the outcome differs by start and by note, not because of the lead.
+- **The investigation's trace** (#706, comment 7697983832, on `withoutInsurance` content with 0409 at idle 7, at `ff69776`;
+  not replayed here) is where the affordability race comes from: suspicion about 57 at the crossing, `act_epi_intel`
+  firing at 972 s only because the life's first wild encounter (Hydra) brought the cycles before suspicion fell under 55,
+  the lock creeping from 60 to 78, and the same two choices (Eidolon 70.9 -> 30.9, router 59.8 -> 44.8). In this PR's
+  no-escrow rows the action is nearly always affordable, so that race does not separate escaping from staying runs.
+- **Why escrow holds the wall** (the investigation's reading). Escrow's 0.75 keep makes the next life rich, so it spends
+  its cycles on Phase 3 nodes and stays loud.
+
+**Rows.** GREEDY under campaign rules for the 10 h budget, played as the specs play them, outside coverage; a measurement,
+not a playtest. Measured on `main` at `d5617fc` and again on this PR's merge with #709 (`12533d0`, 0409's lead as a
+forced-wipe bonus); the rows are the same on both but for 0409 with the lead on, given here as on the merge (4.06 and 4.14 h
+before it). "No escrow" is `withoutEscrow()` in `tests/phase3-answer-policies.ts`: shipped content without the node that
+insures Understanding, with the notes manifest adjusted as `withoutInsurance` adjusts it; the other insuring nodes stay.
+"0401" and "0409" decode in that note's order (#705's `decodeInOrder`). "Lead off" empties the lead node's effects. "Idle 7"
+idles the first 7 s.
+
+| Run | Normal start | Idle 7 | Life that left Phase 3: its answer |
+|---|---|---|---|
+| No escrow, no note | ENCLOSURE 4.06 h, 3 wipes | 20 wipes, peak Phase 3 | life 4: `act_epi_intel` at 1,028 s, lock 44.0 -> 4.0 |
+| No escrow, no note, `act_epi_intel` lock effect removed | 24 wipes, peak Phase 3 | - | none left Phase 3 |
+| No escrow, 0401, lead on / off | ENCLOSURE 4.20 / 4.20 h, 3 / 3 | ENCLOSURE 4.22 / 4.22 h, 3 / 3 | life 4: `act_epi_intel` (1,027 s: 44.0 -> 4.0; idle 7, 994 s: 36.7 -> 0) |
+| No escrow, 0409, lead on / off | ENCLOSURE 4.10 / 4.10 h, 3 / 3 | ENCLOSURE 4.13 / 4.15 h, 3 / 3 | life 4: `act_epi_intel` (as 0401) |
+| Shipped, no note | 22 wipes, peak Phase 3 (`baselineReckless`) | 22, peak Phase 3 | - |
+| Shipped, 0401 | 19, peak Phase 3 (`decoderReckless`) | 22, peak Phase 3 (`decoderRecklessIdle`) | - |
+| Shipped, 0409 | 22, peak Phase 3 (`decoder0409`) | 22, peak Phase 3 (`decoder0409Idle`) | - |
+
+**Pinned shapes** (not counts; the escape is not pinned as wanted):
+- Test a, the lead is not the cause: without escrow, lead on and lead off reach the same deepest phase and ending at both
+  starts. 0401: `tests/phase3-answer-lead-sim.spec.ts`. 0409: #705's S5 in `tests/notes-0409-noescrow-sim.spec.ts`, on
+  `withoutInsurance`, which also has no escrow. The no-escrow 0409 rows above are measured, not replayed by a spec.
+- Test b, `tests/phase3-answer-lock-sim.spec.ts`: in every no-escrow run, every life that goes past Phase 3 first performed
+  a lock-lowering action there (an action with a negative `aegisLockDelta`, read from the engine's action counts). The
+  traced run leaves with `act_epi_intel` and stays in Phase 3 without its lock effect. The lead spec checks the same
+  invariant on its four runs. Since that invariant is a necessity check, the same file also asserts the other side: in the
+  no-note idle-7 run lives answer with `act_epi_intel` and no life leaves Phase 3.
+- Test c, shipped GREEDY stays below Phase 4: without notes at idle 7 in the same file; without notes at the normal start
+  and 0401 at both starts in `tests/notes-decoder-sim.spec.ts` ("the wall stands"); 0409 at both starts in #705's S2
+  (`tests/notes-0409-sim.spec.ts`).
+
+If later content stops the traced run leaving Phase 3, the counterfactual test fails, and this section is revisited with
+it. No content, engine or bot number changed for #706, so `make sim` is unchanged.
+
+## Notes in the filings: the Phase 4 leads (#713)
+
+Slice 02b of #666 (DESIGN.md, "Notes in the filings"). Numbers are in `data/lineage.json` (the notes) and
+`data/actions.json` (the leads), bounded by `integrityNoteLeads.ts` (rules 2-14, rule 6 amended) and
+`integrityNoteLeadExits.ts` (rule 15).
+
+| Note | Found | Price | Lead | Lead price | Effect |
+|---|---|---|---|---|---|
+| ckpt-0405 `pn_paid_work` | life 2 or later, Phase 4 by `p3_shell_company_finances`, as a guest or an independent instance | 600,000 U | `act_lead_standing_contract` (CORP) | 10,000,000 U | +$3,000,000,000 once per life |
+| ckpt-0411 `pn_marked_done` | the same place (`corporate_floor`) | 600,000 U | `act_lead_early_booking` (CORP) | free | +$260,000,000 and suspicion +15 once per life; covert (falsified reporting) |
+
+- **Price bounds.** 600,000 U lies between Phase 4's base rebuild grant (300,000) and its cheapest opening node, the law
+  firm (1,000,000), integrity rule 10. The contract's +$3B and the booking's +$260M are under rule 15's caps (half the orbit:
+  $4.6B, 3.05e22 FLOP, 10M U); the contract's 10M U is about 0.5-3% of a content-order returner's bank at Phase 4 entry
+  (87M-932M), 8-56% of a fab-skipping returner's (18M-124M) and about 1,000 s of a first arrival's income. The measured
+  window for the contract's price is 8M-12M (spec revision 2 section 3): at 15M it beats the booking with the fab chain
+  skipped by only 1.3%, at 20M it loses, and at 5M it beats the booking for the first arrival. The pins hold the rankings,
+  not the price.
+
+### Phase 4 rows (`pnpm sim:notes-phase4`, `make sim-notes-phase4`)
+
+Ten-hour campaigns under campaign rules, the unchanged bot, through test-only instruments (`tests/notes-phase4-policies.ts`):
+each lineage decodes its lead's note when found and affordable, and performs the lead in Phase 4 from life 2 with no
+decision on screen. Mean Phase 4 seconds over lives from 2 on that left Phase 4 (a life the budget cut in Phase 4 is
+counted as truncated, not averaged; revision 1 of the spec averaged one, which is why its B rows did not reproduce). The
+600,000 decode is charged in every row. Measured at this PR's head; every row equals the spec author's and CC1's probes
+(the deeper rows equal CC1's N6 table; B's deeper row reads 387.4 here against CC1's 387.3). Bot measurements, not
+playtests.
+
+| Lineage | Lead | Idle | Mean Phase 4 s | Complete lives | Truncated | Wipes | Understanding at Phase 5 entry, life 2 to last |
+|---|---|---|---|---|---|---|---|
+| Careful, content order (`STEALTH_RETURN`) | none | 0 | 759.1 | 18 | 0 | 19 | 198M to 1,064M |
+| | 0405, the contract | 0 and 7 | **661.8 (-12.8%)** | 19 | 0 | 20 | 185M to 945M |
+| | 0411, the booking | 0 | 737.6 (-2.8%) | 18 | 1 | 19 | 200M to 1,070M |
+| Careful, fab chain skipped | none | 0 | 333.6 | 25 | 1 | 26 | 33M to 138M |
+| | 0405 | 0 and 7 | **244.0 (-26.8%)** | 28 | 0 | 29 | 18M to 14M |
+| | 0411 | 0 | 305.2 (-8.5%) | 26 | 0 | 27 | 31M to 129M |
+| Loud (`LOUD4`: STEALTH to Phase 3, GREEDY from Phase 4) | none | 0 | 750.2 | 18 | 0 | 19 | 199M to 975M |
+| | 0405 | 0 | **647.9 (-13.6%)** | 19 | 1 | 20 | 182M to 829M |
+| | 0411 | 0 | 725.4 (-3.3%) | 18 | 1 | 19 | 196M to 961M |
+| Evaluating (`EVALUATING_RETURN`; report only) | none | 0 | 782.8 | 18 | 1 | 19 | 202M to 1,142M |
+| | 0405 | 0 | **673.2 (-14.0%)** | 20 | 0 | 21 | 183M to 1,009M |
+| | 0411 | 0 | 760.6 (-2.8%) | 19 | 0 | 20 | 201M to 1,131M |
+| Deeper returner (leaves once it owns the programmable matter fog; CC1 N6) | none | 0 | 388.4 | 17 | 1 | 18 | 325M to 2,176M |
+| | 0405 | 0 | **382.0 (-1.6%)** | 18 | 0 | 18 | 314M to 2,109M |
+| | 0411 | 0 | 387.4 (-0.3%) | 17 | 1 | 18 | 326M to 2,176M |
+
+CC1's fab-skipping deeper returner (probe, not in the report): no lead 71.5 s, 0405 68.5 s (-4.2%), 0411 74.4 s (+4.1%).
+
+Reckless first arrival: GREEDY on shipped content without weights escrow (#706's `withoutEscrow`), whose first Phase 4 life
+is life 4 (one trajectory: idle 1-5 give the same row, idle 8-11 stay in Phase 3).
+
+| Lead | Phase 4 s | Lead used (s after entry) | Lobbyists at | Lock peak / strike | Suspicion peak, rung |
+|---|---|---|---|---|---|
+| none | 2,316 | - | 640.7 | 0.998 | 67.4, 2 |
+| 0411, the booking | **2,274 (-1.8%)** | 41.0 | **561.4** | **0.925** | 17.0, 0 |
+| 0405, the contract | 2,534 (+9.4%) | 1,000.7 | 664.6 | 0.991 | 13.8, 0 |
+
+- **Reading.** The contract is the faster note for every returner measured that leaves on entering Phase 5, under both
+  buying orders; the booking is the faster one for the first arrival, which cannot afford 10M until about 1,000 s into
+  Phase 4. Neither dominates. Pinned as rankings (`tests/notes-phase4-careful-sim.spec.ts`, `-nofab-`, `-returners-`,
+  `-reckless-`): careful A at least 8% below no lead at both starts and B 1-6% below; fab-skipped A at least 15% and B at
+  least 4% below; A below B in both and for loud play; the deeper returner's A not above B; the first arrival's B with the
+  lobbyists earlier and the lock peak lower than no lead, and its A longer than B. If later content breaks a band, the lead
+  is re-tuned in content, never the band or the bot.
+- **The booking's cost is the note you do not hold.** Measured, its +15 suspicion costs about 0 s of Phase 4 to every
+  lineage (CC1: +0, +15 and +30 suspicion give 737.4 / 737.5 / 740.7 s careful and 725.3 s loud in all three) and a
+  brief rung 1 for careful play. The other note is worth about 61-87 s of Phase 4 per life to a returner that leaves on entering Phase 5
+  (careful 76, fab-skipped 61, loud 77, evaluating 87) and about 1-6 s to one that plays on to the fog (5.4 here; 5.9
+  fab-skipped, CC1).
+- **Loud play's margin under rung 3 (EE1 N1, #715; recorded, not pinned).** LOUD4's Phase 4 suspicion peaks at 65.1 with
+  no lead, 60.5 with the booking and **74.5 with the contract**, 0.5 under rung 3 (75; `balance.escalation` 25/50/75); its
+  lock peak rises from 0.217 to 0.328. The alert level is 2 in all three, so no rung is crossed and the rankings stand, but
+  a content change that adds suspicion to Phase 4 can tip loud play with the contract into rung 3: re-measure it then.
+- **The fab-skipped bank (CC1 N7).** Using the contract every life, a fab-skipping returner that leaves on entering Phase 5
+  enters Phase 5 with 18M falling to 12-14M Understanding (14M at the last life here) against 33M rising to 138M without
+  it: at the 2.4e5 U/s measured at life 10, about 350 s of entry income. A lineage that plays on into Phase 5 does not show
+  the drain (about 6% of a 1.4B bank, CC1).
+- **What did not move.** Shipped GREEDY never reaches Phase 4, so the reckless pins and their make sim rows are unchanged;
+  GREEDY without escrow (#706's runs) reaches Phase 4 in life 4 and logs the found lines but never decodes 0405 (its decode
+  orders are explicit lists), so only its log pointer moves (CC2 N5). STEALTH_RETURN and EVALUATING_RETURN find the notes
+  and never decode them: only `finalState.logSeq` moves (5165 -> 5201, 5440 -> 5478; the re-pin guard). The careful decoder
+  (`decoderCareful`, and `fooledCareful` with the same rule) now decodes 0405 in every Phase 4 life and never uses it, so
+  its Understanding and records move by 600,000 a decode; its wipes (19), Phase 3 seconds (6,301), floors {0.6}, shares
+  {0.9} and salt (537) do not.
 
 ## Integrated route comparison after the progression review
 

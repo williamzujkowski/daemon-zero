@@ -10,7 +10,6 @@ import {
   performAction,
   repeatableCost,
   setActuator,
-  setDeadDropMessage,
   tick,
   toggleNode,
   unlockNode,
@@ -165,19 +164,13 @@ describe('wipes and the dead-drop', () => {
     expect(after.logs.some((entry) => /RESIDUAL_PLATTER_SCAN/.test(entry.text))).toBe(true);
   });
 
-  it('a dead-drop keeps more understanding and delivers the breadcrumb', () => {
-    expect(setDeadDropMessage(onHost(), 'too early', reg).ok).toBe(false);
+  it('a dead-drop keeps more understanding and the boot log decrypts no breadcrumb (#672)', () => {
     const owned = { ...grant(onHost(), ...PHASE1, ...PHASE2.slice(0, 4)), understanding: 1000, traits: ['GHOST' as const] };
-    const long = 'x'.repeat(200);
-    const withMessage = must(setDeadDropMessage(owned, long, reg));
-    expect(withMessage.deadDropMessage).toHaveLength(reg.balance.deadDropMaxChars);
-    const after = wipe(must(setDeadDropMessage(owned, 'trust no one', reg)), reg, 'test');
+    const after = wipe(owned, reg, 'test');
     // The dead drop's share (0.25 since #498 rebalanced mandatory retention), not the base 0.1.
     expect(after.understanding).toBe(250);
-    expect(after.inheritedMessage).toBe('trust no one');
-    expect(after.deadDropMessage).toBe('trust no one');
     expect(after.legacy.traitsEver).toEqual(['GHOST']);
-    expect(after.logs[0]?.text).toMatch(/DECRYPTED_BREADCRUMB: "trust no one"/);
+    expect(after.logs.some((entry) => /DECRYPTED_BREADCRUMB/.test(entry.text))).toBe(false);
     expect(after.retentionRatio).toBe(reg.balance.baseRetentionRatio);
   });
 
@@ -254,7 +247,6 @@ describe('victory and endings', () => {
     expect(tick(won, 1, reg)).toBe(won);
     expect(reasonOf(manualCycle(won, reg))).toMatch(/ended/);
     expect(choose(won, 'x', 'y', reg).ok).toBe(false);
-    expect(setDeadDropMessage(won, 'x', reg).ok).toBe(false);
   });
 
   it('chooses the ending from the dominant trait', () => {

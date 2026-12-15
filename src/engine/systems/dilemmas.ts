@@ -9,6 +9,7 @@ import { transformerOffer, transformerRequestDue } from '../transformer';
 import { isCampaignActive, isCampaignConsumed } from '../campaignQuery';
 import { followUpPrerequisiteHolds, followUpReachable } from '../followUp';
 import { excludedByHistory } from '../narrativeHistory';
+import { findOpen, reserveDeal } from '../observation';
 import { meetsRequirements } from '../query';
 import { dilemmaOmen } from '../speechQuery';
 import type { GameState } from '../state';
@@ -51,7 +52,7 @@ function isFresh(d: GameState, dilemma: Dilemma, reg: ContentRegistry): boolean 
   const transformer = reg.transformer;
   if (transformer?.scene.id === dilemma.id && (!d.transformer?.requestedTerms || !transformerOffer(d, reg))) return false;
   if (transformer?.request.id === dilemma.id && (!transformerRequestDue(d, reg) || d.transformer?.service?.renewed)) return false;
-  return dilemma.finding === undefined && meetsRequirements(d, dilemma.trigger, reg) && !isCampaignConsumed(d, dilemma) &&
+  return dilemma.finding === undefined && findOpen(d, dilemma, reg) && meetsRequirements(d, dilemma.trigger, reg) && !isCampaignConsumed(d, dilemma) &&
     continuitySceneOpen(d, dilemma.id, reg) && followUpPrerequisiteHolds(d, dilemma) && followUpReachable(d, dilemma, reg);
 }
 
@@ -84,6 +85,8 @@ function scheduleNext(d: GameState, reg: ContentRegistry): void {
   }
   d.pendingDilemma = { id: next.id, firesAtSimSec: d.simTimeSec + (next.omenSec ?? reg.balance.dilemmaOmenSec) };
   reserveOccurrence(d, next.id, reg);
+  // A find's whole deck is dealt here, once per iteration, before anything is presented (#659).
+  reserveDeal(d, next, reg);
   pushLog(d, reg, dilemmaOmen(d, next, reg), 'WARN');
 }
 

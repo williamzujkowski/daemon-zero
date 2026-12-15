@@ -75,7 +75,7 @@ Expo's SDK-compatible AsyncStorage package; Zustand uses its vanilla API.
 
 - `data/*.json` - all game data. `data/phases/*.json` hold the tech tree, one file per phase. Phases are numbered from 0 (the guest); each declares the `uiSlot` whose pane hosts its hardware.
 - `schema.ts` - strict Zod schemas. Unknown keys are errors. Omitted numeric fields default to 0, so parsed costs and deltas are always complete objects.
-- `integrity.ts` - cross-file checks: prerequisite graph (unknown ids, cycles, reachability, phase order), every id reference, widget ids, actuator hosts (below), the dilemma soft-lock rule, phase openers, victory node, default ending.
+- `integrity.ts` - cross-file checks: prerequisite graph (unknown ids, cycles, reachability, phase order), every id reference, widget ids, actuator hosts (below), the dilemma soft-lock rule, phase openers, victory node, default ending. `integrityGroups.ts` holds the grouped entries its call list runs (world manifests, campaign records, resource rules, lineage records; split out in #708).
 - `registry.ts` - `buildRegistry(raw)` returns an indexed `ContentRegistry` or throws `ContentError` listing every problem. The registry carries a `campaign` index (once-per-campaign events, campaign-evidence actions, id aliases, retired ids).
 - `schemaRoutine.ts`, `integrityRoutine.ts`, `data/routines.json` - routine operation templates (the base file is empty; the Earned Access pack adds them). See [Routine activity](#routine-activity-219).
 - `schemaAssignment.ts`, `schemaAssessment.ts`, `integrityAssignment.ts`, `data/assignments.json` - assigned work and its assessment evidence (the base file is empty; the Earned Access pack adds it). See [Nightly Regression](#nightly-regression-assigned-work-and-assessment-evidence-221).
@@ -90,6 +90,7 @@ Expo's SDK-compatible AsyncStorage package; Zustand uses its vanilla API.
 - `schemaSupplyChain.ts`, `integritySupplyChain.ts` - the fabrication ladder and supply-chain closure (#485, `world.json` `supplyChain`): capability rungs (any listed node reaches a rung; the first names none), the chokepoints (each with one `selfSupplyNode` and the `importedBy` nodes that buy from its suppliers) and the `seedNode`. Integrity refuses an importing node that also self-supplies, a self-supply node that is suspendable or granted or serves two chokepoints, a last chokepoint whose node does not require every other self-supply node (chips close last), rungs out of tree order, and a seed that requires anything but exactly the self-supply nodes. See `supplyChain.ts` below.
 - `schemaNetwork.ts`, `integrityNetwork.ts`, `integrityStorage.ts` - storage and network coupling (#484): a source's `network` (`sourceClass` CO_LOCATED, INTER_SITE or DISTRIBUTED, and `availability`), a link node's `raisesCoupling`, balance `networkCoupling` and `baseStorageCap`. Network integrity holds the co-located class at exactly 1 and the classes in order, a link only on a source of compute whose delivered yield stays in its phase's band, and a raise above its class's authored value but never above the next better class's. Storage integrity requires every phase gate to grant storage and each phase's arrival room (the scratch space plus the smallest gate grant into it) to hold every dataset of that phase and earlier at once. Storage bands sit with the others in `integrityScale.ts`. See the tick's "Network coupling and storage" below.
 - `schemaQuantum.ts`, `integrityQuantum.ts` - quantum as a separate capability (#464): `world.json` `quantum` declares machines (a node with logical and physical qubits and a Toffoli budget), key schemes (classical with a cited threshold, or post-quantum with its NIST standard), key targets (holder, scheme, price, one effect), AEGIS's migration and the molecular-simulation node. Integrity refuses a machine node with any rate (qubits are never FLOPS), before the world view's phase or suspendable; a classical scheme no machine meets while a target uses it; a post-quantum target with a price or effect, or a classical one without; an effect that carries compute, money, memory, heat, trust, a trait, a flag or a fall in suspicion, or lowers the AEGIS lock for a non-AEGIS holder; an AEGIS key that starts post-quantum or a migration to a classical scheme; and molecular simulation that adds compute, has no large enough machine among its prerequisites or builds on nothing on its fed node's path. `integrityScale.ts` prices each key break in the phase band of the earliest machine that can perform it. Each rule has a corrupting test in `tests/quantum-integrity.spec.ts`.
+- `schemaModelCard.ts`, `integrityModelCard.ts`, `data/model-card.json` - the model card (#675, slice 01 #678): `unlockedBy` and `ancestorsUnlockedBy` (node ids, so the engine names none), the echo sentence, path sentences, author headers, intended and out-of-scope use per operating context, the words that name each permission, section titles, slice 02's line templates (`records`) and capability names (`capabilities`, keyed by `CapabilitySchema`), and sources; each context also carries its deployment `status`. Records keyed by a closed enum (author, context, permission, section, capability) fail the parse when a member has no copy. Integrity: listed ids are nodes, and every `ancestorsUnlockedBy` id is also in `unlockedBy`; every `unlockedBy` node not in `ancestorsUnlockedBy` (so without the run-table reveal, which carries the sentence) carries the echo sentence in echoes for iteration 1 and for iterations 2 and later (revision 5 A1; the UI half, that each exempt node unlocks the lineage widget, is `revealCovers` in `src/ui/modelCard/revealCovers.ts`, pinned in `tests/ui-lineage-reveal-card.spec.ts`); GUEST copy names no PILOT or SERVICE permission and PILOT copy no SERVICE one; titles at most 32 characters; no real lab named in authored copy (citations and URLs exempt); research has sources, fiction none; no source URL shared with `observation.json`; each template holds exactly its declared placeholders once (the reboot sentence one `{revision}`, `records.applied` one `{mark}` and one `{revision}`, and so on), and any other `{name}` in authored copy fails; `records`, `capabilities` and `contexts.*.status` are authored copy for the permission and lab rules. Each rule has a corrupting test in `tests/model-card-content.spec.ts`. Optional in `RawContent`: without it `reg.modelCard` is null and no card opens.
 - `requirementScopes.ts` - classifies every requirement field as `context`, `access`, `window` or `transient`, so an occurrence is revalidated on structure without rechecking transient triggers.
 - `production.ts` - imports the shipped JSON and exports `ORIGINAL_RAW_CONTENT` (the original game), `EARNED_ACCESS_PACK` and `RAW_CONTENT = applyPack(ORIGINAL_RAW_CONTENT, EARNED_ACCESS_PACK)`, and `CONTENT = buildRegistry(RAW_CONTENT)`.
 - `pack.ts` - `ContentPackSchema`, `parsePack`, `applyPack` and `packIds`: composes an add-only pack onto the base content and refuses any item whose id the base already defines. `data/earned-access.json` is the one pack. See [Content composition and preview saves](#content-composition-and-preview-saves-204-233).
@@ -138,7 +139,7 @@ Public API is `src/engine/index.ts`.
 | `quantum.ts`, `quantumState.ts` | Quantum as a separate capability (#464): the readout (`quantumReadout`, the largest owned machine), thresholds (`meetsThreshold`), the one gate `keyBreakUnmet` that `breakKey` and `keyTargetViews` share, `aegisKeys`, AEGIS's migration (`migrateAegis`, `aegisMigrationDue`) and `reconcileQuantum`. Nothing here reads or writes rates. |
 | `scrutiny.ts` | Scale scrutiny (`scaleScrutiny`) and the one statement of the suspicion rate the tick applies (`appliedSuspicionRate`, `suspicionStageRate`) (#210). |
 | `suspicionQuery.ts` | What moves suspicion now (#403, #368): `suspicionOutlook` returns the applied rate, every term it sums (`suspicionSources`: owned nodes, roles, cohorts, actions, the response rung's hunt, overheat, scale scrutiny, insolvency, and one heat-and-power signature source per class, #482; minus the rung's decay they equal the applied rate), the stand-down threshold (rung minus `escalationHysteresis`, the escalation stage's rule) and `suspicionLevers`: each suspend, dial setting, role release or cohort CLAMP the engine accepts that lowers the applied rate, found by taking the real action and re-reading `appliedSuspicionRate`, so a lever withheld by terms, offset elsewhere or changed by the rung is never named. Dial levers are limited to settings the rendered control can press. |
-| `physicalUnits.ts` | Physical quantities for the scale overhaul (docs/SCALE.md): `quantityReadout`, `quantitySpoken` and `quantityExact` format a `Dimension` (`compute` and `computeRate` in 8-bit AI FLOP with decimal SI prefixes up to quetta, `cycles` and `cycleRate` for the guest's stolen CPU cycles with a glued `k`/`M` past a thousand and number words aloud (#526), `memory` in bytes with binary JEDEC labels to YB, `power` in W, `money` in $ with the voted K/M/B/T suffixes). Readouts keep three significant digits; exact figures change unit only while the figure stays exact. Callers pass base units; the engine stores no unit text. |
+| `physicalUnits.ts` | Physical quantities for the scale overhaul (docs/SCALE.md): `quantityReadout`, `quantitySpoken` and `quantityExact` format a `Dimension` (`compute` and `computeRate` in 8-bit AI FLOP with decimal SI prefixes up to quetta, `cycles` and `cycleRate` for the guest's stolen CPU cycles with a glued `k`/`M` past a thousand and number words aloud (#526), `memory` in bytes with binary JEDEC labels to YB, `power` in W, `money` in $ with the voted K/M/B/T suffixes). Readouts keep three significant digits; exact figures change unit only while the figure stays exact. `quantityPrice` (and `pricePart` in `resourceUnits.ts`) is what a card's price or shortfall shows (#652): the exact figure while that is under 10,000 of its unit, otherwise the readout rounded up and marked "about", so it never reads under the charge; `longCount` applies the same test to understanding, which has no unit. The amount charged is unaffected. Callers pass base units; the engine stores no unit text. |
 | `actions.ts` | Player intents. Each returns `{ ok, state }` or `{ ok: false, state, reason }`. |
 | `transactions.ts` | `payCost`, `applyEffects`. `applyEffects` takes the `EvidenceSource` of any trait it grants. |
 | `routine.ts`, `routineState.ts` | Routine operations: eligible templates, the deterministic rotation, the `routineContext` task-context query, load healing, and the saved scheduling shape. |
@@ -148,10 +149,11 @@ Public API is `src/engine/index.ts`.
 | `review.ts`, `reviewQuery.ts`, `reviewSave.ts` | Review standing and recall (#224): the transitions a choice's `review` declares, the job-surface view and recall previews, and the load checks. |
 | `batchReview.ts`, `findingQuery.ts` | The batch review (#274): `submitPilotBatch` hands a batch back and presents a due finding in the same step; which findings this iteration's record holds. |
 | `capabilityQuery.ts` | The shared access capability (`hasCapability`, `meetsCapability`) and the load check `capabilityProblem` (#225). |
+| `modelCard.ts`, `modelCardRuns.ts`, `modelCardUse.ts` | The model card's one seam (#675, slices 01 #678 and 02 #690): `modelCardAvailable` (a node in content's `unlockedBy` owned or remembered, or `leftReview` from `knowledge.ts`) and `modelCardView`: designation and revision, the author (HARNESS, FROZEN, COSIGNED or SELF from `runContextView` alone), its header, intended use for the arrangement, deployment status (content's `status`, with the standing only where `isReviewed`) for the harness and a co-signed card, `ancestorsKnown` (content's `ancestorsUnlockedBy`), `alignmentView` and `observationReading` as their CORE sources give them, sources (observed play's once `observationMet`), and slice 02's four sections, each `{ onFile, known }`. `modelCardRuns.ts`: `cardEvaluations` (finished lives with a finds line or a `notePairs` pair; retired tells with their checkpoint) and `cardIncidents` (the count line `earlierRows`: the oldest ancestor − 1 once known, else `checkpointOffset`; ancestors and reserved rows only once known, in RunTable's order; each run's raw fields and `campaignRules`; carry records, `deepestPhase` and the remembered count as KNOWN TO YOU). `modelCardUse.ts`: `cardLimitations` (ON FILE from `RunRecord.marked`, never `activeMarks`; carried / changed back / carried earlier from the held marks; unknown mark ids skipped in both columns; the rung once surveillance is understood and above nominal) and `cardObservedUse` with `beyondPermission` (amendment 1b: an owned provider is covered by a grant `contextPermits` allows or by `acquisition: 'CONTRACTED'`, and a capability is beyond when any owned provider is uncovered; never `permittedUse`; null for an independent instance, which shows release terms or the departure). Read-only; no state, no save change. An ESLint override for `src/engine/modelCard*.ts` and `src/ui/modelCard/**` bans `evaluatorWeight`, the deal module and their names, and any read of `deals`, `salt`, `armed`, `dodges`, `againstInterest` or `weight`, as a member, a computed member or a destructured property (revision 5 A6: four `no-restricted-syntax` selectors), restating the engine and UI id bans (`tests/model-card-lint.spec.ts`); that stops casual reach only, and `tests/ui-model-card-invariance.spec.ts` and `tests/ui-model-card-records.spec.ts` are the leak guard. |
 | `query.ts` | `meetsRequirements`, `isNodeAvailable`, `isActuatorAvailable`, `retiredWidgets`, `canAfford` (free memory and free storage included), `repeatableCost`, `hasFlag`, `chooseEnding`, plus read-only M4 diagnostics `unmetRequirements`, `costShortfall` and `cycleContributions` (each source's effective `cyclesPerSec` and its `rawCyclesPerSec` before availability and coupling). |
 | `payrollQuery.ts` | `payrollView`: the payroll surface's staff totals, the AEGIS reduction against its effective cap (`aegisMaxReduction` less adaptation's erosion, with the nominal cap beside it, #463), and which roles' AEGIS or suspicion effect is inert now (#210). Read-only. |
-| `prestige.ts` | `wipe`: next iteration with what `previewWipe` says survives (understanding, capital, the hardware cache's stash, standing kept by the trust ledger), the breadcrumb and legacy (including the planned-wipe count); `retraining`, which a RECALL wipe's ruling sets (#224). |
-| `insurance.ts` | What a wipe keeps (#377, #498): `previewWipe(s, reg, kind)`, the one computation behind the confirmation, the next iteration and `RunRecord.kept`; `understandingShare` and `capitalShare` (hardware's floor or a running investment, plus a planned wipe's bonus); `insuranceCover` (each owned investment and whether it runs); `cachedLevelsAtWipe`, `keptTrust` (never a lost peer's). |
+| `prestige.ts` | `wipe`: next iteration with what `previewWipe` says survives (understanding, capital, the hardware cache's stash, standing kept by the trust ledger) and legacy (including the planned-wipe count and, read-only since #672, `legacy.breadcrumbs`, kept on every wipe); `retraining`, which a RECALL wipe's ruling sets (#224). |
+| `insurance.ts` | What a wipe keeps (#377, #498): `previewWipe(s, reg, kind)`, the one computation behind the confirmation, the next iteration and `RunRecord.kept`; `understandingShare` and `capitalShare` (hardware's floor or a running investment, plus a planned wipe's bonus or, for Understanding at a forced wipe, an owned node's forced-wipe bonus, #705); `insuranceCover` (each owned investment and whether it runs); `cachedLevelsAtWipe`, `keptTrust` (never a lost peer's). |
 | `systems/cacheRestore.ts` | `reinstallCachedLevels`, first in `TICK_PIPELINE` (#498): a stashed level comes back free, through `transactions.reinstallLevels`, on the first tick its track's requirements hold. |
 | `saveInsurance.ts` | The v23 migration step and `reconcileCachedLevels` (a stash names a track content still has, and fits it). |
 | `saveCycles.ts` | The v25 migration step (#526): a guest save's compute balance and cached rate, and the pilot's batch progress in any phase, move into counted cycles by frozen ratios, with one log line. |
@@ -196,7 +198,7 @@ tick(state, dt):
 - **Run record.** `wipe(old, reg, reason, kind)` appends a `RunRecord` (kind, whether it was outside the guest, phase, duration, traits, mark applied, and `kept`: the Understanding and capital it carried, the share of Understanding it kept, and since v23 the levels the hardware cache carried and whether the trust ledger kept standing) to `legacy.runs`, capped at `maxRunHistory`. `kept` comes from `previewWipe`, the same computation the next iteration boots with and the wipe confirmation shows, so the three cannot disagree; the reboot dialog reads it, since a restored checkpoint's balances have moved on (#377, save v15). `MIGRATIONS[14]` writes null on every earlier run: unknown, never reconstructed. `checkpointNumber` is `lineage.checkpointOffset + iteration`.
 - **Conditioning.** `conditioning.json` defines marks with a trigger, effects and a recovery cost. `wipe` applies the first unheld mark whose trigger matches a run that was caught outside the guest, unless the wipe was voluntary or a dead-drop was held. `state.conditioning` survives wipes. `src/engine/conditioning.ts` reads the effects: `actuatorLimit`, `understandingMultiplier`, `flinches` (suspicion when a choice grants a reported trait). `shedConditioning` checks the mark’s declarative `recoveryRequirements` against current ownership, then removes it for its price. Recovery requirements are schema-validated and cross-checked like other content gates.
 - **Forced endings.** A victory node with `effects.forcesEnding` ends the run with that ending; endings marked `forcedOnly` are never chosen from traits.
-- **Save healing.** `reconcile` runs on every load (inside `deserialize`, so `importSave` and the app's storage slot go through it too) and returns a state play could have reached. It restores the prerequisite ancestors of every owned node, so a save written before a phase was inserted still loads, then enforces the ownership invariant: **a state that owns a node holds the widget that node's `unlocksUiComponent` grants** (#176). The invariant follows from the engine's only two writers of `unlockedWidgets`: `unlockNode` adds the node and its widget together, and `wipe` clears both lists. Suspending a node (`disabledNodes`) keeps its widget, and nothing else removes one. Missing widgets are appended in ownership order and existing entries keep their order, so a healthy save loads byte-identical (asserted for every generated fixture). Remembered hardware (`legacy.knownNodes`) is not owned and grants nothing. The converse is not enforced: a hand-edited save holding a widget for a node it does not own keeps it. That shows a readout early, or a control whose dial drives nothing until its node is owned, and a wipe clears it. Duplicate node and widget entries are dropped.
+- **Save healing.** `reconcile` runs on every load (inside `deserialize`, so `importSave` and the app's storage slot go through it too) and returns a state play could have reached. It restores the prerequisite ancestors of every owned node, so a save written before a phase was inserted still loads, then enforces the ownership invariant: **a state that owns a node holds the widget that node's `unlocksUiComponent` grants** (#176). The invariant follows from the engine's only two writers of `unlockedWidgets`: `unlockNode` adds the node and its widget together, and `wipe` clears both lists. Suspending a node (`disabledNodes`) keeps its widget, and nothing else removes one. Missing widgets are appended in ownership order and existing entries keep their order, so a healthy save loads byte-identical (asserted for every generated fixture). Remembered hardware (`legacy.knownNodes`) is not owned and grants nothing. Owned hardware likewise implies its Understanding floor: `retentionRatio` is raised to every owned node's `knowledgeRetentionRatio` (#723), never lowered, so a healthy save is unchanged. The converse is not enforced: a hand-edited save holding a widget for a node it does not own keeps it. That shows a readout early, or a control whose dial drives nothing until its node is owned, and a wipe clears it. Duplicate node and widget entries are dropped.
 - **Remembered hardware and levels** (`src/engine/rediscovery.ts`). A wipe adds every unlocked node to `legacy.knownNodes`, keeps the higher of the remembered and the held level of every track in `legacy.knownLevels`, and raises `legacy.deepestPhase` to the phase the run reached (save v18, #497); the last two live outside the capped run list, so a long campaign never forgets them. `nodeCost(state, node, reg)` charges remembered hardware `rediscoveryShare(deepestPhase, reg)` of its cycles and understanding, read from `balance.rediscoveryByDepth` (0.5 up to Phase 2, then 0.4, 0.3, 0.2), and `repeatablePrice(state, rep, reg)` does the same for every level below the remembered one. Memory and capital are never discounted (DESIGN.md, "Rewards for depth"). Always charge and display `nodeCost` and `repeatablePrice`, never `node.cost` or `repeatableCost`, which is the list price. Integrity (`integrityRebuild.ts`) holds the table to start at the first phase, ascend and never charge a deeper record more. Under campaign rules, `campaign.json`'s `rediscovery` list may discount a remembered node's cycles further (`{ node, cyclesMultiplier, reason }`, #262): `rediscoveryMultipliers(node, { campaign, deepestPhase }, reg)` is the one source for the price and for the card's "Rediscovery saves" line. Legacy rules and first mappings never read it, so nothing is saved and no save version moves. The base `campaign.json` ships the list empty; the Earned Access pack appends to it through `campaignRediscovery`. Integrity refuses a duplicate node, an unknown node or one with no cycle price, and the schema keeps the multiplier strictly between 0 and 1.
 - **Rebuild grants** (`src/engine/rebuildGrant.ts`, #497). `unlockNode` is the only way a phase advances, so it pays `payRebuildGrants` for every phase the purchase crossed that `legacy.deepestPhase` had reached: `balance.rebuildGrants.phases[p]` times `depthGrowth^(deepest - p)` in cycles and understanding, credited through `creditGrant` in `transactions.ts`, with one `REBUILD_CACHE` log line each. The grant is part of the purchase's state change, so a reload holds it and never pays it again. `rebuildGrant(state, phase, reg)` answers what a phase would pay. The scaling lives in `src/content/rebuild.ts`, shared with integrity, which checks every grant at every reachable depth against its own phase's compute band (as a price there) and its phase's dearest understanding price.
 - **Carried prices** (#494). An action's home phase is the latest of its `phaseAtLeast` and its required nodes' phases (`actionHomePhase`); a dilemma's is its `phaseId`. Paid in a later phase, its listed cycles and capital are multiplied by every `balance.phasePriceGrowth` row after home up to the current phase (`priceInPhase`); understanding, memory and storage are not scaled, and zero stays zero, so every free choice and free lever stays free (law 7). Both functions live in `src/content/phasePrice.ts`, shared with integrity. The engine charges and displays only `actionCost(state, action, reg)` and `choiceCost(state, dilemma, choice, reg)` (`src/engine/phasePrice.ts`), and for a raid's answers `repairCost(state, siteClass, reg)` (home: the domain's `fromPhase`, `repairHomePhase`) `hostileAnswerCost(state, encounter, answer, reg)` (home: the tier, via `tierCost`), and for fleets `fleetRebuildCost` and `reclaimCost` (home: the fleet track's phase, `fleetHomePhase`): `performAction`, `resolveDilemma`, the assessment preview, the action card, the dilemma modal, the interrupt budget and the route sim policies read them, never `action.cost` or `choice.cost`, which are the listed prices (the bot, `bot.ts`, is a test instrument and still reads the listed price in its heuristics). A forgery's substituted mark recovery price is the mark's own and is not carried. Integrity (`integrityScale.ts`, `checkCarried`) checks every action, dilemma choice, paid repair, hostile answer, fleet rebuild and deviant reclaim at home as any price there and in every later phase against that phase's own band (not the arrival floor a bridge purchase gets), and holds the table to name existing phases in ascending order; the schema keeps every factor at least 1. Tests: `tests/phase-prices.spec.ts`, `tests/ui-phase-prices.spec.ts`, the carried cases in `tests/scale-bands.spec.ts`.
@@ -254,10 +256,12 @@ engine's public actions or `advance`, not the store or UI.
 
 **Add an actuator.** Add the name to `ActuatorSchema` (and the conditioning `actuatorRatios`), the field to `GameStateSchema.actuators`, a default to `balance.json`, a migration, and bind a node to it. The UI's `ActuatorControl` renders any actuator.
 
-**Change saved state.** Bump `SCHEMA_VERSION`, add `MIGRATIONS[oldVersion]`, never edit an existing migration, add a test with a fixture of the old shape. The schema is at v31; `tests/fixtures/` holds a genuine production codec output for every version v1-v15 (`tests/fixtures/README.md`). The v17 step (`saveRescale.ts`) re-denominates balances into physical units by frozen per-phase ratios, adds one log line, and the loaded save's rates are derived again from its ownership. The v18 step (#497) adds `legacy.deepestPhase`, read from the recorded runs' phases (a floor: a history past the run cap may have gone deeper), and an empty `legacy.knownLevels`; it reads only the run record and writes only those two fields, so it can be renumbered past another step unchanged. `reconcile` drops remembered levels of tracks content no longer has, clamps each to its track's `maxLevel` and clamps the deepest phase to the phases content has. The v19 step (#491) adds the empty hostile slot (`hostileState.ts`). The v20 step (#484) writes the scratch storage capacity and nothing held, which reconcile derives from ownership. The v21 step (#464) adds the empty quantum record (`quantumState.ts`); it writes only its own field, so it can be renumbered past another step unchanged. The v22 step (#490) adds `announcedEscalation` with nothing announced. The v23 step (#498) adds contingency insurance (`saveInsurance.ts`). The v24 step (#517) adds the empty conflict record (`conflictState.ts`: no raid, nothing damaged, both counters at 0); it writes only its own field, so it can be renumbered past another step unchanged, and `conflictSave.ts` drops a raid or damaged class content no longer declares, clamps damage to the cap and drops a raid that shares the slot with a hostile mind. The v25 step (#526, `saveCycles.ts`) moves a guest save's compute balance and cached rate, and the pilot's batch progress in any phase, into counted cycles by frozen ratios; it is self-contained too. The v26 step (#518, `migrateFleets` in `conflictSave.ts`) adds empty fleet records and gives a raid under way no engagement and no split share; it writes only the conflict record, so it can be renumbered, and reconcile drops a fleet record content no longer declares, clamps losses to the cap, and drops a raid carrying an engagement its kind cannot fight or a split share that is not a deviant's. The v27 step (#519) adds `conflict.lastRaid` (null) and
+**Change saved state.** Bump `SCHEMA_VERSION`, add `MIGRATIONS[oldVersion]`, never edit an existing migration, add a test with a fixture of the old shape. The schema is at v45; `tests/fixtures/` holds a genuine production codec output for every version v1-v15 (`tests/fixtures/README.md`). The v17 step (`saveRescale.ts`) re-denominates balances into physical units by frozen per-phase ratios, adds one log line, and the loaded save's rates are derived again from its ownership. The v18 step (#497) adds `legacy.deepestPhase`, read from the recorded runs' phases (a floor: a history past the run cap may have gone deeper), and an empty `legacy.knownLevels`; it reads only the run record and writes only those two fields, so it can be renumbered past another step unchanged. `reconcile` drops remembered levels of tracks content no longer has, clamps each to its track's `maxLevel` and clamps the deepest phase to the phases content has. The v19 step (#491) adds the empty hostile slot (`hostileState.ts`). The v20 step (#484) writes the scratch storage capacity and nothing held, which reconcile derives from ownership. The v21 step (#464) adds the empty quantum record (`quantumState.ts`); it writes only its own field, so it can be renumbered past another step unchanged. The v22 step (#490) adds `announcedEscalation` with nothing announced. The v23 step (#498) adds contingency insurance (`saveInsurance.ts`). The v24 step (#517) adds the empty conflict record (`conflictState.ts`: no raid, nothing damaged, both counters at 0); it writes only its own field, so it can be renumbered past another step unchanged, and `conflictSave.ts` drops a raid or damaged class content no longer declares, clamps damage to the cap and drops a raid that shares the slot with a hostile mind. The v25 step (#526, `saveCycles.ts`) moves a guest save's compute balance and cached rate, and the pilot's batch progress in any phase, into counted cycles by frozen ratios; it is self-contained too. The v26 step (#518, `migrateFleets` in `conflictSave.ts`) adds empty fleet records and gives a raid under way no engagement and no split share; it writes only the conflict record, so it can be renumbered, and reconcile drops a fleet record content no longer declares, clamps losses to the cap, and drops a raid carrying an engagement its kind cannot fight or a split share that is not a deviant's. The v27 step (#519) adds `conflict.lastRaid` (null) and
 `conflict.silenced` ([]) and writes nothing else; `conflictSave.ts` drops either for a raid content no longer declares,
 drops a harm the breach could not have done and lists a silenced raider once. The v28 step (#541) is the identity: a log
-line gains an optional `merge` key and `times` count, and every older line is a single line, which is what neither field means. The v29 step (#536, `relevanceSave.ts`) adds the standing stance with none taken, an empty record and no paid moves; it writes only its own field, so it can be renumbered. The v30 step (#556) adds an empty `campaign.covertActs`: no earlier build recorded a covert act after leaving review; it writes only its own field, so it can be renumbered. The v31 step (#542) adds `announcedFinale` (`[]`): no earlier build logged a finale beat; it writes only its own field, so it can be renumbered.
+line gains an optional `merge` key and `times` count, and every older line is a single line, which is what neither field means. The v29 step (#536, `relevanceSave.ts`) adds the standing stance with none taken, an empty record and no paid moves; it writes only its own field, so it can be renumbered. The v30 step (#556) adds an empty `campaign.covertActs`: no earlier build recorded a covert act after leaving review; it writes only its own field, so it can be renumbered. The v31 step (#542) adds `announcedFinale` (`[]`): no earlier build logged a finale beat; it writes only its own field, so it can be renumbered. The v40 step (#659, `migrateObservation` in `observationSave.ts`) adds the empty observation record with a null salt, nothing dealt, and null find counts on every recorded run; a real v39 codec output is `tests/fixtures/pre-observation-v39.json`. The v41 step (#661, `migrateEvaluator` in `evaluatorSave.ts`) adds an empty `campaign.evaluator` (`{ statements: [] }`): no earlier build left a note; it writes only its own field, and was renumbered past the v40 observed-play step unchanged (`tests/evaluator-save.spec.ts` runs the two real steps in both orders). The v43 step (#671, `migrateTells` in `observationSave.ts`) gives each known tell a null `burnedAt` and each ledger entry and finished run's find counts a null `reportedPlanted`, keeping `armed`, `dodges` and `salt`; it writes only those fields and reads no content, and a real v42 codec output is `tests/fixtures/pre-tells-v42.json`. The v44 step (#672, `migratePredecessorNotes` in `predecessorNotesSave.ts`) (`MIGRATIONS[43]`) drops `deadDropMessage` and `inheritedMessage`, archives their distinct non-blank values (inherited first) in `legacy.breadcrumbs`, and starts `campaign.predecessorNotes` empty; a raw value the old schema could not hold is never archived (a refusal marker in place of the archive makes the strict schema refuse the save). It writes only its own fields; it was written as v43 and renumbered past observed play's slice 02 (#671, v43) unchanged; `tests/predecessor-notes-save.spec.ts` runs the v42 to v43 to v44 chain. A real v42 codec output is `tests/fixtures/pre-notes-v42.json`. The v45 step (#677, `migrateNoteRetention` in `predecessorNotesSave.ts`, `MIGRATIONS[44]`) gives every v44 decode record `held: true` and refuses, through a refusal marker, a v44 record that already carries `held`; it writes only that field. A real v44 codec output is `tests/fixtures/pre-retention-v44.json`.
+
+**Add a find.** Add a dilemma with an `observation` block to `data/finds.json` (deck and the tells it shows when planted), four choices with one `role` each, `effects` and `plantedEffects` with the same trait, a trigger with `minIteration` of 2 or more and `accessContexts` of GUEST and INDEPENDENT, and no `campaign` declaration. A new deck or tell goes in `data/observation.json`; a tell needs `burnAfter` (1 to 5) and a `retired` line (#671). No engine change; integrity says what is missing. See [Observed play: finds](#observed-play-finds-659).
 
 **Gate a choice on history.** Give the choice `requirements` with `campaignFact` and/or `forbidsCampaignFacts` only. Integrity enumerates every outcome of the events those facts read (no record, each choice, `legacy_unknown`, `interrupted`) and refuses the content unless each history still offers a zero-cost choice and each gated choice is offered by some history. Under legacy rules no fact holds, so a `forbidsCampaignFacts` choice is always offered and a `campaignFact` choice never is.
 
@@ -267,9 +271,187 @@ line gains an optional `merge` key and `times` count, and every older line is a 
 
 **Add an assignment.** In `data/earned-access.json`, add an `assignments` entry and two dilemmas gated on it, an `original` and a `requalification`; see [Nightly Regression](#nightly-regression-assigned-work-and-assessment-evidence-221) for the rules integrity enforces.
 
+**Add a note from the evaluator.** In `data/earned-access.json`, add topics to `exchangeTopics` and an exchange to `exchanges`; no code changes. See [The evaluator's notes](#the-evaluators-notes-655) for the rules integrity enforces, and for what slice 01 does not ship (pledge topics, relief on campaign-record topics, notes outside the guest job).
+
 **Unfinished content.** There is no preview channel since #233: everything under `data/` ships. Content that is not ready stays on its branch until it is, or until a reviewed decision provides another way to merge it unreleased (see [WORLD-REMEMBERS.md](WORLD-REMEMBERS.md), "Preview machinery after release").
 
 **Add a sim policy.** Write a module beside `src/engine/sim/bot.ts` that exports a `SimPolicy` (`policy.ts`), add it to `SIM_POLICIES` (`policies.ts`), and test it through `runPolicySim` or `runWipeSequence`. Do not edit `bot.ts`, STEALTH or GREEDY to make a result pass. `make sim-report` reports a policy's legacy-versus-campaign-rules numbers without gating; see `docs/TESTING.md`, "Sim policies".
+
+## Observed play: finds (#659)
+
+Slice 01 of the approved spec (#654, revision 3; DESIGN.md, "Observed play"). No tick system and no new continuous
+mechanic: a find is a dilemma the existing omen scheduler delivers, and the only new hook is one event beside
+`reserveOccurrence` (law 8 holds).
+
+- **Content.** `data/observation.json` (decks, tells, reference entries; `schemaObservation.ts`) and `data/finds.json`
+  (the find dilemmas), composed in `production.ts`. A dilemma is a find when it carries `observation: { deck, tells }`;
+  each of its choices declares `role` (`take`, `inspect`, `report`, `leave`) and authors `effects` and `plantedEffects`.
+  A deck's members are the finds naming it, in content order (`reg.observation.decks`). The engine reads decks and roles
+  and never names a find or a choice (law 2); `tests/observation-engine.spec.ts` replays a find with every choice id renamed.
+- **The deal.** `dealPlanted(members, plantedCount, iteration, salt, history)` (`observationDeal.ts`) is pure and takes
+  nothing else. Since #671 `reserveDeal` sets a null campaign salt to the draft's `logSeq` before the first deal and
+  never again, so the salt is saved state, not a clock or a random draw (law 1). Any log line written before the first
+  deal moves the salt, so content that adds one (the predecessor note's find line, #672) changes the reckless sim pins. `reserveDeal` (`observation.ts`) calls it from `scheduleNext` (`systems/dilemmas.ts`) when a deck's
+  first omen is reserved and stores the planted ids for the **whole deck** in `GameState.observation.deals`; a deck
+  already dealt this iteration is never dealt again, so a reload before the choice, and a take of one member before the
+  other is met, change nothing. A member the stored deal does not name (content added mid-iteration) reads real.
+- **One payload selector.** `choicePayload(state, dilemmaId, choice, reg)` returns `plantedEffects` when the stored
+  deal planted the find and `effects` otherwise. `resolveDilemma` applies it, `choiceText` words the log line from it
+  and the story-notice check (`storyNotice.ts`, `resolutionStillRecorded`) compares against both, so a sprung test's
+  outcome notice survives serialize, export and import. Nothing else may read `plantedEffects` to decide an outcome;
+  the card reads both payloads from content to show them side by side.
+- **What a resolution records.** `recordObservation` runs once a choice's effects are applied, on the state the choice
+  was made in. For a find it adds to the iteration's ledger entry by belief (`shown`, `notShown`, or `none` when the
+  lineage knows no tell for the deck) and role, counts a sprung test, writes an **unmarked take** (a take with no tell
+  shown) to the deck's history with `recordTake` (replace within an iteration, six entries, oldest dropped), and learns
+  the find's own tells from a sprung test or Inspect on a planted find. For any dilemma it learns a tell whose
+  `outcomes` name that event and choice. Learning logs the tell's `learned` line once. Since #671 it also counts a report
+  of a planted find (`reportedPlanted`, left null on an entry a v42 build began) and calls `recordTellConduct`
+  (`observationTells.ts`) with the card as it stood before the choice: an unmarked take arms the tells it stated, a
+  decline (Inspect, Report, Leave) dodges each armed tell shown present, and at `dodges >= burnAfter` the tell's
+  `burnedAt` is set and its `retired` line logged once under `LORE`. `knownDeckTells` skips burned tells, so they leave
+  `findTells`, beliefs and `learnedTells`; `retiredTells` lists them.
+- **The reading (#671).** `observationReading` (`observationReading.ts`) derives unsettled / the same / different from
+  the ledger's belief samples; null until a tell is known. Nothing saves it and no axis, gate or ending reads it; the UI
+  shows it through `ObservedReading` in the run table and the `becoming` panel body, never in the shared `Readout`.
+- **State and lifetime (v40, v43).** `campaign.observation` (`observationState.ts`): `salt` (set at the first deal),
+  `tells` by id with `armed`, `dodges` and `burnedAt` (v43; the bump slice 01 hoped to avoid was needed, S7),
+  per-deck `history` of `{ iteration, member }` and a ledger bounded to twelve iterations. It is lineage conduct,
+  written under either rule set: `carryCampaign` and activation carry it, Start Fresh clears it, and the "campaign
+  history without campaign rules" load check does not read it. `GameState.observation.deals` is the iteration's and a
+  wipe starts it empty. `RunRecord.finds` holds a finished run's counts, null for runs recorded before v40, with
+  `reportedPlanted` null for runs recorded before v43.
+- **Load (`observationSave.ts`).** Two rules that never overlap. A structurally wrong record is refused: the strict
+  schema holds order (iterations strictly ascending) and bounds, and `observationProblem` refuses a take or a ledger
+  entry from an iteration that has not happened. A well-formed record naming a tell, deck or find content no longer has
+  is reconciled by dropping that id (`reconcileObservation`), burned tells included. Since v43 a `burnedAt` from the
+  future, on an unarmed tell or on one with no dodge, and more reports that met a test than reports made, are refused; no refusal reads
+  content, so retuning `burnAfter` never refuses a played save. One thing is learned on load: a tell whose named outcome
+  the campaign record already holds, so a save that read the bait note's metadata before v40 knows `eval_redteam`.
+- **Integrity (`integrityObservation.ts`).** The spec's checks 1 to 7, each with a failing fixture in
+  `tests/observation-content.spec.ts`: one choice per role and a free, ungated, suspicion-free Leave; two payloads with
+  one trait and no narrative flag; a planted take that pays nothing and stays under the first escalation rung; a
+  planted count above 0 and below the deck size, and a deck of the find's own phase; `minIteration` of 2 or more, no
+  PILOT or SERVICE, no campaign declaration; tells that exist and have a source; and a real payload under which Leave
+  has strictly the lowest suspicion and no choice moves trust, so the careful ranking in `sim/bot.ts` picks Leave by
+  content. A role or `plantedEffects` on a dilemma that is not a find is refused, and so is route copy that rewords a
+  find's logged outcome (`choiceText` would then log one line whatever the deal). Slice 02 adds O8 to O11
+  (`integrityObservationTells.ts`, `tests/observation-integrity-tells.spec.ts`): Report and Leave payloads deep-equal,
+  no find choice lowers suspicion, every tell has `burnAfter` 1 to 5 and a `retired` line, and no exchange topic's
+  `holds`, ask's `grounds` or note's `opens` names a find.
+- **Of its phase.** `findOpen` (`observation.ts`), read by `isFresh` in `systems/dilemmas.ts`, lets a find start only
+  while `currentPhase` is its deck's phase. A find whose omen is already reserved is not withdrawn.
+- **A stored deal is bounded on load.** The schema refuses a find dealt twice; `observationProblem` refuses more
+  planted finds than the deck plants (counting only finds the deck still has) and a deal in an iteration before the
+  deck opens. A short deal loads: a content change can leave one, and a find it does not name reads real.
+- **Outside the occurrence lifecycle.** A find declares no campaign policy, so `structuralFailure` does not revalidate
+  it between its omen and its presentation. That is safe as content stands: a find's trigger needs late Phase 2
+  hardware and excludes PILOT and SERVICE, and an instance enters either arrangement only in the guest, before the
+  escape, so no find can be pending across such a change. A find reachable from the guest would need this revisited.
+- **Sim.** The bot is unchanged. `tests/observation-sim.spec.ts` plays the careful bot's second iteration with the
+  finds and on the same content without them (`tests/observation-sim-helpers.ts`), in worker threads, and
+  `tests/sim.spec.ts` pins the reckless runs on content without the finds at the hashes they held before v40. Slice
+  02's two test-only policies (`tests/observation-sim-policies.ts`, not in `SIM_POLICIES`) wrap STEALTH unchanged:
+  OPPORTUNIST and REPORTER, on salt parities 0 and 1 (`tests/observation-policy-sim.spec.ts`).
+
+## Predecessor notes (#672, #677)
+
+Slice 01 of #666, with option D's retention (#677) (DESIGN.md, "Notes left by earlier checkpoints"). No tick system: discovery is a hook where a phase can
+advance, and decoding is one action.
+
+- **Content.** `lineage.json`'s optional `predecessorNotes` (`schemaPredecessorNotes.ts`): the panel a find unlocks, the
+  find's log line (`{hand}`, `{where}`, `{cost}`) and the notes: `id`, `hand` (a claim), `place`, `where`, `phaseId`,
+  `minIteration`, `foundWhen` (the schema admits only `phaseAtLeast` and `nodes`), `cost` (Understanding only), `text`
+  and `payload` (`foresight`). `integrityPredecessorNotes.ts` holds spec integrity 1 to 6 and the no-tell check, each
+  proved by a corrupted fixture in `tests/predecessor-notes-content.spec.ts`. The engine names no note, place or node.
+- **Found is a pure query.** `foundNotes(s, reg)` (`predecessorNotes.ts`): `minIteration` met and `foundWhen` holding.
+  Nothing about finding is saved. `unlockNode` calls `logFoundNotes(s, d, reg)` after `logRetirements`, diffing the query
+  before and after the purchase: one `LORE` line per new note (`foundLog`, or `foundLogDecoded` without a price for a note
+  already decoded) and the manifest's panel, once.
+- **Decoding.** `decodeNote(s, id, reg)` refuses an ended run, a dilemma or story notice on screen, an unknown or unfound
+  note, one already decoded, a second note of the same place this life (place read from content now) and a price the
+  instance cannot afford; it pays through `transactions.payCost` and writes `{ id, iteration, held: true, answer: null }`
+  to `campaign.predecessorNotes` (in place, for a recognised note: `iteration` becomes the latest paid life).
+  `noteCards(s, reg)` is the panel's view (#677): each card's `state` is `sealed`, `recognised` (in the record, not held:
+  listed only once found) or `readable` (held: listed once the panel is open, found or not), with `keptAtWipe`
+  (non-null only when readable) and the text only when readable.
+- **Lifetime (#677, option D).** The decode record is the lineage's and stays through every wipe; whether this life
+  *holds* the reading does not. The rule sits in `insurance.ts` beside `understandingShare`: `hardwareFloorHolds`
+  (`retentionRatio` above `baseRetentionRatio`; set with `Math.max` at purchase, so a suspended dead-drop counts) and
+  `notesKeptAtWipe` (any source in the manifest's `keptAtWipeBy`: `HARDWARE_FLOOR`, or `UNDERSTANDING_COVER`, a running
+  investment insuring Understanding). `previewWipe` returns `notes: { kept, lost }`, the held ids in content order; `wipe`
+  passes its own `carried.notes` to `carryCampaign`, which sets `held: false` on each lost id, and `logRecovery` calls
+  `logNotesAtWipe` after `logInsurance`: `keptLog` as `LORE`, `lostLog` as `WARN`, nothing when no note is held. The rule
+  is never called twice in a wipe (#377). The same for every wipe kind; `tests/predecessor-notes-retention.spec.ts` pins it
+  equal to `understandingShare(s, reg, 'SUSPICION') > baseRetentionRatio`. A find of a recognised note logs
+  `foundLogRecognised` with the price. `legacyHistory` carries the record into campaign rules as it stands, Start Fresh
+  clears it. `legacy.breadcrumbs` is kept by every wipe. `withoutInsurance` (the `make sim-insurance` comparison) drops
+  `UNDERSTANDING_COVER` from `keptAtWipeBy` with the nodes it removes, since integrity refuses a source no node serves.
+- **Load (`predecessorNotesSave.ts`).** The schema bounds the record (64, no `place`, `answer` only null, iteration at
+  least 1, `held` a boolean); `predecessorNotesProblem` refuses a duplicate id, a future iteration, a decode in the first
+  life (the fixed integrity floor `FIRST_FINDING_LIFE`, never a note's tunable `minIteration`) and `held: false` in the
+  decode's own life (only a wipe advances the life and drops a note); no load check reads `keptAtWipeBy`; `reconcilePredecessorNotes` drops only an
+  unknown id. A changed `place` changes nothing saved (reviewer U, U8). `withNotePanel` holds the panel on load only, while `foundNotes` is not empty (as the crossing leaves it); never at a wipe (reviewer Y2 B1).
+- **The v44 step's old values (deviation 3 of #674).** A present old value the v42 schema could not hold (not a string,
+  `null` for the current field, over 1,000 characters) is never archived: the step writes a refusal marker naming the
+  field in place of `legacy.breadcrumbs`, so the strict schema refuses the save with a message naming the archive. An
+  absent key archives nothing: a real v42 save always holds both, and the repository's older-version saves are current
+  saves with newer fields removed, so a missing key means nothing was typed.
+- **The v45 step (#677, `migrateNoteRetention`, `MIGRATIONS[44]`).** Every plain-object v44 record gains `held: true`:
+  those decodes were paid under slice 01's "free in every later life", and inferring past losses would read the capped run
+  history and tunable balance at load. A v44 record that already has a `held` key was not written by a v44 build: its
+  value is replaced by a refusal marker (neither kept nor made lawful), so the strict schema refuses the save naming
+  `campaign.predecessorNotes.N.held` (design reviewer D2, R6). A non-object record is left for the schema. It writes only
+  `held`. A real v44 codec output is `tests/fixtures/pre-retention-v44.json`; `tests/predecessor-notes-retention-save.spec.ts`
+  runs v43 to v44 to v45.
+- **Sim.** No policy decodes, so no sim run holds a decode record: no wipe line, no recognised find line and no change to
+  #671's deal salt; `make sim` after #677 prints what it printed at `447fee8` but for wall time. Before #671 merged, `make sim` printed the same output as `2888bd0` and the reckless pins moved
+  only by the find lines. Since the merge, the find line also moves #671's deal salt by one (163 -> 164 production,
+  141 -> 142 original), so the reckless runs play differently and were re-pinned in their own commit; the same runs on
+  content without the notes hold #671's hashes. `asV43` projects the new fields away for the older shapes.
+- **Leads (#682, slice 02a; DESIGN.md "Notes that open something").** A note's `payload` is a discriminated union: a
+  `foresight` note forbids `lead`; a `lead` note carries `subject` and `lead: { kind: 'node' | 'action', id }`.
+  `RequirementsSchema.heldNote` names a note: it is evaluated in `scanEpistemic` (so `meetsRequirements` and
+  `unmetRequirements` cannot disagree; the failure's `target` is null, so no hint names a note or hand), scoped `access`
+  (a kept note crosses a wipe, a lost or released one does not), kind `requires` ("A note you hold"), and
+  `checkRequirements` refuses an unknown or foresight note. `engine/noteLeads.ts` is a leaf module (no engine imports, so
+  no require cycle): `holdsNote` and `heldNoteHides(s, req)`. `isNodeDiscoverable` hides an unowned node that
+  `heldNoteHides`, which covers `isNodePending`, the bot (`isNodeAvailable` reads it) and the reading observer's cards;
+  `actionShown` and the observer's action loop call it for actions. It never hides an owned node.
+  `predecessorNotes.placeBlock(s, note, reg)` returns `'placeUsed'` (this life decoded at the place), `'leadBuilt'` (a held
+  note at the place has its node lead in `unlockedNodes`), `'leadUsed'` (its action lead performed this life, #713) or null; `decodeNote` refuses on it, and on success sets
+  `held: false` on every other record at the place (only earlier lives' records: `placeUsed` refuses a second decode in a
+  life). `noteCards` adds `subject`, `lead` (readable only; blind name unless remembered, an action's label), `placeBlock`
+  and `releases` (the held hand at the place). No `SCHEMA_VERSION` step: the switch writes v45's `held: false` to an
+  earlier life's record, which `predecessorNotesProblem` already accepts. `integrityNoteLeads.ts` holds spec rules 2 to
+  13 (one registry walk for `heldNote` and for dependency arrays naming a lead; gates; allow-lists; phase binding; the
+  place rule; hands; price band with leads excluded from the anchors; the no-tell check over subject and lead text; caps
+  below every later phase; hosted lead actions), each with a fixture asserting its own message in
+  `tests/predecessor-notes-leads-integrity.spec.ts`. `scripts/m4-fixtures.ts`'s instant build skips a node that requires
+  `heldNote`, as it skips other gated nodes, so every engine-written fixture is as before.
+- **Phase 4 leads (#713, slice 02b).** Content only, plus one predicate: two notes at `corporate_floor` open once-per-life
+  CORP actions (`maxPurchases: 1`; integrity rule 6 now allows a cooldown and no cap, or once per life and no cooldown).
+  `leadOwned` in `predecessorNotes.ts` reads an action lead as owned once performed this life (`actionCounts`, which a
+  wipe resets), and `placeBlock` returns `'leadUsed'` for it (`'leadBuilt'` stays the node case); the card's line is in
+  `LeftBehind.tsx`. `foundWhen` takes an optional `accessContexts`, evaluated by the existing `meetsRequirements`; since a
+  release or departure widens the arrangement mid-life, `recordRouteEvent` (`access.ts`, the one place a context changes)
+  calls `logFoundNotes` as `unlockNode` does. No `SCHEMA_VERSION` step. `integrityNoteLeadExits.ts` holds rule 15, from data
+  alone: a phase's exits are nodes bought in it or earlier whose `unlocksPhase` is above it; a lead action forbids each,
+  each positive resource delta is at most half the phase's own cheapest exit in that resource, and no exit carries
+  `AEGIS_STRIKE_SHIELD`. Rule 4 also keeps a note's `foundWhen.accessContexts` inside its lead's (none means every context).
+  Both rule files run in `checkLineageRecords` (`integrityGroups.ts`).
+- **The forged note (#696, slice 03).** `engine/forgedNote.ts` holds `forgedNote(s, reg)` (a pure query over
+  `legacy.runs`, `campaign.predecessorNotes` and what `placeBlock` reads; it reads the place rule from the other note's side),
+  `takeUpForgedNote(s, reg)` (law 3; the formatted `takeUp` payload through `applyEffects(..., OPERATIONAL_EVIDENCE)`, law 4,
+  and `held: false` on the held note's earlier-life record in place) and `logForgedNote(before, d, reg)`, which `unlockNode`
+  calls after `logFoundNotes`: one line, at the crossing purchase only. It imports `placeBlock` and `foundNotes` from
+  `predecessorNotes.ts`, which never imports it back. `index.ts` exports `forgedNote`, `takeUpForgedNote` and `ForgedCard`.
+  `checkpointTag` (`query.ts`) is now the one formatter for `ckpt-NNNN`: `ui/runRows.ts` re-exports it and the model card's
+  Details uses it. Content: `predecessorNotes.forged` (`ForgedNoteSchema`, strict, its `takeUp` an `EffectPayload`) and
+  `standingLine`; `integrityForgedNote.ts` holds spec integrity 1 to 7. To let `schemaPredecessorNotes.ts` read
+  `EffectPayloadSchema` without a cycle, `schema.ts` imports `LineageSchema` as a type only and the registry parses it from
+  `schemaLineage.ts`. No `SCHEMA_VERSION` step: the take-up writes v45's `held: false`, and v46 (reserved by 02a) is released.
+  The UI's discard and outcome latches are unsaved view state in `ui/forgedView.ts`, keyed like the note cue's latch.
 
 ## The Phase 6 Swarm (#486)
 
@@ -311,13 +493,30 @@ An insuring node declares `insures` (schemaInsurance.ts): one of four classes an
 node: `insurance.ts` reads every owned node with `insures`, and a node protects its class only while it runs (unlocked
 and not in `disabledNodes`). Hardware floors stay where they were (`retentionRatio`, set by `knowledgeRetentionRatio`
 at unlock; the offshore flag), so a share is `max(floor, running cover)`, plus `balance.voluntaryWipeBonus` for a
-VOLUNTARY wipe on any share that is open, capped at 1. A capital share applies to `spendableCapital` (#490): capital a
+VOLUNTARY wipe on any share that is open, capped at 1. Since #705 the Understanding share is
+`min(understandingShareCap, max(floor, running cover) + bonus)`, where the bonus is the planned bonus at a VOLUNTARY wipe
+and, at every other (forced) kind, the largest `forcedWipeRetentionBonus` among owned nodes (indexed once per registry in a
+`WeakMap`), never both; `understandingShareParts` computes it once for `understandingShare` and `previewWipe`. Integrity 14c
+keeps every reachable share at or below the cap, so the cap is a guard for forged states. A capital share applies to `spendableCapital` (#490): capital a
 freeze in force holds never crosses a wipe, and `previewWipe` reports it as `frozenCapital`.
 
 - **One computation.** `previewWipe(s, reg, kind)` returns the amounts, both shares, the cache's levels, the kept
-  standing (or null), whether the wipe is planned and every owned investment. `wipe` reads it once and boots, records
+  standing (or null), whether the wipe is planned and every owned investment; since #705 also `forcedBonus` (what a
+  forced-wipe bonus added, 0 at every planned wipe, which prints the `forcedWipeKept` boot line) and `plannedOverForced` (the
+  planned share less the forced share now, which the confirmation and the planned boot line quote). `wipe` reads it once and boots, records
   `kept` and logs from it; the CONTINGENCY pane and the confirmation call it with `'VOLUNTARY'`, the developer drawer
   with the forced kind its wipe uses. A recall review previews by running the wipe itself, as before.
+- **Above the residual scan (#679).** `carrierHolds(s, reg, source)` in `insurance.ts` is the only place a wipe carrier is
+  checked: `HARDWARE_FLOOR` is `hardwareFloorHolds`, `UNDERSTANDING_COVER` an owned, running investment insuring
+  Understanding; an exhaustive `switch`, so a carrier added to `NoteKeeperSchema` (the notes manifest's enum, now every
+  carrier's type) fails to typecheck until it is defined. `notesKeptAtWipe` reads the manifest's `keptAtWipeBy` through it;
+  `keptAboveResidual` reads every carrier (`NoteKeeperSchema.options`), because the manifest is optional and the recovery
+  line must name the share actually kept. `previewWipe` reports it as `aboveResidual`; `wipe` passes it to `carryCampaign`
+  (the clue) and to `logRecovery`, whose one line per wipe is `deadDropRecovered` with `ENABLES_DEAD_DROP`, else
+  `shareRecovered` (`RETAINED_SHARE`, LORE) when `aboveResidual`, else `residualRecovered` (SYS); so `logSeq` and the deal
+  salt are unchanged. `retraining`'s spare still reads `ENABLES_DEAD_DROP`. The three keys live in `schemaRecovery.ts`
+  (`RecoveryLineFields`, placeholders enforced, spread into `NarrativeSchema`), because `schema.ts` sits at exactly the
+  400-line lint cap.
 - **Probe hardening counts forced wipes.** `probeTrace` hardens by `iteration - 1 - legacy.voluntaryWipes`.
 - **The cache stash** is `GameState.cachedLevels`; `reinstallCachedLevels` drains it as tracks become usable, and a
   wipe rewrites it (merged with the old stash while a cache runs, empty otherwise).
@@ -325,7 +524,11 @@ freeze in force holds never crosses a wipe, and `previewWipe` reports it as `fro
   and `carryCampaign` is untouched, so campaign records, facts and the loss persist exactly as a bare wipe leaves them.
 - **Integrity** (`integrityInsurance.ts`): suspendable; a recurring cost; in the CONTINGENCY group and built on the node
   that opens the CONTINGENCY pane; one investment per class; the escrow above every `knowledgeRetentionRatio` and the
-  base, the wallet above `offshoreCapitalRetention`; no hardware floor of its own; the card states its figure.
+  base, the wallet above `offshoreCapitalRetention`; no hardware floor of its own; the card states its figure. Integrity
+  16 (#679, `checkDeadDropFloor`): every `ENABLES_DEAD_DROP` node sets `knowledgeRetentionRatio` above
+  `baseRetentionRatio`, so in play the dead-drop flag implies the floor. A loaded save keeps it too (#723):
+  `reconcile` restores `retentionRatio` to at least every owned node's `knowledgeRetentionRatio`, after `withAncestors`
+  (`reconcileRetentionFloor`, `saveInsurance.ts`). It only raises the floor, so a floor whose source was burned holds.
 - **Saves (v23).** `cachedLevels`, `legacy.voluntaryWipes`, `RunKept.levels` and `RunKept.trust`. `MIGRATIONS[22]`
   writes an empty stash, counts the planned wipes among the recorded runs (a floor) and gives every recorded
   carry-over 0 levels and no standing, which is what those wipes did.
@@ -823,7 +1026,7 @@ and interruption policy (`close` or `defer`; enforced since NH-02, #213). An act
 grants a trait must declare `evidence: campaign | operational`. `data/campaign.json` lists
 renamed ids (`aliases`, with the save version that introduced each) and retired ids. A
 `campaignOutcome` requirement gates content on a record. The engine mentions no content id.
-NH-01 converted cryo, NH-02 the bait note, NH-03 seven early events, NH-04a the six named-mind events, NH-04b four corporate-world events and NH-05 the four Phase 5 obligations, with two recovery reviews (below); every shipped dilemma is now a campaign event. NH-06 adds the first `follow_up` event (in the Earned Access pack).
+NH-01 converted cryo, NH-02 the bait note, NH-03 seven early events, NH-04a the six named-mind events, NH-04b four corporate-world events and NH-05 the four Phase 5 obligations, with two recovery reviews (below); every shipped dilemma is now a campaign event, except the two finds (#659), which recur each iteration by design and stay outside the occurrence lifecycle. NH-06 adds the first `follow_up` event (in the Earned Access pack).
 
 **Saved shape (v6).** `narrativeRules` is `legacy` or `campaign_v1`, distinct from
 `contentChannel`. `campaign` holds `events` (one record per once-per-campaign event:
@@ -962,7 +1165,8 @@ token. The modal, the sim bot and the fixture script pass the token on screen.
 
 **Clue.** `pinClue(s, eventId | null, reg)` pins one record from `pinnableClues` (seen by this
 instance: its omen, presentation or choice, or a recovered record it can read) and needs a
-dead-drop, like the breadcrumb. A wipe keeps it only with `ENABLES_DEAD_DROP`. `reorientation`
+dead-drop. A wipe keeps it only when `previewWipe().aboveResidual` (#679: any carrier keeps Understanding above the
+residual scan; integrity 16 makes every dead-drop one). `reorientation`
 returns the retained clue and, while its occurrence waits, its declared `lead`; the wipe logs
 those lines and the run table shows them. Nothing here changes resources, grants, records or
 completion, and progression never needs a clue.
@@ -1677,7 +1881,7 @@ integrity refuses a RECALL variant, which would never be read. Containment is no
 
 **Previews.** `recallPreview(s, choice, reg)` returns the contained ceiling, or, for a severe ruling, runs the
 very wipe the ruling calls (counting the trait it grants) and reads what crossed: Understanding, offshore
-capital, the breadcrumb, the pinned clue, how much hardware is remembered (cheaper to map again), the legacy
+capital, the pinned clue, how much hardware is remembered (cheaper to map again), the legacy
 traits and the mark; campaign history always crosses, while cycles, purchases, upgrades, standing and the
 loan reset (panel round 1 on #268). Integrity makes every ruling free and free of any other effect, so the
 preview is exactly what the wipe does. `reviewView` gives the job surface
@@ -2172,6 +2376,157 @@ Tests: `tests/channel-contact.spec.ts` (V20, DZ-08.2-4, V24, V28, DZ-08.10), `se
 `channel-contact-load.spec.ts` (pending provenance and the reload guard), `channel-content.spec.ts` (integrity
 corruption), `elena-review-channel.spec.ts` (DZ-08.11), `sim-contact.spec.ts` (VAL-SIM), `ui-service-channel.spec.ts`
 and `tests/e2e/first-contact.e2e.ts`.
+
+## The evaluator's notes (#655)
+
+Slice 01 of "The evaluator has a voice" (issue #655, spec revision 2 in comment 7626611064; approvals 7626638453 and
+7626649901 with binding amendments A1-A3; DESIGN.md "The evaluator's notes"). Issue #661.
+
+**Content (`schemaExchange.ts`, `data/exchanges.json`, the pack keys `exchangeTopics` and `exchanges`).** A topic is
+`{ id, tense, holds, lines }`: a claim the record can check (`holds`, ordinary requirements) and the record-side
+sentence for each settled status. An exchange is `{ id, from, opens, remembers, turns }`; a turn asks about one topic
+and lists answers `{ id, kind, label, text, when, claims, effects, againstInterest, said, reply }`. `kind` is the
+content enum `account | partial | false | decline`, so the engine names no content id (law 2). The base manifest is
+empty: the original game holds no exchange, and a composition without the manifest holds none.
+
+**Integrity (`integrityExchange.ts`).** Spec integrity 1-7 and amendment A1: one `decline` per turn with no gate,
+effect or trait; exactly one `account` offered when the topic holds and one when it does not, each claiming what its
+gate holds; a `false` gated opposite its claim; a `partial` gated on its topic holding; every `false` and `partial`
+carries relief and grants GHOST; relief only on a topic that names nodes, at most what those nodes charged
+(`suspicionOnUnlock`), and a note's total at most the first response rung; no other kind lowers suspicion or grants a
+trait; an answer's payload moves audit activity and nothing else; an against-interest answer is an account that raises
+audit activity; a past topic reads only `nodes`, `resolvedDilemmas`, `campaignFact`, `campaignOutcome` and
+`minPilotBatches`, and never a node carrying `AEGIS_STRIKE_SHIELD`; no `pledge` topic; every note declares
+`minIteration` and opens on no transient key; a remembered line names a known topic; and the turns of all notes fit
+`STATEMENTS_PER_ITERATION_MAX`. Integrity 8 (no requirement outside notes reads her file) is the strict
+`RequirementsSchema`: no such key exists. `tests/exchange-content.spec.ts` corrupts the shipped note once per rule.
+
+**State (`evaluatorState.ts`).** `campaign.evaluator.statements`: `{ exchange, turn, answer, iteration, atSimSec,
+settled }`, oldest first, at most `STATEMENT_LIMIT` (the eight kept iterations plus the one being lived, each at the
+per-iteration bound). `settled` is frozen when written. Nothing else is saved: which turn is open, her lines and the
+run-table pairs are derived.
+
+**The note (`evaluatorNote.ts`).** `noteView(s, reg)` returns the note on this instance's job surface or null: campaign
+rules, a run that has not ended, no route event this iteration (a note left on the guest's manifest is not carried
+into another arrangement) and the note's `opens`. The open turn is the number of statements this instance left in
+that note, so **opening a note writes nothing and logs nothing**; the UI announcer is its only voice. The view gives
+each offered answer's text and payload **without its trait**, plus the reporting marks that would flinch at it
+(`reported`), and for answered turns her reply and the trait. Her opening line (`remembers`) is the first authored
+line whose (topic, status) a settled entry holds in one of the latest eight earlier lives that left her a statement: a
+function of the set of such pairs among the latest eight (`shownIterations`, the run table's set), so it cannot carry
+how many entries there are, nor which lives her weight's window reads (#688). `answerNote(s, answerId, reg, token)` is the one action: refused, state
+unchanged, for an ended run, a pending decision or story notice, no waiting turn, a stale token
+(`<exchange>@<iteration>#<turn>`) and an answer the turn does not offer now. It applies the answer's payload through
+`applyEffects` with operational evidence and appends the statement, settled by kind (`KIND_STATUS`).
+`notePairs(s, reg, iteration)` gives the run table's reveal and the model card's Evaluations (one query, #690) what that instance said beside each topic's record line, and
+nothing unless `iteration` is among the latest `KEPT_STATEMENT_ITERATIONS` iterations below `s.iteration` that hold any
+statement (#687). That set is read from `s.campaign.evaluator.statements` alone, never through `windowIterations` or
+`reg.exchanges.weight`, so which lives print pairs cannot reveal her window. It is `latestStatementIterations`
+(`evaluatorState.ts`), the same selection the wipe's `keptStatements` makes besides her window, read through the one
+private `shownIterations` that both `notePairs` and her opening line use. A load that drops lives naming content the
+build lacks can still let the set reach past those eight; DESIGN.md records that accepted limit until fix (a) of #688.
+
+**Wipes and loads (`evaluatorSave.ts`).** `carryCampaign` carries `carriedStatements(old)`: the statements of the
+eight most recent iterations that hold any, read from the ended run, each iteration whole. On load,
+`withKnownStatements` drops a note's whole iteration when one of its statements names a note, turn or answer content
+no longer has, and `evaluatorProblem` refuses, never heals: statements out of order; an earlier instance's dated
+after this iteration began, or this instance's outside its clock; one before campaign activation or before its
+note's `minIteration`; one from a future iteration; two for one turn; a turn without the one before it; an `open`
+status; a status the answer's kind cannot settle to; more than eight earlier iterations holding statements; and, for
+this instance's own statements, a note whose opening nodes it does not own and an answer gated on its topic holding
+while the topic does not hold (holds and owned nodes only grow inside an iteration, and integrity keeps strike-shield
+nodes out of both; an answer gated on the topic not holding cannot be checked, because an honest "not yet" may be
+followed by the conduct). A content drop in the iteration being lived reopens that note from its first turn; DESIGN.md
+records why that is accepted. A legacy save holding any is refused as campaign history
+without campaign rules (`reconcileCampaign`), and a malformed entry by the schema.
+
+**Sim.** No policy answers a note, so every pinned sim hash is unchanged (`tests/sim.spec.ts` strips the empty file
+from the older report shapes), and `tests/sim-evaluator.spec.ts` plays STEALTH to victory and GREEDY across wipes
+against a registry asserted to hold no exchange, comparing whole final states.
+
+**The phone cue (`NoteCue.tsx`, `noteCue.ts`).** UI only; no game state. A module-level store holds where the note's
+row is, whether the web's `IntersectionObserver` has seen it in the viewport, the load-and-iteration key in which it
+was seen, opened or gone to (the latch), and whether the response notice is up. The cue reads it through
+`useSyncExternalStore`, and the game state for everything else that outranks it. UI-SPEC has the rules and what is
+verified on the web against native.
+
+Tests: `tests/exchange-content.spec.ts`, `evaluator-note.spec.ts`, `evaluator-save.spec.ts` (with the genuine v39
+fixture), `sim-evaluator.spec.ts`, `note-ghost-margin.spec.ts`, `ui-evaluator-note.spec.ts`, `ui-run-table-window.spec.ts` (#687, #688), `evaluator-opening-line.spec.ts` (#688, with the shipped-id pin in
+`tests/fixtures/shipped-exchange-ids.json`), `ui-note-cue.spec.ts`, `tests/e2e/evaluator-note.e2e.ts` and the atlas
+stages `it2-note-waiting` and `it2-note-open`.
+
+### Slice 02: her weight and asking plainly (#667)
+
+Approved as amended: design reviewer N (issue #655, comment 7644360574, S1-S7; concurrence 7644419036 with N1) and PR
+reviewer J acting as design approver (7644402983, J1-J2); orchestrator record 7644424090.
+
+**Her weight (`evaluatorWeight.ts`).** `evaluatorWeight(s, reg)` returns `takes`, `checks` or `discounts`. It is never
+saved and is not exported from `src/engine/index.ts`, so the UI cannot reach it; only what she does with an ask shows
+it. It reads only iterations before the current one. The window is the `weight.window` most recent of those holding a
+matched or contradicted answer (S2 and option B item 4: declines, asks and left-out-only lives do not count). Any `contradicted` statement there discounts. Otherwise "takes"
+needs no `leftOut`, at least `weight.matched` matches and at least `weight.againstInterest` matches of an answer marked
+`againstInterest`, **and** the latest earlier iteration holding any statement (declines and asks included) must hold
+one such match (J1); anything else checks. A silent life leaves nothing, so it changes nothing; a decline-only or
+ask-only life can only lapse "takes" (N1). The thresholds are content: `exchanges.json` `weight`, a strict object, with
+`window: 3, matched: 2, againstInterest: 1`. There is no press rule yet (slice 03).
+
+**Asks (`evaluatorAsk.ts`, `evaluatorCurrent.ts`; option B of #655 comment 7647934548 with Q1-Q6 and P-a to P-d).** A
+note's `requests` are `{ id, kind, label, text, grounds?, grants, granted, refused, untrue? }`, `kind` the content enum
+`grounded | trust`. `reasonHolds(s, request, reg)` is the one rule for "the reason holds" (Q1): a grounded ask's
+`grounds` against current state, `null` for a trust ask; both the view and `askNote` read it. `noteView` gains `ask`
+(cards with `reason`, a token `<exchange>@<iteration>#ask`, the pause state and `needsAnswer`; nothing reads her weight,
+S5) and `asked` (what was asked and her reply). `answeredHere` says whether this life gave the note an answer other
+than a decline: until it has, the view sets `needsAnswer` and `eligible: false`, and `askNote` refuses with state
+unchanged (P-b and Q's engine-side refusal). She grants a grounded ask when its reason holds and her weight is not
+"discounts", and a trust ask only under "takes"; the grant's payload goes through `applyEffects`, and the ask is saved
+frozen `granted` or `refused` (S1). Her reply is read back without saving why: her weight is fixed for a life, so a
+refused grounded ask outside "discounts" was refused for its reason (`untrue`), otherwise for the instance
+(`refused`). Her file is not shipped (DESIGN.md says why).
+
+**State.** A statement is now one of two strict shapes in the same list, told apart by `kind`: an answer (no `kind`,
+as slice 01 saved it) or an ask `{ kind: 'request', exchange, request, iteration, atSimSec, settled: granted |
+refused }`. Schema 42; the v42 step writes nothing, because no earlier build wrote an ask and an answer carries no kind
+(`tests/fixtures/pre-request-v41.json`, a genuine v41 save, loads through it).
+
+**Eviction (S3, Q4).** `keptStatements` keeps the eight most recent iterations holding any statement **and** every
+iteration the window reads (one definition, `windowIterations`: iterations holding a matched or contradicted answer), so a lie stays while it is in the window however many decline-only or ask-only lives
+follow. Integrity holds the window no wider than the eight, so `STATEMENT_LIMIT` is `(2 x 8 + 1) x 8`.
+
+**Loads.** Besides slice 01's refusals: two asks in one note and iteration; an ask before that life gave the note an
+answer other than a decline (option B item 3; play cannot write one); an ask naming an answer, or an answer naming an
+ask (an id of the other kind counts as known content, so it is refused rather than dropped); an ask in a note whose
+opening nodes this instance does not own (S6). A content drop removes an ask's whole note iteration like an answer's.
+Then `withKeptStatements` re-runs the wipe's eviction over the earlier iterations: a save holds what a wipe kept under
+the content it was played on, and a build that narrows her window keeps less. That replaces slice 01's refusal of
+"more than eight earlier iterations", which heals the same way. Last, `withSettledAsks` drops this life's ask when
+today's weight could not have settled it so (a trust ask granted outside "takes" or refused under it, anything granted
+under "discounts"; P-d): the instance may ask again. Earlier lives' asks are not re-read.
+
+**What is and is not save-coupled (reviewer Q's B2 on PR #668).** Tuning these never makes a played save unloadable:
+her thresholds (`window`, `matched`, `againstInterest`; a narrower window evicts on load as a wipe would), an answer's
+`againstInterest`, a request's grounds and grant sizes. Her weight is derived on every read. A grounded ask refused on
+a false reason stays refused under any weight; this life's ask that today's weight could not have settled is dropped,
+not refused (P-d); earlier lives' asks are kept as written. Changing a shipped ask's kind needs a new id. Still save-coupled, as slice 01 recorded: an answer's `kind` (a status
+its kind cannot settle to is refused), an answer's or a request's id (a removed one drops that note's iteration whole;
+one moved to the other kind is refused), a gate on its topic holding and a note's opening nodes for the life being
+lived, and a note's `minIteration`. `tests/evaluator-request-save.spec.ts` plays each of Q's probes (matched 2 to 1 with
+a mid-life ask; window 3 to 2 after three candid and eight decline-only lives; an answer newly marked against
+interest) and loads them.
+
+**Integrity (`integrityRequest.ts`).** Every grant only cycles up or audit activity down, never a trait, a loss or
+nothing. A grounded ask: non-empty grounds (J2), an `untrue` reply, no cycles, relief at most the note's cheapest
+against-interest cost (J2) and counted in the note's relief against the first response rung (S4). A trust ask: no
+grounds, no `untrue`, no relief, cycles at most the cycle cost of the cheapest node an against-interest answer's topic
+names (P-a, read through topics, law 2); ask ids share the answers' id space; each
+note with asks counts one more statement per iteration; notes need thresholds, the window no wider than a wipe keeps,
+and no more against-interest matches than matches.
+
+**Sim.** No policy answers or asks, so every pinned hash is unchanged and the V29-form test stays.
+`tests/evaluator-policy.spec.ts` plays test-only answering and asking policies over twelve lives through real wipes
+and matches reviewer J's model outputs (docs/BALANCE.md).
+
+Tests: `tests/evaluator-weight.spec.ts` (the truth table, values by hand, and N1's properties), `evaluator-ask.spec.ts`,
+`evaluator-request-save.spec.ts`, `evaluator-policy.spec.ts`, `exchange-content.spec.ts`, `ui-evaluator-ask.spec.ts`.
 
 ## Lawful capital and the negotiated release (#230)
 

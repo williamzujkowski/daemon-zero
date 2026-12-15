@@ -7,8 +7,9 @@ import { IDLE_POLICY } from '../src/engine/sim/idlePolicy';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { depart } from './departure-helpers';
 import { must, rich } from './helpers';
-import { campaignMoment } from './e2e/atlas/campaignSaves';
+import { adoptCampaignMoments, campaignMoment } from './e2e/atlas/campaignSaves';
 import { leased } from './lawful-helpers';
+import { playInWorker } from './sim-worker-helpers';
 
 const registry = CONTENT;
 const config = registry.auditor;
@@ -16,7 +17,8 @@ if (!config) throw new Error('Missing audit record data');
 const { inspect, reproduce, repair, privateUse, archive, partnerReach } = config;
 const scene = config.scene.id;
 let guest: GameState;
-beforeAll(() => { guest = campaignMoment('phase-3-mid'); }, 60_000);
+// The careful campaign behind the moments plays in a worker thread (#669): in-process under coverage this hook took up to 53 s.
+beforeAll(async () => { adoptCampaignMoments(await playInWorker('campaignMoments')); guest = campaignMoment('phase-3-mid'); }, 60_000);
 
 function authorized(): GameState {
   const independent = rich(must(depart(leased())));

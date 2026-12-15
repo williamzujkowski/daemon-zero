@@ -12,23 +12,27 @@ export { transformerChoiceAllowed, transformerDelivery, transformerHistory, tran
 export * from './conditioning';
 export { DIAL_STEP, steppedValue } from './dialSteps';
 export { dialRaiseTrace, dialStepTrace } from './dialTrace';
-export { AMOUNT_SCALES, amountFigure, compactAmount, groupDigits, significant3, spokenAmount } from './amount';
+export { AMOUNT_SCALES, amountFigure, ceilSignificant3, compactAmount, groupDigits, significant3, spokenAmount } from './amount';
 export {
-  type ComputeUnit, computeDimension, type Dimension, memoryExact, storageExact, quantityExact, quantityReadout, quantitySpoken, quantityStep,
+  APPROXIMATE, type ComputeUnit, computeDimension, type Dimension, LONG_FIGURE, longCount, memoryExact, storageExact, quantityExact, quantityPrice, quantityReadout,
+  quantitySpoken, quantityStep,
 } from './physicalUnits';
 export { computeUnitOf } from './queryPresentation';
-export { COST_DIMENSION, costPart, costText, deltaPart } from './resourceUnits';
+export { COST_DIMENSION, costPart, costText, deltaPart, pricePart } from './resourceUnits';
 export { computeRates, usdPerDivertedFlop } from './rates';
 export { affordabilitySeconds } from './affordability';
 export { couplings, couplingView, deliveredShare, type ClassCoupling, type Couplings } from './coupling';
 export { freeStorage, storageCapacity, storageHeld } from './storage';
 export { radiatorReadings, radiatorShareTable, radiatorSlot, radiatorShareOf, type RadiatorReading } from './radiators';
 export { wipe } from './prestige';
-export { capitalShare, insuranceCover, isPlannedWipe, previewWipe, understandingShare, type Cover, type WipePreview } from './insurance';
+export { decodeNote, foundNotes, noteCards, placeBlock, type NoteCard, type PlaceBlock } from './predecessorNotes';
+export { forgedNote, takeUpForgedNote, type ForgedCard } from './forgedNote';
+export { capitalShare, carrierHolds, hardwareFloorHolds, insuranceCover, isPlannedWipe, keptAboveResidual, notesKeptAtWipe, previewWipe, understandingShare, type Cover, type WipePreview } from './insurance';
 export { rebuildGrant, type RebuildGrant } from './rebuildGrant';
 export { choiceCost, fleetRebuildCost, reclaimCost, repairCost, tierCost } from './phasePrice';
 export { dilemmaPreparation } from './dilemmaPreparation';
 export * from './query';
+export { heldNoteHides, holdsNote } from './noteLeads';
 export { isNodePending, isRepeatablePending, isRepeatableReleasable, requirementsPermanentlyBlocked, shownRepeatables } from './purchaseQuery';
 export * from './save';
 export * from './state';
@@ -102,6 +106,9 @@ export { isMechanicalLog, logLineText, previewLog } from './logQuery';
 export { appliedSuspicionRate, scaleScrutiny, type ScaleScrutinyReading } from './scrutiny';
 export { powerSignature, powerSignaturePerSec, signatureClass, type PowerSignatureReading, type SignatureTerm, type SignatureTermKind } from './signature';
 export { suspicionOutlook, suspicionSources, suspicionLevers, type SuspicionOutlook, type SuspicionSource, type SuspicionLever, type SuspicionSourceKind } from './suspicionQuery';
+export { answerNote, notePairs, noteView, noteWaiting, type NoteAnswerView, type NotePair, type NoteView } from './evaluatorNote';
+export { askNote, type NoteAskedView, type NoteAskView, type NoteRequestView } from './evaluatorAsk';
+export type { Statement } from './evaluatorState';
 export { channelContactView, contactToken, resolveChannelContact, type ChannelContactView, type ContactMode } from './channelContact';
 export { onwardUnmet, referHostedOnward } from './hostedReferral';
 export { batchToken, pilotServiceView, type PilotServiceView } from './pilotService';
@@ -132,3 +139,12 @@ export { endingMovements, futureVars, shareText, stanceRecordLines, type EndingM
 export { dueFinaleBeats, protocolProgress } from './finale';
 
 export { acknowledgeStoryNotice, boundaryNotice, pendingStoryNotice, savedBoundaryNotice } from './storyNotice';
+export { choicePayload, findCounts, findTells, isPlanted, learnedTells, observationMet, retiredTells, type LearnedTell, type RetiredTell, type TellLine } from './observation';
+export { dealPlanted, recordTake, TAKE_HISTORY_LIMIT, type TakeRecord } from './observationDeal';
+export { observationReading, type BeliefSide, type ObservationReading } from './observationReading';
+export { LEDGER_LIMIT, type FindCounts, type LedgerEntry, type ObservationRecord } from './observationState';
+export { leftReview } from './knowledge';
+export { modelCardAvailable, modelCardView, type ModelCardView } from './modelCard';
+export { earlierRows, type CardEvaluations, type CardIncidents, type CardRow, type CardRun, type IncidentRow } from './modelCardRuns';
+export { beyondPermission, type CardLimitations, type CardObservedUse, type MarkStatus, type ReleaseTerms } from './modelCardUse';
+export type { ModelCardAuthor } from '../content/schemaModelCard';
