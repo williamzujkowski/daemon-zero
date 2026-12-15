@@ -4549,15 +4549,15 @@ agree; `pnpm sim:parity` prints whether `answer0409` still leaves Phase 3 at the
 
 **Pinned shapes** (not counts; the escape is not pinned as wanted):
 - Test a, the lead is not the cause: without escrow (`withoutEscrow`), lead on and lead off reach the same deepest phase and
-  ending, in `tests/phase3-answer-lead-sim.spec.ts`. 0401 at the normal start and at a second start at the same deal parity
-  (idle 7: 27170, even, beside 27090; the idle does not change the deal, #729). 0409 at the normal start since #729
+  ending, in `tests/phase3-answer-lead-sim.spec.ts`. 0401 at the normal start (its idle-7 pair, 27170 beside 27090, was
+  the same deal parity played twice and was retired on #732, MM2 N1 7739836176). 0409 at the normal start since #729
   (`answer0409` / `answer0409Off`): this lineage leaves at both deal parities, so the pair witnesses an escape. Before #729
   the 0409 half was #705's S5 on `withoutInsurance`, which leaves only at odd parity and, under the clock salt, at no natural
   start; S5 still checks the effect and its removal end alike there, on a run that stays ("Known limit" above).
 - Test b, `tests/phase3-answer-lock-sim.spec.ts`: in every no-escrow run, every life that goes past Phase 3 first performed
   a lock-lowering action there (an action with a negative `aegisLockDelta`, read from the engine's action counts). Since
   #654 the traced run is `answer0401`: it leaves with `act_epi_intel` and stays in Phase 3 without its lock effect
-  (`answer0401IntelOff`), at both deal parities. The lead spec checks the same invariant on its six runs. Since that
+  (`answer0401IntelOff`), at both deal parities. The lead spec checks the same invariant on its four runs (six from #729 until #732). Since that
   invariant is a necessity check, the same file also asserts the other side: in the no-note idle-7 run, at odd deal parity
   (its clock salt 27159, pinned), lives answer with `act_epi_intel` and no life leaves Phase 3.
 - Test c, shipped GREEDY stays below Phase 4: without notes at idle 7 in the same file; without notes at the normal start
