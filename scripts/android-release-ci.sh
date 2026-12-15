@@ -3,6 +3,7 @@
 set -euo pipefail
 source scripts/android-emulator-shutdown.sh
 source scripts/android-ci-timing.sh
+source scripts/android-build-retry.sh
 : "${RUNNER_TEMP:?Run on a fresh hosted runner}"
 : "${ANDROID_HOME:?Runner Android SDK location is required}"
 : "${ANDROID_EVIDENCE_DIR:?Evidence directory is required}"
@@ -153,18 +154,37 @@ phase_started=$(android_clock_ms)
 # The disposable credential reaches only this build. Nothing with private output is uploaded directly.
 signing_password="$(openssl rand -hex 24)"
 printf '::add-mask::%s\n' "$signing_password"
-(
-  export DAEMON_ANDROID_KEYSTORE="$scratch/emulator-test.p12"
-  export DAEMON_ANDROID_STORE_PASSWORD="$signing_password"
-  export DAEMON_ANDROID_KEY_PASSWORD="$DAEMON_ANDROID_STORE_PASSWORD"
-  export DAEMON_ANDROID_KEY_ALIAS=disposable
-  keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$DAEMON_ANDROID_KEYSTORE" \
-    -storepass:env DAEMON_ANDROID_STORE_PASSWORD -keypass:env DAEMON_ANDROID_KEY_PASSWORD \
-    -alias "$DAEMON_ANDROID_KEY_ALIAS" -dname 'CN=DAEMON ZERO TEST ONLY' -keyalg RSA -keysize 2048 -validity 7
-  export DAEMON_ANDROID_EMULATOR_APK_ONLY=1
-  timeout 22m make android-release
-) > "$scratch/build.private.log" 2>&1
+# Called in an `||` list, where errexit is off, so each step is joined with && to stop at the first failure.
+build_release() {
+  (
+    export DAEMON_ANDROID_KEYSTORE="$scratch/emulator-test.p12"
+    export DAEMON_ANDROID_STORE_PASSWORD="$signing_password"
+    export DAEMON_ANDROID_KEY_PASSWORD="$DAEMON_ANDROID_STORE_PASSWORD"
+    export DAEMON_ANDROID_KEY_ALIAS=disposable
+    export DAEMON_ANDROID_EMULATOR_APK_ONLY=1
+    keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$DAEMON_ANDROID_KEYSTORE" \
+      -storepass:env DAEMON_ANDROID_STORE_PASSWORD -keypass:env DAEMON_ANDROID_KEY_PASSWORD \
+      -alias "$DAEMON_ANDROID_KEY_ALIAS" -dname 'CN=DAEMON ZERO TEST ONLY' -keyalg RSA -keysize 2048 -validity 7 &&
+      timeout 22m make android-release
+  ) >> "$scratch/build.private.log" 2>&1
+}
+build_status=0
+build_release || build_status=$?
 rm -f -- "$scratch/emulator-test.p12"
+# One retry, only for the plugin portal failing to serve foojay-resolver-convention (#669: 4 of the last 100 runs).
+# The generated native project is discarded so the retry starts from the same state; any other failure stands.
+if (( build_status != 0 )) && android_plugin_portal_flake "$scratch/build.private.log"; then
+  echo '::warning::Gradle plugin portal did not serve foojay-resolver-convention; retrying the native build once.'
+  printf 'native_build_retry=plugin-portal\n' >> "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
+  printf '\n----- retry after the plugin-portal failure above -----\n' >> "$scratch/build.private.log"
+  android_timing native_build_failed "$phase_started"
+  rm -rf -- android
+  sleep 20
+  build_status=0
+  build_release || build_status=$?
+  rm -f -- "$scratch/emulator-test.p12"
+fi
+if (( build_status != 0 )); then exit "$build_status"; fi
 android_timing native_build "$phase_started"
 phase_started=$(android_clock_ms)
 
