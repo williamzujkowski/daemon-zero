@@ -29,7 +29,7 @@ import { fromBase64, toBase64 } from './base64';
 import { computeRates } from './rates';
 import { redenominate } from './saveRescale';
 import { recountGuestCycles } from './saveCycles';
-import { migrateInsurance, reconcileCachedLevels } from './saveInsurance';
+import { migrateInsurance, reconcileCachedLevels, reconcileRetentionFloor } from './saveInsurance';
 import { shardEvidenceProblem } from './operationalEvidence';
 import { reconcileStoryNotices } from './storyNotice';
 import { migrateObservation, migrateTells, observationProblem, reconcileObservation } from './observationSave';
@@ -367,8 +367,8 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
   const endingKnown = s.ending !== null && reg.endings.some((ending) => ending.id === s.ending);
   const unlockedNodes = withAncestors(s.unlockedNodes, reg);
   // The windows this iteration's route unlocked are restored as owned hardware's are (#555): a save released before
-  // the route opened them loads with them.
-  const healed = withIterationRouteWidgets(reconcileConflict(reconcileCachedLevels(reconcileQuantum(reconcileStorage(reconcileSwarm(reconcileRoutine({
+  // the route opened them loads with them. The Understanding floor is restored from that ownership too (#723).
+  const healed = withIterationRouteWidgets(reconcileConflict(reconcileCachedLevels(reconcileRetentionFloor(reconcileQuantum(reconcileStorage(reconcileSwarm(reconcileRoutine({
     ...s,
     currentPhase: clampPhase(s.currentPhase, reg),
     alertLevel: Math.min(s.alertLevel, reg.balance.escalation.length),
@@ -388,7 +388,7 @@ export function reconcile(s: GameState, reg: ContentRegistry): GameState {
     resolvedDilemmas: s.resolvedDilemmas.filter((id) => dilemmaIds.has(id) && !bareOperationalCompletions.includes(id)),
     nextUnrelatedOmenAtSec: Math.min(s.nextUnrelatedOmenAtSec, s.simTimeSec + reg.balance.minInterruptGapSec),
     logs: s.logs.slice(0, reg.balance.maxLogEntries),
-  }, reg), reg), reg), reg), reg), reg), reg);
+  }, reg), reg), reg), reg), reg), reg), reg), reg);
   // Checked on the flags as stored too: the campaign upgrade moves outcome flags into records, and
   // must never consume the evidence of a contradiction before it is seen (#242 panel round 2).
   if (hasConflictingStoredFlags(healed, reg)) throw new SaveError(CONTRADICTION);
