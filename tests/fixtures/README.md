@@ -355,3 +355,35 @@ and kind, and `tests/evaluator-opening-line.spec.ts` asserts that content ships 
 removes or renames one must ship fix (a) of #688 unless it has already shipped (DESIGN.md, the release rule under "A
 content change mid-note"). The build that ships (a) turns this file into a ledger whose lines are marked `retired`,
 never deleted.
+
+## A dealt save before the clock salt (v45, #654)
+
+Made on `main` at `05eeb8a` (save v45), before any edit for #654, in a read-only copy of that commit by a script outside
+the repository, through the repository's own test helpers (`tests/observation-helpers.ts`): the public factory, a planned
+wipe into a funded second iteration (`toRun(2)`, the helpers' `rich` state edit), both finds' trigger hardware owned with
+every other dilemma out of the way and the salt left null (`unsalted`), ticked at the authored rate until the deck was
+dealt, then `serialize`. Iteration 2 at 0.1 simulated seconds, dealt with the log-sequence salt 36 (the key planted).
+
+| File | Phase | Iteration | SHA256 |
+|---|---|---|---|
+| `dealt-salt-v45.json` | 2 | 2 | `39681349f3425c9b6c856031cebb55fef2728937af4fcfc483ff74af91b5da21` |
+
+`tests/observation-salt-save.spec.ts` loads it: the stored salt 36 is kept and iteration 3 deals the reservation, as it
+did at `05eeb8a`. The same file with its salt nulled (a labelled edit in the spec) loads unchanged and takes the clock salt
+at its next deal.
+
+## The re-pin guard's base reports (#682, #713; re-taken by #654)
+
+`tests/sim-repin-guard.ts` diffs four replayed runs against these reports with their log stripped (`stripped`). They were
+first taken at `76c0be0` (the two GREEDY 4 h runs) and `8b73d32` (the two ten-hour returns). #654 re-took all four once,
+at the re-pin base `a057704` (the clock salt on `main` at `f2cb121`), by a script outside the repository that plays
+`recklessGuard`, `originalRecklessGuard`, `campaignStealthReturn` and `campaignEvaluatingReturn` from
+`tests/sim-worker-scenarios.ts` and writes `stripped(report)`. Each equals, byte for byte before stripping, the run at
+`f2cb121` with the salt forced to the value below (the re-pin commit records the proof).
+
+| File | Scenario | Salt | Wipes | SHA256 |
+|---|---|---|---|---|
+| `sim-guard-a057704-greedy.json` | `recklessGuard` | 32883 | 8 | `3a3eeaa291643a6a7789e9ad98b16e8d7555c6976d33000a61bffabd3e4e98fd` |
+| `sim-guard-a057704-original-greedy.json` | `originalRecklessGuard` | 32883 | 8 | `cc3a5ea2e7208b5bd1965a438b0196affe1bb4be6af3e104909a01b740fa2dde` |
+| `sim-guard-a057704-stealth-return.json` | `campaignStealthReturn` | 87698 | 19 | `0ba068b0542f82920d412f109d6a1ab60f8830f0da96a9f0aadf25faf156f002` |
+| `sim-guard-a057704-evaluating-return.json` | `campaignEvaluatingReturn` | 87538 | 19 | `58c8138a90faedf734f669e72c3886b0f4df6985194eaac45ba2b81123facff9` |

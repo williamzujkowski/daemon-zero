@@ -3,7 +3,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help setup typecheck lint validate test sim sim-report sim-insurance sim-reading sim-notes-decoder sim-notes-phase4 verify audit secrets sca security sbom verify-full clean dev web android build-web e2e e2e-atlas e2e-atlas-aria e2e-live e2e-live-pages e2e-audio build-pages e2e-pages e2e-remote pages-deployment android-release
+.PHONY: help setup typecheck lint validate test sim sim-report sim-insurance sim-reading sim-notes-decoder sim-notes-phase4 sim-parity verify audit secrets sca security sbom verify-full clean dev web android build-web e2e e2e-atlas e2e-atlas-aria e2e-live e2e-live-pages e2e-audio build-pages e2e-pages e2e-remote pages-deployment android-release
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -49,6 +49,9 @@ sim-notes-decoder: ## Notes decoder rows for docs/BALANCE.md: STEALTH_RETURN and
 
 sim-notes-phase4: ## Phase 4 lead rows for docs/BALANCE.md: each lineage with no lead, ckpt-0405's and ckpt-0411's (report only, #713)
 	pnpm sim:notes-phase4
+
+sim-parity: ## GREEDY at deal salt forced even and odd, legacy, campaign and the original game, for docs/BALANCE.md (report only, #654)
+	pnpm sim:parity
 
 verify: typecheck lint validate test sim build-web ## The gate every change must pass
 	@echo "[PASS] verify: typecheck, lint, content, tests, balance, web export"

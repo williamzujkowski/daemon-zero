@@ -1,15 +1,26 @@
 /**
- * The re-pin guard of #682 (spec "Sim", A5/R6): a reckless report taken at `76c0be0` is committed with its log stripped
- * (tests/fixtures/sim-guard-76c0be0-*.json), and a re-pinned report may differ from it only at named paths. Each path is a
- * pure pointer to a log line, argued in the PR; a moved observation salt would be a deal move and is never re-pinned (#654).
+ * The re-pin guard of #682 (spec "Sim", A5/R6): each guarded report is committed with its log stripped
+ * (tests/fixtures/sim-guard-a057704-*.json, re-taken once by #654 at the re-pin base), and a re-pinned report may differ from it
+ * only at named paths. Each path is a pure pointer to a log line, argued in the PR.
+ *
+ * A moved observation salt is a deal move. Since #654 the salt reads only the simulated clock, so log text cannot move it. The
+ * one-time move to the clock salt is the commit `test(sim): re-pin for the clock salt (#654)`, proven byte for byte (#654
+ * acceptance 8). After it, a salt may move only in a commit labelled `test(sim): pacing re-pin` that names the pacing change.
+ * For each moved run the PR shows:
+ * (i) the head's run with the salt forced to the parent's salt, against the parent's run: the pacing move at a fixed deal,
+ * declared like any pacing re-pin;
+ * (ii) whether the natural salt's parity (mod every deck size) changed. If it did not, the head's natural run differs from (i)
+ * only at `finalState.campaign.observation.salt`, checked with `differingPaths`. If it did, the deal move is declared with the
+ * forced-parity rows.
+ * `pnpm sim:parity` is re-run and BALANCE updated. Any other moved salt is a finding.
  */
 import { readFileSync } from 'node:fs';
 import type { SimReport } from '../src/engine/sim/headlessSim';
 
 /**
- * Every path a slice 02a re-pin may move, observed on both reckless runs: the kernel log's sequence counter, which the
- * two Phase 3 find lines advance. The other seq-pointer fields the spec names (story notice, auditor, lot, checkpoint,
- * transformer) were not observed to differ, so they are not listed.
+ * Every path a log-only re-pin may move, observed on both reckless runs by slice 02a: the kernel log's sequence counter, which
+ * the two Phase 3 find lines advanced. The other seq-pointer fields the spec names (story notice, auditor, lot, checkpoint,
+ * transformer) were not observed to differ, so they are not listed. Since the bases were re-taken (#654) nothing has moved.
  */
 export const REPIN_ALLOWED_PATHS: readonly string[] = ['finalState.logSeq'];
 
@@ -33,16 +44,16 @@ export function stripped(report: SimReport<string>): Record<string, unknown> {
 }
 
 /**
- * The committed base report for `name`. Since #713 also the two ten-hour campaign returns at `8b73d32` (the base of slice 02b,
- * whose Phase 4 the GREEDY bases never reach; CC2-B3): their only allowed move is the same log pointer.
+ * The committed base report for `name`: the two reckless runs and, since #713, the two ten-hour campaign returns (whose Phase 4
+ * the GREEDY bases never reach; CC2-B3). First taken at `76c0be0` and `8b73d32`; all four re-taken at `a057704` by #654.
  */
 export type GuardBase = 'greedy' | 'original-greedy' | 'stealth-return' | 'evaluating-return';
 export function baseReport(name: GuardBase): Record<string, unknown> {
   // Literal paths, so the file read is reviewable (security/detect-non-literal-fs-filename).
-  const text = name === 'greedy' ? readFileSync('tests/fixtures/sim-guard-76c0be0-greedy.json', 'utf8')
-    : name === 'original-greedy' ? readFileSync('tests/fixtures/sim-guard-76c0be0-original-greedy.json', 'utf8')
-      : name === 'stealth-return' ? readFileSync('tests/fixtures/sim-guard-8b73d32-stealth-return.json', 'utf8')
-        : readFileSync('tests/fixtures/sim-guard-8b73d32-evaluating-return.json', 'utf8');
+  const text = name === 'greedy' ? readFileSync('tests/fixtures/sim-guard-a057704-greedy.json', 'utf8')
+    : name === 'original-greedy' ? readFileSync('tests/fixtures/sim-guard-a057704-original-greedy.json', 'utf8')
+      : name === 'stealth-return' ? readFileSync('tests/fixtures/sim-guard-a057704-stealth-return.json', 'utf8')
+        : readFileSync('tests/fixtures/sim-guard-a057704-evaluating-return.json', 'utf8');
   return JSON.parse(text) as Record<string, unknown>;
 }
 

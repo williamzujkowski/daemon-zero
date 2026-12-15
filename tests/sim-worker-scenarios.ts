@@ -20,7 +20,7 @@ import { opportunistPolicy, reporterPolicy } from './observation-sim-policies';
 import { notesBaseline, notesDecoder, notesDecoder0409, notesFooled, type DecoderRecord, type FooledRule } from './notes-decoder-policies';
 import { withoutInsurance } from '../src/engine/sim/insuranceComparison';
 import { fleeAtStrike, type FleeTrigger, type Flight } from './aegis-flee-policies';
-import { answerObserver, withoutEscrow, type AnswerLife, type AnswerRun, type NoEscrowEdits } from './phase3-answer-policies';
+import { answerObserver, ORDER_0401, withoutEscrow, type AnswerLife, type AnswerRun, type NoEscrowEdits } from './phase3-answer-policies';
 import { PHASE4_SCENARIOS } from './notes-phase4-scenarios';
 
 /** Production with the guest's source taken off the kernel log (#460): the kernel-log test's comparison run. */
@@ -137,8 +137,7 @@ function fleeRun(decode: boolean, trigger: FleeTrigger, idle?: number) {
   return { policy: 'GREEDY', decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending,
     lives: record.lives, flights, voluntaryWipes: report.finalState.legacy.voluntaryWipes, salt: report.finalState.campaign.observation.salt };
 }
-/** The #706 decode order, 0401 first (0409 first is #705's `ORDER_0409`), and 0401's lead. */
-const ORDER_0401: readonly string[] = ['pn_past_the_hunter', 'pn_both_kinds'];
+/** 0401's lead; the decode order, 0401 first, is tests/phase3-answer-policies.ts's `ORDER_0401`. */
 const LEAD_0401 = 'p3_lead_dead_peering';
 
 /**
@@ -263,16 +262,16 @@ export const SIM_SCENARIOS = {
   originalRecklessWithoutNotes: () => runHeadlessSim(withoutPredecessorNotes(rawWithoutCard(ORIGINAL_RAW_CONTENT)), reckless),
   /**
    * The Phase 3 answer (#706, tests/phase3-answer-lead-sim.spec.ts and tests/phase3-answer-lock-sim.spec.ts): GREEDY without
-   * weights escrow holding 0401 with its lead's effect and without, at both starts (0409's pair is #705's S5); without notes at
-   * both starts and with act_epi_intel's lock effect removed; and shipped GREEDY without notes idled (0409 shipped is #705's S2).
+   * weights escrow holding 0401 with its lead's effect and without, at both starts (0409's pair is #705's S5), and with
+   * act_epi_intel's lock effect removed (test b's counterfactual since #654 revision 4); without notes idled (the odd-parity
+   * counterexample under the clock salt); and shipped GREEDY without notes idled (0409 shipped is #705's S2).
    */
   answer0401: noEscrow(ORDER_0401, 0),
   answer0401Off: noEscrow(ORDER_0401, 0, { leadOff: LEAD_0401 }),
   answer0401Idle: noEscrow(ORDER_0401, 7),
   answer0401IdleOff: noEscrow(ORDER_0401, 7, { leadOff: LEAD_0401 }),
-  answerNoNote: noEscrow(undefined, 0),
   answerNoNoteIdle: noEscrow(undefined, 7),
-  answerNoNoteIntelOff: noEscrow(undefined, 0, { lockOff: 'act_epi_intel' }),
+  answer0401IntelOff: noEscrow(ORDER_0401, 0, { lockOff: 'act_epi_intel' }),
   answerShippedIdle: () => answerRun({ escrow: true, idle: 7 }),
   /** The Phase 4 leads (#713, tests/notes-phase4-*-sim.spec.ts): each lineage with no lead, the honest lead or the forged one. */
   ...PHASE4_SCENARIOS,

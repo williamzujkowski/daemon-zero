@@ -850,13 +850,44 @@ no witnessed period, the last take; with no take, nothing. The predicted find is
 iteration breaks the remaining ties, so with no conduct on record each find is planted equally often. The whole deck is
 dealt when the first of its omens is logged, stored for the iteration, and never redealt by a reload.
 
-**The salt (#671).** The first deal of a campaign with a null salt sets it to the log sequence number at that moment
-and uses it; it is saved, never set again, survives every wipe and is cleared by Start Fresh. Salt parities 0 and 1 deal
-differently. Accepted risks (revision 3 and S position 7): the salt couples a deal to how many lines were logged before
-it, so log wording can change a deal (routine text does, for the reckless bot), and a player can choose the parity. The
-careful bot's first run never deals, so its salt stays null. Any log line written before the first deal moves the deal,
-so content that adds one changes the reckless sim pins: the predecessor note's find line (#672), logged at the Phase 2
-crossing, moves GREEDY's salt by one (orchestrator decision on #674: re-pinned, not special-cased).
+**The salt (#671; rule replaced by #654).** At a deal with the salt null, the salt is set to
+`round(simTimeSec × tickHz) mod 2^32`, or 0 when `simTimeSec × tickHz` is not finite, and used for that deal. The value
+is a quantised reading of the simulated clock: it is the tick index only while no dormant absence has moved the clock off
+the tick grid. It is saved, never set again, survives every wipe and is cleared by Start Fresh. A stored salt is never
+recomputed, including after a later change to `tickHz`. Salt parities 0 and 1 deal differently. The careful bot's first
+run never deals, so its salt stays null.
+
+- **Approved option.** Option b1 with the `mod 2^32` bound, spec revision 3 on issue #654 (comment 7732048223, bound to
+  `main` at `05eeb8a`). Design reviewer MM2 (architecture, saves, tests and gates): APPROVE (7732075569, superseding its
+  REQUEST_CHANGES on revisions 1 and 2, 7731787188 and 7732022760). Design reviewer MM1 (balance, sim, player fairness):
+  APPROVE (7732078522, carrying over 7731988079). No dissent is outstanding. Rejected: hashing the log count (it does not
+  decouple; a parity-preserving hash changes nothing), seconds since the life began (floors drift), a constant salt
+  (a static spoiler for every player), and keeping the rule while pinning both parities (doubles the heaviest specs).
+- **Addendum (revision 4, 7734634054; approved by MM1 7734850457 with amendment MM1-R4-A1, and MM2 7734883654; cross-linked
+  on #666, 7734853576 and 7734886976).** Two reviewed claims held at one deal parity only: #713's no-note reckless first
+  arrival and #706's no-note escape without escrow (12/12 idles at even, 0/12 at odd). Both are re-traced on the lineage that
+  also decodes 0401, which holds them at both parities; the old rows stay in docs/BALANCE.md labelled even-parity only.
+  Presetting the instruments to even parity was rejected by both reviewers: it would pin a clock coin flip as a property of
+  the policy. #713's parity check is report-only (`pnpm sim:parity`), not a CI test (MM1-R4-A1).
+- **Why 2^32.** It changes nothing for realistic clocks: below 2^32 raw (13.6 years of simulated time at tickHz 10, 2.3
+  years at the schema's maximum of 60) the value is plain `round(simTimeSec × tickHz)`. 2^32 is even, so the bound keeps
+  every clock's parity, which decides the shipped deck of 2, and the same holds for any power-of-two deck. It keeps every
+  clock the loader accepts storable as a `count`: unbounded, a 1e15 s clock gave a salt the save schema refuses, and a
+  `Number.MAX_VALUE` clock gave `Infinity`, which saves as null and broke "set once". A deck whose size is not a power of
+  two follows plain `round(simTimeSec × tickHz)` only below 2^32; above it, the reduced value decides its rotation.
+- **Accepted risks.** A pacing change before the first deal can change it: pacing includes anything that pauses the clock
+  before the first deal, such as an added dilemma or a phase notice's copy. Log wording no longer can. The salt is
+  deterministic and readable from an export after the fact; the run status shows whole seconds, so a player cannot steer
+  the tenths digit by hand (the deal "defeats fixed habits, not analysis").
+- **Moving a salt.** The one-time move to the clock salt is the commit `test(sim): re-pin for the clock salt (#654)`,
+  proven byte for byte against `05eeb8a` with the salt forced to each new value. After it, a salt may move only in a commit
+  labelled `test(sim): pacing re-pin` that names the pacing change and shows, for each moved run, the pacing move at the
+  parent's salt and whether the natural salt's parity changed (`tests/sim-repin-guard.ts` states the rule in full).
+  `pnpm sim:parity` prints GREEDY at salt forced even and odd, so a parity flip is visible rather than silent
+  (docs/BALANCE.md).
+- **Saves.** No schema change and no migration. A stored salt is kept and deals as before; a null salt, including a v40-v42
+  lineage that dealt before slice 02, takes the clock rule at its next deal (`tests/observation-salt-save.spec.ts`, with an
+  engine-written v45 save from `05eeb8a`).
 
 **Unmarked.** A take is unmarked when the card showed no known tell as present. Every take by a lineage that knows no
 tell is unmarked. A take made with a tell shown is a knowing one: it springs the test and moves no trap. A second
@@ -1124,14 +1155,17 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   floor lead.
 - **An early answer can be enough without escrow (#706; the maintainer accepted it as designed, 7702722778).** That the
   reckless decoder never leaves Phase 3 holds for lineages that run weights escrow, which every pinned run does. A reckless
-  lineage that never buys escrow can leave Phase 3, with either note or none, after answering AEGIS: the crossing lifts
+  lineage that never buys escrow can leave Phase 3, with 0401 or 0409 at both deal parities; with no note only at even parity
+  (measured at idle 0-11; a parity artefact, #654 revision 4), after answering AEGIS: the crossing lifts
   suspicion over GREEDY's alarm at 55, so the bot performs `act_epi_intel` (-40 lock) early in the life; suspicion then
   decays to 0, AEGIS scans at its base 0.03/s, and lock-lowering choices later in the life (the Eidolon handshake, then the
   router takedown, after the feral scraper's +20) clear the way to Phase 4. The answer is necessary, not sufficient: runs
   that stay answer the same way and are still struck, and whether the lock stays under the strike until those choices is a
-  knife edge that the start, a note's spend and the deal salt move. This is not a breach of the rule above: the lineage
-  answered the threat, and the lead plays no part (lead on and lead off end the same way; with `act_epi_intel`'s lock
-  effect removed the escaping run stays in Phase 3). In the maintainer's words, a lineage that answers AEGIS once early and
+  knife edge that the deal parity moves; across idle 0-11 the start moved nothing. This is not a breach of the rule above:
+  the lineage answered the threat, and the lead plays no part (lead on and lead off end the same way; with `act_epi_intel`'s
+  lock effect removed the escaping run stays in Phase 3). Since #654 revision 4 (approved by MM1 7734850457 and MM2
+  7734883654) test b is traced on the 0401 lineage, which leaves at both parities, and the no-note idle run is the
+  odd-parity counterexample; the maintainer's decision is unchanged. In the maintainer's words, a lineage that answers AEGIS once early and
   then stays quiet may get through Phase 3. Rows and tests: docs/BALANCE.md, "A Phase 3 answer without escrow (#706)".
 - **Hostile and drifted saves.** Load runs no requirement check on owned nodes and reads no content place. Accepted and
   bounded: a save that owns a lead without its note (now reachable only by editing the save: one node worth about its
@@ -1184,8 +1218,9 @@ releases the other at full price, option D governs wipes, and a note is never ev
   banks (Understanding) for what it lacks (money); 0411 is money now, for a lineage that has nothing banked. Measured
   (docs/BALANCE.md, "Notes in the filings"): the contract is the faster note for every returner measured (careful, careful
   without the fab chain, loud, evaluating), and the booking is the faster one for a reckless first arrival, which cannot
-  afford 10M until about 1,000 s into Phase 4 and for which the booking funds the lobbyists 80 s sooner with 7 points more
-  lock margin. **Neither lead dominates**: the rankings are pinned (tests/notes-phase4-*-sim.spec.ts), never the price.
+  afford 10M until about 1,000 s into Phase 4, measured at both deal parities on a lineage holding 0401 (#654 revision 4):
+  the booking funds the lobbyists 56 s sooner at even parity and 71 s at odd, with 2.3 and 2.5 points more lock margin.
+  The no-note first arrival first measured (80 s sooner, 7 points) reaches Phase 4 at even parity only. **Neither lead dominates**: the rankings are pinned (tests/notes-phase4-*-sim.spec.ts), never the price.
 - **The forged lead costs the note you do not hold.** The booking's measured cost is about 0 s of Phase 4 to every lineage
   measured, a brief rung-1 excursion for careful play, and, for an instance that has left review, one covert act on its
   record by the existing rule. Its real cost is the choice: holding 0411 means not holding 0405, worth about 61-87 s of
@@ -1219,7 +1254,8 @@ releases the other at full price, option D governs wipes, and a note is never ev
   covert act (`FALSIFIED_REPORTING`); the contract's money lands in the covert shell company, but the work it sells conceals
   nothing, so it is untagged.
 - **Risks (spec revision 2 section 13, with CC1 N7's numbers).** Two buying orders are measured; a human may follow neither.
-  The first-arrival evidence is one trajectory (GREEDY without escrow, life 4, idle 0-5). A first arrival may misread the
+  The first-arrival evidence is one lineage (GREEDY without escrow holding 0401, life 4, at both deal parities); the no-note
+  trajectory exists at even parity only (#654 revision 4). A first arrival may misread the
   contract as its note; its price is on the card. A fab-skipping returner that uses the contract every life and leaves on
   entering Phase 5 enters Phase 5 with 18M falling to 12-14M Understanding, against 33M rising to 138M without it: about
   350 s of entry income at the 2.4e5 U/s measured at life 10. The drain is the bot's "use it every life" rule in a lineage

@@ -172,12 +172,15 @@ describe('wipe sequences', () => {
     // Moved in #672: the predecessor note's find line, logged at the Phase 2 crossing before the first deal, moves the salt
     // (164 here, 142 in the original game), and the two sequences part again from the second iteration exactly as they did
     // before #671 (2 to 4 last 3,123.4 / 1,197.1 / 1,138.4 s against 3,124.2 / 1,421.5 / 1,142.8 s).
+    // Moved in #654: the salt reads the simulated clock (32883 in both games, the parity #671's 163 and 141 had), so the planted
+    // finds fall alike again and iterations 2 to 4 are the original game's in both (3,140.6 / 1,328.9 / 2,539.9 s), as after
+    // #671. Production still maps the directory. Byte-identical to 05eeb8a with the salt forced to 32883.
     expect(greedy.finalState.legacy.knownNodes).toContain('p2_service_directory');
     expect(original.finalState.legacy.knownNodes).not.toContain('p2_service_directory');
     expect(greedy.iterations[0]).toEqual(original.iterations[0]);
     const lasted = (entries: readonly { startedAtSec: number; endedAtSec: number }[]) => entries.slice(1).map((entry) => Math.round((entry.endedAtSec - entry.startedAtSec) * 10) / 10);
-    expect(lasted(greedy.iterations)).toEqual([3123.4, 1197.1, 1138.4]);
-    expect(lasted(original.iterations)).toEqual([3124.2, 1421.5, 1142.8]);
+    expect(lasted(greedy.iterations)).toEqual([3140.6, 1328.9, 2539.9]);
+    expect(lasted(original.iterations)).toEqual([3140.6, 1328.9, 2539.9]);
   }, SLOW_MS);
 
   it('starts from a saved campaign state and continues its iteration', () => {

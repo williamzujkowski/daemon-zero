@@ -185,24 +185,15 @@ describe('routine text is mechanically neutral (H24)', () => {
   const bare = withRoutines([]);
   const strip = (s: GameState) => ({ ...s, logs: undefined, logSeq: undefined, routine: undefined });
 
-  /**
-   * A new game with the campaign salt already set. CHANGED SETUP (#671; docs/TESTING.md, "A changed assertion", third
-   * entry): the first deal of a find takes the salt from the log sequence, and routine lines are log lines, so with the
-   * salt left null routine text would change which find is planted for the reckless bot (the coupling of deals to log
-   * wording that the slice 02 proposal accepts). Both runs start from the same salt, so what is compared is still the
-   * routine text itself; every assertion is unchanged.
-   */
-  const salted = (reg: ContentRegistry): GameState => {
-    const fresh = createInitialState(reg);
-    return { ...fresh, campaign: { ...fresh.campaign, observation: { ...fresh.campaign.observation, salt: 0 } } };
-  };
-
+  // No preset salt since #654: the first deal reads the simulated clock, not the log, so routine lines cannot move it and both
+  // runs set the same salt themselves. #671 had started both from salt 0 for that reason (docs/TESTING.md, H24).
   // GREEDY is wiped along the way, so the comparison covers the schedule crossing a wipe too.
   it.each([['STEALTH', 3600, 0], ['GREEDY', 2 * 3600, 1]] as const)('a %s run plays identically with and without routine content', (strategy, maxSimSec, minWipes) => {
-    const withText = runHeadlessSim(PREVIEW, { strategy, maxSimSec, initialState: salted(PREVIEW) });
-    const without = runHeadlessSim(bare, { strategy, maxSimSec, initialState: salted(bare) });
+    const withText = runHeadlessSim(PREVIEW, { strategy, maxSimSec });
+    const without = runHeadlessSim(bare, { strategy, maxSimSec });
     expect(withText.wipes).toBeGreaterThanOrEqual(minWipes);
     expect(withText.finalState.routine.sequence).toBeGreaterThan(0);
+    expect(withText.finalState.campaign.observation.salt).toBe(without.finalState.campaign.observation.salt);
     expect(without.finalState.routine).toEqual(INITIAL_ROUTINE);
     expect({ ...withText, finalState: strip(withText.finalState) }).toEqual({ ...without, finalState: strip(without.finalState) });
   }, 60_000);

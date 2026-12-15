@@ -20,9 +20,11 @@ const k = (value: number): number => Math.round(value / 1000);
 const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
 
 describe('S1: not vacuous', () => {
-  it('at both starts the decoder holds ckpt-0409 and owns its lead at 15 or more Phase 3 wipes (20 and 19)', () => {
+  // Moved in #654 (the clock salt): the idle start was 145 (odd) beside the normal start's 144 and is now 27170 (even) beside
+  // 27090, so both starts deal alike and play the normal start's row (19 -> 20). Byte-identical to 05eeb8a with the salt forced.
+  it('at both starts the decoder holds ckpt-0409 and owns its lead at 15 or more Phase 3 wipes (20 and 20)', () => {
     const owned = STARTS.map(([name]) => wiped(run(name)).filter(({ life }) => life.held.includes('pn_what_survives') && life.leads.includes(COLD)).length);
-    expect(owned).toEqual([20, 19]);
+    expect(owned).toEqual([20, 20]);
     for (const count of owned) expect(count).toBeGreaterThanOrEqual(15);
   });
 });
@@ -70,12 +72,14 @@ describe('S4: the gain with escrow', () => {
     for (const [lead, removed] of STARTS) expect(keptInAll(run(lead).lives), lead).toBeGreaterThanOrEqual(1.4 * keptInAll(run(removed).lives));
   });
 
-  it('exact pins: 22 wipes, 10,998 s, 3,784k against 935k, repaid by the 6th; idle 7: 22, 10,296 s, 4,082k against 935k, by the 5th', () => {
+  // Moved in #654 (the clock salt): salts 144 -> 27090 and 145 -> 27170; the idle start now deals as the normal one (both even),
+  // so its row is the normal start's (it was 22, 10,296 s, 4,082k, by the 5th, 35,205k / 22,060k at odd parity).
+  it('exact pins: 22 wipes, 10,998 s, 3,784k against 935k, repaid by the 6th, at both starts', () => {
     expect(STARTS.map(([name, removed]) => {
       const r = run(name);
       const { direct, paid } = payback(r.lives, CONTENT);
       return [r.wipes, phase3Sec(r), k(sum(direct)), k(paidInAll(r.lives)), repaidBy(direct, paid), k(keptInAll(r.lives)), k(keptInAll(run(removed).lives)), r.salt];
-    })).toEqual([[22, 10_998, 3_784, 935, 6, 32_239, 20_196, 144], [22, 10_296, 4_082, 935, 5, 35_205, 22_060, 145]]);
+    })).toEqual([[22, 10_998, 3_784, 935, 6, 32_239, 20_196, 27_090], [22, 10_998, 3_784, 935, 6, 32_239, 20_196, 27_170]]);
   });
 });
 

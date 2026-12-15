@@ -8,6 +8,9 @@ import type { GameState } from '../src/engine';
 import type { SimPolicy } from '../src/engine/sim/policy';
 import { decodeInOrder, ownedLeads } from './notes-decoder-policies';
 
+/** The #706 decode order, 0401 first (0409 first is #705's `ORDER_0409`): `answer0401*` and #713's `reckless0401` lineage (#654). */
+export const ORDER_0401: readonly string[] = ['pn_past_the_hunter', 'pn_both_kinds'];
+
 /** Test-copy edits on top of "no escrow": a lead node whose effects are removed, an action whose lock effect is removed. */
 export interface NoEscrowEdits { leadOff?: string; lockOff?: string }
 
