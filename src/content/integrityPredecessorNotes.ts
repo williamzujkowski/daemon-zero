@@ -52,10 +52,28 @@ function tellProblems(reg: ContentRegistry, note: PredecessorNote, owner: string
   return tellWordingIn(reg, note.text).map((tell) => `${owner}: text holds the wording of tell "${tell}"`);
 }
 
-/** Whether a node serves a retention source: raises the floor above the residual scan, or insures Understanding (#677). */
+/**
+ * Whether a node serves a retention source: raises the floor above the residual scan, or insures Understanding (#677).
+ * Exhaustive like the engine's carrierHolds, so a carrier added to the enum fails to typecheck here rather than being
+ * read as Understanding cover.
+ */
 function keeps(reg: ContentRegistry, node: RegistryNode, source: NoteKeeper): boolean {
-  return source === 'HARDWARE_FLOOR' ? (node.effects.knowledgeRetentionRatio ?? 0) > reg.balance.baseRetentionRatio : node.insures?.class === 'UNDERSTANDING';
+  switch (source) {
+    case 'HARDWARE_FLOOR': return (node.effects.knowledgeRetentionRatio ?? 0) > reg.balance.baseRetentionRatio;
+    case 'UNDERSTANDING_COVER': return node.insures?.class === 'UNDERSTANDING';
+    default: return unknownCarrier(source);
+  }
 }
+
+function unknownCarrier(source: never): never {
+  throw new Error(`unknown wipe carrier ${String(source)}`);
+}
+
+/** What a source no node serves is missing; a Record so every carrier must have its message. */
+const UNSERVED: Record<NoteKeeper, string> = {
+  HARDWARE_FLOOR: 'predecessor notes: keptAtWipeBy names HARDWARE_FLOOR, but no node raises knowledgeRetentionRatio above baseRetentionRatio',
+  UNDERSTANDING_COVER: 'predecessor notes: keptAtWipeBy names UNDERSTANDING_COVER, but no node insures Understanding',
+};
 
 /**
  * keptAtWipeBy (#677, integrity 1 to 3): no source twice, each source served by some node, and each note keepable by a node
@@ -68,9 +86,7 @@ function keeperProblems(reg: ContentRegistry, manifest: PredecessorNotes): strin
   const nodes = [...reg.nodes.values()];
   for (const source of new Set(sources)) {
     if (nodes.some((node) => keeps(reg, node, source))) continue;
-    problems.push(source === 'HARDWARE_FLOOR'
-      ? 'predecessor notes: keptAtWipeBy names HARDWARE_FLOOR, but no node raises knowledgeRetentionRatio above baseRetentionRatio'
-      : 'predecessor notes: keptAtWipeBy names UNDERSTANDING_COVER, but no node insures Understanding');
+    problems.push(UNSERVED[source]);
   }
   for (const note of manifest.notes) {
     if (nodes.some((node) => node.phaseId <= note.phaseId && sources.some((source) => keeps(reg, node, source)))) continue;

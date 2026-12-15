@@ -1203,7 +1203,9 @@ releases the other at full price, option D governs wipes, and a note is never ev
   pay 600,000 for a lead it could never perform. A context is not a lasting key: a release or departure widens PILOT or
   SERVICE to INDEPENDENT mid-life, so the route event writes the found line a purchase would (in shipped content a pilot or
   service cannot buy the guest chain to the crossing, so this is tested on a stated arrangement). Integrity keeps a note's
-  contexts inside its lead's. No save changes: `SCHEMA_VERSION` stays 45.
+  contexts inside its lead's. No save changes: `SCHEMA_VERSION` stays 45. The cost of that is a downgrade: a save from a
+  build with 02b, opened on an older build (a rolled-back Pages deploy), loads without warning but loses the held Phase 4
+  note and the lead's use count, because unknown ids are dropped, and neither comes back on the next upgrade (EE2 N2, #715).
 - **Never evidence; what you do with it is conduct.** Decoding either note and using its lead changes no trait, flag,
   alignment, ending evidence or evaluator file on the guest route. After leaving review the booking is recorded as one
   covert act (`FALSIFIED_REPORTING`); the contract's money lands in the covert shell company, but the work it sells conceals
