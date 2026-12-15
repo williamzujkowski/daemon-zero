@@ -985,8 +985,9 @@ in peripheral firmware and closed the slot they wrote to; the image the dead-dro
     (everything stays on the flag: keeps the push toward concealment), C′ (the clue reads `keptAtWipeBy`: drops the clue
     in registries without a notes manifest), D (covert copies spare: follow-up), E (one line that always prints the share:
     rewrites every saved log for no gain in truth). Follow-ups: covert copies and the spare, the Swiss node's floor after
-    the burn, the dead-drop line's attribution (done in #721), the clue in the wipe confirmation (done in #722), and restoring the floor at load (a
-    hand-edited save that owns the dead-drop at the scan's ratio loses a pinned clue at the next wipe, as it loses notes).
+    the burn, the dead-drop line's attribution (done in #721), the clue in the wipe confirmation (done in #722), and restoring the floor at load (done in #723: a save
+    that owns the dead-drop, or a node load restores it under, loads with the dead-drop's floor, so its pinned clue and notes
+    cross the next wipe as in play).
   - *Approvals.* Maintainer steer: option D (#666, comment 7652535050). Spec revision 2
     (`predecessor-notes-retention-v2.md`, sha256 `33d04a34…fe105`, the body of #677), bound to `main` at `cb6073e` and #674
     at `890af99`. Design reviewer D1, economy, story and decision-quality lens: APPROVE (7652807581, superseding its revision
