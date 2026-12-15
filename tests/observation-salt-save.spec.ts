@@ -25,7 +25,12 @@ function roundTrips(s: GameState): GameState[] {
 }
 
 describe('save safety at extreme clocks (acceptance 4)', () => {
+  // 4.29e8 s reads 4290000001, above 2^31 and below 2^32: it pins the modulus from below, since a 2^31 bound would reduce it to
+  // 2142516353 (#729, OO2 N2). 4.3e8 s reads 4300000001, just over 2^32, and reduces to 5032705 with the same parity: the only
+  // row that pins the modulus from above, since a 2^33 bound leaves it unreduced and still passes the 1e15 s row (PP1-N1).
   it.each([
+    ['4.29e8 s', 4.29e8, 4290000001],
+    ['4.3e8 s', 4.3e8, 5032705],
     ['1e15 s', 1e15, 1874919426],
     ['Number.MAX_VALUE s', Number.MAX_VALUE, 0],
   ])('a null-salt save at %s imports, deals once and round-trips both ways', (_label, simTimeSec, salt) => {

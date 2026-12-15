@@ -40,7 +40,7 @@ export const LedgerEntrySchema = z.strictObject({
 export const KnownTellSchema = z.strictObject({ armed: z.boolean(), dodges: count, burnedAt: iteration.nullable() });
 
 export const ObservationRecordSchema = z.strictObject({
-  /** The campaign's deal salt: null until the first deal sets it from the log sequence (#671); null reads as 0. */
+  /** The campaign's deal salt: null until the first deal sets it from the simulated clock (#654); null reads as 0. */
   salt: count.nullable(),
   /** Every tell the lineage knows, by id, burned ones included: a burned tell is never learned again. */
   tells: z.record(id, KnownTellSchema),

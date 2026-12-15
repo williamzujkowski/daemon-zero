@@ -1,8 +1,11 @@
 /**
  * #706, test (a): the leads are not why a lineage without weights escrow can leave Phase 3. GREEDY under campaign rules for the
- * sim budget on shipped content without escrow, decoding ckpt-0401 first (#705's `decodeInOrder`), at the normal and the
- * 7-second-idle start: the lead's effect and its removal reach the same deepest phase and the same ending. ckpt-0409's pair is
- * #705's S5 (tests/notes-0409-noescrow-sim.spec.ts, on `withoutInsurance`, which also has no escrow), not replayed here.
+ * sim budget on shipped content without escrow (`withoutEscrow`), decoding ckpt-0401 first (#705's `decodeInOrder`) and
+ * ckpt-0409 first (#705's `ORDER_0409`), each at the normal start: the lead's effect and its removal reach the same deepest
+ * phase and the same ending. #732 retired 0401's idle-7 pair (salt 27170, the same deal parity as 27090, so one parity
+ * played twice; MM2 N1 7739836176, MM1-729-A1). Since #729 (option C, MM1 7739813109, MM2 7739836176) 0409's pair is here: this
+ * lineage leaves Phase 3 at both deal parities, while #705's `withoutInsurance` one leaves only at odd parity, which no natural
+ * start reaches (its S5 in tests/notes-0409-noescrow-sim.spec.ts keeps the normal start, which stays in Phase 3).
  * Report only, in no `make sim` gate; the bot is unchanged (tests/phase3-answer-policies.ts). The escape itself is not pinned
  * as wanted or as the outcome: the maintainer accepted it as designed (#706, 7702722778; docs/BALANCE.md, "A Phase 3 answer
  * without escrow").
@@ -11,21 +14,25 @@ import { describe, expect, it } from 'vitest';
 import { expectAnsweredBeforeLeaving, playedAnswers } from './phase3-answer-helpers';
 import { peakPhase } from './phase3-answer-policies';
 
-const PAIRS = [['answer0401', 'answer0401Off'], ['answer0401Idle', 'answer0401IdleOff']] as const;
-const run = playedAnswers(PAIRS.flat());
+/** Each pair's lead-on run, its effect-removed twin, and the note and lead the on run must hold and own (MM2 7739836176, 1). */
+const PAIRS = [
+  ['answer0401', 'answer0401Off', 'pn_past_the_hunter', 'p3_lead_dead_peering'],
+  ['answer0409', 'answer0409Off', 'pn_what_survives', 'p3_lead_cold_volumes'],
+] as const;
+const run = playedAnswers(PAIRS.flatMap(([on, off]) => [on, off]));
 
-describe('without escrow 0401\'s lead does not decide Phase 3 (#706, test a)', () => {
+describe('without escrow a note\'s lead does not decide Phase 3 (#706, test a)', () => {
   it.each(PAIRS)('%s and %s (lead effect removed) reach the same deepest phase and ending', (on, off) => {
     expect([peakPhase(run(on)), run(on).ending]).toEqual([peakPhase(run(off)), run(off).ending]);
   });
 
-  it.each(PAIRS.map(([on]) => on))('%s is not vacuous: some life holds ckpt-0401 and owns its lead', (on) => {
-    expect(run(on).lives.some((life) => life.held.includes('pn_past_the_hunter') && life.leads.includes('p3_lead_dead_peering'))).toBe(true);
+  it.each(PAIRS)('%s is not vacuous (beside %s): some life holds the note %s and owns its lead %s', (on, _off, note, lead) => {
+    expect(run(on).lives.some((life) => life.held.includes(note) && life.leads.includes(lead))).toBe(true);
   });
 });
 
 describe('a no-escrow life that leaves Phase 3 answered AEGIS there (#706, test b, on these runs)', () => {
-  it.each(PAIRS.flat())('%s: every life past Phase 3 performed a lock-lowering action in Phase 3 first', (name) => {
+  it.each(PAIRS.flatMap(([on, off]) => [on, off]))('%s: every life past Phase 3 performed a lock-lowering action in Phase 3 first', (name) => {
     expectAnsweredBeforeLeaving(run(name), name);
   });
 });
