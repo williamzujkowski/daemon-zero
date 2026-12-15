@@ -18,7 +18,8 @@ const k = (value: number): number => Math.round(value / 1000);
 const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
 
 describe('S3: pacing unchanged without escrow', () => {
-  // Not equal to the second here (reviewer Y1's N6): at idle 7 the two runs differ by 10 s of Phase 3 and end 75 s apart.
+  // The 1% band is reviewer Y1's N6: under #671's salt the idle-7 runs dealt odd and differed by 10 s of Phase 3. Since #654
+  // both starts deal even (27090, 27170) and the four runs are equal to the second (#729).
   it('at both starts wipes equal the effect-removed run\'s and Phase 3 seconds are within 1% of it', () => {
     for (const [lead, removed] of STARTS) {
       expect(run(lead).wipes, lead).toBe(run(removed).wipes);
@@ -41,9 +42,10 @@ describe('S5: without escrow (report pins)', () => {
     expect([k(keptInAll(run(lead).lives)), k(keptInAll(run(removed).lives))]).toEqual([4_135, 2_612]);
   });
 
-  // #706: without escrow GREEDY can leave Phase 3 at some starts whatever 0409 does (its investigation, comment 7697983832,
-  // traces it to act_epi_intel's -40 lock, notes or none). This test asserts only that the bonus is not the cause: the
-  // lead's effect and its removal end the same way at every start. It never pins the escape as wanted or as the outcome.
+  // #706: without escrow GREEDY can leave Phase 3 whatever 0409 does (its investigation, comment 7697983832, traces it to
+  // act_epi_intel's -40 lock, notes or none). This test asserts only that the bonus is not the cause: the lead's effect and
+  // its removal end the same way at every start. It never pins the escape as wanted or as the outcome. On this lineage the
+  // escape is the odd-parity outcome, and since #654 both starts deal even and stay in Phase 3, so no run here leaves (#729).
   it('at both starts the effect and the effect-removed run reach the same peak phase and the same ending', () => {
     for (const [lead, removed] of STARTS) expect([peak(run(lead)), run(lead).ending], lead).toEqual([peak(run(removed)), run(removed).ending]);
   });

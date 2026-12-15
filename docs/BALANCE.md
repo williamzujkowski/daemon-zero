@@ -4458,7 +4458,9 @@ counter keeps its type and narrows to "planned wipes AEGIS did not see").
 escrow (`p2_weights_escrow`), and every one stays in Phase 3. On shipped content with only escrow removed, which plays as
 a lineage that never buys it, GREEDY can leave Phase 3 after answering AEGIS and reach ENCLOSURE in about four
 hours, with 0401 or 0409 at both deal parities; with no note only at even parity (measured at idle 0-11; a parity artefact,
-#654 revision 4). The notes are not the cause. **The maintainer accepted this as designed** (#706,
+#654 revision 4). Those parities are this lineage's (`withoutEscrow`, below): #705's 0409 decoder on `withoutInsurance`,
+without every insuring node, leaves Phase 3 only at odd parity, and its clock salt is even at every idle tried (0-11, 13,
+20, 30; #729), so it stays ("Known limit" above). The notes are not the cause. **The maintainer accepted this as designed** (#706,
 comment 7702722778): a lineage that answers AEGIS once early and then stays quiet may get through Phase 3. It is not a
 breach of the 02a rule ("A lead may delay a threat; it never removes a phase's wall for a lineage that does not answer the
 threat", DESIGN "Notes that open something"), because the lineage answered the threat and the lead plays no part: with the
@@ -4593,7 +4595,8 @@ CC1's fab-skipping deeper returner (probe, not in the report): no lead 71.5 s, 0
 Reckless first arrival: GREEDY on shipped content without weights escrow (#706's `withoutEscrow`), whose first Phase 4 life
 is life 4. **Even deal parity only** (0/12 at odd, idle 0-11; a parity artefact, #654 revision 4): the "idle 1-5 give the
 same row, idle 8-11 stay in Phase 3" of the first measurement was the parity boundary under #671's salt, and the clock salt
-deals this lineage odd, where no life reaches Phase 4 (20 wipes). Kept as the evidence for the original subject:
+deals this lineage odd, where no life reaches Phase 4 (20 wipes). Kept as the evidence for the original subject; the
+instrument that played these rows (the no-note `reckless` lineage) was removed in #729, since nothing played it after #654:
 
 | Lead | Phase 4 s | Lead used (s after entry) | Lobbyists at | Lock peak / strike | Suspicion peak, rung |
 |---|---|---|---|---|---|
