@@ -7,10 +7,12 @@ import { describe, expect, it } from 'vitest';
 import { median, specCosts, summarize, unflatten } from '../scripts/measure-shard-weights';
 import { resolve } from 'node:path';
 import type { TestSpecification, Vitest } from 'vitest/node';
-import { assignShards, BalancedShardSequencer, HEAVY_SPEC_SEC, HEAVY_THRESHOLD_SEC, LIGHT_SPEC_SEC, orderShard, PARALLEL_WORKER_SPECS, weightIsFar } from './shard-balance.mjs';
+import { assignShards, BalancedShardSequencer, CHECKS_JOB_SPECS, HEAVY_SPEC_SEC, HEAVY_THRESHOLD_SEC, LIGHT_SPEC_SEC, orderShard, PARALLEL_WORKER_SPECS, weightIsFar } from './shard-balance.mjs';
 import measured from './shard-measurements.json';
 
-const SPECS = readdirSync('tests').filter((file) => file.endsWith('.spec.ts')).map((file) => 'tests/' + file).sort();
+// The specs the unit shards run: the checks-job ones run elsewhere (tests/ci-spec-split.spec.ts proves the split).
+const SPECS = readdirSync('tests').filter((file) => file.endsWith('.spec.ts')).map((file) => 'tests/' + file)
+  .filter((path) => !CHECKS_JOB_SPECS.includes(path)).sort();
 const load = (paths: readonly string[], shards: readonly number[], shard: number) =>
   paths.reduce((sum, path, at) => sum + (shards[at] === shard ? HEAVY_SPEC_SEC[path] ?? LIGHT_SPEC_SEC : 0), 0);
 

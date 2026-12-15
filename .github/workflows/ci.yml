@@ -50,9 +50,17 @@ jobs:
       - name: Install dependencies
         run: make setup
 
-      # `make verify` without its unit suite, which the unit and unit-coverage jobs run sharded and gate on merged coverage.
+      # `make verify` without its unit suite, which the unit and unit-coverage jobs run sharded and gate on merged coverage,
+      # apart from the two subprocess specs in the next step.
       - name: Typecheck, lint, content, balance, web export
         run: make typecheck lint validate sim build-web
+
+      # The specs whose time goes to a subprocess (a three-platform Metro export, ffmpeg), without coverage: the unit shards
+      # leave them out (tests/shard-balance.mts, CHECKS_JOB_SPECS) and `make test` runs them with the rest (#669).
+      - name: Production export and audio file specs
+        env:
+          VITEST_CHECKS_RUN: '1'
+        run: pnpm exec vitest run
 
       - name: Security scans
         run: make security
@@ -67,7 +75,7 @@ jobs:
           path: sbom.cdx.json
           if-no-files-found: error
 
-  # The unit suite in three shards. Each records its tests and coverage in a Vitest blob report; per-shard thresholds
+  # The unit suite in three shards, less the `checks` job's two subprocess specs (VITEST_SHARD_RUN leaves them out). Each records its tests and coverage in a Vitest blob report; per-shard thresholds
   # would judge a third of the code, so VITEST_SHARD_RUN leaves them to the merged report (vitest.config.mts).
   unit:
     name: unit (${{ matrix.shard }}/3)
@@ -166,8 +174,14 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
+      # The same install, bounded: one apt download of the system libraries took 647 s on main 8c3e515 (median 17 s, the
+      # next worst of 280 was 89 s). Each attempt gets 180 s and a timed-out or failed one is retried once. Before the retry,
+      # apt-release-ci.sh stops the root apt-get the timeout cannot reach, waits for apt's locks and finishes any interrupted
+      # package configuration, each step bounded (#669).
       - name: Install E2E browser
-        run: pnpm exec playwright install --with-deps chromium
+        env:
+          RETRY_BEFORE: bash scripts/apt-release-ci.sh
+        run: bash scripts/retry-with-timeout.sh 180 2 pnpm exec playwright install --with-deps chromium
 
       - name: Production web E2E
         run: make e2e E2E_ARGS="--shard=${{ matrix.shard }}/4"
@@ -212,8 +226,14 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
+      # The same install, bounded: one apt download of the system libraries took 647 s on main 8c3e515 (median 17 s, the
+      # next worst of 280 was 89 s). Each attempt gets 180 s and a timed-out or failed one is retried once. Before the retry,
+      # apt-release-ci.sh stops the root apt-get the timeout cannot reach, waits for apt's locks and finishes any interrupted
+      # package configuration, each step bounded (#669).
       - name: Install E2E browser
-        run: pnpm exec playwright install --with-deps chromium
+        env:
+          RETRY_BEFORE: bash scripts/apt-release-ci.sh
+        run: bash scripts/retry-with-timeout.sh 180 2 pnpm exec playwright install --with-deps chromium
 
       - name: GitHub Pages production web E2E
         run: make e2e-pages E2E_ARGS="--shard=${{ matrix.shard }}/3"
