@@ -18,7 +18,8 @@ jobs:
   # One serial job measured 21-30+ min against a 30 min limit (#397 era), mostly two browser suites in a row.
   # 2026-11-22: the unit suite (349 s of the 395 s `make verify` step) is sharded three ways with its coverage merged
   # and gated once, the Pages E2E (496 s, unsharded) two ways and the main E2E three ways, and the Playwright browser
-  # download is cached; the critical path was about 9.5 min.
+  # download is cached; the critical path was about 9.5 min. 2026-12-15: the unit suite has four shards (#669), since the
+  # slowest of three reached a median of about 85% of its job's 15 min limit on the slower runners.
   checks:
     name: checks
     runs-on: ubuntu-26.04
@@ -75,16 +76,17 @@ jobs:
           path: sbom.cdx.json
           if-no-files-found: error
 
-  # The unit suite in three shards, less the `checks` job's two subprocess specs (VITEST_SHARD_RUN leaves them out). Each records its tests and coverage in a Vitest blob report; per-shard thresholds
-  # would judge a third of the code, so VITEST_SHARD_RUN leaves them to the merged report (vitest.config.mts).
+  # The unit suite in four shards (UNIT_SHARD_COUNT in tests/shard-balance.mts, which tests/ci-spec-split.spec.ts holds
+  # this job to), less the `checks` job's two subprocess specs (VITEST_SHARD_RUN leaves them out). Each records its tests and coverage in a Vitest blob report; per-shard thresholds
+  # would judge a quarter of the code, so VITEST_SHARD_RUN leaves them to the merged report (vitest.config.mts).
   unit:
-    name: unit (${{ matrix.shard }}/3)
+    name: unit (${{ matrix.shard }}/4)
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,7 +102,7 @@ jobs:
       - name: Unit tests (shard)
         env:
           VITEST_SHARD_RUN: '1'
-        run: pnpm exec vitest run --coverage --shard=${{ matrix.shard }}/3 --reporter=blob
+        run: pnpm exec vitest run --coverage --shard=${{ matrix.shard }}/4 --reporter=blob
 
       # Also when the shard failed: the blob report is the only record of which test failed or timed out (#505).
       - name: Upload the shard's blob report
@@ -113,7 +115,7 @@ jobs:
           retention-days: 1
           include-hidden-files: true
 
-  # Merges the three blob reports: every test's result and the whole suite's coverage, with the vitest.config.mts
+  # Merges the four blob reports (every `vitest-blob-*` artifact): every test's result and the whole suite's coverage, with the vitest.config.mts
   # thresholds enforced exactly as `make test` enforces them.
   # It runs after a failed shard too, so its log names the failing test from the uploaded blobs; it then fails, and so
   # does `verify`, which needs every leg to succeed (#505).

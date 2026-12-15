@@ -7,12 +7,15 @@ import { describe, expect, it } from 'vitest';
 import { median, specCosts, summarize, unflatten } from '../scripts/measure-shard-weights';
 import { resolve } from 'node:path';
 import type { TestSpecification, Vitest } from 'vitest/node';
-import { assignShards, BalancedShardSequencer, CHECKS_JOB_SPECS, HEAVY_SPEC_SEC, HEAVY_THRESHOLD_SEC, LIGHT_SPEC_SEC, orderShard, PARALLEL_WORKER_SPECS, weightIsFar } from './shard-balance.mjs';
+import { assignShards, BalancedShardSequencer, CHECKS_JOB_SPECS, HEAVY_SPEC_SEC, HEAVY_THRESHOLD_SEC, LIGHT_SPEC_SEC, orderShard, PARALLEL_WORKER_SPECS, UNIT_SHARD_COUNT,
+  weightIsFar } from './shard-balance.mjs';
 import measured from './shard-measurements.json';
 
 // The specs the unit shards run: the checks-job ones run elsewhere (tests/ci-spec-split.spec.ts proves the split).
 const SPECS = readdirSync('tests').filter((file) => file.endsWith('.spec.ts')).map((file) => 'tests/' + file)
   .filter((path) => !CHECKS_JOB_SPECS.includes(path)).sort();
+// The CI unit shards, 0-based (ci-spec-split.spec.ts checks ci.yml runs this many).
+const SHARDS = Array.from({ length: UNIT_SHARD_COUNT }, (_, shard) => shard);
 const load = (paths: readonly string[], shards: readonly number[], shard: number) =>
   paths.reduce((sum, path, at) => sum + (shards[at] === shard ? HEAVY_SPEC_SEC[path] ?? LIGHT_SPEC_SEC : 0), 0);
 
@@ -32,22 +35,23 @@ describe('assignShards', () => {
     expect(workers.filter((path) => HEAVY_SPEC_SEC[path] === undefined)).toEqual([]);
   });
 
-  it('puts every spec in exactly one of the three CI shards, whatever order the files arrive in', () => {
-    const shards = assignShards(SPECS, 3);
-    expect(shards.every((shard) => shard >= 0 && shard < 3)).toBe(true);
+  it('puts every spec in exactly one of the CI shards, whatever order the files arrive in', () => {
+    const shards = assignShards(SPECS, UNIT_SHARD_COUNT);
+    expect(shards.every((shard) => shard >= 0 && shard < UNIT_SHARD_COUNT)).toBe(true);
+    expect(new Set(shards).size).toBe(UNIT_SHARD_COUNT);
     const reversed = [...SPECS].reverse();
-    const again = assignShards(reversed, 3);
+    const again = assignShards(reversed, UNIT_SHARD_COUNT);
     expect(reversed.map((path, at) => [path, again[at]]).sort()).toEqual(SPECS.map((path, at) => [path, shards[at]]).sort());
   });
 
-  it('keeps each shard within the heaviest spec of the even share, and splits the heaviest three apart', () => {
-    const shards = assignShards(SPECS, 3);
-    const total = [0, 1, 2].map((shard) => load(SPECS, shards, shard));
+  it('keeps each shard within the heaviest spec of the even share, and splits the heaviest one per shard apart', () => {
+    const shards = assignShards(SPECS, UNIT_SHARD_COUNT);
+    const total = SHARDS.map((shard) => load(SPECS, shards, shard));
     const heaviest = Math.max(...Object.values(HEAVY_SPEC_SEC));
-    const even = total.reduce((sum, value) => sum + value, 0) / 3;
+    const even = total.reduce((sum, value) => sum + value, 0) / UNIT_SHARD_COUNT;
     for (const value of total) expect(Math.abs(value - even)).toBeLessThan(heaviest);
-    const top = Object.entries(HEAVY_SPEC_SEC).sort(([, a], [, b]) => b - a).slice(0, 3).map(([path]) => shards[SPECS.indexOf(path)]);
-    expect(new Set(top).size).toBe(3);
+    const top = Object.entries(HEAVY_SPEC_SEC).sort(([, a], [, b]) => b - a).slice(0, UNIT_SHARD_COUNT).map(([path]) => shards[SPECS.indexOf(path)]);
+    expect(new Set(top).size).toBe(UNIT_SHARD_COUNT);
   });
 
   it('is longest-first to the least-loaded shard, ties to the lower shard and equal weights in path order', () => {
@@ -63,8 +67,8 @@ describe('assignShards', () => {
     expect(assignShards(['x', 'p1', 'p2'], 2, { x: 10, p1: 5, p2: 4 }, [])).toEqual([0, 1, 1]);
     expect(assignShards(['x', 'p1', 'p2'], 2, { x: 10, p1: 5, p2: 4 }, ['p1', 'p2'])).toEqual([1, 0, 1]);
     // Never more than an even share of them in any shard, on the real list.
-    const shards = assignShards(SPECS, 3);
-    const counts = [0, 1, 2].map((shard) => PARALLEL_WORKER_SPECS.filter((path) => shards[SPECS.indexOf(path)] === shard).length);
+    const shards = assignShards(SPECS, UNIT_SHARD_COUNT);
+    const counts = SHARDS.map((shard) => PARALLEL_WORKER_SPECS.filter((path) => shards[SPECS.indexOf(path)] === shard).length);
     expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
   });
 
@@ -102,8 +106,8 @@ describe('orderShard', () => {
   });
 
   it('on the real shards, queues every heavy spec that is not two-worker before any light one, and keeps every file', () => {
-    const shards = assignShards(SPECS, 3);
-    for (const shard of [0, 1, 2]) {
+    const shards = assignShards(SPECS, UNIT_SHARD_COUNT);
+    for (const shard of SHARDS) {
       const mine = SPECS.filter((_, at) => shards[at] === shard);
       const order = orderShard(mine, 3);
       expect([...order].sort()).toEqual(mine);
