@@ -18,6 +18,7 @@ import { CouplingRaiseSchema, NetworkLinkSchema } from './schemaNetwork';
 import { InsuranceSchema } from './schemaInsurance';
 import { KernelLogSchema, LogCategorySchema } from './schemaLog';
 import { LastRaidRequirementSchema, RaidEffectFields } from './schemaRaidOutcome';
+import { RecoveryLineFields } from './schemaRecovery';
 import { StanceGateSchema, StanceSchema } from './schemaStance';
 import { CovertTagSchema } from './schemaCovert';
 // Type-only: schemaPredecessorNotes reads EffectPayloadSchema from this file, so a value import would be a cycle (#696).
@@ -516,8 +517,7 @@ export const NarrativeSchema = z.strictObject({
   wipeVoluntary: z.string(),
   /** The wipe reason a severe recall review outcome records (DZ-06). */
   wipeRecall: z.string(),
-  deadDropRecovered: z.string(),
-  residualRecovered: z.string(),
+  ...RecoveryLineFields,
   /** Where the dead-drop's typed breadcrumb field was (#672): only the message slot closed; the image it keeps is still there. */
   writePathPatched: z.string(),
   /** Above a breadcrumb typed before #672, wherever the archive is shown read-only. */

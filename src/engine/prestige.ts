@@ -98,12 +98,12 @@ function logRecovery(d: GameState, reg: ContentRegistry, carried: WipePreview, h
   const n = reg.narrative;
   // Stored in saved log text, so formatted here, purely: K/M/B, not 15 grouped digits (#380).
   const amount = compactAmount(d.understanding);
-  if (hadDeadDrop) {
-    const percent = Math.round(carried.understandingShare * 100);
-    pushLog(d, reg, fmt(n.deadDropRecovered, { percent, amount }), 'LORE');
-  } else {
-    pushLog(d, reg, fmt(n.residualRecovered, { amount }), 'SYS');
-  }
+  const percent = Math.round(carried.understandingShare * 100);
+  // Exactly one recovery line per wipe whichever form (#679), so logSeq and the campaign deal salt cannot move. The residual
+  // scan is 10%: a share a carrier kept without the dead-drop is named as a share, not credited to the scan.
+  if (hadDeadDrop) pushLog(d, reg, fmt(n.deadDropRecovered, { percent, amount }), 'LORE');
+  else if (carried.aboveResidual) pushLog(d, reg, fmt(n.shareRecovered, { percent, amount }), 'LORE');
+  else pushLog(d, reg, fmt(n.residualRecovered, { amount }), 'SYS');
   if (d.capital > 0) {
     pushLog(d, reg, fmt(n.offshoreIntact, { amount: quantityReadout('money', d.capital) }), 'CORP');
   }
