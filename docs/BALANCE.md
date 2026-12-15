@@ -1981,7 +1981,7 @@ that pauses the clock before it, such as an added dilemma or a phase notice's co
 | Original, legacy | salt 142: 28 wipes, 68.6 min, ends Phase 2 | salt 32883: 25 wipes, 69.5 min, ends Phase 3 |
 
 All six never reach Phase 4. **Both parities, forced** (`pnpm sim:parity`, report only, not in `make sim` or any gate; run
-at `a057704` with this PR's tree, GREEDY for 10 h). These rows do not depend on the salt rule; they are what a player meets
+at `b3f8283`, GREEDY for 10 h; identical output on the tree before it was committed). These rows do not depend on the salt rule; they are what a player meets
 at each parity:
 
 | Run | Even (salt 0) | Odd (salt 1) |
