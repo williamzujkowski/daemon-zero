@@ -1573,8 +1573,9 @@ the head's value, and the head's spec files, unchanged, pass on a copy of the pa
 recorded at the head (keyed by the state just before the first deal, so the parent never computes the rule). The rule for
 later moves is in `tests/sim-repin-guard.ts`'s header: a `test(sim): pacing re-pin` shows the pacing move at the parent's
 salt and whether the natural parity changed. `pnpm sim:parity` (report only) prints GREEDY at forced even and odd salt,
-#713's reckless arrival at its natural and opposite parity, and #705's no-escrow 0409 decoder lead on and off at forced 0
-and 1 (#729).
+#713's reckless arrival at its natural and opposite parity, #705's no-escrow 0409 decoder lead on and off at forced 0
+and 1 (#729), and whether #706's `answer0409` / `answer0409Off` still leave Phase 3 at the clock salt (#732: the lead
+spec pins only that the pair agrees, so a pair that stops escaping would otherwise pass quietly; this line is not a gate).
 
 **"Both starts" no longer varies the deal (#729).** The sim calls a policy once per simulated second, so an idle start
 (`idleFirst(n)`) delays play by whole seconds, ten ticks each at tickHz 10. Under the clock salt it has not changed the

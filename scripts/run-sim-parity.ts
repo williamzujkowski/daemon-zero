@@ -4,8 +4,9 @@
  * run's final phase, wipes and Phase 3 time. Then #713's reckless first arrival holding 0401 (#654 revision 4, MM1-R4-A1),
  * with no lead, B and A, at its natural salt and at the opposite parity: whether its rankings hold at both. Then #705's 0409
  * decoder without the insuring nodes, lead on and off, at salt forced 0 and 1 (#729): it leaves Phase 3
- * only at odd parity, and the two should end alike at both. Report only: no gate and no spec reads it; docs/BALANCE.md
- * records the rows.
+ * only at odd parity, and the two should end alike at both. Last, #706's 0409-first lineage without weights escrow
+ * (`answer0409` / `answer0409Off`) at the clock salt: whether a life still leaves Phase 3, so a lead spec pair that stops
+ * witnessing an escape is seen here (#732). Report only: no gate and no spec reads it; docs/BALANCE.md records the rows.
  */
 import { execFileSync } from 'node:child_process';
 import { buildRegistry, CONTENT, ORIGINAL_RAW_CONTENT } from '../src/content';
@@ -15,7 +16,8 @@ import { createInitialState, type GameState } from '../src/engine/state';
 import { SIM_BUDGET_SEC } from '../src/engine/sim/gates';
 import { runHeadlessSim, type SimReport } from '../src/engine/sim/headlessSim';
 import { firstArrival, phase4Run, type LeadKey, type Phase4Run } from '../tests/notes-phase4-policies';
-import { decoder0409NoEscrowAt } from '../tests/sim-worker-scenarios';
+import { leftPhase3, peakPhase, type AnswerRun } from '../tests/phase3-answer-policies';
+import { decoder0409NoEscrowAt, SIM_SCENARIOS } from '../tests/sim-worker-scenarios';
 
 /**
  * The commit the rows were taken at, marked when tracked files differ from it (rows from an edited tree are not that commit's,
@@ -72,6 +74,13 @@ function reckless0401(salt?: number): Record<LeadKey, Phase4Run> {
   return runs;
 }
 
+/** One `answer*` run at its clock salt: its totals and the lives that left Phase 3, or a loud note that none did. */
+function escapeRow(name: string, run: AnswerRun): string {
+  const left = leftPhase3(run).map((life) => `life ${String(life.life)} (${life.answers.map((a) => a.id).join(', ') || 'no answer'})`);
+  const totals = `${String(run.salt)} | ${String(run.wipes)} wipes, peak ${String(peakPhase(run))}, ${run.ending ?? 'no ending'}`;
+  return `| ${name} | ${totals} | ${left.length > 0 ? `yes: ${left.join(', ')}` : 'NO: no life leaves Phase 3'} |`;
+}
+
 const started = performance.now();
 console.log(`GREEDY, ${String(SIM_BUDGET_SEC / 3600)} h, deal salt forced, at ${commit()}\n`);
 console.log('| Run | Even (salt 0) | Odd (salt 1) |');
@@ -98,5 +107,13 @@ for (const forced of [0, 1]) {
   const peak = (run: typeof on): number => Math.max(...run.lives.map((life) => life.peakPhase));
   const cell = (run: typeof on): string => `${String(run.wipes)} wipes, peak ${String(peak(run))}, ${run.ending ?? 'no ending'}`;
   console.log(`| ${String(forced)} (${forced % 2 === 0 ? 'even' : 'odd'}) | ${cell(on)} | ${cell(off)} | ${peak(on) === peak(off) && on.ending === off.ending ? 'yes' : 'NO'} |`);
+}
+console.log('\n#706 0409-first decoder without weights escrow (`withoutEscrow`), clock salt: does a life still leave Phase 3?\n');
+console.log('| Run | Salt | Totals | Leaves Phase 3 |');
+console.log('|---|---|---|---|');
+const answers = [['answer0409', SIM_SCENARIOS.answer0409()], ['answer0409Off', SIM_SCENARIOS.answer0409Off()]] as const;
+for (const [name, run] of answers) console.log(escapeRow(name, run));
+if (answers.some(([, run]) => leftPhase3(run).length === 0)) {
+  console.log('\nThe lead spec\'s 0409 pair no longer witnesses an escape: revisit docs/BALANCE.md, "A Phase 3 answer without escrow" (#732).');
 }
 console.log(`\nsimulated in ${((performance.now() - started) / 1000).toFixed(1)} s of wall time (report only, not a gate)`);
