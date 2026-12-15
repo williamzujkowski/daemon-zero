@@ -2043,24 +2043,24 @@ and counted readiness from launch: the build took 11 m 22 s instead of about
 7 min, and the contended boot (227 s by the emulator's own log) outlasted the
 readiness window.
 
-Since #669 the lane overlaps again, with both causes addressed. The AVD is
-created and the emulator started right after the SDK install under `nice -n 19`,
-so it boots on the CPU the two-worker Gradle build leaves idle. After the build
-every thread in the emulator's session is returned to the default priority
-(checked), and only then does the unchanged readiness wait start; the journey
-runs at the same priority as before. `timings.tsv` records `avd_create` before
-`native_build`, `avd_ready` from launch to confirmed readiness, and `avd_wait`
-for the time spent waiting after the build (what `avd_boot` measured before).
-The emulator's own boot time is the `Boot completed in` line of `emulator.log`.
-Baseline: on 40 green `ci` runs retained on 2026-12-15 (sequential lane), the
-median native build took 392 s, `avd_boot` 93 s (max 138 s), APK installation
-17 s, the journey 45 s and the script total 610 s (max 766 s). On #669's first
-head `2f4c057` (run 49613836504) the native build took 386 s, the emulator booted
-in 124 s beside it, `avd_wait` was 0.2 s, installation 1.4 s, the journey 14 s
-and the total 465 s. A single run shows the build was not visibly slowed; it is
-not a distribution. If later runs show a slower build or a readiness failure,
-compare `native_build` and the emulator's boot line against this baseline before
-changing anything.
+#735 (for #669) overlapped the boot with the build again, this time with both causes
+addressed. The emulator started right after the SDK install under `nice -n 19`, and
+every thread was returned to the default priority after the build, before the
+unchanged readiness wait. On its first two runs the build was not slowed (386 s and
+406 s), the emulator booted in 124 s beside the build, and the script total fell from
+a median 610 s to 465-517 s.
+
+#737 reverted that overlap, and the lane boots the emulator after the build again,
+at normal priority. A boot starved at `nice 19` left the Android framework
+unresponsive. Of the 7 overlap runs read for #737, 3 met system ANR dialogs, after
+boots of 171-208 s; one of them saw 20 system ANRs before launch and a system_server
+restart. Of 44 sequential runs, 1 met such a dialog. Two failed on main (`2a6cbbf`),
+and on #738's head `eb8d267` the dialogs (system and Pixel Launcher) kept returning
+past three Wait answers. `timings.tsv` again records `avd_create` and `avd_boot`
+after `native_build`. Baseline for the sequential lane: on 40 green `ci` runs
+retained on 2026-12-15, the median native build took 392 s, `avd_boot` 93 s (max
+138 s), APK installation 17 s, the journey 45 s and the script total 610 s (max
+766 s).
 
 The journey waits up to 35 s (`Journey.wait`) for each screen, `BOOT SEQUENCE`
 included. Over the same 40 runs, from the `am start -W` record to the boot

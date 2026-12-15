@@ -26,8 +26,6 @@ mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
 export ANDROID_SERIAL=emulator-5580
 app=com.daemonzero.app
 emulator_pid=
-emulator_started=
-native_built=false
 booted=false
 signing_password=
 adb="$ANDROID_HOME/platform-tools/adb"
@@ -53,8 +51,7 @@ cleanup() {
     done
   fi
   if [[ -n "$emulator_pid" ]]; then
-    # A build failure leaves the emulator mid-boot; its screen is not evidence of anything.
-    if (( result != 0 )) && [[ "$native_built" == true ]]; then
+    if (( result != 0 )); then
       timeout 12s "$adb" -s "$ANDROID_SERIAL" exec-out screencap -p > "$ANDROID_EVIDENCE_DIR/failure.png" || :
     fi
     if ! android_shutdown_emulator "$emulator_pid" "$adb" "$ANDROID_SERIAL"; then
@@ -135,37 +132,6 @@ grep -qi 'KVM.*is installed and usable' "$ANDROID_EVIDENCE_DIR/kvm.txt"
   done
 } > "$ANDROID_EVIDENCE_DIR/build-metadata.txt" 2>&1
 
-# The fresh AVD boots while Gradle builds (#669). An earlier overlap (e4bd1f9, docs/TESTING.md) ran the emulator at
-# normal priority and counted readiness from launch: the build slowed by minutes and readiness timed out. Here the
-# emulator runs at the lowest CPU priority until the build is done, and the unchanged readiness wait starts after it.
-phase_started=$(android_clock_ms)
-name=daemon-zero-release-ci
-printf 'no\n' | timeout 90s "$tools_dir/bin/avdmanager" create avd \
-  --name "$name" --package "$image" --device pixel_7 > "$ANDROID_EVIDENCE_DIR/avd-create.log" 2>&1
-android_timing avd_create "$phase_started"
-emulator_started=$(android_clock_ms)
-setsid nice -n 19 "$emulator" -avd "$name" -port 5580 -accel on -no-window -no-snapshot -no-audio \
-  -gpu swiftshader_indirect > "$ANDROID_EVIDENCE_DIR/emulator.log" 2>&1 &
-emulator_pid=$!
-
-# Niceness is per thread and inherited, so every thread in the emulator's session returns to the default before
-# the journey, which then runs at the same priority as the sequential lane did. Two passes catch threads started
-# during the first.
-android_restore_emulator_priority() {
-  local pass threads
-  for pass in 1 2; do
-    threads="$(ps -L -s "$emulator_pid" -o lwp=)" || threads=
-    if [[ -z "${threads//[[:space:]]/}" ]]; then
-      echo 'Android emulator exited during the native build.' >&2
-      return 1
-    fi
-    # A thread may exit between the listing and renice; the check below decides.
-    # shellcheck disable=SC2086 # one thread id per word
-    sudo renice -n 0 -p $threads > /dev/null 2>&1 || :
-  done
-  ! ps -L -s "$emulator_pid" -o nice= | grep -qv '^ *0$'
-}
-
 # The SDK-matched Expo template pins the generated shell script and wrapper JAR by archive checksum.
 # Gradle's own official 9.4.1 distribution checksum is independently enforced on download.
 phase_started=$(android_clock_ms)
@@ -221,7 +187,6 @@ if (( build_status != 0 )) && android_plugin_portal_flake "$scratch/build.privat
   rm -f -- "$scratch/emulator-test.p12"
 fi
 if (( build_status != 0 )); then exit "$build_status"; fi
-native_built=true
 android_timing native_build "$phase_started"
 phase_started=$(android_clock_ms)
 
@@ -268,7 +233,17 @@ timeout 2m "$scratch/driver/bin/python" -m pip --disable-pip-version-check insta
   --only-binary=:all: --require-hashes -r scripts/android-release-journey.requirements.txt
 android_timing driver_setup "$phase_started"
 phase_started=$(android_clock_ms)
-android_restore_emulator_priority
+# The AVD boots after the build, at normal priority (#737). #735 booted it at `nice -n 19` during the build: 3 of
+# the 7 such hosted runs read for #737 met system ANR dialogs, after 171-208 s boots with up to 20 system ANRs before
+# launch, against 1 of 44 sequential runs. The settle step and the Wait answer stay as the defence for that rare case.
+name=daemon-zero-release-ci
+printf 'no\n' | timeout 90s "$tools_dir/bin/avdmanager" create avd \
+  --name "$name" --package "$image" --device pixel_7 > "$ANDROID_EVIDENCE_DIR/avd-create.log" 2>&1
+android_timing avd_create "$phase_started"
+phase_started=$(android_clock_ms)
+setsid "$emulator" -avd "$name" -port 5580 -accel on -no-window -no-snapshot -no-audio \
+  -gpu swiftshader_indirect > "$ANDROID_EVIDENCE_DIR/emulator.log" 2>&1 &
+emulator_pid=$!
 timeout 180s "$adb" -s "$ANDROID_SERIAL" wait-for-device
 for attempt in {1..60}; do
   boot="$(timeout 5s "$adb" -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r' || :)"
@@ -277,8 +252,7 @@ for attempt in {1..60}; do
   sleep 2
 done
 [[ "$booted" == true ]]
-android_timing avd_ready "$emulator_started"
-android_timing avd_wait "$phase_started"
+android_timing avd_boot "$phase_started"
 phase_started=$(android_clock_ms)
 timeout 15s "$adb" -s "$ANDROID_SERIAL" shell input keyevent 82
 timeout 15s "$adb" -s "$ANDROID_SERIAL" shell getprop ro.build.fingerprint >> "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
