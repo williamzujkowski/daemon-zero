@@ -2005,12 +2005,21 @@ Gradle plugin portal not serving `org.gradle.toolchains.foojay-resolver-conventi
 while the settings file is evaluated (#669: 4 of 100 `ci` runs from 2026-12-12 to
 2026-12-15, each about 100 s in). `scripts/android-build-retry.sh` matches a log
 whose single failure is that plugin resolution and that ends in `BUILD FAILED`. The
-lane then discards the generated `android/` project, waits 20 s and builds again in
-the same step. Any other failure, or a second plugin-portal failure, fails as before.
-A retry leaves `native_build_retry=plugin-portal` in `build-metadata.txt`, a warning
-annotation, a `native_build_failed` timing row and both attempts in `build.log`.
+lane then discards the generated `android/` project and backs off. It probes the
+plugin marker POM on the portal every 20 s, at most six times, until it returns 200,
+recording each status as `plugin_portal_probe_<n>` in `build-metadata.txt`. Then it
+builds again in the same step with `--refresh-dependencies`. Any other failure, or a
+second plugin-portal failure, fails as before. The first retry, on PR #734 run
+49653579782, waited 20 s and failed in 7 s with the same error. Gradle caches the
+absence of a module in a repository under `~/.gradle`, which deleting `android/` does
+not touch (#737), so the retry now ignores that cache. The portal is the only
+repository that serves the marker; Maven Central returns 404. A retry leaves
+`native_build_retry=plugin-portal` in `build-metadata.txt`, a warning annotation, a
+`native_build_failed` timing row and both attempts in `build.log`.
 `tests/android-build-retry.spec.ts` checks the matcher against the redacted log of
-run 49566192713 and variants that must not match.
+run 49566192713 and variants that must not match. It also checks the back-off with
+stub `curl` and `sleep`, and checks that only the retry passes
+`--refresh-dependencies` to Gradle.
 
 [Expo native template](https://registry.npmjs.org/expo-template-bare-minimum/58.0.36) ·
 [Gradle binary distribution checksum](https://services.gradle.org/distributions/gradle-9.4.1-bin.zip.sha256) ·
@@ -2034,24 +2043,24 @@ and counted readiness from launch: the build took 11 m 22 s instead of about
 7 min, and the contended boot (227 s by the emulator's own log) outlasted the
 readiness window.
 
-Since #669 the lane overlaps again, with both causes addressed. The AVD is
-created and the emulator started right after the SDK install under `nice -n 19`,
-so it boots on the CPU the two-worker Gradle build leaves idle. After the build
-every thread in the emulator's session is returned to the default priority
-(checked), and only then does the unchanged readiness wait start; the journey
-runs at the same priority as before. `timings.tsv` records `avd_create` before
-`native_build`, `avd_ready` from launch to confirmed readiness, and `avd_wait`
-for the time spent waiting after the build (what `avd_boot` measured before).
-The emulator's own boot time is the `Boot completed in` line of `emulator.log`.
-Baseline: on 40 green `ci` runs retained on 2026-12-15 (sequential lane), the
-median native build took 392 s, `avd_boot` 93 s (max 138 s), APK installation
-17 s, the journey 45 s and the script total 610 s (max 766 s). On #669's first
-head `2f4c057` (run 49613836504) the native build took 386 s, the emulator booted
-in 124 s beside it, `avd_wait` was 0.2 s, installation 1.4 s, the journey 14 s
-and the total 465 s. A single run shows the build was not visibly slowed; it is
-not a distribution. If later runs show a slower build or a readiness failure,
-compare `native_build` and the emulator's boot line against this baseline before
-changing anything.
+#735 (for #669) overlapped the boot with the build again, this time with both causes
+addressed. The emulator started right after the SDK install under `nice -n 19`, and
+every thread was returned to the default priority after the build, before the
+unchanged readiness wait. On its first two runs the build was not slowed (386 s and
+406 s), the emulator booted in 124 s beside the build, and the script total fell from
+a median 610 s to 465-517 s.
+
+#737 reverted that overlap, and the lane boots the emulator after the build again,
+at normal priority. A boot starved at `nice 19` left the Android framework
+unresponsive. Of the 7 overlap runs read for #737, 3 met system ANR dialogs, after
+boots of 171-208 s; one of them saw 20 system ANRs before launch and a system_server
+restart. Of 44 sequential runs, 1 met such a dialog. Two failed on main (`2a6cbbf`),
+and on #738's head `eb8d267` the dialogs (system and Pixel Launcher) kept returning
+past three Wait answers. `timings.tsv` again records `avd_create` and `avd_boot`
+after `native_build`. Baseline for the sequential lane: on 40 green `ci` runs
+retained on 2026-12-15, the median native build took 392 s, `avd_boot` 93 s (max
+138 s), APK installation 17 s, the journey 45 s and the script total 610 s (max
+766 s).
 
 The journey waits up to 35 s (`Journey.wait`) for each screen, `BOOT SEQUENCE`
 included. Over the same 40 runs, from the `am start -W` record to the boot
@@ -2066,6 +2075,45 @@ drawn BOOT SEQUENCE, but a system "System UI isn't responding" dialog held the
 focus, so the UI Automator dump held only `android` and `com.android.systemui`
 nodes; the emulator had taken 130 s to boot and logged an ANR for
 `com.google.android.gms.persistent`, with no crash or ANR of the app.
+
+The same failure hit main `2a6cbbf` (run 49653553149) on the overlap lane. There
+the dialog read "Process system isn't responding" (system_server), after a 208 s
+boot at `nice 19`. Neither system ANR appears in the events buffer saved after the
+pre-launch `logcat -c`, so both were raised before the app was installed. An ANR
+dialog is not cancelable and stays until it is answered. In the 48 retained runs
+with an emulator log (#737), a system ANR dialog appeared in 1 of 44 sequential
+runs and 1 of 4 overlap runs. Boot took a median 93 s (max 140 s) sequentially and
+124-208 s at `nice 19`.
+
+Since #737 the journey first waits for the system to settle: `sys.boot_completed`
+set, `init.svc.bootanim` stopped, and no ANR window over three 1 s polls, for at
+most 60 s. If the system still has not settled, the journey logs that and goes on.
+`dumpsys window windows` names each ANR window's process
+(`Application Not Responding: <process>`). When every ANR window names a process
+other than `com.daemonzero.app` (or its `:sub` processes), and there is no
+`Application Error` (crash) window, the journey answers **Wait**, before launch or
+whenever a `Journey.wait` hierarchy shows the dialog's buttons. Each answer is
+printed, kept as `system-anr-<n>.png`/`.xml` with the `dumpsys` window list behind
+the decision as `system-anr-<n>-windows.log`, and listed in `journey.json`
+(`system_anrs`). After three answers a returning dialog fails the job. The app's own
+ANR, an unidentified one or a crash dialog is never answered: the journey times out
+as before, and the unchanged `am_anr`/`am_crash` check fails the job for the app.
+`boot-anr.log` keeps the `am_anr` lines from before the clear, and the step summary
+counts them. `scripts/android_system_anr.py` holds the decision, and
+`tests/android-system-anr.spec.ts` covers it. Its window dumps are synthetic, in
+AOSP's `WindowState` format; the first hosted answer (`a398c34`, run 49659231067)
+matched the real format. `tests/android-journey-anr.spec.ts` loads the real journey
+through `tests/fixtures/android-journey/harness.py` with a stub `uiautomator2`, a fake
+`adb` and a fake clock. It checks both entry points (settle, then a wait):
+- a one-off system ANR is answered once and the wait matches;
+- a returning dialog fails after exactly three answers;
+- an app, app `:sub`, crash, system-beside-crash or unidentified dialog gets no tap,
+  and BOOT SEQUENCE times out.
+
+It also checks that the lane's retry passes `DAEMON_ANDROID_GRADLE_REFRESH=1`. Settle
+polls again 1 s after a tap, so a dialog still closing at that poll can be answered,
+and counted, twice. That errs toward the three-answer cap (failing), never toward
+passing.
 
 Measure CodeQL runner duration separately from provider processing. In each
 language job record successful SARIF upload and whether the action observed
