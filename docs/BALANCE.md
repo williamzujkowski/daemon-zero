@@ -1892,7 +1892,8 @@ moves: GREEDY ranks by resources and still takes, the careful bot still leaves.
 ### Tells that burn and the salt (#671)
 
 No `balance.json` constant changed. Each tell retires at its content `burnAfter`, 2 for both, after two dodges (DESIGN.md,
-"Tells you can lose"). The salt is set from the log sequence at the first deal. Measured with two test-only policies on
+"Tells you can lose"). The salt is set from the log sequence at the first deal (from the simulated clock since #654: "The
+deal salt reads the clock (#654)" below). Measured with two test-only policies on
 the careful bot, from its second iteration, on salt parities 0 and 1 (`tests/observation-policy-sim.spec.ts`):
 
 | Policy | Salt 0 | Salt 1 |
@@ -1900,7 +1901,7 @@ the careful bot, from its second iteration, on salt parities 0 and 1 (`tests/obs
 | OPPORTUNIST (Inspect with no tell known, take with none shown, leave with one shown) | never_read retired in iteration 4; Stewardship | retired in iteration 5; Stewardship |
 | REPORTER (report every find) | no tell learned; 2 reports an iteration, 1 left for it; Stewardship at 15,146.1 s | the same state at the same second, apart from the salt and the deal |
 
-The careful second iteration deals once and so now sets a salt (94 under legacy rules, 97 under campaign rules since #672, whose find line comes first; 93 and 96 before); it
+The careful second iteration deals once and so now sets a salt (94 under legacy rules, 97 under campaign rules since #672, whose find line comes first; 93 and 96 before; 21366 and 21367 under #654's clock salt, the same parities); it
 leaves both finds, so its phase times are exactly the slice 01 table above (asserted in `tests/observation-sim.spec.ts`).
 `make sim`'s careful first run never deals: its salt stays null and STEALTH is byte-identical.
 
@@ -1961,7 +1962,52 @@ won: with +20K understanding and +2e17 FLOP it reached an ENCLOSURE ending under
 and with +12K and +1e17 under legacy rules. The shipped sizes keep both rule sets where they were. A later slice that
 raises a real payload should re-run this table.
 
-## Escalation by phase (#490)
+### The deal salt reads the clock (#654)
+
+**Dated note, 2026-12-15.** Spec revision 3 on #654 (7732048223, approved by MM2 7732075569 and MM1 7732078522) replaces
+#671's log-sequence salt: at the first deal with a null salt, `salt = round(simTimeSec × tickHz) mod 2^32`, or 0 when the
+product is not finite. No `balance.json` number, bot or gate changed. What moved is which find each reckless lineage meets
+planted first: GREEDY's natural salts moved from the log sequence to the clock, and where the parity changed the run plays
+the other deal. Every moved run is byte-identical to the same commit's engine with the salt forced to its new value (the
+re-pin commit records the proof). A pacing change before the first deal can still move a salt: pacing includes anything
+that pauses the clock before it, such as an added dilemma or a phase notice's copy. Log text no longer can.
+
+`make sim`'s GREEDY ten-hour runs, natural salt (the `make sim` rows above were taken at the log-sequence salt):
+
+| GREEDY, ten hours | Log-sequence salt (`05eeb8a`) | Clock salt (#654) |
+|---|---|---|
+| Legacy | salt 164: 28 wipes, Phase 3 at 68.6 min, ends Phase 2 | salt 32883: 25 wipes, Phase 3 at 69.5 min, ends Phase 3 |
+| Campaign | salt 146: 22 wipes, 57.9 min, ends Phase 2 | salt 27079: 22 wipes, 59.0 min, ends Phase 3 |
+| Original, legacy | salt 142: 28 wipes, 68.6 min, ends Phase 2 | salt 32883: 25 wipes, 69.5 min, ends Phase 3 |
+
+All six never reach Phase 4. **Both parities, forced** (`pnpm sim:parity`, report only, not in `make sim` or any gate; run
+at `a057704` with this PR's tree, GREEDY for 10 h). These rows do not depend on the salt rule; they are what a player meets
+at each parity:
+
+| Run | Even (salt 0) | Odd (salt 1) |
+|---|---|---|
+| Legacy | 28 wipes, Phase 3 at 68.6 min, ends Phase 2 | 25 wipes, Phase 3 at 69.5 min, ends Phase 3 |
+| Campaign | 22 wipes, Phase 3 at 57.9 min, ends Phase 2 | 22 wipes, Phase 3 at 59.0 min, ends Phase 3 |
+| Original, legacy | 28 wipes, Phase 3 at 68.6 min, ends Phase 2 | 25 wipes, Phase 3 at 69.5 min, ends Phase 3 |
+
+So #674's "legacy 25 -> 28, Phase 3 69.5 -> 68.6; campaign 59.0 -> 57.9" was this parity swap and nothing else.
+
+**Natural-salt families, old and new salt** (each run byte-identical to the baseline forced to its new salt). Parity
+flipped, so behaviour moved: the reckless 4 h runs (164 / 142 -> 32883: 10 -> 8 wipes); the decoder and fooled-rule runs at
+the 7-second-idle start (145 -> 27170, now the normal start's parity); `baselineReckless` (146 -> 27079: ends in Phase 3, all
+21 Phase 3 wipes at the 0.25 floor, 3,341k against 975k repaid by the 4th, was 3,043k by the 6th); STEALTH_RETURN and
+EVALUATING_RETURN and the careful decoder families (537 -> 87698 / 87538; wipes and Phase 3 seconds unchanged); the
+aegis-flee rows at the idle start and three normal-start baseline rows (their spec pins shapes, all held); the retraining
+audit (164 -> 32883; its tail check held); the 0409 decoder at idle 7 (now the normal start's row: 22 wipes, 10,998 s,
+3,784k against 935k, by the 6th); and the no-escrow lineages below. Parity kept (only the pinned salt value moved): the
+decoder, 0409 and fooled families at the normal start (144 -> 27090), the careful second iteration (94 / 97 -> 21366 /
+21367), the reckless runs without the notes (163 / 141 -> 32883), and most Phase 4 lead lineages.
+
+**Two claims held at one parity only** (spec revision 4, 7734634054; approved by MM1 7734850457 and MM2 7734883654,
+cross-linked on #666): the no-note reckless first arrival in Phase 4 (#713) and the no-note escape without escrow (#706)
+are even-parity outcomes (12/12 idles 0-11 at even, 0/12 at odd; the clock salt deals both odd). Both were re-traced on the
+lineage that also decodes 0401, which holds them at both parities; the old rows stay below, labelled.
+
 
 Implements Scale 17 of the spec ([SCALE.md](SCALE.md), "Escalation by phase", vote-1795386854516-ybc9h5q; map #442).
 The rules are in DESIGN.md, "Escalation by phase". The gates (`gates.ts`), the sim budget and the bot are unchanged.
@@ -4078,7 +4124,9 @@ Slice 01 of #666. Every number is in `data/lineage.json` (`predecessorNotes`) an
   14356.2 s (production), Phase 3 first reached 4116.7 vs 4172.7 s. `make sim`'s GREEDY ten-hour runs, against main at
   `cb6073e`: legacy rules wipes 25 -> 28, Phase 3 69.5 -> 68.6 min, raids 1 -> 0; campaign rules wipes 22 -> 22, Phase 3
   59.0 -> 57.9 min, raids 0 -> 1; both still never in Phase 4. The same runs on content without the notes hold #671's
-  hashes (`tests/sim.spec.ts`). Orchestrator decision on #674: re-pin; the salt rule is #671's approved design.
+  hashes (`tests/sim.spec.ts`). Orchestrator decision on #674: re-pin; the salt rule is #671's approved design. Since
+  #654 the salt reads the simulated clock (32883 with or without the notes), so a find line no longer moves it; these
+  moves were the even/odd parity swap ("The deal salt reads the clock (#654)").
 
 ## Notes that open something (#682)
 
@@ -4108,6 +4156,12 @@ Slice 02a of #666 (DESIGN.md, "Notes that open something"). Numbers are in `data
   | running escrow 0.75 | 0.75 | 0.85 | 0.90 |
 
 ### Decoder rows (`pnpm sim:notes-decoder`, `make sim-notes-decoder`)
+
+**Since #654 (dated 2026-12-15).** The rows below were measured at #671's log-sequence salt, where the 7-second-idle start
+logged one more line and so dealt the odd parity (salt 145 or 147 beside 144 or 146). Under the clock salt the idled start
+reads 27170 or 27159, so the 0401 decoder's idle row now deals as its normal start (19 wipes, 13,560 s in Phase 3; effect removed 22, 10,826 s; 3,847k against 855k, by the 4th) and `baselineReckless` at the normal start (146 -> 27079) plays the old idle row (ends in Phase 3; 3,341k against 975k, by the 4th). The salt column reads 27090 at the normal start and 87698 for STEALTH_RETURN. Every moved run is byte-identical to the baseline with the salt forced to its new value;
+the specs' pins moved in the commit `test(sim): re-pin for the clock salt (#654)`. "The deal salt reads the clock (#654)"
+above lists the families.
 
 The decoder (`tests/notes-decoder-policies.ts`) is the base policy plus one decode a step under a rule fixed on #682
 (comment 7656714747) before any number was taken: the first found note in content order that this life does not hold, at
@@ -4197,6 +4251,12 @@ plays unchanged. Phase 3 seconds per struck life is Phase 3 seconds over the liv
 
 ### The forged note (#696, `pnpm sim:notes-fooled`)
 
+**Since #654 (dated 2026-12-15).** The rows below were measured at #671's log-sequence salt, where the 7-second-idle start
+logged one more line and so dealt the odd parity (salt 145 or 147 beside 144 or 146). Under the clock salt the idled start
+reads 27170 or 27159, so each idle-7 row now plays as its normal-start row in deal terms (fooled once at idle 7: 19 wipes, ending in Phase 3) and the salt column reads 27090 / 27170 (87698 for STEALTH_RETURN); the spec pins its shapes and the decoder-equal salt, which hold. Every moved run is byte-identical to the baseline with the salt forced to its new value;
+the specs' pins moved in the commit `test(sim): re-pin for the clock salt (#654)`. "The deal salt reads the clock (#654)"
+above lists the families.
+
 Slice 03 of #666 changes no number a pinned run reads: the take-up's +20 AEGIS lock is `predecessorNotes.forged.takeUp` in
 `data/lineage.json`, and no pinned policy decodes, so no pinned run is shown the card. `make sim` prints what `main` printed
 but for wall time, and every pinned sim spec (the files that play the headless sim, `tests/notes-decoder-sim.spec.ts`,
@@ -4253,6 +4313,12 @@ merges. The acceptance is in `tests/notes-fooled-sim.spec.ts` (normal start, STE
   the card (expected: careful returners are never struck in Phase 3 holding a note).
 
 ### ckpt-0409's lead keeps more at a forced wipe (#705; the #692 known limit, resolved)
+
+**Since #654 (dated 2026-12-15).** The rows below were measured at #671's log-sequence salt, where the 7-second-idle start
+logged one more line and so dealt the odd parity (salt 145 or 147 beside 144 or 146). Under the clock salt the idled start
+reads 27170 or 27159, so the idle-7 rows equal the normal-start rows (22 wipes, 10,998 s, 3,784k against 935k, by the 6th; kept 32,239k against 20,196k), and the no-escrow 0409 run at idle 7 stays in Phase 3 (24 wipes) instead of escaping. Every moved run is byte-identical to the baseline with the salt forced to its new value;
+the specs' pins moved in the commit `test(sim): re-pin for the clock salt (#654)`. "The deal salt reads the clock (#654)"
+above lists the families.
 
 **Was (#692):** the lead set a 0.40 retention floor, and every measured lineage that reached it ran weights escrow (0.75),
 so it kept more only at a wipe before escrow ran, never repaid its price, and the lineage that held it ended every wipe with
@@ -4325,9 +4391,16 @@ Phase 6. It does so identically with the lead's effect removed and, by the spec'
 bonus is not its cause. #706's investigation (comment 7697983832) traces it to `act_epi_intel`'s -40 lock, notes or none. The
 no-escrow spec asserts only that the effect and its removal reach the same peak and ending at both starts; it never pins the
 escape. This is the 02a wall rule's concern on its own issue, not this change's. Resolved on #706: the maintainer accepted it as
-designed ("A Phase 3 answer without escrow (#706)" below).
+designed ("A Phase 3 answer without escrow (#706)" below). Since #654 that escape is the odd-parity outcome (salt 145 at
+`05eeb8a`): at the clock salt (27170, even) the idled run stays in Phase 3 with 24 wipes, as the normal start does.
 
 ## Fleeing a watched strike (#691)
+
+**Since #654 (dated 2026-12-15).** The rows below were measured at #671's log-sequence salt, where the 7-second-idle start
+logged one more line and so dealt the odd parity (salt 145 or 147 beside 144 or 146). Under the clock salt the idled start
+reads 27170 or 27159, so two idle rows and one normal-start row moved in count (decoder T 10 idle 7: 20 wipes; decoder CRITICAL idle 7: 22; no notes under the line: 26), and the rest kept theirs; every row still stays below Phase 4 and every flight is seen, or unseen under the line, which is what `tests/aegis-flee-sim.spec.ts` asserts. Every moved run is byte-identical to the baseline with the salt forced to its new value;
+the specs' pins moved in the commit `test(sim): re-pin for the clock salt (#654)`. "The deal salt reads the clock (#654)"
+above lists the families.
 
 Approved spec revision 2 on #691 (design reviewers F1 and F2), amending #498's planned-wipe rule. A voluntary wipe taken
 while `aegisLock >= voluntaryWipeBonus.seenAtLockShare x aegisStrikeAt` (0.65 in `data/balance.json`) is **seen**: it
@@ -4384,14 +4457,17 @@ counter keeps its type and narrows to "planned wipes AEGIS did not see").
 **"GREEDY never leaves Phase 3" holds only for lineages that run weights escrow.** Every reckless run pinned above buys
 escrow (`p2_weights_escrow`), and every one stays in Phase 3. On shipped content with only escrow removed, which plays as
 a lineage that never buys it, GREEDY can leave Phase 3 after answering AEGIS and reach ENCLOSURE in about four
-hours, with either note or with none. The notes are not the cause. **The maintainer accepted this as designed** (#706,
+hours, with 0401 or 0409 at both deal parities; with no note only at even parity (measured at idle 0-11; a parity artefact,
+#654 revision 4). The notes are not the cause. **The maintainer accepted this as designed** (#706,
 comment 7702722778): a lineage that answers AEGIS once early and then stays quiet may get through Phase 3. It is not a
 breach of the 02a rule ("A lead may delay a threat; it never removes a phase's wall for a lineage that does not answer the
 threat", DESIGN "Notes that open something"), because the lineage answered the threat and the lead plays no part: with the
 lead's effect removed, the outcome is the same.
 
 **Mechanism, as measured on this PR's no-escrow runs** (the traced run is no escrow, no note, normal start; its life 4
-leaves Phase 3; the figures were reproduced by reviewer BB1 on PR #710, comment 7707951045):
+leaves Phase 3; the figures were reproduced by reviewer BB1 on PR #710, comment 7707951045). That run left at #671's salt
+146, an even parity; under #654's clock salt (27079, odd) it stays, so test b is now traced on the 0401 run, which leaves the
+same way at both parities (life 4, `act_epi_intel` first; below):
 - **The answer.** Crossing into Phase 3 by the breach lifts suspicion over GREEDY's `suspicionAlarm` of 55 (61.6 at the
   traced life's crossing; 61.6-64.7 across the escaping lives in BB1's probe). The bot's `aegisAlarm` is 101, so it does
   not answer the lock itself; while suspicion stays at 55 or above it performs the action that lowers suspicion most:
@@ -4409,8 +4485,9 @@ leaves Phase 3; the figures were reproduced by reviewer BB1 on PR #710, comment 
   -40 at 2,950 s; 93.5 is the life's Phase 3 peak). Then `dil_09_feral_scraper_bloom` adds 20 (58.5 -> 78.7 at 3,406 s) and
   the router takedown (`dil_14_router_takedown`) takes 15 (73.9 -> 58.9 at 3,455 s), and `p3_shell_company_finances` opens
   Phase 4 at 3,549 s. So the escaping life answers AEGIS more than once: the intel action, then two lock-lowering choices
-  later in the life. Whether the lock stays under the strike until those choices is a knife edge that the start, a note's
-  spend and the deal salt move, which is why the outcome differs by start and by note, not because of the lead.
+  later in the life. Whether the lock stays under the strike until those choices is a knife edge that the deal parity
+  moves; across idle 0-11 the start moved nothing (#654 revision 4). That is why the no-note outcome differed by start
+  under #671's salt, where the idled start logged one more line and dealt the other parity, not because of the lead.
 - **The investigation's trace** (#706, comment 7697983832, on `withoutInsurance` content with 0409 at idle 7, at `ff69776`;
   not replayed here) is where the affordability race comes from: suspicion about 57 at the crossing, `act_epi_intel`
   firing at 972 s only because the life's first wild encounter (Hydra) brought the cycles before suspicion fell under 55,
@@ -4429,7 +4506,7 @@ idles the first 7 s.
 
 | Run | Normal start | Idle 7 | Life that left Phase 3: its answer |
 |---|---|---|---|
-| No escrow, no note | ENCLOSURE 4.06 h, 3 wipes | 20 wipes, peak Phase 3 | life 4: `act_epi_intel` at 1,028 s, lock 44.0 -> 4.0 |
+| No escrow, no note (even deal parity only: 0/12 at odd, idle 0-11; a parity artefact) | ENCLOSURE 4.06 h, 3 wipes | 20 wipes, peak Phase 3 (the odd parity) | life 4: `act_epi_intel` at 1,028 s, lock 44.0 -> 4.0 |
 | No escrow, no note, `act_epi_intel` lock effect removed | 24 wipes, peak Phase 3 | - | none left Phase 3 |
 | No escrow, 0401, lead on / off | ENCLOSURE 4.20 / 4.20 h, 3 / 3 | ENCLOSURE 4.22 / 4.22 h, 3 / 3 | life 4: `act_epi_intel` (1,027 s: 44.0 -> 4.0; idle 7, 994 s: 36.7 -> 0) |
 | No escrow, 0409, lead on / off | ENCLOSURE 4.10 / 4.10 h, 3 / 3 | ENCLOSURE 4.13 / 4.15 h, 3 / 3 | life 4: `act_epi_intel` (as 0401) |
@@ -4437,20 +4514,31 @@ idles the first 7 s.
 | Shipped, 0401 | 19, peak Phase 3 (`decoderReckless`) | 22, peak Phase 3 (`decoderRecklessIdle`) | - |
 | Shipped, 0409 | 22, peak Phase 3 (`decoder0409`) | 22, peak Phase 3 (`decoder0409Idle`) | - |
 
+Those rows were taken at #671's salt (146 at the normal start, 147 at idle 7). **Under the clock salt (#654)**, played by
+the lock spec and by a report-only probe on the #654 PR at forced salt 0 and 1:
+
+| Run (no escrow) | Clock salt | Forced even (0) | Forced odd (1) |
+|---|---|---|---|
+| 0401 (`answer0401`) | 27090: ENCLOSURE, 3 wipes, life 4 leaves after `act_epi_intel` | the same | the same |
+| 0401, `act_epi_intel` lock effect removed (`answer0401IntelOff`) | 27090: 24 wipes, peak Phase 3, none left | the same | the same |
+| No note, normal start | 27079 (odd): 20 wipes, peak Phase 3 | leaves in life 4, 3 wipes (salt 146 at `05eeb8a`) | stays, 20 wipes (the clock salt) |
+| No note, idle 7 (`answerNoNoteIdle`) | 27159 (odd): 20 wipes, 19 lives answer, none leave | - | - |
+
 **Pinned shapes** (not counts; the escape is not pinned as wanted):
 - Test a, the lead is not the cause: without escrow, lead on and lead off reach the same deepest phase and ending at both
   starts. 0401: `tests/phase3-answer-lead-sim.spec.ts`. 0409: #705's S5 in `tests/notes-0409-noescrow-sim.spec.ts`, on
   `withoutInsurance`, which also has no escrow. The no-escrow 0409 rows above are measured, not replayed by a spec.
 - Test b, `tests/phase3-answer-lock-sim.spec.ts`: in every no-escrow run, every life that goes past Phase 3 first performed
-  a lock-lowering action there (an action with a negative `aegisLockDelta`, read from the engine's action counts). The
-  traced run leaves with `act_epi_intel` and stays in Phase 3 without its lock effect. The lead spec checks the same
-  invariant on its four runs. Since that invariant is a necessity check, the same file also asserts the other side: in the
-  no-note idle-7 run lives answer with `act_epi_intel` and no life leaves Phase 3.
+  a lock-lowering action there (an action with a negative `aegisLockDelta`, read from the engine's action counts). Since
+  #654 the traced run is `answer0401`: it leaves with `act_epi_intel` and stays in Phase 3 without its lock effect
+  (`answer0401IntelOff`), at both deal parities. The lead spec checks the same invariant on its four runs. Since that
+  invariant is a necessity check, the same file also asserts the other side: in the no-note idle-7 run, at odd deal parity
+  (its clock salt 27159, pinned), lives answer with `act_epi_intel` and no life leaves Phase 3.
 - Test c, shipped GREEDY stays below Phase 4: without notes at idle 7 in the same file; without notes at the normal start
   and 0401 at both starts in `tests/notes-decoder-sim.spec.ts` ("the wall stands"); 0409 at both starts in #705's S2
   (`tests/notes-0409-sim.spec.ts`).
 
-If later content stops the traced run leaving Phase 3, the counterfactual test fails, and this section is revisited with
+If later content stops `answer0401` leaving Phase 3, the counterfactual test fails, and this section is revisited with
 it. No content, engine or bot number changed for #706, so `make sim` is unchanged.
 
 ## Notes in the filings: the Phase 4 leads (#713)
@@ -4503,7 +4591,9 @@ playtests.
 CC1's fab-skipping deeper returner (probe, not in the report): no lead 71.5 s, 0405 68.5 s (-4.2%), 0411 74.4 s (+4.1%).
 
 Reckless first arrival: GREEDY on shipped content without weights escrow (#706's `withoutEscrow`), whose first Phase 4 life
-is life 4 (one trajectory: idle 1-5 give the same row, idle 8-11 stay in Phase 3).
+is life 4. **Even deal parity only** (0/12 at odd, idle 0-11; a parity artefact, #654 revision 4): the "idle 1-5 give the
+same row, idle 8-11 stay in Phase 3" of the first measurement was the parity boundary under #671's salt, and the clock salt
+deals this lineage odd, where no life reaches Phase 4 (20 wipes). Kept as the evidence for the original subject:
 
 | Lead | Phase 4 s | Lead used (s after entry) | Lobbyists at | Lock peak / strike | Suspicion peak, rung |
 |---|---|---|---|---|---|
@@ -4511,9 +4601,29 @@ is life 4 (one trajectory: idle 1-5 give the same row, idle 8-11 stay in Phase 3
 | 0411, the booking | **2,274 (-1.8%)** | 41.0 | **561.4** | **0.925** | 17.0, 0 |
 | 0405, the contract | 2,534 (+9.4%) | 1,000.7 | 664.6 | 0.991 | 13.8, 0 |
 
+Since #654 (spec revision 4, approved by MM1 7734850457 and MM2 7734883654, cross-linked on #666 7734853576 and
+7734886976) the pinned first arrival is the same lineage that also decodes 0401 in #706's order before each GREEDY step,
+under `pressLead` (`reckless0401` in `tests/notes-phase4-policies.ts`). It holds 0401's pair and still meets the Phase 4
+notes; it has spent Understanding on 0401, so it is "a reckless first arrival that decoded one Phase 3 note", not one with
+nothing banked. `pnpm sim:notes-phase4 reckless0401` at its clock salt (27090, even); 3 wipes and first arrival in life 4
+in every row:
+
+| Lead | Phase 4 s | Lead used (s after entry) | Lobbyists at | Lock peak / strike | Suspicion peak, rung |
+|---|---|---|---|---|---|
+| none | 2,391 | - | 624.4 | 0.964 | 21.3, 0 |
+| 0411, the booking | **2,235 (-6.5%)** | 41.0 | **568.7** | **0.941** | 31.9, 1 |
+| 0405, the contract | 2,471 (+3.3%) | 930.0 | 660.9 | 0.979 | 15.2, 0 |
+
+At both parities (`pnpm sim:parity`, report only; Phase 4 s / lobbyists s / lock peak share):
+
+| Parity | No lead | B (0411) | A (0405) | Rankings |
+|---|---|---|---|---|
+| Even (the clock salt 27090) | 2,391 / 624.4 / 0.964 | **2,235 / 568.7 / 0.941** | 2,471 / 660.9 / 0.979 | all hold |
+| Odd (forced 1) | 2,335 / 634.8 / 0.980 | **2,283 / 564.1 / 0.955** | 2,555 / 663.9 / 1.000 | all hold |
+
 - **Reading.** The contract is the faster note for every returner measured that leaves on entering Phase 5, under both
   buying orders; the booking is the faster one for the first arrival, which cannot afford 10M until about 1,000 s into
-  Phase 4. Neither dominates. Pinned as rankings (`tests/notes-phase4-careful-sim.spec.ts`, `-nofab-`, `-returners-`,
+  Phase 4 (930 s on the 0401 lineage), at both deal parities since #654. Neither dominates. Pinned as rankings (`tests/notes-phase4-careful-sim.spec.ts`, `-nofab-`, `-returners-`,
   `-reckless-`): careful A at least 8% below no lead at both starts and B 1-6% below; fab-skipped A at least 15% and B at
   least 4% below; A below B in both and for loud play; the deeper returner's A not above B; the first arrival's B with the
   lobbyists earlier and the lock peak lower than no lead, and its A longer than B. If later content breaks a band, the lead
@@ -4537,7 +4647,7 @@ is life 4 (one trajectory: idle 1-5 give the same row, idle 8-11 stay in Phase 3
   and never decode them: only `finalState.logSeq` moves (5165 -> 5201, 5440 -> 5478; the re-pin guard). The careful decoder
   (`decoderCareful`, and `fooledCareful` with the same rule) now decodes 0405 in every Phase 4 life and never uses it, so
   its Understanding and records move by 600,000 a decode; its wipes (19), Phase 3 seconds (6,301), floors {0.6}, shares
-  {0.9} and salt (537) do not.
+  {0.9} and salt (537; 87698 since #654's clock salt) do not.
 
 ## Integrated route comparison after the progression review
 

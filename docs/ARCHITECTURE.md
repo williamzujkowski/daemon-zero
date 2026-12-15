@@ -289,9 +289,13 @@ mechanic: a find is a dilemma the existing omen scheduler delivers, and the only
   A deck's members are the finds naming it, in content order (`reg.observation.decks`). The engine reads decks and roles
   and never names a find or a choice (law 2); `tests/observation-engine.spec.ts` replays a find with every choice id renamed.
 - **The deal.** `dealPlanted(members, plantedCount, iteration, salt, history)` (`observationDeal.ts`) is pure and takes
-  nothing else. Since #671 `reserveDeal` sets a null campaign salt to the draft's `logSeq` before the first deal and
-  never again, so the salt is saved state, not a clock or a random draw (law 1). Any log line written before the first
-  deal moves the salt, so content that adds one (the predecessor note's find line, #672) changes the reckless sim pins. `reserveDeal` (`observation.ts`) calls it from `scheduleNext` (`systems/dilemmas.ts`) when a deck's
+  nothing else. Since #654 `reserveDeal` sets a null campaign salt to `round(simTimeSec × tickHz) mod 2^32` (0 when the
+  product is not finite) at the first deal and never again, not even after a `tickHz` change. `simTimeSec` is saved
+  state and `tickHz` validated content, so this reads no wall clock and no random draw (law 1), and the bound keeps the
+  salt a `count` the save can hold for every clock the loader accepts. Log text cannot move it; a pacing change before
+  the first deal can (#671 read the draft's `logSeq`, so the predecessor note's find line, #672, moved it; DESIGN.md
+  "The salt"). `pnpm sim:parity` (`scripts/run-sim-parity.ts`, report only) plays GREEDY with the salt forced even and odd
+  and #713's reckless first arrival at its natural and opposite parity, so a parity flip is visible. `reserveDeal` (`observation.ts`) calls it from `scheduleNext` (`systems/dilemmas.ts`) when a deck's
   first omen is reserved and stores the planted ids for the **whole deck** in `GameState.observation.deals`; a deck
   already dealt this iteration is never dealt again, so a reload before the choice, and a take of one member before the
   other is met, change nothing. A member the stored deal does not name (content added mid-iteration) reads real.
@@ -408,7 +412,9 @@ advance, and decoding is one action.
   #671's deal salt; `make sim` after #677 prints what it printed at `447fee8` but for wall time. Before #671 merged, `make sim` printed the same output as `2888bd0` and the reckless pins moved
   only by the find lines. Since the merge, the find line also moves #671's deal salt by one (163 -> 164 production,
   141 -> 142 original), so the reckless runs play differently and were re-pinned in their own commit; the same runs on
-  content without the notes hold #671's hashes. `asV43` projects the new fields away for the older shapes.
+  content without the notes hold #671's hashes. `asV43` projects the new fields away for the older shapes. Since #654 the
+  salt reads the simulated clock (32883 for all four reckless runs, with the notes or without them), so a find line no
+  longer moves it.
 - **Leads (#682, slice 02a; DESIGN.md "Notes that open something").** A note's `payload` is a discriminated union: a
   `foresight` note forbids `lead`; a `lead` note carries `subject` and `lead: { kind: 'node' | 'action', id }`.
   `RequirementsSchema.heldNote` names a note: it is evaluated in `scanEpistemic` (so `meetsRequirements` and
@@ -513,8 +519,8 @@ freeze in force holds never crosses a wipe, and `previewWipe` reports it as `fro
   `keptAboveResidual` reads every carrier (`NoteKeeperSchema.options`), because the manifest is optional and the recovery
   line must name the share actually kept. `previewWipe` reports it as `aboveResidual`; `wipe` passes it to `carryCampaign`
   (the clue) and to `logRecovery`, whose one line per wipe is `deadDropRecovered` with `ENABLES_DEAD_DROP`, else
-  `shareRecovered` (`RETAINED_SHARE`, LORE) when `aboveResidual`, else `residualRecovered` (SYS); so `logSeq` and the deal
-  salt are unchanged. `retraining`'s spare still reads `ENABLES_DEAD_DROP`. The three keys live in `schemaRecovery.ts`
+  `shareRecovered` (`RETAINED_SHARE`, LORE) when `aboveResidual`, else `residualRecovered` (SYS); so `logSeq` is
+  unchanged (the deal salt has read the clock, not the log, since #654). `retraining`'s spare still reads `ENABLES_DEAD_DROP`. The three keys live in `schemaRecovery.ts`
   (`RecoveryLineFields`, placeholders enforced, spread into `NarrativeSchema`), because `schema.ts` sits at exactly the
   400-line lint cap.
 - **Probe hardening counts forced wipes.** `probeTrace` hardens by `iteration - 1 - legacy.voluntaryWipes`.
