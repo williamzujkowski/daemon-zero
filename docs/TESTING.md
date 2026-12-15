@@ -2093,14 +2093,27 @@ most 60 s. If the system still has not settled, the journey logs that and goes o
 other than `com.daemonzero.app` (or its `:sub` processes), and there is no
 `Application Error` (crash) window, the journey answers **Wait**, before launch or
 whenever a `Journey.wait` hierarchy shows the dialog's buttons. Each answer is
-printed, kept as `system-anr-<n>.png`/`.xml` and listed in `journey.json`
+printed, kept as `system-anr-<n>.png`/`.xml` with the `dumpsys` window list behind
+the decision as `system-anr-<n>-windows.log`, and listed in `journey.json`
 (`system_anrs`). After three answers a returning dialog fails the job. The app's own
 ANR, an unidentified one or a crash dialog is never answered: the journey times out
 as before, and the unchanged `am_anr`/`am_crash` check fails the job for the app.
 `boot-anr.log` keeps the `am_anr` lines from before the clear, and the step summary
 counts them. `scripts/android_system_anr.py` holds the decision, and
 `tests/android-system-anr.spec.ts` covers it. Its window dumps are synthetic, in
-AOSP's `WindowState` format, because no hosted run has captured one yet.
+AOSP's `WindowState` format; the first hosted answer (`a398c34`, run 49659231067)
+matched the real format. `tests/android-journey-anr.spec.ts` loads the real journey
+through `tests/fixtures/android-journey/harness.py` with a stub `uiautomator2`, a fake
+`adb` and a fake clock. It checks both entry points (settle, then a wait):
+- a one-off system ANR is answered once and the wait matches;
+- a returning dialog fails after exactly three answers;
+- an app, app `:sub`, crash, system-beside-crash or unidentified dialog gets no tap,
+  and BOOT SEQUENCE times out.
+
+It also checks that the lane's retry passes `DAEMON_ANDROID_GRADLE_REFRESH=1`. Settle
+polls again 1 s after a tap, so a dialog still closing at that poll can be answered,
+and counted, twice. That errs toward the three-answer cap (failing), never toward
+passing.
 
 Measure CodeQL runner duration separately from provider processing. In each
 language job record successful SARIF upload and whether the action observed
