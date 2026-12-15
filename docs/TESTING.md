@@ -2019,6 +2019,18 @@ for the 9.4.1 binary distribution. SDK packages come from Google's official SDK
 manager. Their installed revisions are recorded with the build, and the job
 uses no SDK or Gradle cache. The artifact expires after one day.
 
+The native build is retried once, and only for one known transient failure: the
+Gradle plugin portal not serving `org.gradle.toolchains.foojay-resolver-convention`
+while the settings file is evaluated (#669: 4 of 100 `ci` runs from 2026-12-12 to
+2026-12-15, each about 100 s in). `scripts/android-build-retry.sh` matches a log
+whose single failure is that plugin resolution and that ends in `BUILD FAILED`. The
+lane then discards the generated `android/` project, waits 20 s and builds again in
+the same step. Any other failure, or a second plugin-portal failure, fails as before.
+A retry leaves `native_build_retry=plugin-portal` in `build-metadata.txt`, a warning
+annotation, a `native_build_failed` timing row and both attempts in `build.log`.
+`tests/android-build-retry.spec.ts` checks the matcher against the redacted log of
+run 49566192713 and variants that must not match.
+
 [Expo native template](https://registry.npmjs.org/expo-template-bare-minimum/58.0.36) ·
 [Gradle binary distribution checksum](https://services.gradle.org/distributions/gradle-9.4.1-bin.zip.sha256) ·
 [Android command-line tools](https://developer.android.com/studio#command-tools)
@@ -2036,8 +2048,43 @@ On experiment head `a66b4e0`, the sequential extended native journey passed
 in 745 seconds. The matched overlap run took 768 seconds and failed before APK
 installation because the fresh emulator never reached readiness. The ordinary
 overlap job also failed. The sample establishes a readiness regression and
-cannot establish a speedup. The release lane builds, boots and installs in
-the established sequential order.
+cannot establish a speedup. That lane started the emulator at normal priority
+and counted readiness from launch: the build took 11 m 22 s instead of about
+7 min, and the contended boot (227 s by the emulator's own log) outlasted the
+readiness window.
+
+Since #669 the lane overlaps again, with both causes addressed. The AVD is
+created and the emulator started right after the SDK install under `nice -n 19`,
+so it boots on the CPU the two-worker Gradle build leaves idle. After the build
+every thread in the emulator's session is returned to the default priority
+(checked), and only then does the unchanged readiness wait start; the journey
+runs at the same priority as before. `timings.tsv` records `avd_create` before
+`native_build`, `avd_ready` from launch to confirmed readiness, and `avd_wait`
+for the time spent waiting after the build (what `avd_boot` measured before).
+The emulator's own boot time is the `Boot completed in` line of `emulator.log`.
+Baseline: on 40 green `ci` runs retained on 2026-12-15 (sequential lane), the
+median native build took 392 s, `avd_boot` 93 s (max 138 s), APK installation
+17 s, the journey 45 s and the script total 610 s (max 766 s). On #669's first
+head `2f4c057` (run 49613836504) the native build took 386 s, the emulator booted
+in 124 s beside it, `avd_wait` was 0.2 s, installation 1.4 s, the journey 14 s
+and the total 465 s. A single run shows the build was not visibly slowed; it is
+not a distribution. If later runs show a slower build or a readiness failure,
+compare `native_build` and the emulator's boot line against this baseline before
+changing anything.
+
+The journey waits up to 35 s (`Journey.wait`) for each screen, `BOOT SEQUENCE`
+included. Over the same 40 runs, from the `am start -W` record to the boot
+screenshot (2 s zip-time resolution, and the screenshot also waits for EXECUTE),
+the clean launch took a median 4 s and at most 10 s, the cold relaunch a median
+2 s and at most 4 s. Under the #686 rule the limit is not tight (10 < 0.65 × 35,
+4 × 2.4 < 35). Of 100 `ci` runs, three timed out there. Two, on the Expo 58.1.1
+Dependabot branch (`804cbc2`, `f571bb5`), were native crashes of the app
+(`am_crash ... com.daemonzero.app ... Native crash`) that the branch later fixed.
+The third, main `9a0d9de` (run 49604711278), was an emulator flake: the app had
+drawn BOOT SEQUENCE, but a system "System UI isn't responding" dialog held the
+focus, so the UI Automator dump held only `android` and `com.android.systemui`
+nodes; the emulator had taken 130 s to boot and logged an ANR for
+`com.google.android.gms.persistent`, with no crash or ANR of the app.
 
 Measure CodeQL runner duration separately from provider processing. In each
 language job record successful SARIF upload and whether the action observed
