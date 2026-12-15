@@ -14,7 +14,7 @@ import { BaseSequencer, type TestSpecification } from 'vitest/node';
  * docs/TESTING.md ("Test runtime budget") says why and how to refresh the measurements. Refreshed on #669 from the table's
  * 17 heads of 2026-12-13/14 (939f67c..a14b7a7): every weight more than 15% and 3 s from its median was set to the median;
  * the figures in the comments below are history, not the current weights. The table was regenerated on #715 from the 23
- * hosted heads of 2026-12-14 whose blob reports were still kept (a14b7a7..92a84b6), and the weights it called far were set
+ * hosted heads of 2026-12-14 whose blob reports were still kept (a14b7a7..92a84b6) and this PR's first head, c7c8ae4, and the weights it called far were set
  * to its medians.
  */
 export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
@@ -32,12 +32,14 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // Measured alone without coverage on a 2-core container at 26 s (#661); sim-assignment's ratio suggests about 45 under CI coverage.
   'tests/sim-evaluator.spec.ts': 45,
   // Six campaigns since #667 pinned EVALUATING_RETURN: 203-311 s under CI coverage, STEALTH_RETURN alone 74-140 s
-  // against its 120 s allowance. Since #669 both ten-hour returns play in a worker: median 139.6 s over 15 heads.
-  'tests/note-ghost-margin.spec.ts': 140,
+  // against its 120 s allowance. Since #669 both ten-hour returns play in a worker: median 139.6 s over 15 heads, 179.7 s over
+  // the 22 of 2026-12-14. Since #715 the two play side by side: 124.2 s on c7c8ae4 (one hosted run, the table's only one).
+  'tests/note-ghost-margin.spec.ts': 124,
   'tests/release-qualification.spec.ts': 67,
   'tests/channel-contact-load.spec.ts': 22,
   'tests/sim-lawful.spec.ts': 34,
-  'tests/ui-action-hosts.spec.ts': 25,
+  // #713 grew it: the table's median over the three heads with that version (92a84b6's shard 2 left no report), #715.
+  'tests/ui-action-hosts.spec.ts': 43,
   'tests/assignment-window.spec.ts': 15,
   // 27 s in CI under coverage once #671 raised its budget to 7.75 h (about 14 s at 6.25 h), 35-36 s on slow runners.
   // Since #669 the 7.75 h run plays in a worker: 8.6 s in CI on PR #684's first head (a70616c), a slow runner: its shard's
@@ -84,8 +86,8 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/aegis-flee-sim.spec.ts': 116,
   // The re-pin guard's two reckless 4 h runs in worker threads (#682): 7.8 s in CI on PR #683's head 28b0ab9.
   // #713 adds the two ten-hour returns: 75.0 s hosted on PR #714's first head (f0b79fc), from 8.5. Since #715 the two returns
-  // play side by side: weighted 45 until hosted runs of that version are measured (the table's 56.6 s is the serial version).
-  'tests/sim-repin-guard.spec.ts': 45,
+  // play side by side: 56.5 s collect + run on this PR's first head, c7c8ae4 (one hosted run, the table's only one).
+  'tests/sim-repin-guard.spec.ts': 57,
   // Hosted medians from tests/shard-measurements.json (#669), first listed by the near-limit pass. Most of these spend their
   // time collecting: fixtures built at module level hold the shard worker as long as a test does.
   'tests/ui-fleets.spec.ts': 39,
