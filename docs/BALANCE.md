@@ -1308,6 +1308,11 @@ still one line per wipe, so the deal salt cannot move: `make sim`, `sim-report`,
 `sim-reading`, `sim-notes-decoder`, `sim:notes-fooled` and `sim-notes-phase4` printed the same output at `92a84b6` and at
 the change's head, except wall time.
 
+**#721 and #722 (recovery-line wording, the clue line in the wipe confirmation) changed no number.** The three recovery
+lines are reworded so none credits the total to one source; the branch and one line per wipe are unchanged, so the deal
+salt cannot move. `make sim`, `sim-report`, `sim-insurance`, `sim:note-ghost`, `sim-reading`, `sim-notes-decoder`,
+`sim:notes-fooled` and `sim-notes-phase4` printed the same output at `64e98dd` and at the change's head, except wall time.
+
 **Retention before and after.** Hardware floors keep their story roles; none is total any more. Each investment's share
 applies only while it runs, and the planned-wipe bonus is added to each share that is open, capped at 1.
 

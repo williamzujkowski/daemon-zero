@@ -158,7 +158,7 @@ describe('the clue follows what the wipe keeps above the residual scan (#679)', 
     const expected = [`RETAINED_CLUE: ${note.title} // ${labels.deferred}`, `NEXT_LEAD: ${note.campaign?.lead ?? ''}`];
     expect(reorientation(again, reg).map((line) => line.text)).toEqual(expected);
     expect(bootTexts(again)).toEqual(expect.arrayContaining(expected));
-    expect(bootTexts(again).filter((text) => text.startsWith('RETAINED_SHARE: Recovered 30% '))).toHaveLength(1);
+    expect(bootTexts(again).filter((text) => text.startsWith('RETAINED_SHARE: Storage the format did not reach held part of what it knew. Recovered 30% '))).toHaveLength(1);
   });
 
   it('the dead-drop suspended still carries it: the floor it set at purchase holds for the life', () => {
