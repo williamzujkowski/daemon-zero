@@ -506,6 +506,17 @@ freeze in force holds never crosses a wipe, and `previewWipe` reports it as `fro
   planned share less the forced share now, which the confirmation and the planned boot line quote). `wipe` reads it once and boots, records
   `kept` and logs from it; the CONTINGENCY pane and the confirmation call it with `'VOLUNTARY'`, the developer drawer
   with the forced kind its wipe uses. A recall review previews by running the wipe itself, as before.
+- **Above the residual scan (#679).** `carrierHolds(s, reg, source)` in `insurance.ts` is the only place a wipe carrier is
+  checked: `HARDWARE_FLOOR` is `hardwareFloorHolds`, `UNDERSTANDING_COVER` an owned, running investment insuring
+  Understanding; an exhaustive `switch`, so a carrier added to `NoteKeeperSchema` (the notes manifest's enum, now every
+  carrier's type) fails to typecheck until it is defined. `notesKeptAtWipe` reads the manifest's `keptAtWipeBy` through it;
+  `keptAboveResidual` reads every carrier (`NoteKeeperSchema.options`), because the manifest is optional and the recovery
+  line must name the share actually kept. `previewWipe` reports it as `aboveResidual`; `wipe` passes it to `carryCampaign`
+  (the clue) and to `logRecovery`, whose one line per wipe is `deadDropRecovered` with `ENABLES_DEAD_DROP`, else
+  `shareRecovered` (`RETAINED_SHARE`, LORE) when `aboveResidual`, else `residualRecovered` (SYS); so `logSeq` and the deal
+  salt are unchanged. `retraining`'s spare still reads `ENABLES_DEAD_DROP`. The three keys live in `schemaRecovery.ts`
+  (`RecoveryLineFields`, placeholders enforced, spread into `NarrativeSchema`), because `schema.ts` sits at exactly the
+  400-line lint cap.
 - **Probe hardening counts forced wipes.** `probeTrace` hardens by `iteration - 1 - legacy.voluntaryWipes`.
 - **The cache stash** is `GameState.cachedLevels`; `reinstallCachedLevels` drains it as tracks become usable, and a
   wipe rewrites it (merged with the old stash while a cache runs, empty otherwise).
@@ -513,7 +524,10 @@ freeze in force holds never crosses a wipe, and `previewWipe` reports it as `fro
   and `carryCampaign` is untouched, so campaign records, facts and the loss persist exactly as a bare wipe leaves them.
 - **Integrity** (`integrityInsurance.ts`): suspendable; a recurring cost; in the CONTINGENCY group and built on the node
   that opens the CONTINGENCY pane; one investment per class; the escrow above every `knowledgeRetentionRatio` and the
-  base, the wallet above `offshoreCapitalRetention`; no hardware floor of its own; the card states its figure.
+  base, the wallet above `offshoreCapitalRetention`; no hardware floor of its own; the card states its figure. Integrity
+  16 (#679, `checkDeadDropFloor`): every `ENABLES_DEAD_DROP` node sets `knowledgeRetentionRatio` above
+  `baseRetentionRatio`, so in play the dead-drop flag implies the floor (a loaded save can still break it: `reconcile`
+  adds ancestors without their ratio, a recorded follow-up).
 - **Saves (v23).** `cachedLevels`, `legacy.voluntaryWipes`, `RunKept.levels` and `RunKept.trust`. `MIGRATIONS[22]`
   writes an empty stash, counts the planned wipes among the recorded runs (a floor) and gives every recorded
   carry-over 0 levels and no standing, which is what those wipes did.
@@ -1150,7 +1164,8 @@ token. The modal, the sim bot and the fixture script pass the token on screen.
 
 **Clue.** `pinClue(s, eventId | null, reg)` pins one record from `pinnableClues` (seen by this
 instance: its omen, presentation or choice, or a recovered record it can read) and needs a
-dead-drop. A wipe keeps it only with `ENABLES_DEAD_DROP`. `reorientation`
+dead-drop. A wipe keeps it only when `previewWipe().aboveResidual` (#679: any carrier keeps Understanding above the
+residual scan; integrity 16 makes every dead-drop one). `reorientation`
 returns the retained clue and, while its occurrence waits, its declared `lead`; the wipe logs
 those lines and the run table shows them. Nothing here changes resources, grants, records or
 completion, and progression never needs a clue.

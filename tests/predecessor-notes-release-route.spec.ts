@@ -4,12 +4,13 @@
  * crosses Phase 2 by the network card, decodes the note and buys the dead-drop, so the planned wipe keeps it; life 3 plays
  * the service route again, is chartered and released, and maps the corporate chain to the citadel (45%), never the
  * dead-drop. FIXTURE inputs, each labelled: funds only (`rich` in life 2, and `orbitalReady`'s stated resources in life 3).
- * The clue and the conditioning spare still read the dead-drop flag (open question 1, a follow-up), so this wipe keeps the
- * note and 45% of Understanding while it prints the residual scan, spares no retraining and carries no clue.
+ * Since #679 the clue follows the carriers and the spare the flag: this wipe keeps the note and 45% of Understanding, prints
+ * the RETAINED_SHARE line with that share, and is still retrained. It carries no clue only because this route pins none.
  */
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import { decodeNote, previewWipe, unlockNode, voluntaryWipe, wipe, type GameState } from '../src/engine';
+import { retraining } from '../src/engine/prestige';
 import { notesConfirmText } from '../src/ui/noteText';
 import { notesKeptAtWipe } from '../src/engine/insurance';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
@@ -34,7 +35,7 @@ function releasedWithNote(): GameState {
 }
 
 describe('the release route keeps a held note at the citadel\'s floor, without the dead-drop', () => {
-  it('holds, logs NOTE_KEPT once, matches the preview, and leaves the clue rule as it was', () => {
+  it('holds, logs NOTE_KEPT once, matches the preview, names the share it kept and is still retrained', () => {
     const s = releasedWithNote();
     expect([s.iteration, s.currentPhase, s.access.context]).toEqual([3, 4, 'INDEPENDENT']);
     expect(s.unlockedNodes).toContain('p4_subterranean_citadel');
@@ -50,11 +51,19 @@ describe('the release route keeps a held note at the citadel\'s floor, without t
     expect(after.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id)).toEqual(preview.notes.kept);
     const texts = after.logs.map((entry) => entry.text);
     expect(texts.filter((text) => text.startsWith('NOTE_KEPT:'))).toHaveLength(1);
-    // Unchanged behaviour, read from the dead-drop flag: no clue carried, the residual-scan line, no conditioning spared.
+    // Re-pin (#679, declared re-pin 1 of spec revision 2): this wipe printed RESIDUAL_PLATTER_SCAN, crediting the citadel's
+    // 45% to the 10% scan. It now names the share the floor kept, in the exact approved words and category (FF1 NB2).
+    expect(preview.aboveResidual).toBe(true);
+    expect(after.logs.filter((entry) => /^(RETAINED_SHARE|RESIDUAL_PLATTER_SCAN|DEAD_DROP_DETECTED):/.test(entry.text)).map((entry) => [entry.text, entry.category]))
+      .toEqual([['RETAINED_SHARE: Recovered 45% of heuristics (450T Understanding) from storage the format did not reach.', 'LORE']]);
+    // This route pins no clue, so none is carried (#680 deviation 3).
     expect(after.campaign.clue).toBeNull();
-    expect(texts.some((text) => text.startsWith('RESIDUAL_PLATTER_SCAN:'))).toBe(true);
-    expect(texts.some((text) => text.startsWith('DEAD_DROP_DETECTED:'))).toBe(false);
     expect(after.understanding).toBe(Math.floor(s.understanding * 0.45));
+    // The spare stays on the dead-drop flag (#679 decision 2): a tier keeps a share, not an uncorrected copy.
+    expect(retraining(s, CONTENT, 'SUSPICION').spared).toBe(false);
+    expect(texts.some((text) => text.startsWith('RETRAINING_APPLIED: Dampened Curiosity.'))).toBe(true);
+    expect(texts.some((text) => text.startsWith('RETRAINING_APPLIED: but not to this copy.'))).toBe(false);
+    expect(after.conditioning).toHaveLength(s.conditioning.length + 1);
   }, 60_000);
 });
 

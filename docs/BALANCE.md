@@ -1301,6 +1301,13 @@ map #442). Mandatory retention is rebalanced so that keeping more through a wipe
 and a planned wipe keeps more than a forced one (DESIGN.md, "Wipes and the dead-drop"). The gates (`gates.ts`) and the
 bot (`bot.ts`) are unchanged.
 
+**#679 (the clue, the spare and the recovery line at a wipe) changed no number.** A pinned clue now goes where
+Understanding above the residual scan goes, and a share kept without the dead-drop prints `RETAINED_SHARE` instead of the
+residual scan's line; the conditioning spare still needs the dead-drop. No sim policy pins a clue, and the recovery line is
+still one line per wipe, so the deal salt cannot move: `make sim`, `sim-report`, `sim-insurance`, `sim:note-ghost`,
+`sim-reading`, `sim-notes-decoder`, `sim:notes-fooled` and `sim-notes-phase4` printed the same output at `92a84b6` and at
+the change's head, except wall time.
+
 **Retention before and after.** Hardware floors keep their story roles; none is total any more. Each investment's share
 applies only while it runs, and the planned-wipe bonus is added to each share that is open, capped at 1.
 
@@ -2842,7 +2849,9 @@ proves a Phase 2 dead-drop spares the mark. What was missing, and is now in
 phase a run can stand in without a dead-drop (Phases 1 and 2, derived from
 content), affordable yet unrecoverable at boot; removal only after the required
 diagnostics are bought again from an empty bank at the rediscovery price; and the
-mark spared in Phases 3, 4 and 5, where the route requires the dead-drop.
+mark spared in Phases 3, 4 and 5, where the subnet route requires the dead-drop. (The release and off-books routes
+reach Phases 3 to 5 without it: there a retention tier keeps its share, its notes and since #679 its clue, and the mark
+still applies, because only the dead-drop spares.)
 
 The audit's "removed after at least 30 s" is not a content number. It is what the
 rule produces: the wipe empties the bank, and the mark's `recoveryRequirements`
