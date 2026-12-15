@@ -1163,7 +1163,8 @@ Decoding a note gives the lineage its **lead**: a one-time Phase 3 node, **hidde
   router takedown, after the feral scraper's +20) clear the way to Phase 4. The answer is necessary, not sufficient: runs
   that stay answer the same way and are still struck, and whether the lock stays under the strike until those choices is a
   knife edge that the deal parity moves; across idle 0-11 the start moved nothing. This is not a breach of the rule above:
-  the lineage answered the threat, and the lead plays no part (lead on and lead off end the same way; with `act_epi_intel`'s
+  the lineage answered the threat, and the lead plays no part (lead on and lead off end the same way, for 0401 and, since
+  #729, 0409 on this lineage; with `act_epi_intel`'s
   lock effect removed the escaping run stays in Phase 3). Since #654 revision 4 (approved by MM1 7734850457 and MM2
   7734883654) test b is traced on the 0401 lineage, which leaves at both parities, and the no-note idle run is the
   odd-parity counterexample; the maintainer's decision is unchanged. In the maintainer's words, a lineage that answers AEGIS once early and

@@ -17,11 +17,12 @@ import { inCampaign, stealthByPhase, withoutAssignment, withoutNotes } from './a
 import { playCampaignMoments } from './e2e/atlas/campaignSaves';
 import { rawWithoutCard, rawWithoutNotes, secondIteration, withoutFinds, withoutNotes as withoutPredecessorNotes } from './observation-sim-helpers';
 import { opportunistPolicy, reporterPolicy } from './observation-sim-policies';
-import { notesBaseline, notesDecoder, notesDecoder0409, notesFooled, type DecoderRecord, type FooledRule } from './notes-decoder-policies';
+import { notesBaseline, notesDecoder, notesDecoder0409, notesFooled, ORDER_0409, type DecoderRecord, type FooledRule } from './notes-decoder-policies';
 import { withoutInsurance } from '../src/engine/sim/insuranceComparison';
 import { fleeAtStrike, type FleeTrigger, type Flight } from './aegis-flee-policies';
 import { answerObserver, ORDER_0401, withoutEscrow, type AnswerLife, type AnswerRun, type NoEscrowEdits } from './phase3-answer-policies';
 import { PHASE4_SCENARIOS } from './notes-phase4-scenarios';
+import { salted } from './notes-phase4-policies';
 
 /** Production with the guest's source taken off the kernel log (#460): the kernel-log test's comparison run. */
 function unrouted(raw: RawContent) {
@@ -101,11 +102,12 @@ function idleFirst(policy: SimPolicy, sec: number): SimPolicy {
 /**
  * The notes decoder (#682) or its baseline over `base`, under campaign rules for the sim budget, as the app admits every game:
  * the run's totals and one row per life (tests/notes-decoder-policies.ts). `ratio` sets 0401's lead in a test registry; `idle`
- * idles the first seconds (spec revision 4).
+ * idles the first seconds (spec revision 4). `salt` presets the deal salt, only for the report-only rows of `pnpm sim:parity`
+ * (#729); no spec sets it.
  */
 function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: { ratio?: number; idle?: number; fooled?: FooledRule; flee?: FleeTrigger; fleeOnlyIfShown?: boolean;
   /** #705: the 0409-first rule, 0409's lead effect removed, and no insuring nodes. */
-  order?: '0409'; lead0409?: 'removed'; insurance?: false } = {}) {
+  order?: '0409'; lead0409?: 'removed'; insurance?: false; salt?: number } = {}) {
   const record: DecoderRecord = { lives: [] }, flights: Flight[] = [];
   const reg = options.ratio !== undefined ? withLeadRatio(options.ratio)
     : options.lead0409 !== undefined || options.insurance !== undefined ? registry0409(options.lead0409 === 'removed', options.insurance !== false) : CONTENT;
@@ -119,7 +121,7 @@ function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: {
   const observed = options.order === '0409' ? notesDecoder0409(base, record, options.fooled)
     : options.fooled !== undefined ? notesFooled(base, record, options.fooled) : (decode ? notesDecoder : notesBaseline)(base, record);
   const policy = inCampaign(options.idle === undefined ? observed : idleFirst(observed, options.idle));
-  const report = runPolicySim(reg, policy, { maxSimSec: SIM_BUDGET_SEC });
+  const report = runPolicySim(reg, policy, options.salt === undefined ? { maxSimSec: SIM_BUDGET_SEC } : { maxSimSec: SIM_BUDGET_SEC, initialState: salted(reg, options.salt) });
   return { policy: id, decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending, lives: record.lives,
     salt: report.finalState.campaign.observation.salt, ...(options.fooled === undefined ? {} : { fooled: options.fooled }),
     voluntaryWipes: report.finalState.legacy.voluntaryWipes, ...(options.flee === undefined ? {} : { flights }) };
@@ -137,8 +139,8 @@ function fleeRun(decode: boolean, trigger: FleeTrigger, idle?: number) {
   return { policy: 'GREEDY', decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending,
     lives: record.lives, flights, voluntaryWipes: report.finalState.legacy.voluntaryWipes, salt: report.finalState.campaign.observation.salt };
 }
-/** 0401's lead; the decode order, 0401 first, is tests/phase3-answer-policies.ts's `ORDER_0401`. */
-const LEAD_0401 = 'p3_lead_dead_peering';
+/** The leads of 0401 and 0409; the decode orders are tests/phase3-answer-policies.ts's `ORDER_0401` and #705's `ORDER_0409`. */
+const LEAD_0401 = 'p3_lead_dead_peering', LEAD_0409 = 'p3_lead_cold_volumes';
 
 /**
  * GREEDY under campaign rules for the sim budget (#706), observed by tests/phase3-answer-policies.ts: on shipped content or
@@ -153,6 +155,10 @@ function answerRun(options: { escrow: boolean; edits?: NoEscrowEdits; order?: re
 }
 const noEscrow = (order: readonly string[] | undefined, idle: number, edits: NoEscrowEdits = {}) => () =>
   answerRun({ escrow: false, edits, idle, ...(order === undefined ? {} : { order }) });
+
+/** #705's no-escrow 0409 decoder with the deal salt preset, lead on or its effect removed: report-only rows of `pnpm sim:parity` (#729). */
+export const decoder0409NoEscrowAt = (salt: number, removed: boolean) =>
+  decoderRun('GREEDY', true, { order: '0409', insurance: false, salt, ...(removed ? { lead0409: 'removed' as const } : {}) });
 
 const T10 = { kind: 'seconds', sec: 10 } as const, T30 = { kind: 'seconds', sec: 30 } as const, CRITICAL = { kind: 'critical' } as const;
 
@@ -193,8 +199,9 @@ export const SIM_SCENARIOS = {
   decoderRecklessIdleNoEffect: () => decoderRun('GREEDY', true, { ratio: 0, idle: 7 }),
   decoderRecklessAt012: () => decoderRun('GREEDY', true, { ratio: 0.12 }),
   /**
-   * ckpt-0409's lead (#705, tests/notes-0409-sim.spec.ts and tests/notes-0409-noescrow-sim.spec.ts): the 0409-first decoder at
-   * both starts, with and without the lead's effect, with and without escrow, careful returns, and the forged note's rules.
+   * ckpt-0409's lead (#705, tests/notes-0409-sim.spec.ts and tests/notes-0409-noescrow-sim.spec.ts): the 0409-first decoder with
+   * and without the lead's effect, with escrow at both starts and without it at the normal start (its idle pair, the same deal
+   * parity, was retired in #729), careful returns, and the forged note's rules.
    */
   decoder0409: () => decoderRun('GREEDY', true, { order: '0409' }),
   decoder0409NoEffect: () => decoderRun('GREEDY', true, { order: '0409', lead0409: 'removed' }),
@@ -204,8 +211,6 @@ export const SIM_SCENARIOS = {
   decoder0409CarefulNoEffect: () => decoderRun('STEALTH_RETURN', true, { order: '0409', lead0409: 'removed' }),
   decoder0409NoEscrow: () => decoderRun('GREEDY', true, { order: '0409', insurance: false }),
   decoder0409NoEscrowNoEffect: () => decoderRun('GREEDY', true, { order: '0409', insurance: false, lead0409: 'removed' }),
-  decoder0409NoEscrowIdle: () => decoderRun('GREEDY', true, { order: '0409', insurance: false, idle: 7 }),
-  decoder0409NoEscrowIdleNoEffect: () => decoderRun('GREEDY', true, { order: '0409', insurance: false, lead0409: 'removed', idle: 7 }),
   fooled0409Once: () => decoderRun('GREEDY', true, { order: '0409', fooled: 'once' }),
   fooled0409Late: () => decoderRun('GREEDY', true, { order: '0409', fooled: 'late' }),
   fooled0409Every: () => decoderRun('GREEDY', true, { order: '0409', fooled: 'every' }),
@@ -262,14 +267,18 @@ export const SIM_SCENARIOS = {
   originalRecklessWithoutNotes: () => runHeadlessSim(withoutPredecessorNotes(rawWithoutCard(ORIGINAL_RAW_CONTENT)), reckless),
   /**
    * The Phase 3 answer (#706, tests/phase3-answer-lead-sim.spec.ts and tests/phase3-answer-lock-sim.spec.ts): GREEDY without
-   * weights escrow holding 0401 with its lead's effect and without, at both starts (0409's pair is #705's S5), and with
-   * act_epi_intel's lock effect removed (test b's counterfactual since #654 revision 4); without notes idled (the odd-parity
-   * counterexample under the clock salt); and shipped GREEDY without notes idled (0409 shipped is #705's S2).
+   * weights escrow holding 0401 with its lead's effect and without, at the normal start and at a second start at the same deal
+   * parity (idle 7: 27170, even, beside 27090; #729, MM1-729-A1); holding 0409 the same way at the normal start (#729 option C:
+   * this lineage leaves at both parities, #705's `withoutInsurance` one only at odd); with act_epi_intel's lock effect removed
+   * (test b's counterfactual since #654 revision 4); without notes idled (the odd-parity counterexample under the clock salt);
+   * and shipped GREEDY without notes idled (0409 shipped is #705's S2).
    */
   answer0401: noEscrow(ORDER_0401, 0),
   answer0401Off: noEscrow(ORDER_0401, 0, { leadOff: LEAD_0401 }),
   answer0401Idle: noEscrow(ORDER_0401, 7),
   answer0401IdleOff: noEscrow(ORDER_0401, 7, { leadOff: LEAD_0401 }),
+  answer0409: noEscrow(ORDER_0409, 0),
+  answer0409Off: noEscrow(ORDER_0409, 0, { leadOff: LEAD_0409 }),
   answerNoNoteIdle: noEscrow(undefined, 7),
   answer0401IntelOff: noEscrow(ORDER_0401, 0, { lockOff: 'act_epi_intel' }),
   answerShippedIdle: () => answerRun({ escrow: true, idle: 7 }),

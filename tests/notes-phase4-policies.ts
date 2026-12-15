@@ -126,8 +126,8 @@ const BASES: Record<Phase4Lineage, SimPolicy> = {
   reckless0401: GREEDY_0401,
 };
 
-/** A new game with the deal salt already set (#654's report-only parity check). */
-function salted(reg: ContentRegistry, salt: number): GameState {
+/** A new game with the deal salt already set (#654's report-only parity check; also #729's 0409 rows in `pnpm sim:parity`). */
+export function salted(reg: ContentRegistry, salt: number): GameState {
   const fresh = createInitialState(reg);
   return { ...fresh, campaign: { ...fresh.campaign, observation: { ...fresh.campaign.observation, salt } } };
 }
