@@ -1,9 +1,9 @@
 /**
  * #706, test (a): the leads are not why a lineage without weights escrow can leave Phase 3. GREEDY under campaign rules for the
  * sim budget on shipped content without escrow (`withoutEscrow`), decoding ckpt-0401 first (#705's `decodeInOrder`) at the
- * normal start and at a second start at the same deal parity (idle 7: salt 27170, even, beside 27090; a whole-second idle never
- * changes the parity), and ckpt-0409 first (#705's `ORDER_0409`) at the normal start: the lead's effect and its removal reach
- * the same deepest phase and the same ending. Since #729 (option C, MM1 7739813109, MM2 7739836176) 0409's pair is here: this
+ * normal start and at a second start at the same deal parity (idle 7: salt 27170, even, beside 27090, as measured on #729),
+ * and ckpt-0409 first (#705's `ORDER_0409`) at the normal start: the lead's effect and its removal reach the same deepest
+ * phase and the same ending. Since #729 (option C, MM1 7739813109, MM2 7739836176) 0409's pair is here: this
  * lineage leaves Phase 3 at both deal parities, while #705's `withoutInsurance` one leaves only at odd parity, which no natural
  * start reaches (its S5 in tests/notes-0409-noescrow-sim.spec.ts keeps the normal start, which stays in Phase 3).
  * Report only, in no `make sim` gate; the bot is unchanged (tests/phase3-answer-policies.ts). The escape itself is not pinned

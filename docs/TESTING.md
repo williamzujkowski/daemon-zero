@@ -1577,9 +1577,13 @@ salt and whether the natural parity changed. `pnpm sim:parity` (report only) pri
 and 1 (#729).
 
 **"Both starts" no longer varies the deal (#729).** The sim calls a policy once per simulated second, so an idle start
-(`idleFirst(n)`) delays play by whole seconds, ten ticks each at tickHz 10, and under the clock salt it never changes the
-deal parity (27090 beside 27170, 27079 beside 27159). Every idle-7 run in the suite is a second start at the same deal
-parity as its normal start: it varies the timing, not the deal. A test that needs both parities uses forced salts in a
+(`idleFirst(n)`) delays play by whole seconds, ten ticks each at tickHz 10. Under the clock salt it has not changed the
+deal parity in any lineage measured (#729: 27090 beside 27170, 27079 beside 27159), because in each of them the first deal
+follows a whole-second policy decision. That is a property of those lineages, not of the engine: the salt is the tick count
+at the first deal (`clockSalt`, `src/engine/observation.ts`), which fires on whatever tick a trigger is first met, so a
+lineage whose first find is triggered by a continuous threshold could deal the other parity after an idle (QQ2 N2 on #731,
+#732). Re-check the salt rather than assume it. Every idle-7 run in the suite measured so far is a second start at the same
+deal parity as its normal start: it varies the timing, not the deal. A test that needs both parities uses forced salts in a
 report-only row (`pnpm sim:parity`) or a probe recorded on the PR, labelled as such, never a preset in a pinned spec
 (#654 revision 4). #729 retired #705's no-escrow idle pair, which played identically to its normal start.
 

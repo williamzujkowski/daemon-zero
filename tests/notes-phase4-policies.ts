@@ -132,7 +132,10 @@ export function salted(reg: ContentRegistry, salt: number): GameState {
   return { ...fresh, campaign: { ...fresh.campaign, observation: { ...fresh.campaign.observation, salt } } };
 }
 
-/** The policy idles its first `sec` simulated seconds, then plays unchanged (spec revision 4's perturbed start, #682). */
+/**
+ * The policy idles its first `sec` simulated seconds, then plays unchanged (spec revision 4's idle start, #682). It shifts the
+ * timing; in every lineage measured it kept the deal parity (#729, docs/TESTING.md).
+ */
 const idleFirst = (policy: SimPolicy, sec: number): SimPolicy => ({ ...policy, step: (s, reg) => (s.simTimeSec < sec ? s : policy.step(s, reg)) });
 
 /**

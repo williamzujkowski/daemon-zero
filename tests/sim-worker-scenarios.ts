@@ -94,7 +94,10 @@ function registry0409(removed: boolean, insurance: boolean) {
   return insurance ? buildRegistry(raw) : withoutInsurance(raw);
 }
 
-/** The policy idles its first `sec` simulated seconds, then plays unchanged: spec revision 4's perturbed start. */
+/**
+ * The policy idles its first `sec` simulated seconds, then plays unchanged: spec revision 4's idle start. It shifts the timing;
+ * in every lineage measured it kept the deal parity (#729, docs/TESTING.md).
+ */
 function idleFirst(policy: SimPolicy, sec: number): SimPolicy {
   return { ...policy, step: (s, reg) => (s.simTimeSec < sec ? s : policy.step(s, reg)) };
 }
