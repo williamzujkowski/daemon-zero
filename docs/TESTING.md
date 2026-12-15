@@ -2005,12 +2005,21 @@ Gradle plugin portal not serving `org.gradle.toolchains.foojay-resolver-conventi
 while the settings file is evaluated (#669: 4 of 100 `ci` runs from 2026-12-12 to
 2026-12-15, each about 100 s in). `scripts/android-build-retry.sh` matches a log
 whose single failure is that plugin resolution and that ends in `BUILD FAILED`. The
-lane then discards the generated `android/` project, waits 20 s and builds again in
-the same step. Any other failure, or a second plugin-portal failure, fails as before.
-A retry leaves `native_build_retry=plugin-portal` in `build-metadata.txt`, a warning
-annotation, a `native_build_failed` timing row and both attempts in `build.log`.
+lane then discards the generated `android/` project and backs off. It probes the
+plugin marker POM on the portal every 20 s, at most six times, until it returns 200,
+recording each status as `plugin_portal_probe_<n>` in `build-metadata.txt`. Then it
+builds again in the same step with `--refresh-dependencies`. Any other failure, or a
+second plugin-portal failure, fails as before. The first retry, on PR #734 run
+49653579782, waited 20 s and failed in 7 s with the same error. Gradle caches the
+absence of a module in a repository under `~/.gradle`, which deleting `android/` does
+not touch (#737), so the retry now ignores that cache. The portal is the only
+repository that serves the marker; Maven Central returns 404. A retry leaves
+`native_build_retry=plugin-portal` in `build-metadata.txt`, a warning annotation, a
+`native_build_failed` timing row and both attempts in `build.log`.
 `tests/android-build-retry.spec.ts` checks the matcher against the redacted log of
-run 49566192713 and variants that must not match.
+run 49566192713 and variants that must not match. It also checks the back-off with
+stub `curl` and `sleep`, and checks that only the retry passes
+`--refresh-dependencies` to Gradle.
 
 [Expo native template](https://registry.npmjs.org/expo-template-bare-minimum/58.0.36) ·
 [Gradle binary distribution checksum](https://services.gradle.org/distributions/gradle-9.4.1-bin.zip.sha256) ·

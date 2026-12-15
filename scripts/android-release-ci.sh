@@ -214,9 +214,10 @@ if (( build_status != 0 )) && android_plugin_portal_flake "$scratch/build.privat
   printf '\n----- retry after the plugin-portal failure above -----\n' >> "$scratch/build.private.log"
   android_timing native_build_failed "$phase_started"
   rm -rf -- android
-  sleep 20
+  android_plugin_portal_wait "$scratch/build.private.log" "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
   build_status=0
-  build_release || build_status=$?
+  # Gradle records the module's absence in ~/.gradle, which the first retry (#735) then failed on in 7 s (#737).
+  DAEMON_ANDROID_GRADLE_REFRESH=1 build_release || build_status=$?
   rm -f -- "$scratch/emulator-test.p12"
 fi
 if (( build_status != 0 )); then exit "$build_status"; fi

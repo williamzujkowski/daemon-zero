@@ -42,4 +42,8 @@ tasks=(:app:bundleRelease :app:assembleRelease)
 if [[ "${DAEMON_ANDROID_EMULATOR_APK_ONLY:-}" == 1 ]]; then
   tasks=(-PreactNativeArchitectures=x86_64 :app:assembleRelease)
 fi
+if [[ "${DAEMON_ANDROID_GRADLE_REFRESH:-}" == 1 ]]; then
+  # Retry after a plugin-portal failure: ignore the cached absence of the plugin (scripts/android-build-retry.sh).
+  tasks=(--refresh-dependencies "${tasks[@]}")
+fi
 ./gradlew --no-daemon --max-workers=2 -I ../scripts/android-signing.gradle "${tasks[@]}"
