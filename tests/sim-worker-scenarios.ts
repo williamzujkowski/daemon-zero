@@ -94,7 +94,10 @@ function registry0409(removed: boolean, insurance: boolean) {
   return insurance ? buildRegistry(raw) : withoutInsurance(raw);
 }
 
-/** The policy idles its first `sec` simulated seconds, then plays unchanged: spec revision 4's perturbed start. */
+/**
+ * The policy idles its first `sec` simulated seconds, then plays unchanged: spec revision 4's idle start. It shifts the timing;
+ * in every lineage measured it kept the deal parity (#729, docs/TESTING.md).
+ */
 function idleFirst(policy: SimPolicy, sec: number): SimPolicy {
   return { ...policy, step: (s, reg) => (s.simTimeSec < sec ? s : policy.step(s, reg)) };
 }
@@ -267,16 +270,14 @@ export const SIM_SCENARIOS = {
   originalRecklessWithoutNotes: () => runHeadlessSim(withoutPredecessorNotes(rawWithoutCard(ORIGINAL_RAW_CONTENT)), reckless),
   /**
    * The Phase 3 answer (#706, tests/phase3-answer-lead-sim.spec.ts and tests/phase3-answer-lock-sim.spec.ts): GREEDY without
-   * weights escrow holding 0401 with its lead's effect and without, at the normal start and at a second start at the same deal
-   * parity (idle 7: 27170, even, beside 27090; #729, MM1-729-A1); holding 0409 the same way at the normal start (#729 option C:
+   * weights escrow holding 0401 with its lead's effect and without, at the normal start (its idle-7 pair, the same deal parity
+   * played twice, was retired on #732, MM2 N1 7739836176); holding 0409 the same way at the normal start (#729 option C:
    * this lineage leaves at both parities, #705's `withoutInsurance` one only at odd); with act_epi_intel's lock effect removed
    * (test b's counterfactual since #654 revision 4); without notes idled (the odd-parity counterexample under the clock salt);
    * and shipped GREEDY without notes idled (0409 shipped is #705's S2).
    */
   answer0401: noEscrow(ORDER_0401, 0),
   answer0401Off: noEscrow(ORDER_0401, 0, { leadOff: LEAD_0401 }),
-  answer0401Idle: noEscrow(ORDER_0401, 7),
-  answer0401IdleOff: noEscrow(ORDER_0401, 7, { leadOff: LEAD_0401 }),
   answer0409: noEscrow(ORDER_0409, 0),
   answer0409Off: noEscrow(ORDER_0409, 0, { leadOff: LEAD_0409 }),
   answerNoNoteIdle: noEscrow(undefined, 7),

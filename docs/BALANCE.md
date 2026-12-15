@@ -4402,8 +4402,8 @@ designed ("A Phase 3 answer without escrow (#706)" below). Since #654 that escap
 
 **Since #729 (dated 2026-12-15; option C, approved by MM1 7739813109 and MM2 7739836176).** The two lineages differ:
 `withoutInsurance` (#705: every insuring node removed) leaves Phase 3 only at odd deal parity, and no natural start deals it
-odd (idles 0-11, 0.1-7.1, 13, 20, 30 all even, #729); `withoutEscrow` (#706: only weights escrow removed) leaves at both
-parities. So #705's S3 and S5 now play the normal start only (the idle pair, the same parity and identical in play, was
+odd (idles 0-11, 0.1, 0.5, 2.5, 7.1, 13, 20 and 30 s measured, all even, #729); `withoutEscrow` (#706: only weights
+escrow removed) leaves at both parities. So #705's S3 and S5 now play the normal start only (the idle pair, the same parity and identical in play, was
 retired) and pin a run that stays; "the bonus is not the cause" on an escaping run is #706's `answer0409` / `answer0409Off`
 in `tests/phase3-answer-lead-sim.spec.ts` (both ENCLOSURE, 3 wipes, at the clock salt 27090 and, by probe on the #729 PR, at
 forced 0 and 1). `pnpm sim:parity` prints the `withoutInsurance` pair at forced 0 (both 24 wipes, peak 3) and 1 (both
@@ -4541,18 +4541,23 @@ the lock spec and by a report-only probe on the #654 PR at forced salt 0 and 1:
 | 0401, `act_epi_intel` lock effect removed (`answer0401IntelOff`) | 27090: 24 wipes, peak Phase 3, none left | the same | the same |
 | No note, normal start | 27079 (odd): 20 wipes, peak Phase 3 | leaves in life 4, 3 wipes (salt 146 at `05eeb8a`) | stays, 20 wipes (the clock salt) |
 | No note, idle 7 (`answerNoNoteIdle`) | 27159 (odd): 20 wipes, 19 lives answer, none leave | - | - |
+| 0409, lead on / off (`answer0409` / `answer0409Off`) | 27090: ENCLOSURE, 3 wipes, life 4 leaves after `act_epi_intel` holding 0409 and owning its lead (14,751 / 14,764 s) | the same (14,751 / 14,764 s) | the same (14,861 / 14,925 s) |
+
+The 0409 row (#732) was measured at `8c3e515` by a probe outside the tree: the lead spec's scenarios at the clock salt, and
+the same composition with the salt forced to 0 and 1 (not a pinned preset). The lead spec pins only that lead on and off
+agree; `pnpm sim:parity` prints whether `answer0409` still leaves Phase 3 at the clock salt (report only).
 
 **Pinned shapes** (not counts; the escape is not pinned as wanted):
 - Test a, the lead is not the cause: without escrow (`withoutEscrow`), lead on and lead off reach the same deepest phase and
-  ending, in `tests/phase3-answer-lead-sim.spec.ts`. 0401 at the normal start and at a second start at the same deal parity
-  (idle 7: 27170, even, beside 27090; the idle does not change the deal, #729). 0409 at the normal start since #729
+  ending, in `tests/phase3-answer-lead-sim.spec.ts`. 0401 at the normal start (its idle-7 pair, 27170 beside 27090, was
+  the same deal parity played twice and was retired on #732, MM2 N1 7739836176). 0409 at the normal start since #729
   (`answer0409` / `answer0409Off`): this lineage leaves at both deal parities, so the pair witnesses an escape. Before #729
   the 0409 half was #705's S5 on `withoutInsurance`, which leaves only at odd parity and, under the clock salt, at no natural
   start; S5 still checks the effect and its removal end alike there, on a run that stays ("Known limit" above).
 - Test b, `tests/phase3-answer-lock-sim.spec.ts`: in every no-escrow run, every life that goes past Phase 3 first performed
   a lock-lowering action there (an action with a negative `aegisLockDelta`, read from the engine's action counts). Since
   #654 the traced run is `answer0401`: it leaves with `act_epi_intel` and stays in Phase 3 without its lock effect
-  (`answer0401IntelOff`), at both deal parities. The lead spec checks the same invariant on its four runs. Since that
+  (`answer0401IntelOff`), at both deal parities. The lead spec checks the same invariant on its four runs (six from #729 until #732). Since that
   invariant is a necessity check, the same file also asserts the other side: in the no-note idle-7 run, at odd deal parity
   (its clock salt 27159, pinned), lives answer with `act_epi_intel` and no life leaves Phase 3.
 - Test c, shipped GREEDY stays below Phase 4: without notes at idle 7 in the same file; without notes at the normal start
