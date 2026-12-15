@@ -4,7 +4,7 @@
  * configure step under its own limit. Run without root: scratch processes under unique names, a scratch lock file and a
  * scratch configure command, through the script's APT_RELEASE_* variables. The real names, locks and sudo are pinned below.
  */
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -51,6 +51,17 @@ function release(extra: Record<string, string> = {}): Promise<{ status: number |
   });
 }
 const pause = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
+/** Waits until `ready` holds (up to 10 s): a fixed pause after spawn was too short on a loaded CI shard (PR #734, 215bf8d). */
+async function until(ready: () => boolean, what: string): Promise<void> {
+  for (let waited = 0; !ready(); waited += 50) {
+    if (waited > 10_000) throw new Error(`not ready after 10 s: ${what}`);
+    await pause(50);
+  }
+}
+/** Whether a live (non-zombie) process has exactly this name, as the script itself checks. */
+const running = (name: string) => spawnSync('ps', ['-eo', 'stat=,comm='], { encoding: 'utf8' }).stdout
+  .split('\n').some((line) => { const [stat, comm] = line.trim().split(/\s+/); return comm === name && !(stat ?? 'Z').startsWith('Z'); });
+const lockOpen = () => spawnSync('fuser', [lock]).status === 0;
 
 afterEach(() => {
   for (const child of started.splice(0)) child.kill('SIGKILL');
@@ -66,7 +77,7 @@ describe.skipIf(!tools)('apt-release-ci.sh', () => {
 
   it('stops a leftover that obeys TERM, then configures', async () => {
     const apt = leftover(fakeApt ?? '', ['60']);
-    await pause(200);
+    await until(() => running('zzaptget'), 'zzaptget');
     const run = await release();
     expect([run.status, has(configured)], run.out).toEqual([0, true]);
     expect(run.out).toContain('stopping leftover apt and dpkg processes');
@@ -75,8 +86,10 @@ describe.skipIf(!tools)('apt-release-ci.sh', () => {
   }, 20_000);
 
   it('kills a leftover that ignores TERM once the grace period is over', async () => {
-    const dpkg = leftover(fakeDpkg ?? '', ['-c', "trap '' TERM; while :; do sleep 0.2; done"]);
-    await pause(200);
+    // It marks itself ready only once the trap is set, so the TERM cannot arrive first.
+    const trapped = join(dir, 'trapped');
+    const dpkg = leftover(fakeDpkg ?? '', ['-c', `trap '' TERM; touch ${trapped}; while :; do sleep 0.2; done`]);
+    await until(() => has(trapped), 'the TERM trap');
     const run = await release({ APT_RELEASE_GRACE: '1' });
     expect([run.status, has(configured)], run.out).toEqual([0, true]);
     expect(run.out).toContain('still running after 1 s, sending KILL');
@@ -86,7 +99,7 @@ describe.skipIf(!tools)('apt-release-ci.sh', () => {
   it('fails within its bound, without configuring, while another process keeps a lock file open', async () => {
     // A plain sleep holding the lock open on fd 3: not a name the script stops, like an image's own apt updater.
     leftover('bash', ['-c', `exec 3<${lock}; exec sleep 60`]);
-    await pause(300);
+    await until(lockOpen, 'the lock held open');
     const run = await release({ APT_RELEASE_LOCK_WAIT: '2' });
     expect([run.status, has(configured)], run.out).toEqual([1, false]);
     expect(run.out).toContain('locks still held after 2 s');
