@@ -13,6 +13,13 @@ import { BaseSequencer, type TestSpecification } from 'vitest/node';
  */
 export const CHECKS_JOB_SPECS: readonly string[] = ['tests/audio-assets.spec.ts', 'tests/production-export.spec.ts'];
 
+/**
+ * How many `unit (n/N)` jobs CI splits the unit suite across (.github/workflows/ci.yml). Three until #669's fourth shard:
+ * the slowest of three landed on a slow runner in most runs, at a median of about 85% of the job's 15-minute limit.
+ * tests/ci-spec-split.spec.ts fails unless the unit job's name, matrix and `--shard` agree with it.
+ */
+export const UNIT_SHARD_COUNT = 4;
+
 /** Every unit spec; vitest.config.mts narrows it by the run's variables. */
 const ALL_SPECS = 'tests/**/*.spec.ts';
 
@@ -183,8 +190,8 @@ export const PARALLEL_WORKER_SPECS: readonly string[] = [
   'tests/notes-phase4-nofab-sim.spec.ts',
   'tests/notes-phase4-returners-sim.spec.ts',
   'tests/notes-phase4-reckless-sim.spec.ts',
-  // #715: each plays the two ten-hour returns side by side. Sixteen two-worker specs (fourteen after #713), so the shards hold
-  // five, five and six.
+  // #715: each plays the two ten-hour returns side by side. Sixteen two-worker specs (fourteen after #713), so three shards held
+  // five, five and six, and since #669's fourth shard each holds four.
   'tests/note-ghost-margin.spec.ts',
   'tests/sim-repin-guard.spec.ts',
 ];

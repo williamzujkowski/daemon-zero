@@ -1,5 +1,5 @@
 /**
- * Measures what each unit spec costs a CI shard (#669): from the Vitest blob reports the `unit (n/3)` jobs upload, a
+ * Measures what each unit spec costs a CI shard (#669): from the Vitest blob reports the `unit (n/N)` jobs upload, a
  * spec's cost is its collection time plus its run time (tests and hooks), the wall time it holds a shard worker. The
  * median over the runs since the spec last changed goes to tests/shard-measurements.json, which
  * tests/shard-balance.spec.ts checks the shard weights against. docs/TESTING.md ("Test runtime budget") says how to refresh it.
