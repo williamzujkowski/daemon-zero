@@ -13,7 +13,9 @@ import { BaseSequencer, type TestSpecification } from 'vitest/node';
  * moves a file to another shard, never skips one. A new spec that plays full campaigns belongs here, and
  * docs/TESTING.md ("Test runtime budget") says why and how to refresh the measurements. Refreshed on #669 from the table's
  * 17 heads of 2026-12-13/14 (939f67c..a14b7a7): every weight more than 15% and 3 s from its median was set to the median;
- * the figures in the comments below are history, not the current weights.
+ * the figures in the comments below are history, not the current weights. The table was regenerated on #715 from the 23
+ * hosted heads of 2026-12-14 whose blob reports were still kept (a14b7a7..92a84b6), and the weights it called far were set
+ * to its medians.
  */
 export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim-reachable.spec.ts': 215,
@@ -69,19 +71,21 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // main a14b7a7: 60.4 / 67.6 / 78.8 / 99.8, 27.9 / 41.5 / 49.6 / 64.1 and 23.8 / 43.0 / 51.9 / 67.2 s). The table counts only
   // a14b7a7, the squash merge, which its PR heads do not contain (reviewer U2's N1 on #700, 7691370100).
   // ckpt-0409's lead (#705): six ten-hour campaigns each, two at a time. First weighted 75 each from the decoder file; set from
-  // CI run 49306290490 on PR #709's first head, 1a5746e (106.0 and 79.5 s collect + run, one hosted run so far).
-  'tests/notes-0409-sim.spec.ts': 106,
+  // CI run 49306290490 on PR #709's first head, 1a5746e (106.0 and 79.5 s collect + run, one hosted run so far). The first
+  // reweighted on #715 to the table's median over 14 runs (66.4 s); likewise notes-fooled-flight-sim (29.1 s over 23).
+  'tests/notes-0409-sim.spec.ts': 66,
   'tests/notes-0409-noescrow-sim.spec.ts': 80,
   'tests/notes-fooled-sim.spec.ts': 73,
   'tests/notes-fooled-idle-sim.spec.ts': 46,
-  'tests/notes-fooled-flight-sim.spec.ts': 48,
+  'tests/notes-fooled-flight-sim.spec.ts': 29,
   // Eleven ten-hour fleeing campaigns in worker threads, two at a time (#691): 97.9 s collect + run in CI on PR #695's first
   // head, 939f67c (notes-decoder-sim took 100.6 s in the same run; 69 s wall alone on a 2-core container without coverage).
   // Since #702: median 116.2 s over bd31c2c, 1c9260b and a14b7a7 (100.4 / 116.2 / 156.6 s).
   'tests/aegis-flee-sim.spec.ts': 116,
   // The re-pin guard's two reckless 4 h runs in worker threads (#682): 7.8 s in CI on PR #683's head 28b0ab9.
-  // #713 adds the two ten-hour returns: 75.0 s hosted on PR #714's first head (f0b79fc), from 8.5.
-  'tests/sim-repin-guard.spec.ts': 75,
+  // #713 adds the two ten-hour returns: 75.0 s hosted on PR #714's first head (f0b79fc), from 8.5. Since #715 the two returns
+  // play side by side: weighted 45 until hosted runs of that version are measured (the table's 56.6 s is the serial version).
+  'tests/sim-repin-guard.spec.ts': 45,
   // Hosted medians from tests/shard-measurements.json (#669), first listed by the near-limit pass. Most of these spend their
   // time collecting: fixtures built at module level hold the shard worker as long as a test does.
   'tests/ui-fleets.spec.ts': 39,
@@ -108,13 +112,19 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   // and six they took 87.0 s and 43.5 s collect + run in CI on PR #710's first head, 7c2d6a1; four each after #705's S2 and S5
   // took over the 0409 runs: the medians over df5c228 and 14b8f28, 38.3 s (28.0 / 48.5) and 62.3 s (68.2 / 56.4). Unit shards
   // there took 708 / 341 / 725 and 702 / 498 / 407 s; main 0a081f1 took 704 / 370 / 395 s, so the spread is the runners'.
-  'tests/phase3-answer-lead-sim.spec.ts': 38,
-  'tests/phase3-answer-lock-sim.spec.ts': 62,
-  // #713: hosted collect + run on PR #714's first head (f0b79fc, one head): 129.8 / 78.6 / 85.5 / 39.5 s.
-  'tests/notes-phase4-careful-sim.spec.ts': 130,
-  'tests/notes-phase4-nofab-sim.spec.ts': 79,
-  'tests/notes-phase4-returners-sim.spec.ts': 86,
-  'tests/notes-phase4-reckless-sim.spec.ts': 40,
+  // Reweighted on #715 to the table's medians over 8 and 9 heads (61.7 and 34.9 s).
+  'tests/phase3-answer-lead-sim.spec.ts': 62,
+  'tests/phase3-answer-lock-sim.spec.ts': 35,
+  // #713: hosted collect + run on PR #714's first head (f0b79fc, one head): 129.8 / 78.6 / 85.5 / 39.5 s. Reweighted on #715 to
+  // the median of every hosted run of this exact file content (f0b79fc, 0d72c6d, main 92a84b6, and dependabot c14db90 and
+  // 9edc778 on it): careful 129.8 / 74.4 / 60.1 / 62.0 / 73.9, nofab 78.6 / 95.5 / 92.2 / 146.4, returners 85.5 / 148.2 /
+  // 144.2 / 226.8 and reckless 39.5 / 36.9 / 25.3 / 26.5 / 28.5 s (92a84b6's shard 2 left no report). The table counts only
+  // the heads that contain the squash merge, so it has 2-3 runs each. From 0d72c6d on, nofab and returners ran in shard 2,
+  // where Vitest's size order started them 420-620 s in beside other two-worker specs (orderShard below).
+  'tests/notes-phase4-careful-sim.spec.ts': 74,
+  'tests/notes-phase4-nofab-sim.spec.ts': 94,
+  'tests/notes-phase4-returners-sim.spec.ts': 146,
+  'tests/notes-phase4-reckless-sim.spec.ts': 29,
 };
 /** The mean hosted median of every unlisted spec (tests/shard-measurements.json, #669; 1.4 on #505's laptop figures). */
 export const LIGHT_SPEC_SEC = 2.3;
@@ -154,6 +164,9 @@ export const PARALLEL_WORKER_SPECS: readonly string[] = [
   'tests/notes-phase4-nofab-sim.spec.ts',
   'tests/notes-phase4-returners-sim.spec.ts',
   'tests/notes-phase4-reckless-sim.spec.ts',
+  // #715: each plays the two ten-hour returns side by side.
+  'tests/note-ghost-margin.spec.ts',
+  'tests/sim-repin-guard.spec.ts',
 ];
 
 /**
@@ -184,12 +197,52 @@ export function assignShards(paths: readonly string[], count: number, weights: R
   return shard;
 }
 
-/** Vitest's sequencer with the split above; sorting within a shard is Vitest's own. */
+/**
+ * The order a shard's `slots` Vitest workers take its files in (#715): heaviest first, so no heavy spec starts late, and
+ * one `parallel` spec at a time while other heavy specs remain, so two-worker specs do not crowd the cores together. It
+ * plays the weights forward: each free slot takes the next `parallel` spec if none is running, else the heaviest other
+ * file, and a `parallel` spec once nothing else is left. Equal weights keep their input order. Without this, Vitest runs
+ * larger files first when it has no cached timings, as on every CI runner, and the small two-worker spec files went last:
+ * at 92a84b6 three of them started together 420-620 s into shard 2 and the last one ran alone at the end.
+ */
+export function orderShard(paths: readonly string[], slots: number, weights: Readonly<Record<string, number>> = HEAVY_SPEC_SEC,
+  parallel: readonly string[] = PARALLEL_WORKER_SPECS): string[] {
+  const weight = (path: string): number => weights[path] ?? LIGHT_SPEC_SEC;
+  const heaviestFirst = (list: readonly string[]): string[] => [...list].sort((a, b) => weight(b) - weight(a));
+  const waiting = { parallel: heaviestFirst(paths.filter((path) => parallel.includes(path))), other: heaviestFirst(paths.filter((path) => !parallel.includes(path))) };
+  const running: { path: string; ends: number }[] = [];
+  const order: string[] = [];
+  let now = 0;
+  while (waiting.parallel.length + waiting.other.length > 0) {
+    if (running.length >= Math.max(1, slots)) {
+      running.sort((a, b) => a.ends - b.ends);
+      now = running.shift()?.ends ?? now;
+      continue;
+    }
+    const parallelFree = !running.some(({ path }) => parallel.includes(path)) && waiting.parallel.length > 0;
+    const next = (parallelFree || waiting.other.length === 0 ? waiting.parallel : waiting.other).shift() ?? '';
+    order.push(next);
+    running.push({ path: next, ends: now + weight(next) });
+  }
+  return order;
+}
+
+const relativePath = (root: string, file: TestSpecification): string => relative(root, file.moduleId).split('\\').join('/');
+
+/** Vitest's sequencer with the split and the in-shard order above. */
 export class BalancedShardSequencer extends BaseSequencer {
   override shard(files: TestSpecification[]): Promise<TestSpecification[]> {
     const { index, count } = this.ctx.config.shard ?? { index: 1, count: 1 };
-    const paths = files.map((file) => relative(this.ctx.config.root, file.moduleId).split('\\').join('/'));
+    const paths = files.map((file) => relativePath(this.ctx.config.root, file));
     const shards = assignShards(paths, count);
     return Promise.resolve(files.filter((_, at) => shards[at] === index - 1));
+  }
+
+  /** Vitest's own order (larger files first without cached timings) breaks ties among the light files. */
+  override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+    const sorted = await super.sort(files);
+    const paths = sorted.map((file) => relativePath(this.ctx.config.root, file));
+    const rank = new Map(orderShard(paths, this.ctx.config.maxWorkers).map((path, at) => [path, at]));
+    return sorted.map((file, at) => ({ file, rank: rank.get(paths[at] ?? '') ?? at })).sort((a, b) => a.rank - b.rank).map(({ file }) => file);
   }
 }

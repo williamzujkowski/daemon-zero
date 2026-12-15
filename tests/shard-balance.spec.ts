@@ -5,7 +5,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { median, specCosts, summarize, unflatten } from '../scripts/measure-shard-weights';
-import { assignShards, HEAVY_SPEC_SEC, HEAVY_THRESHOLD_SEC, LIGHT_SPEC_SEC, PARALLEL_WORKER_SPECS, weightIsFar } from './shard-balance.mjs';
+import { resolve } from 'node:path';
+import type { TestSpecification, Vitest } from 'vitest/node';
+import { assignShards, BalancedShardSequencer, HEAVY_SPEC_SEC, HEAVY_THRESHOLD_SEC, LIGHT_SPEC_SEC, orderShard, PARALLEL_WORKER_SPECS, weightIsFar } from './shard-balance.mjs';
 import measured from './shard-measurements.json';
 
 const SPECS = readdirSync('tests').filter((file) => file.endsWith('.spec.ts')).map((file) => 'tests/' + file).sort();
@@ -77,6 +79,49 @@ describe('assignShards', () => {
     const side = SPECS.filter((path) => { const text = readFileSync(path, 'utf8'); return text.includes(together) && text.includes(worker); });
     expect(side.length).toBeGreaterThan(0);
     expect(side.filter((path) => !PARALLEL_WORKER_SPECS.includes(path))).toEqual([]);
+  });
+});
+
+/**
+ * The order inside a shard (#715). Without it Vitest runs larger files first when it has no cached timings, as on every CI
+ * runner, and the small two-worker spec files went last: at 92a84b6 three of them started together 420-620 s into shard 2,
+ * the shard took 14m37s on a slow runner and the job hit its 15-minute limit.
+ */
+describe('orderShard', () => {
+  it('queues the heaviest first, with equal weights in the order they arrive', () => {
+    expect(orderShard(['light-big', 'heavy-small', 'light-small'], 3, { 'heavy-small': 10 }, [])).toEqual(['heavy-small', 'light-big', 'light-small']);
+  });
+
+  it('starts a two-worker spec only when no other is running while other files wait, and the rest once nothing else is left', () => {
+    // Heaviest first alone would queue p1, p2, x, y: p1 and p2 together on two slots. Here p2 waits until p1's weight runs out.
+    expect(orderShard(['z', 'y', 'x', 'p2', 'p1'], 2, { p1: 10, p2: 9, x: 8, y: 7, z: 1 }, ['p1', 'p2'])).toEqual(['p1', 'x', 'y', 'p2', 'z']);
+    expect(orderShard(['p2', 'p1'], 3, { p1: 5, p2: 4 }, ['p1', 'p2'])).toEqual(['p1', 'p2']);
+    expect(orderShard(['a', 'b'], 0, { a: 1, b: 2 }, [])).toEqual(['b', 'a']);
+  });
+
+  it('on the real shards, queues every heavy spec that is not two-worker before any light one, and keeps every file', () => {
+    const shards = assignShards(SPECS, 3);
+    for (const shard of [0, 1, 2]) {
+      const mine = SPECS.filter((_, at) => shards[at] === shard);
+      const order = orderShard(mine, 3);
+      expect([...order].sort()).toEqual(mine);
+      const firstLight = order.findIndex((path) => HEAVY_SPEC_SEC[path] === undefined);
+      const lastHeavy = Math.max(...order.map((path, at) => (HEAVY_SPEC_SEC[path] !== undefined && !PARALLEL_WORKER_SPECS.includes(path) ? at : -1)));
+      expect(lastHeavy).toBeLessThan(firstLight);
+    }
+  });
+
+  it('is the order BalancedShardSequencer.sort gives Vitest, which on its own runs the larger file first', async () => {
+    // A heavy small file and a light large one, as a CI runner sees them: no cached results, so Vitest sorts by size.
+    const [heavy, light] = ['tests/sim-repin-guard.spec.ts', 'tests/shard-balance.spec.ts'];
+    const project = { name: '', config: { sequence: { groupOrder: 0 }, isolate: true } };
+    const files = [heavy, light].map((path) => ({ moduleId: resolve(path), project })) as unknown as TestSpecification[];
+    const ctx = { config: { root: resolve('.'), maxWorkers: 3 }, cache: { getTestSpecificationResult: () => undefined } } as unknown as Vitest;
+    expect(HEAVY_SPEC_SEC[light]).toBeUndefined();
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    expect(readFileSync(light, 'utf8').length).toBeGreaterThan(readFileSync(heavy, 'utf8').length);
+    const sorted = await new BalancedShardSequencer(ctx).sort([...files].reverse());
+    expect(sorted.map((file) => file.moduleId)).toEqual([resolve(heavy), resolve(light)]);
   });
 });
 
