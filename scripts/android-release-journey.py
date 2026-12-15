@@ -14,6 +14,8 @@ import xml.etree.ElementTree as ET
 
 import uiautomator2
 
+from android_system_anr import dialog_windows, dismissible_anr
+
 
 PACKAGE = "com.daemonzero.app"
 ACTIVITY = f"{PACKAGE}/.MainActivity"
@@ -21,6 +23,10 @@ BOUNDS = re.compile(r"\[(\d+),(\d+)]\[(\d+),(\d+)]")
 EXECUTE = ("manual-cycle", "[ EXECUTE_CLOCK_CYCLE ] Execute clock cycle")
 FINAL_NODE = "p5_transcendence_singularity"
 FINAL_DRIVER = f"node-{FINAL_NODE}-unlock"
+# A system ANR dialog raised while the emulator settles stays up until answered (#737). The journey answers Wait
+# for a non-app process only, a few times at most; the app's own ANR is never answered and still fails the job.
+ANR_WAIT_ID = "android:id/aerr_wait"
+MAX_SYSTEM_ANRS = 3
 
 
 @dataclass(frozen=True)
@@ -38,6 +44,9 @@ class Journey:
         self.evidence = evidence
         self.device = None
         self.last_xml = ""
+        self.system_anrs: list[dict] = []
+        self.refused_anr = False
+        self.settled: dict | None = None
         self.connect()
 
     def connect(self) -> None:
@@ -78,11 +87,67 @@ class Journey:
                 match = predicate(nodes)
                 if match is not None:
                     return match
+                if ANR_WAIT_ID in self.last_xml:
+                    self.dismiss_system_anr()
             except (ET.ParseError, uiautomator2.exceptions.UiAutomationNotConnectedError) as error:
                 last_error = error
             time.sleep(0.25)
         detail = f"; hierarchy error: {last_error}" if last_error else ""
         raise RuntimeError(f"Timed out waiting for {description}{detail}")
+
+    def dismiss_system_anr(self) -> bool:
+        """Answer Wait on the visible ANR dialog when every ANR window names a non-app process (#737)."""
+        button = next((node for node in ET.fromstring(self.last_xml).iter("node")
+            if node.get("resource-id") == ANR_WAIT_ID and node.get("package") == "android"), None)
+        bounds = BOUNDS.fullmatch(button.get("bounds", "")) if button is not None else None
+        if bounds is None:
+            return False
+        windows = self.adb("shell", "dumpsys", "window", "windows", limit=15).decode(errors="replace")
+        processes = dismissible_anr(windows, PACKAGE)
+        if processes is None:
+            if not self.refused_anr:
+                self.refused_anr = True
+                anr, errors = dialog_windows(windows)
+                print(f"ANR dialog left in place (app or unidentified): anr={anr} errors={errors}", flush=True)
+            return False
+        if len(self.system_anrs) >= MAX_SYSTEM_ANRS:
+            raise RuntimeError(f"System ANR dialog kept returning after {MAX_SYSTEM_ANRS} Wait answers: {processes}")
+        name = f"system-anr-{len(self.system_anrs) + 1}"
+        self.system_anrs.append({"processes": processes, "evidence": name})
+        self.capture(name)
+        left, top, right, bottom = map(int, bounds.groups())
+        self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+        print(f"Answered Wait on a system ANR dialog for {processes} ({name})", flush=True)
+        return True
+
+    def settle(self, timeout: float = 60, quiet: int = 3) -> dict:
+        """Before the first launch, wait for boot to finish and for no ANR window over a few polls."""
+        started = time.monotonic()
+        clean = 0
+        while time.monotonic() - started < timeout:
+            booted = self.adb("shell", "getprop", "sys.boot_completed", limit=10).strip() == b"1"
+            animation = self.adb("shell", "getprop", "init.svc.bootanim", limit=10).strip()
+            windows = self.adb("shell", "dumpsys", "window", "windows", limit=15).decode(errors="replace")
+            anr, errors = dialog_windows(windows)
+            if anr or errors:
+                clean = 0
+                if dismissible_anr(windows, PACKAGE) is None:
+                    # Not ours to answer; the journey meets it and fails exactly as it did before #737.
+                    print(f"Error dialog up before launch left in place: anr={anr} errors={errors}", flush=True)
+                    return {"settled": False, "seconds": round(time.monotonic() - started, 2), "blocked": anr + errors}
+                # The window can be listed a moment before its buttons are drawn; the next poll retries.
+                self.last_xml = self.device.dump_hierarchy(max_depth=40)
+                self.dismiss_system_anr()
+            elif booted and animation in (b"stopped", b""):
+                clean += 1
+                if clean >= quiet:
+                    return {"settled": True, "seconds": round(time.monotonic() - started, 2)}
+            else:
+                clean = 0
+            time.sleep(1)
+        # Readiness was already confirmed by the lane; the journey's own assertions still decide the result.
+        print(f"System did not settle within {timeout:.0f} s; launching anyway", flush=True)
+        return {"settled": False, "seconds": round(time.monotonic() - started, 2)}
 
     @staticmethod
     def matches(node, test_id: str, label: str) -> bool:
@@ -857,6 +922,7 @@ class Journey:
         return {"imported": asdict(imported), "title": title, "restored_title": title}
 
     def run(self) -> dict:
+        self.settled = self.settle()
         self.launch("01-clean-boot")
         baseline = self.export_progress("02-initial-save")
         if (baseline.phase, baseline.iteration, baseline.cycles, baseline.nodes) != (0, 1, 0, ()):
@@ -939,6 +1005,9 @@ def main() -> None:
                 report["capture_error"] = str(capture_error)
         raise
     finally:
+        if journey is not None:
+            report["settle"] = journey.settled
+            report["system_anrs"] = journey.system_anrs
         checkpoint()
 
 

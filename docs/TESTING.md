@@ -2076,6 +2076,32 @@ focus, so the UI Automator dump held only `android` and `com.android.systemui`
 nodes; the emulator had taken 130 s to boot and logged an ANR for
 `com.google.android.gms.persistent`, with no crash or ANR of the app.
 
+The same failure hit main `2a6cbbf` (run 49653553149) on the overlap lane. There
+the dialog read "Process system isn't responding" (system_server), after a 208 s
+boot at `nice 19`. Neither system ANR appears in the events buffer saved after the
+pre-launch `logcat -c`, so both were raised before the app was installed. An ANR
+dialog is not cancelable and stays until it is answered. In the 48 retained runs
+with an emulator log (#737), a system ANR dialog appeared in 1 of 44 sequential
+runs and 1 of 4 overlap runs. Boot took a median 93 s (max 140 s) sequentially and
+124-208 s at `nice 19`.
+
+Since #737 the journey first waits for the system to settle: `sys.boot_completed`
+set, `init.svc.bootanim` stopped, and no ANR window over three 1 s polls, for at
+most 60 s. If the system still has not settled, the journey logs that and goes on.
+`dumpsys window windows` names each ANR window's process
+(`Application Not Responding: <process>`). When every ANR window names a process
+other than `com.daemonzero.app` (or its `:sub` processes), and there is no
+`Application Error` (crash) window, the journey answers **Wait**, before launch or
+whenever a `Journey.wait` hierarchy shows the dialog's buttons. Each answer is
+printed, kept as `system-anr-<n>.png`/`.xml` and listed in `journey.json`
+(`system_anrs`). After three answers a returning dialog fails the job. The app's own
+ANR, an unidentified one or a crash dialog is never answered: the journey times out
+as before, and the unchanged `am_anr`/`am_crash` check fails the job for the app.
+`boot-anr.log` keeps the `am_anr` lines from before the clear, and the step summary
+counts them. `scripts/android_system_anr.py` holds the decision, and
+`tests/android-system-anr.spec.ts` covers it. Its window dumps are synthetic, in
+AOSP's `WindowState` format, because no hosted run has captured one yet.
+
 Measure CodeQL runner duration separately from provider processing. In each
 language job record successful SARIF upload and whether the action observed
 processing completion or timed out. Track the exact-head aggregate check

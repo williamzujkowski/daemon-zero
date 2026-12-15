@@ -283,6 +283,8 @@ phase_started=$(android_clock_ms)
 timeout 15s "$adb" -s "$ANDROID_SERIAL" shell input keyevent 82
 timeout 15s "$adb" -s "$ANDROID_SERIAL" shell getprop ro.build.fingerprint >> "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
 timeout 60s "$adb" -s "$ANDROID_SERIAL" install "$apk" | tee "$ANDROID_EVIDENCE_DIR/adb-install.txt"
+# System ANRs raised while the emulator settled, before the buffers are cleared for the app's own checks (#737).
+timeout 15s "$adb" -s "$ANDROID_SERIAL" logcat -d -b events -v threadtime -s am_anr:I > "$ANDROID_EVIDENCE_DIR/boot-anr.log"
 timeout 15s "$adb" -s "$ANDROID_SERIAL" logcat -b crash -b events -c
 android_timing apk_install "$phase_started"
 phase_started=$(android_clock_ms)
@@ -320,7 +322,7 @@ fi
 read -r apk_digest _ < "$ANDROID_EVIDENCE_DIR/apk.sha256"
 if [[ -f "$ANDROID_EVIDENCE_DIR/journey.json" ]]; then
   report="$(jq -c '{
-    status,
+    status, settle, system_anrs: [(.system_anrs // [])[].processes[]],
     cycles: [.progress.initial.cycles, .progress.after_execute.cycles, .progress.restored.cycles],
     ending: (if .ending then {phase: .ending.imported.phase, title: .ending.title,
       restored_title: .ending.restored_title} else null end)
@@ -331,6 +333,7 @@ fi
 {
   printf '### Android release emulator\n\n'
   printf -- '- Source SHA: `%s`\n- APK SHA-256: `%s`\n- APK size: %s bytes\n' "$ANDROID_SOURCE_SHA" "$apk_digest" "$apk_bytes"
-  printf -- '- App crashes/ANRs: %s\n- Journey: `%s`\n' "$android_faults" "$report"
+  printf -- '- App crashes/ANRs: %s\n- System ANRs before launch: %s\n- Journey: `%s`\n' "$android_faults" \
+    "$(grep -c 'am_anr' "$ANDROID_EVIDENCE_DIR/boot-anr.log" || :)" "$report"
 } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 exit "$journey_status"
