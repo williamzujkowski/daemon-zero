@@ -22,6 +22,7 @@ import { withoutInsurance } from '../src/engine/sim/insuranceComparison';
 import { fleeAtStrike, type FleeTrigger, type Flight } from './aegis-flee-policies';
 import { answerObserver, ORDER_0401, withoutEscrow, type AnswerLife, type AnswerRun, type NoEscrowEdits } from './phase3-answer-policies';
 import { PHASE4_SCENARIOS } from './notes-phase4-scenarios';
+import { salted } from './notes-phase4-policies';
 
 /** Production with the guest's source taken off the kernel log (#460): the kernel-log test's comparison run. */
 function unrouted(raw: RawContent) {
@@ -101,11 +102,12 @@ function idleFirst(policy: SimPolicy, sec: number): SimPolicy {
 /**
  * The notes decoder (#682) or its baseline over `base`, under campaign rules for the sim budget, as the app admits every game:
  * the run's totals and one row per life (tests/notes-decoder-policies.ts). `ratio` sets 0401's lead in a test registry; `idle`
- * idles the first seconds (spec revision 4).
+ * idles the first seconds (spec revision 4). `salt` presets the deal salt, only for the report-only rows of `pnpm sim:parity`
+ * (#729); no spec sets it.
  */
 function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: { ratio?: number; idle?: number; fooled?: FooledRule; flee?: FleeTrigger; fleeOnlyIfShown?: boolean;
   /** #705: the 0409-first rule, 0409's lead effect removed, and no insuring nodes. */
-  order?: '0409'; lead0409?: 'removed'; insurance?: false } = {}) {
+  order?: '0409'; lead0409?: 'removed'; insurance?: false; salt?: number } = {}) {
   const record: DecoderRecord = { lives: [] }, flights: Flight[] = [];
   const reg = options.ratio !== undefined ? withLeadRatio(options.ratio)
     : options.lead0409 !== undefined || options.insurance !== undefined ? registry0409(options.lead0409 === 'removed', options.insurance !== false) : CONTENT;
@@ -119,7 +121,7 @@ function decoderRun(id: 'STEALTH_RETURN' | 'GREEDY', decode: boolean, options: {
   const observed = options.order === '0409' ? notesDecoder0409(base, record, options.fooled)
     : options.fooled !== undefined ? notesFooled(base, record, options.fooled) : (decode ? notesDecoder : notesBaseline)(base, record);
   const policy = inCampaign(options.idle === undefined ? observed : idleFirst(observed, options.idle));
-  const report = runPolicySim(reg, policy, { maxSimSec: SIM_BUDGET_SEC });
+  const report = runPolicySim(reg, policy, options.salt === undefined ? { maxSimSec: SIM_BUDGET_SEC } : { maxSimSec: SIM_BUDGET_SEC, initialState: salted(reg, options.salt) });
   return { policy: id, decode, wipes: report.wipes, simSeconds: report.simSeconds, finalPhase: report.finalPhase, ending: report.ending, lives: record.lives,
     salt: report.finalState.campaign.observation.salt, ...(options.fooled === undefined ? {} : { fooled: options.fooled }),
     voluntaryWipes: report.finalState.legacy.voluntaryWipes, ...(options.flee === undefined ? {} : { flights }) };
@@ -153,6 +155,10 @@ function answerRun(options: { escrow: boolean; edits?: NoEscrowEdits; order?: re
 }
 const noEscrow = (order: readonly string[] | undefined, idle: number, edits: NoEscrowEdits = {}) => () =>
   answerRun({ escrow: false, edits, idle, ...(order === undefined ? {} : { order }) });
+
+/** #705's no-escrow 0409 decoder with the deal salt preset, lead on or its effect removed: report-only rows of `pnpm sim:parity` (#729). */
+export const decoder0409NoEscrowAt = (salt: number, removed: boolean) =>
+  decoderRun('GREEDY', true, { order: '0409', insurance: false, salt, ...(removed ? { lead0409: 'removed' as const } : {}) });
 
 const T10 = { kind: 'seconds', sec: 10 } as const, T30 = { kind: 'seconds', sec: 30 } as const, CRITICAL = { kind: 'critical' } as const;
 
