@@ -51,9 +51,41 @@ jobs:
       - name: Install frozen dependencies
         run: make setup
 
+      # Gradle's downloads (#669, maintainer decision 7762570939): the dependency cache (modules-2) and the wrapper's
+      # distribution zip, never task outputs. The key rotates each ISO week (a TTL of about 7 days) and hashes what
+      # decides the downloads: the lockfile (React Native's and Expo's Gradle builds come from node_modules), the app
+      # config, the release scripts that pin the Expo template and Gradle, and the init scripts. Restore keys stay in
+      # the same week. Every run restores; only a green push to main saves (below), so a pull request cannot write it.
+      - name: Gradle download cache week
+        id: gradle-cache
+        run: printf 'week=%s\n' "$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Gradle downloads
+        id: gradle-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.cache/daemon-gradle-wrapper
+          key: gradle-downloads-${{ runner.os }}-${{ steps.gradle-cache.outputs.week }}-${{ hashFiles('pnpm-lock.yaml', 'app.json', 'app.config.ts', 'scripts/android-release-ci.sh', 'scripts/build-android-release.sh', 'scripts/android-gradle-cache.sh', 'scripts/android-*.gradle') }}
+          restore-keys: |
+            gradle-downloads-${{ runner.os }}-${{ steps.gradle-cache.outputs.week }}-
+
       - name: Build, install and test a standalone release APK
         timeout-minutes: 36
+        env:
+          ANDROID_GRADLE_CACHE: ${{ steps.gradle-restore.outputs.cache-matched-key }}
         run: bash scripts/android-release-ci.sh
+
+      # Only after the build, install and journey passed, only on a push to main, and only when no cache has this key.
+      - name: Save Gradle downloads
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.gradle-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.cache/daemon-gradle-wrapper
+          key: ${{ steps.gradle-restore.outputs.cache-primary-key }}
 
       - name: Start evidence upload timer
         if: ${{ always() }}

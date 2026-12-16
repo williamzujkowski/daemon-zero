@@ -4,6 +4,7 @@ set -euo pipefail
 source scripts/android-emulator-shutdown.sh
 source scripts/android-ci-timing.sh
 source scripts/android-build-retry.sh
+source scripts/android-gradle-cache.sh
 : "${RUNNER_TEMP:?Run on a fresh hosted runner}"
 : "${ANDROID_HOME:?Runner Android SDK location is required}"
 : "${ANDROID_EVIDENCE_DIR:?Evidence directory is required}"
@@ -151,6 +152,12 @@ printf '\nexpo_template=%s\nexpo_template_sha256=%s\ngradle=%s\ngradle_sha256=%s
 
 android_timing expo_template "$phase_started"
 phase_started=$(android_clock_ms)
+# The download cache (#669) is restored by the workflow before this step; ANDROID_GRADLE_CACHE names the key it matched.
+gradle_distribution="$(android_gradle_seed_wrapper "$DAEMON_ANDROID_GRADLE_VERSION" "$DAEMON_ANDROID_GRADLE_SHA256")"
+printf 'gradle_download_cache=%s\ngradle_distribution=%s\n' "${ANDROID_GRADLE_CACHE:-none}" "$gradle_distribution" \
+  >> "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
+android_timing gradle_distribution "$phase_started"
+phase_started=$(android_clock_ms)
 
 # The disposable credential reaches only this build. Nothing with private output is uploaded directly.
 signing_password="$(openssl rand -hex 24)"
@@ -189,6 +196,8 @@ if (( build_status != 0 )) && android_plugin_portal_flake "$scratch/build.privat
 fi
 if (( build_status != 0 )); then exit "$build_status"; fi
 android_timing native_build "$phase_started"
+# Gradle has exited (--no-daemon), so the cache a `main` run saves after this step holds downloads only.
+android_gradle_cache_trim "$DAEMON_ANDROID_GRADLE_VERSION"
 phase_started=$(android_clock_ms)
 
 apk="$ANDROID_EVIDENCE_DIR/daemon-zero-test-release.apk"

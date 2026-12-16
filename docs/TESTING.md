@@ -1417,7 +1417,10 @@ and `make e2e-pages`; these browser suites are separate from
   checks for each shard's `blob-<n>-4.json`, names every shard whose report is missing and then fails (#740, #744);
 - `e2e (1/4)` to `e2e (4/4)`: `make e2e` split with Playwright's `--shard`;
 - `pages (1/3)` to `pages (3/3)`: `make e2e-pages` split the same way; the first uploads the export for deployment.
-The Playwright browser download is cached, keyed on the lockfile. `playwright install --with-deps` still fetches the system
+The Playwright browser download is cached, keyed on the lockfile. Over the last 60 completed `ci` runs to 2026-12-16 (420
+e2e and pages jobs, #669), a hit took a median of 4 s to restore plus 15 s to install. A miss (7 runs, 49 jobs) took 24 s to
+install plus 2 s to save, so a hit saves about 7 s per browser job. These jobs are not on the critical path, so a key on the
+Playwright version and a `main`-only save would gain under a second per job on average. It was left as it is. `playwright install --with-deps` still fetches the system
 libraries with apt; it runs through `scripts/retry-with-timeout.sh`, 180 s per attempt and one retry, because one apt download took 647 s on main 8c3e515 against a median of 17 s and a next worst of
 89 s over 280 installs (#669). The command, browser and version are unchanged. Playwright runs apt-get as root through
 sudo, which the timeout (running as the runner user) cannot signal, so before the retry `scripts/apt-release-ci.sh` stops
@@ -2057,7 +2060,8 @@ bootstrap. The APK job pins Expo's SDK 58 native template from npm, verifies the
 generated wrapper against that archive, and enforces Gradle's published checksum
 for the 9.4.1 binary distribution. SDK packages come from Google's official SDK
 manager. Their installed revisions are recorded with the build, and the job
-uses no SDK or Gradle cache. The artifact expires after one day.
+uses no SDK cache. Gradle's downloads are cached, written only by `main` (see
+"Gradle download cache" below). The artifact expires after one day.
 
 The native build is retried once, and only for one known transient failure: Gradle
 not resolving the `org.gradle.toolchains.foojay-resolver-convention` plugin while the
@@ -2095,12 +2099,73 @@ and 120 s, probing after each wait, and stops at the first ready round, writing
 `plugin_portal_ready=<n>`, or `plugin_portal_ready=no` after the last one. That is at
 most 345 s of sleep, plus at most 10 s per request. The step's 36-minute timeout is
 unchanged. The retry follows either way. If a repository keeps failing past the
-back-off, the retry fails as before, and the probe lines name the repository. There
-is still no Gradle dependency cache. `tests/android-build-retry.spec.ts` checks the
+back-off, the retry fails as before, and the probe lines name the repository. Since
+the plugin is routed to the portal alone (below), Gradle 9.4.1 lists the init script's
+portal first, then the settings file's three repositories, its portal renamed
+`Gradle Central Plugin Repository2`, though it asks none of them for this plugin; the
+repository list therefore ends at the first portal, and the probe asks the portal
+alone. `tests/android-build-retry.spec.ts` checks the
 matcher against the redacted log of run 49566192713 and variants that must not match.
 With stub `curl` and `sleep`, it checks the repository list, the probe order and its
 stop rule, and the schedule. It also checks that only the retry passes
 `--refresh-dependencies` to Gradle.
+
+**The foojay plugin from the plugin portal only (#749, maintainer decision 7762570939 on
+#669).** `scripts/android-plugin-repositories.gradle` is an init script that
+`scripts/build-android-release.sh` passes to every Gradle run, the retry included. Its
+`beforeSettings` adds the plugin portal to the plugin repositories of a build whose
+settings file requests `org.gradle.toolchains.foojay-resolver-convention`, as
+`exclusiveContent` for the plugin marker's group and the `org.gradle.toolchains:foojay-resolver`
+module it points to. Gradle then asks only the portal for those two, so a 429 or 5xx
+from Maven Central cannot fail the settings evaluation. Other builds are left alone. A build with no plugin
+repositories of its own, like the generated `android/` root, gets the portal by default, and adding any
+repository would end that default. Measured locally with Gradle 9.4.1 (agent container,
+not a runner), on a composite whose included build has React Native's settings file:
+- without the init script, Maven Central answered 429 for `foojay-resolver-1.0.0.pom`, and the build failed with
+  `Could not resolve org.gradle.toolchains:foojay-resolver:1.0.0`, a second form of this failure that the retry's
+  matcher does not recognise;
+- with it, the build passed, and every foojay request went to `plugins.gradle.org`;
+- without the settings-file check, the root build's own portal plugin was "not found".
+The #750 retry stays as a backstop for the portal itself failing.
+
+**Gradle download cache (#669).** The release job restores Gradle's downloads before
+the build step: `~/.gradle/caches/modules-2` (the downloaded artifacts and their metadata)
+and the wrapper's distribution zip, kept in `~/.cache/daemon-gradle-wrapper`. Task outputs,
+transforms and the build cache are not cached. Only `actions/cache/restore` and
+`actions/cache/save` are used, at the commit the repository already pins for
+`actions/cache` (v6.1.0, checked against the upstream tag). Every run restores; the save
+step runs only on a `push` to `main`, only after the build, install and journey step
+succeeded, and only when no cache already has the exact key. A pull request can read
+`main`'s cache but never writes one; GitHub would scope such a cache to the pull request
+anyway.
+- **Key:** `gradle-downloads-<os>-<ISO week>-<hash>`. The hash covers `pnpm-lock.yaml`
+  (React Native's and Expo's Gradle builds come from `node_modules`), `app.json`,
+  `app.config.ts`, the release scripts that pin the Expo template and Gradle, the cache
+  helper and the init scripts. The restore key is the same prefix up to the week, so no
+  cache lives past its ISO week: a TTL of about seven days, and GitHub evicts unused caches
+  after seven days.
+- **Checksums stay as they were.** The Gradle wrapper deletes its downloaded zip after
+  unpacking, and an unpacked distribution is not checked again. So the lane keeps the
+  zip itself: `scripts/android-gradle-cache.sh` checks the cached zip against the pinned
+  SHA-256, downloads it again if it does not match, and places it where the wrapper looks
+  (`wrapper/dists/gradle-<version>-bin/<base-36 MD5 of the URL>/`). The wrapper then checks
+  it against `distributionSha256Sum` before unpacking it, just as it checks its own download.
+  Locally, with the template's wrapper, an altered zip in that place failed with
+  "Verification of Gradle distribution failed!".
+  The generated project has no dependency-verification metadata, so the cache leaves
+  Gradle's own checks as they were.
+- **Evidence:** `build-metadata.txt` records `gradle_download_cache=<matched key or none>` and
+  `gradle_distribution=cache|download`. `timings.tsv` has a `gradle_distribution` row.
+  After a successful build the lane removes Gradle's `modules-2.lock` and `gc.properties`
+  and any other version's zip, so a save holds downloads only.
+- **Tests:** `tests/android-gradle-cache.spec.ts` checks the helper with a stub `curl`.
+  `tests/ci-spec-split.spec.ts` ("the download caches") reads every workflow `ci.yml` runs
+  and requires each `actions/cache/save` step to have a condition this spec can evaluate
+  (`a == 'x' && b != 'y'`, nothing else). That condition must be true only for a push to
+  `main` without an exact hit. The step must also save the restore step's primary key and
+  paths, after the step it serves. No combined `actions/cache` step may hold a Gradle path.
+  Dropping the push test, adding `|| github.event_name == 'pull_request'`, using the
+  combined action or loosening the ref test each fail it.
 
 [Expo native template](https://registry.npmjs.org/expo-template-bare-minimum/58.0.36) ·
 [Gradle binary distribution checksum](https://services.gradle.org/distributions/gradle-9.4.1-bin.zip.sha256) ·
