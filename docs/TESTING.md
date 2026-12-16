@@ -266,7 +266,9 @@ not the current suite size.
     writes.
   - `tests/app-web-update.spec.ts` covers the update helper with injected browser objects.
   - `tests/ui-newer-save.spec.ts` and `tests/ui-newer-save-native.spec.ts` render the screen on the web and with
-    the platform forced to Android.
+    the platform forced to Android. The Android render also models hardware Back (#747): with no handler on the
+    screen it reaches `BackHandler.exitApp` and writes nothing, and with the confirmation open it is the Modal's
+    `onRequestClose`, which acts as CANCEL. It is a model of React Native's routing, not a device run.
 - **Browser tests.**
   - `tests/e2e/newer-save.e2e.ts`:
     - E1 holds the save through 6 s of live time and a reload.
