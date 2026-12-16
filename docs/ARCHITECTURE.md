@@ -59,6 +59,67 @@ read failure preserves the original slot and disables autosave for that session,
 with a visible notice. Write failures are reported and retried; a successful
 retry clears only the write-error notice, preserving corruption-recovery notices.
 
+**A save from a newer build (#736).** Such a save is never "damaged" and is never written over without the
+player's confirmation. The rules are the maintainer decision on #736, spec revision 4 as amended by revision 5
+(D1-D11) and D12.
+
+- **Classification.**
+  - The engine throws `SaveVersionError` (a `SaveError` carrying `saveVersion` and `buildVersion`) from `migrate`
+    for a safe-integer `schemaVersion` above `SCHEMA_VERSION`.
+  - `admitChannel` throws it for an unknown channel marker that comes with such a version.
+  - A `preview` save stays `SaveChannelError`.
+  - The app also treats a parsed envelope whose `version` is a safe integer above 2 as newer; for such a save
+    `saveVersion` is the envelope's own version.
+  - Still damaged, as before:
+    - a missing, non-integer, below-1 or unsafe version;
+    - a bare `{"schemaVersion":46}`, because the envelope schema rejects it before any version is read;
+    - an envelope over 2.1 M characters (a known limit).
+  - A crafted save that only claims a newer version is held as newer. The escape below means it can never lock
+    the player out.
+- **Hold.**
+  - `load()` returns `{ kind: 'newer', raw, saveVersion }` and writes nothing: no backup, no live write.
+  - `GameRuntime` keeps `raw` privately. Only `{ saveVersion }` goes into the store, and `raw` never reaches a
+    log, an error or the store.
+  - It sets `newerSave` and leaves `ready` false.
+  - While a save is held, `resume`, `suspend`, `setPaused`, `dispatch` and `checkpoint` start no timer and write
+    nothing, so no game-save key is written while the screen is up.
+  - `TerminalScreen` renders `NewerSaveScreen` instead of the terminal, with no soundtrack and no voice. The web
+    boot shell hands off to it as it does to a restored game.
+- **Escape.**
+  - `GameRuntime.replaceNewerSave()` re-reads `SAVE_KEY`.
+  - If the slot is not byte-identical to `raw`, or cannot be read, it refuses and writes nothing.
+  - Otherwise it initializes a fresh run with no catch-up. That run's first checkpoint is the only write.
+  - No backup is kept, by the decision on #736.
+  - Another running copy of the game can still write over the slot after the escape; that race is #745.
+- **Import.** A save code from a newer build is refused with "This save code is from a newer version of the game.
+  Update the game to load it. Your run is unchanged."
+- **Reload to the latest build (web only).** `src/app/webUpdate.ts` takes the browser objects as arguments
+  (`webUpdateBrowser.ts` binds them).
+  1. **Probe.** It fetches `./?fresh=1` with `cache: 'reload'` and `redirect: 'error'`. The worker never answers
+     `?fresh=1`. The response is usable only if all of these hold:
+     - it is OK, not redirected, and `text/html`;
+     - it contains `<script data-daemon-offline>`;
+     - it names at least one same-origin `_expo/static/` file matching the content-hash rule
+       (`-[\da-f]{16,}\.(css|js)$`).
+     Anything else is "unreachable", and nothing is cleared.
+  2. **Compare.** A newer build exists only if the usable shell names a hashed file that the running document's
+     `script[src]` and `link[href]` do not. Both sides are resolved to absolute URLs. No cache is read for this
+     decision.
+  3. **Clear and reload.**
+     - It unregisters only the registrations whose `scope` equals `new URL('./', baseURI)`; parent and sibling
+       scopes are left alone.
+     - It deletes only cache keys starting with `daemon-zero-offline:` + `encodeURIComponent(scope)` + `:`.
+     - It records `sessionStorage['daemon-zero.update-attempt']`, which holds a number only.
+     - It navigates with `location.replace(scope + '?fresh=1')`.
+  4. **After the reload.** The boot handoff strips `fresh` from the address. When a save opens, it clears the
+     attempt flag.
+  - **The bootstrap marker (N6).** The probe depends on the offline bootstrap marker that
+    `scripts/prepare-web-offline.ts` writes. A deployment without it reads as "unreachable": for example, a
+    retirement worker, or a build that skips that script. That is the safe direction, because nothing is
+    cleared. A change to the marker or to the content-hash rule must change both files.
+- **Releases.** See RELEASE.md, "Saves from a newer build", for the release rules this depends on. Save codes stay
+  base64 of the serialized game, so future builds keep importing them.
+
 Backgrounding samples the remaining foreground delta, saves, and stops the
 interval. Foregrounding passes the wall-clock gap to engine `advance` exactly
 once and establishes a fresh monotonic baseline. Startup does the same using
@@ -157,7 +218,7 @@ Public API is `src/engine/index.ts`.
 | `systems/cacheRestore.ts` | `reinstallCachedLevels`, first in `TICK_PIPELINE` (#498): a stashed level comes back free, through `transactions.reinstallLevels`, on the first tick its track's requirements hold. |
 | `saveInsurance.ts` | The v23 migration step and `reconcileCachedLevels` (a stash names a track content still has, and fits it). |
 | `saveCycles.ts` | The v25 migration step (#526): a guest save's compute balance and cached rate, and the pilot's batch progress in any phase, move into counted cycles by frozen ratios, with one log line. |
-| `save.ts`, `base64.ts` | Serialize, check the content channel, migrate, validate, reconcile, paste codes. |
+| `save.ts`, `base64.ts` | Serialize, check the content channel, migrate, validate, reconcile, paste codes. `SaveVersionError` marks a save from a newer build (#736). |
 | `sim/` | Bot, headless simulation, pacing gates. |
 
 ### State and purity

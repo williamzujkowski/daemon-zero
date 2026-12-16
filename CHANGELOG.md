@@ -17,6 +17,13 @@ On `main` and deployed to GitHub Pages; not yet in a versioned build (the latest
   them once, on its first load, keeping what it can prove (ARCHITECTURE.md, "Legacy migration
   limits"); a finished run stays finished.
 
+### Fixed
+
+- A save from a newer version of the game is no longer called damaged and written over (#736). The game stops on
+  "SAVE FROM A NEWER VERSION" and changes nothing. On the web, `[ UPDATE ]` loads the latest version, past the
+  offline copy. A confirmed "Start a new run" is the one way past it, and it erases that save. Importing a save
+  code from a newer version now says it needs an update.
+
 ### Changed
 
 - One content composition: the route is an add-only content pack in `src/content/data/`; the

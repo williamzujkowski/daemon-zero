@@ -176,6 +176,65 @@ Cancel/back preserves progress. Success closes the save menu and persists the
 initial state through the normal runtime checkpoint path. As with save transfer,
 finish an active mandatory dilemma before opening this menu.
 
+## A save from a newer version (#736)
+
+The approved design is spec revision 4, as amended by revision 5 (D1-D11) and D12. Its records are on #736.
+
+**When it shows.** When the stored save comes from a newer build, `NewerSaveScreen` replaces the terminal. It has
+one `main` landmark and no MENU, game audio or other control.
+
+**Order.**
+1. The level-1 heading "SAVE FROM A NEWER VERSION" (`newer-save-title`, focused on mount).
+2. The body text (`newer-save-body`). The web text ends with "If the game is open in other tabs, close them
+   first."; the Android text says to install the latest version of the app.
+3. **Web only:** `[ UPDATE ]` (`newer-save-reload`), named "Update to the latest version". D12 replaced
+   `[ RELOAD TO UPDATE ]`, which wrapped to two lines at 200% text.
+4. The status line (`newer-save-status`).
+5. The lead line (`newer-save-escape-lead`): "Cannot update? Start a new run instead. This erases the newer save."
+6. `[ START A NEW RUN ]` (`newer-save-reset`), named "Start a new run: erases the newer save".
+
+**The status line.**
+- It sits below the primary, so the primary never moves.
+- While checking it says "Checking for the latest version…". The primary is `aria-disabled`, stays focusable,
+  keeps its name and ignores presses.
+- A result (unreachable, newest available, or still older after a reload) and a refused escape are not
+  live-region announcements. The status takes `tabIndex -1` and focus, which also scrolls it into view, so it is
+  read once.
+- "Still older" at mount leaves focus on the heading.
+
+**The escape.**
+- It follows "Destructive actions": a confirmation titled "START A NEW RUN" (`newer-save-reset-dialog`) with its
+  title focused, then the no-undo line `newer-save-reset-no-undo` ("This cannot be undone: nothing can restore
+  the newer save.").
+- CANCEL ("Cancel Start a new run") comes before the red CONFIRM ("Confirm Start a new run").
+- CANCEL, Escape or Android Back return focus to the escape.
+- On the screen itself, Back leaves the app.
+
+**Layout gates.** `tests/e2e/newer-save.e2e.ts` checks these at 390x844 and 360x640, at 100% and 200% text.
+**Visible** means inside the first view; **reachable** means it can be scrolled into view.
+
+| Element | 100% (both sizes) | 390x844, 200% | 360x640, 200% |
+|---|---|---|---|
+| Heading, body, `[ UPDATE ]` | visible | visible | visible |
+| `[ START A NEW RUN ]` | visible | reachable (D12) | reachable |
+| Confirmation CANCEL | visible | visible | reachable |
+| Confirmation CONFIRM | visible | reachable (D12) | reachable |
+
+Measured on the production export in headless Chrome with D12's one-line caption. At 360x640 200% the primary is at
+572-638 in a 640 px view. If that margin ever fails, the web body's last sentence moves to just under the button.
+The primary is never made reachable (ZZ1's condition on D12).
+
+In every state:
+- the primary's top stays fixed to within 1 px;
+- a result's status is focused and in view (its top, and all of it when it fits);
+- axe reports no WCAG A/AA or best-practice violations;
+- targets are at least 44 px;
+- there is no sideways scroll;
+- accessible names begin with the visible words.
+
+**Android.** There is no primary. `tests/ui-newer-save-native.spec.ts` renders the screen with the platform forced
+native.
+
 ## Story acknowledgement (#545)
 
 The phase boundary notice and the committed dilemma's exact outcome copy pause the simulated clock until Continue.
