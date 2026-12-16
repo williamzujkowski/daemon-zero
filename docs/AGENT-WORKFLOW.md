@@ -92,7 +92,9 @@ into that directory, and every other agent's runs break when it is deleted.
   `rm <dir>/node_modules` (the link only), then `pnpm install --frozen-lockfile` there,
   with pnpm's store and caches under your own `/tmp` path if the home store is shared.
 - **In a linked copy, call tools directly**: `node_modules/.bin/vitest`,
-  `node_modules/.bin/tsc`, `node_modules/.bin/eslint`, with their caches under `/tmp`.
+  `node_modules/.bin/tsc`, `node_modules/.bin/eslint`, with their caches under `/tmp`:
+  vitest `--no-cache --fsModuleCache=false` (or `--fsModuleCachePath=/tmp/<you>-vitest`;
+  `--no-cache` alone still writes `node_modules/.vitest-cache` through the link).
 - **If the shared links look wrong** (`ls -l node_modules/.bin/vitest` points into a
   `/tmp` copy or a worktree), stop and report it to whoever owns the install. Do not
   repair it from your copy.

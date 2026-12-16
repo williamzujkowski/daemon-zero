@@ -41,7 +41,9 @@ gh api $R/tarball/<head-sha> > ../<you>-pr<n>.tar.gz && tar xzf ../<you>-pr<n>.t
   (docs/AGENT-WORKFLOW.md, "The shared node_modules hazard").
 - Call tools directly: `node_modules/.bin/vitest run --coverage.enabled=false <specs>`,
   `node_modules/.bin/tsc --noEmit -p .`, `node_modules/.bin/eslint --max-warnings=0 <files>`;
-  keep caches under `/tmp` (for example vitest's `--no-cache`).
+  keep caches out of the linked install: vitest `--no-cache --fsModuleCache=false` (or
+  `--fsModuleCachePath=/tmp/<you>-vitest`; `--no-cache` alone still writes
+  `node_modules/.vitest-cache` through the link).
 - Fetch the base too when you need to compare behaviour (`tarball/<base-sha>`).
 - No git in the copy; no pushes; change nothing on GitHub except your record.
 
