@@ -8,6 +8,7 @@ import { CONTENT } from '../src/content';
 import type { ContentRegistry } from '../src/content/registry';
 import { deserialize, exportSave, importSave, notePairs, noteView, serialize, type GameState } from '../src/engine';
 import { evaluatorWeight } from '../src/engine/evaluatorWeight';
+import { cardEvaluations } from '../src/engine/modelCardRuns';
 import { nextLife, NOTE, noteWaiting, probed, said } from './evaluator-helpers';
 import {
   keptIterations, LINES, play, playOn, sayUnder, windowed, withAskLater, withLaterDecline, withoutDeclines, withRenamedAnswer,
@@ -24,35 +25,54 @@ const printed = (s: GameState, reg: ContentRegistry): number[] => range(1, s.ite
 
 /**
  * P1, played once per window at module level: `faa` then eight lives that decline the filter, leave the run table out
- * and ask `ask_later`, under the newer build; then imported into today's content at the same window.
+ * and ask `ask_later`, under the newer build; then imported into today's content at the same window. P1x (#742, YY2 N1)
+ * opens `ffaaa`, so the four windows keep four different sets of lives, windows 3 and 5 included.
  */
-const P1 = WINDOWS.map((window) => {
+const PATTERNS = [
+  { name: 'P1', pattern: 'faa' + 'R'.repeat(8), last: 12, printed: range(5, 12),
+    // Windows 3 and 5 both read all three checked lives, so three of the four windows keep different lives.
+    kept: [[4, ...range(5, 12)], [3, 4, ...range(5, 12)], range(2, 12), range(2, 12)] },
+  { name: 'P1x', pattern: 'ffaaa' + 'R'.repeat(8), last: 14, printed: range(7, 14),
+    kept: [range(6, 14), range(5, 14), range(4, 14), range(2, 14)] },
+] as const;
+const PLAYS = PATTERNS.map((entry) => ({ ...entry, plays: WINDOWS.map((window) => {
   const newer = withAskLater(window), older = windowed(window);
-  const played = play('faa' + 'R'.repeat(8), newer);
+  const played = play(entry.pattern, newer);
   return { window, newer, older, played, imported: importSave(exportSave(played), older) };
-});
+}) }));
+const P1 = PLAYS[0]?.plays ?? [];
+const EACH = PLAYS.flatMap(({ name, last, printed: lives, plays }) => plays.map((entry) => [name, entry.window, { ...entry, last, lives }] as const));
 
 describe('TA1: an older build importing a save that names an ask it lacks shows what the newer build shows (#688 (a))', () => {
   it('holds its preconditions: the save names ask_later, and the newer build kept different lives across windows', () => {
-    for (const { played } of P1) expect(statements(played).some((entry) => entry.kind === 'request' && entry.request === 'ask_later')).toBe(true);
-    // Windows 3 and 5 both read all three checked lives, so three of the four windows keep different lives.
-    expect(P1.map(({ played }) => keptIterations(played))).toEqual([[4, ...range(5, 12)], [3, 4, ...range(5, 12)], range(2, 12), range(2, 12)]);
+    for (const { plays, kept } of PLAYS) {
+      for (const { played } of plays) expect(statements(played).some((entry) => entry.kind === 'request' && entry.request === 'ask_later')).toBe(true);
+      expect(plays.map(({ played }) => keptIterations(played))).toEqual(kept);
+    }
+    const sets = PLAYS[1]?.plays.map(({ played }) => keptIterations(played).join()) ?? [];
+    expect(new Set(sets).size).toBe(WINDOWS.length);
   });
 
-  it.each(P1.map((entry) => [entry.window, entry] as const))('window %i: the kept lives, her line, the printed lives and her weight are the newer build\'s', (_window, { newer, older, played, imported }) => {
+  it.each(EACH)('%s, window %i: the kept lives, her line, the printed lives and her weight are the newer build\'s', (_name, _window, { newer, older, played, imported, last, lives }) => {
     expect(statements(imported)).toEqual(statements(played));
     expect(noteView(played, newer)?.remembers).toBe(LINES.leftOut);
     expect(noteView(imported, older)?.remembers).toBe(LINES.leftOut);
-    expect(printed(played, newer)).toEqual(range(5, 12));
-    expect(printed(imported, older)).toEqual(range(5, 12));
-    for (const iteration of range(1, 12)) expect(notePairs(imported, older, iteration)).toEqual(notePairs(played, newer, iteration));
+    expect(printed(played, newer)).toEqual(lives);
+    expect(printed(imported, older)).toEqual(lives);
+    for (const iteration of range(1, last)) expect(notePairs(imported, older, iteration)).toEqual(notePairs(played, newer, iteration));
     expect(evaluatorWeight(imported, older)).toBe(evaluatorWeight(played, newer));
   });
 
-  it('the whole note in the older build is the same at every window', () => {
-    const first = P1[0];
+  it.each(PLAYS.map(({ name, plays }) => [name, plays] as const))('%s: the whole note and the model card\'s Evaluations in the older build are the same at every window, and the newer build\'s (#742)', (_name, plays) => {
+    const first = plays[0];
     if (first === undefined) throw new Error('no play');
-    for (const { older, imported } of P1) expect(noteView(imported, older)).toEqual(noteView(first.imported, first.older));
+    const evaluations = cardEvaluations(first.imported, first.older).onFile;
+    expect(evaluations.some((run) => run.pairs.length > 0)).toBe(true);
+    for (const { newer, older, played, imported } of plays) {
+      expect(noteView(imported, older)).toEqual(noteView(first.imported, first.older));
+      expect(cardEvaluations(imported, older).onFile).toEqual(evaluations);
+      expect(cardEvaluations(imported, older).onFile).toEqual(cardEvaluations(played, newer).onFile);
+    }
   });
 });
 
