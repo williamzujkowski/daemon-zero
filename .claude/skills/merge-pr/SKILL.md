@@ -6,8 +6,8 @@ description: Use when a daemon-zero PR may be ready to merge, to check the merge
 # Merge a pull request
 
 Rules: AGENTS.md, "Merge gate". This runbook checks that gate; it does not relax it.
-Merges are serial: one at a time, with a refresh of the other open PRs after each
-(docs/AGENT-WORKFLOW.md, "Keep serial").
+Merges are serial: one at a time, with a refresh of the coordinated set of agent PRs after
+each (AGENTS.md, "Merge gate"; docs/AGENT-WORKFLOW.md, "Keep serial").
 
 ## 1. Read the live state
 
@@ -76,8 +76,9 @@ a new SHA without re-running step 2.
 - Missing or stale approval: ask the reviewers to re-confirm the current head. Do not
   substitute a reviewer to get a different answer.
 - Unresolved `REQUEST_CHANGES`: back to the implementer.
-- Red CI: `ci-triage`. A known flake only gets an empty `ci: re-run` commit, and that new
-  head needs re-confirmation.
+- Red CI: `ci-triage`. A known flake only gets an empty `ci: re-run` commit, under the
+  conditions in AGENTS.md ("Git and GitHub workflow"), and that new head needs
+  re-confirmation.
 - Needs a human (permissions, branch protection, a maintainer decision, a cache purge):
   record the exact blocker, dependencies and order, and current review and check evidence
   on the PR and the umbrella issue, and stop.

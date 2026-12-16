@@ -35,7 +35,7 @@ which of those steps may run side by side and which must wait for each other.
 
 ## Keep serial
 
-- **Merges.** One at a time (current practice). After each merge, refresh the next PR in
+- **Merges.** One at a time (AGENTS.md, "Merge gate"). After each merge, refresh the next PR in
   the coordinated set of agent PRs from `main` (`PUT /pulls/<n>/update-branch`, or a
   merge of `origin/main` into the branch), let current-head CI rerun, and get each
   reviewer's re-confirmation of the new head before it merges (AGENTS.md, "Merge gate";
