@@ -22,6 +22,8 @@ DIALOG = ('<hierarchy><node package="{p}" text="BOOT SEQUENCE" bounds="[42,540][
           '<node package="android" resource-id="android:id/aerr_wait" bounds="[70,1330][1010,1460]"/></hierarchy>')
 # Whatever the dialog covers is hidden from UI Automator, as on 9a0d9de and 2a6cbbf.
 COVERED = DIALOG.replace('<node package="{p}" text="BOOT SEQUENCE" bounds="[42,540][1038,600]"/>', "")
+# An app node that carries the Wait button's resource id, ahead of the real one: only the `android` button is tapped.
+DECOY = COVERED.replace("<hierarchy>", f'<hierarchy><node package="{PACKAGE}" resource-id="android:id/aerr_wait" bounds="[0,0][100,100]"/>')
 
 SCENARIOS = {
     # windows: (kind, process); clears: a Wait answer removes the dialog.
@@ -32,6 +34,7 @@ SCENARIOS = {
     "app-crash": ([("Application Error", PACKAGE)], True),
     "system-beside-crash": ([("Application Not Responding", "system"), ("Application Error", "com.android.phone")], True),
     "unidentified": ([], True),
+    "system-under-app-decoy": ([("Application Not Responding", "com.android.systemui")], True),
     "clean": (None, True),
 }
 
@@ -48,9 +51,10 @@ class Clock:
 
 
 class FakeDevice:
-    def __init__(self, windows, clears):
+    def __init__(self, windows, clears, covered=COVERED):
         self.windows = windows
         self.clears = clears
+        self.covered = covered
         self.taps = []
 
     def dialog(self):
@@ -73,7 +77,7 @@ class FakeDevice:
         raise AssertionError(f"unexpected adb call {args}")
 
     def dump_hierarchy(self, max_depth=0):
-        return COVERED if self.dialog() else APP
+        return self.covered if self.dialog() else APP
 
 
 def run(name):
@@ -83,7 +87,7 @@ def run(name):
     journey.time.sleep = clock.sleep
     result = {}
     for entry in ("settle", "wait"):
-        device = FakeDevice(None if windows is None else list(windows), clears)
+        device = FakeDevice(None if windows is None else list(windows), clears, DECOY if name.endswith("-decoy") else COVERED)
         with tempfile.TemporaryDirectory() as evidence:
             subject = journey.Journey.__new__(journey.Journey)
             subject.serial, subject.evidence, subject.last_xml = "emulator-5580", Path(evidence), ""
