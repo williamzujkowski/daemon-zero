@@ -1,5 +1,5 @@
 {
-  "about": "Every shipped exchange (note), turn, answer and request id, with its note, turn and kind (#688). See tests/fixtures/README.md.",
+  "about": "The exchange id ledger (#688 fix (a)): every note, turn, answer and request id that has ever shipped, with its place and kind. Lines are never deleted; a removed id is marked \"retired\" with its PR, and is never reused. See tests/fixtures/README.md.",
   "ids": [
     {"type": "note", "note": "exg_guest_first_note"},
     {"type": "turn", "note": "exg_guest_first_note", "turn": 0, "topic": "probed_filter"},
