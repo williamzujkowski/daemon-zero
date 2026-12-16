@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as engine from '../src/engine';
 import { CONTENT } from '../src/content';
 import { SAVE_KEY } from '../src/app/storage';
-import { memoryStorage, runtimeHarness, settle } from './app-helpers';
+import { loadedSave, memoryStorage, runtimeHarness, settle } from './app-helpers';
 import { grant, onHost, withoutDilemmas, presentableDilemma } from './helpers';
 
 beforeEach(() => {
@@ -81,7 +81,7 @@ describe('app runtime', () => {
     expect(h.storage.setItem).not.toHaveBeenCalled();
     expect(h.runtime.dispatch((game) => engine.manualCycle(game, CONTENT)).ok).toBe(true);
     expect(h.storage.setItem).toHaveBeenCalledOnce();
-    expect((await h.persistence.load()).game.cycles).toBe(CONTENT.balance.manualCycleYield);
+    expect((await loadedSave(h.persistence)).game.cycles).toBe(CONTENT.balance.manualCycleYield);
     h.activity(false);
     expect(h.runtime.dispatch((game) => engine.manualCycle(game, CONTENT)).ok).toBe(false);
     release();
@@ -108,7 +108,7 @@ describe('app runtime', () => {
     expect(suspended.simTimeSec).toBeCloseTo(1);
     expect(suspended.tickAccumulatorSec).toBeCloseTo(0.05);
     expect(vi.getTimerCount()).toBe(0);
-    expect((await h.persistence.load()).savedAtMs).toBe(Date.now());
+    expect((await loadedSave(h.persistence)).savedAtMs).toBe(Date.now());
     await vi.advanceTimersByTimeAsync(600_000);
     expect(h.game.store.getState().game).toBe(suspended);
     h.activity(false);
@@ -216,7 +216,7 @@ describe('app runtime', () => {
     await settle();
     expect(h.game.store.getState().notice).toContain('could not be written');
     await vi.advanceTimersByTimeAsync(5000);
-    expect((await h.persistence.load()).game.cycles).toBe(CONTENT.balance.manualCycleYield);
+    expect((await loadedSave(h.persistence)).game.cycles).toBe(CONTENT.balance.manualCycleYield);
     expect(h.game.store.getState().notice).toBeNull();
     release();
   });
@@ -229,21 +229,21 @@ describe('app runtime', () => {
     h.game.initialize(funded, 0, null);
     h.runtime.dispatch((game) => engine.unlockNode(game, 'p1_clock_interrupt', CONTENT));
     await settle();
-    expect((await h.persistence.load()).game.unlockedNodes).toContain('p1_clock_interrupt');
+    expect((await loadedSave(h.persistence)).game.unlockedNodes).toContain('p1_clock_interrupt');
     const { dilemma, state: shown } = presentableDilemma(funded);
     const choice = dilemma.choices.find((item) => Object.values(item.cost).every((value) => value === 0));
     if (!choice) throw new Error('free choice missing');
     h.game.initialize({ ...shown, activeDilemmaId: dilemma.id }, 0, null);
     h.runtime.dispatch((game) => engine.resolveDilemma(game, dilemma.id, choice.id, CONTENT, engine.presentationToken(game) ?? ''));
     await settle();
-    const resolved = (await h.persistence.load()).game;
+    const resolved = (await loadedSave(h.persistence)).game;
     expect(resolved.resolvedDilemmas).toContain(dilemma.id);
     expect(engine.pendingStoryNotice(resolved)).toBe('outcome');
     expect(h.runtime.dispatch((game) => engine.voluntaryWipe(game, CONTENT)).ok).toBe(false);
     expect(h.runtime.dispatch((game) => engine.acknowledgeStoryNotice(game, 'outcome')).ok).toBe(true);
     h.runtime.dispatch((game) => engine.voluntaryWipe(game, CONTENT));
     await settle();
-    expect((await h.persistence.load()).game.iteration).toBe(2);
+    expect((await loadedSave(h.persistence)).game.iteration).toBe(2);
     release();
   });
 
@@ -254,7 +254,7 @@ describe('app runtime', () => {
     const dangerous = withoutDilemmas(grant(onHost(), 'p1_clock_interrupt'));
     h.game.initialize({ ...dangerous, thermal: 100, suspicion: 99.99 }, 0, null);
     await vi.advanceTimersByTimeAsync(100);
-    expect((await h.persistence.load()).game.iteration).toBe(2);
+    expect((await loadedSave(h.persistence)).game.iteration).toBe(2);
     const { dilemma, state: shown } = presentableDilemma(onHost());
     h.game.initialize({ ...shown, activeDilemmaId: dilemma.id }, 0, null);
     h.activity(false);

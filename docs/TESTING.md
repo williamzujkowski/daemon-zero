@@ -258,6 +258,30 @@ pnpm exec playwright test --config tests/e2e/config.ts --list
 the GitHub Pages deployment. Counts in milestone sections below are historical,
 not the current suite size.
 
+**A save from a newer build (#736).**
+- **Unit tests.**
+  - `tests/save-version-error.spec.ts` covers the engine classification.
+  - `tests/app-newer-save.spec.ts` covers the hold, the idle runtime and the escape. Each case runs on both
+    `memoryStorage` and `asyncStorage` (`tests/app-helpers.ts`), an AsyncStorage-like adapter with deferred
+    writes.
+  - `tests/app-web-update.spec.ts` covers the update helper with injected browser objects.
+  - `tests/ui-newer-save.spec.ts` and `tests/ui-newer-save-native.spec.ts` render the screen on the web and with
+    the platform forced to Android.
+- **Browser tests.**
+  - `tests/e2e/newer-save.e2e.ts`:
+    - E1 holds the save through 6 s of live time and a reload.
+    - E4 covers the escape and the layout gates in UI-SPEC at four sizes. Its 200% text is a stylesheet keyed on
+      each text style, so a status rendered later is already doubled when it takes focus. The reload's probe is
+      answered with `page.route`.
+  - `tests/e2e/newer-save-update.e2e.ts` runs with the service worker on, behind its own server:
+    - E2: the reload bypasses the worker and a `max-age=600` shell and lands on a renamed-bundle shell. Only this
+      scope is cleared: dummy workers at the parent and a sibling scope survive, and so do foreign caches.
+    - E3: offline, a 404 and a non-game 200 change nothing.
+  - E5, the import refusal, is a case in `tests/e2e/import-check.e2e.ts`.
+- **Android.** Nothing is automated. To check on an emulator, install an older test APK over a newer one with
+  `adb install -r` (possible while `versionCode` stays 2). Confirm the screen, an unchanged slot and the escape.
+  Record the result as emulator evidence.
+
 **Voice autoplay and `boot()`.** A voiced feed line plays by itself the first time it is shown
 (#462), in real time, while the page clock is paused. So `boot()` seeds the heard slot
 (`daemon-zero.voice-heard.v1`) with every clip id unless told otherwise: a booted page is a

@@ -1,6 +1,7 @@
 /**
  * Coordinates hydration, one live interval, explicit checkpoints and dormant resume.
- * Reference counting handles React effect remounts without duplicate loops or loads.
+ * Reference counting handles React effect remounts without duplicate loops or loads. A save from a newer build
+ * leaves the runtime idle until the player's confirmed escape (#736).
  */
 import { CONTENT } from '../content';
 import { createInitialState, type ActionResult } from '../engine';
@@ -11,6 +12,7 @@ import type { GameAction, GameStore } from './store';
 
 const SAVE_INTERVAL_MS = 5000;
 const WRITE_ERROR = 'The save could not be written. Autosave will retry; keep the app open.';
+export const NEWER_SAVE_CHANGED = 'The save changed while this was open. Reload the game.';
 
 export class GameRuntime {
   private users = 0;
@@ -24,6 +26,8 @@ export class GameRuntime {
   private timer: ReturnType<Clock['every']> | null = null;
   private unsubscribe: (() => void) | null = null;
   private savingEnabled = true;
+  /** The newer save's exact text while it is held: no timer, no write, until replaceNewerSave (#736). */
+  private newerRaw: string | null = null;
 
   constructor(
     readonly game: GameStore,
@@ -57,7 +61,7 @@ export class GameRuntime {
   }
 
   dispatch(action: GameAction, restoring = false): ActionResult {
-    if (!this.active || !this.initialized || this.users === 0) {
+    if (!this.active || !this.initialized || this.users === 0 || this.newerRaw !== null) {
       return { ok: false, state: this.game.store.getState().game, reason: 'The game is not active.' };
     }
     const wiped = this.sampleLive();
@@ -68,7 +72,7 @@ export class GameRuntime {
 
   /** Pauses or resumes time (#347). Time up to now is applied first, and the choice is saved at once. */
   setPaused(paused: boolean): void {
-    if (!this.initialized || this.game.store.getState().paused === paused) return;
+    if (!this.initialized || this.newerRaw !== null || this.game.store.getState().paused === paused) return;
     if (this.active) this.sampleLive();
     else if (this.backgroundAtMs !== null) {
       // Toggled while hidden (#397 panel): the time away until now counts as it ran (none if it was paused), and
@@ -82,6 +86,30 @@ export class GameRuntime {
     this.checkpoint();
   }
 
+  /**
+   * The one escape from a held newer save: re-read the slot, refuse if anything else wrote to it, otherwise start a
+   * fresh run whose first checkpoint is the only write. No backup is kept (maintainer decision on #736).
+   */
+  async replaceNewerSave(): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const held = this.newerRaw;
+    if (held === null) return { ok: true };
+    let current: string | null;
+    try { current = await this.persistence.peek(); } catch { current = null; }
+    if (current !== held) return { ok: false, reason: NEWER_SAVE_CHANGED };
+    if (this.newerRaw !== held) return { ok: true };
+    this.newerRaw = null;
+    this.game.initialize(createInitialState(CONTENT), 0, null);
+    if (this.active && this.users > 0) {
+      // No catch-up: the time the screen was up belongs to no run.
+      this.backgroundAtMs = null;
+      this.resume();
+    } else {
+      this.backgroundAtMs = this.clock.wall();
+      this.checkpoint();
+    }
+    return { ok: true };
+  }
+
   private initialize(): Promise<void> {
     if (this.initialized) return Promise.resolve();
     this.loading ??= this.load();
@@ -91,6 +119,12 @@ export class GameRuntime {
   private async load(): Promise<void> {
     try {
       const saved = await this.persistence.load();
+      if ('kind' in saved) {
+        this.newerRaw = saved.raw;
+        this.game.holdNewer(saved.saveVersion);
+        this.initialized = true;
+        return;
+      }
       const elapsed = saved.savedAtMs === null ? 0 : Math.max(0, this.clock.wall() - saved.savedAtMs) / 1000;
       this.game.initialize(saved.game, elapsed, saved.notice, saved.paused);
     } catch {
@@ -124,6 +158,7 @@ export class GameRuntime {
   }
 
   private resume(): void {
+    if (this.newerRaw !== null) return;
     if (this.backgroundAtMs !== null) {
       this.game.step(Math.max(0, this.clock.wall() - this.backgroundAtMs) / 1000);
       this.backgroundAtMs = null;
@@ -145,7 +180,7 @@ export class GameRuntime {
   }
 
   private checkpoint(): void {
-    if (!this.savingEnabled) return;
+    if (!this.savingEnabled || this.newerRaw !== null) return;
     this.lastSaveMono = this.clock.monotonic();
     const { game, paused } = this.game.store.getState();
     void this.persistence.save(game, this.clock.wall(), paused).then(

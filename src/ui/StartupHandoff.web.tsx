@@ -1,5 +1,6 @@
 import { Component, useEffect, type PropsWithChildren } from 'react';
 import { selectReady, useGameValue } from '../app/selectors';
+import { forgetUpdateAttempt, stripFreshParameter } from '../app/webUpdateBrowser';
 
 const browser = globalThis as unknown as {
   document?: { getElementById(id: string): { hasAttribute(name: string): boolean } | null };
@@ -33,7 +34,10 @@ class StartupBoundary extends Component<PropsWithChildren, { failed: boolean }> 
 }
 
 function CommittedTerminal({ children }: PropsWithChildren) {
-  const ready = useGameValue(selectReady);
+  const loaded = useGameValue(selectReady);
+  useEffect(() => { if (loaded && browser.document !== undefined) forgetUpdateAttempt(); }, [loaded]);
+  // A save from a newer build commits its blocking screen instead of the terminal, and hands off the same way (#736).
+  const ready = useGameValue((state) => state.ready || state.newerSave !== null);
   useEffect(() => {
     if (!ready || browser.document === undefined) return;
     // Let React finish handling descendant commit failures. An abandoned
@@ -47,6 +51,7 @@ function CommittedTerminal({ children }: PropsWithChildren) {
     port1.onmessage = () => {
       cancel();
       signal('ready');
+      stripFreshParameter();
     };
     port2.postMessage(null);
     return cancel;

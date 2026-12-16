@@ -22,7 +22,7 @@ import {
 } from '../src/engine';
 import { fromBase64, toBase64 } from '../src/engine/base64';
 import { botStep } from '../src/engine/sim/bot';
-import { memoryStorage } from './app-helpers';
+import { loadedSave, memoryStorage } from './app-helpers';
 import { fresh, grant, guestParents, must, reg, rich, withoutDilemmas } from './helpers';
 
 
@@ -73,7 +73,7 @@ function without(state: GameState, widget: string): string {
 async function viaStorage(text: string): Promise<GameState> {
   const storage = memoryStorage();
   storage.values.set(SAVE_KEY, JSON.stringify({ version: 1, savedAtMs: 1, game: text }));
-  const loaded = await createPersistence(storage).load();
+  const loaded = await loadedSave(createPersistence(storage));
   expect(loaded.notice).toBeNull();
   return loaded.game;
 }

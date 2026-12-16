@@ -80,6 +80,25 @@ cloud sync. Use Save export/import to transfer from localhost or Android.
 GitHub receives normal hosting requests, not gameplay saves (see PRIVACY.md).
 Roll back through a reviewed revert on `main` and the same quality gates.
 
+### Saves from a newer build (#736)
+
+A build that meets a save with a newer `SCHEMA_VERSION` shows "SAVE FROM A NEWER VERSION". It does not load that
+save and does not write over it. On the web, `[ UPDATE ]` fetches the latest build. The one escape, a confirmed
+"Start a new run", erases that save. This happens after a Pages rollback, or in a stale offline copy. It also
+raises the cost of a careless rollback, so follow these rules:
+
+- **A `SCHEMA_VERSION` that reached Pages and was then reverted is burned.** A re-land takes the next number, with
+  a migration.
+- **Never roll back past the release that holds this screen.** A build without it calls a newer save damaged,
+  backs it up, then autosaves a new run over it.
+- **Ship it before any version bump.** The release with this screen carries no `SCHEMA_VERSION` bump. Wait at
+  least **7 days** before #688's deferred bump lands, so that cached pre-fix shells age out.
+- **Android `versionCode`** is fixed at 2 (`app.json`), which lets an older APK install over a newer one. That is
+  a separate release-process question and out of scope here.
+
+Saves that earlier builds already moved to `daemon-zero.save.corrupt-backup` cannot be recovered in the app. That is
+the recorded cost of the decision on #736.
+
 ### Installing and playing offline
 
 Open the game over HTTPS and use the browser's Install or Add to Home Screen

@@ -15,6 +15,8 @@ export interface AppState {
   notice: string | null;
   /** The player's pause (WCAG 2.2.2, #347): while set no time passes, live or as catch-up. Saved in the envelope. */
   paused: boolean;
+  /** Set while the stored save comes from a newer build (#736): nothing plays or saves until it is resolved. */
+  newerSave: { saveVersion: number } | null;
 }
 
 export type GameAction = (game: GameState) => ActionResult;
@@ -31,7 +33,7 @@ function admit(game: GameState, content: ContentRegistry): GameState {
 
 export function createGameStore(content: ContentRegistry = CONTENT) {
   const state = createStore<AppState>(() => ({
-    game: createInitialState(content), ready: false, restoreRevision: 0, notice: null, paused: false,
+    game: createInitialState(content), ready: false, restoreRevision: 0, notice: null, paused: false, newerSave: null,
   }));
   const store = {
     getState: state.getState, getInitialState: state.getInitialState, subscribe: state.subscribe,
@@ -41,8 +43,10 @@ export function createGameStore(content: ContentRegistry = CONTENT) {
     initialize(game: GameState, elapsedSec: number, notice: string | null, paused = false) {
       // A save paused by the player resumes paused, and the time it was away does not count.
       state.setState(({ restoreRevision }) => ({ game: advance(admit(game, content), paused ? 0 : elapsedSec, content),
-        ready: true, notice, paused, restoreRevision: restoreRevision + 1 }));
+        ready: true, notice, paused, newerSave: null, restoreRevision: restoreRevision + 1 }));
     },
+    /** Holds a save from a newer build: `ready` stays false, so dispatch and step refuse. Only the version is kept here. */
+    holdNewer(saveVersion: number) { state.setState({ newerSave: { saveVersion }, ready: false }); },
     dispatch(action: GameAction, restoring = false): ActionResult {
       const { game, ready } = state.getState();
       if (!ready) return { ok: false, state: game, reason: 'The save is still loading.' };

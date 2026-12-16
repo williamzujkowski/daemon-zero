@@ -44,6 +44,7 @@ import TopForecast from './TopForecast';
 import { isNarrowChrome, isVeryNarrowChrome, layoutFor, CORE_COLUMN_MIN_WIDTH, SIDE_COLUMN_MIN_WIDTH } from './layout';
 import { installFocusRing } from './focusRing';
 import { createTouchGestures, type GestureDocument } from '../app/musicGesture';
+import NewerSaveScreen from './NewerSaveScreen';
 
 import { UtilityFocusProvider } from './UtilityFocus';
 import { loadKey, markLoaded } from './arrival';
@@ -83,6 +84,12 @@ function gestureDocument(): GestureDocument | undefined {
 
 export default function TerminalScreen() {
   useGameLoop();
+  // A save from a newer build blocks the game (#736): no terminal, no soundtrack, no voice, until it is resolved.
+  const held = useGameValue((state) => state.newerSave !== null);
+  return held ? <NewerSaveScreen /> : <PlayingTerminal />;
+}
+
+function PlayingTerminal() {
   // A default-on soundtrack starts inside the first real input, once, then the player owns
   // the toggle: browsers refuse audio before a gesture, and native follows the same rule by
   // vote (src/app/musicGesture.ts). The resume is armed with the runtime's own lease, not by

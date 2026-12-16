@@ -3,8 +3,10 @@
  * its specific reason; only a code that loads is offered the validated-save confirmation.
  */
 import { makeFixtures } from '../../scripts/make-fixtures';
+import { CONTENT } from '../../src/content';
+import { exportSave, importSave, SCHEMA_VERSION, type GameState } from '../../src/engine';
 import { previewSaveCode } from '../helpers';
-import { boot, dismissBoot, expect, openSave, readSave, test } from './helpers';
+import { boot, dismissBoot, expect, fixtureCode, openSave, readSave, test } from './helpers';
 
 function run(save: Record<string, unknown>) {
   const { contentChannel, iteration, currentPhase, unlockedNodes, cycles } = save;
@@ -16,6 +18,9 @@ const refusals: [string, () => string, string][] = [
   // A genuine save of the pre-release preview build, which production keeps refusing by name (X.3).
   ['a preview-build code', previewSaveCode,
     'This save comes from a preview build and cannot be loaded here.'],
+  // #736 E5: a code from a newer build names the update, not "invalid".
+  ['a newer-version code', () => exportSave({ ...importSave(fixtureCode('tick-0'), CONTENT), schemaVersion: SCHEMA_VERSION + 1 } as GameState),
+    'This save code is from a newer version of the game. Update the game to load it. Your run is unchanged.'],
 ];
 
 for (const [name, code, reason] of refusals) {

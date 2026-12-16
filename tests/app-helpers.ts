@@ -5,7 +5,7 @@
 import { vi } from 'vitest';
 import { systemClock } from '../src/app/clock';
 import { GameRuntime } from '../src/app/runtime';
-import { createPersistence } from '../src/app/storage';
+import { createPersistence, type LoadedSave, type NewerSave } from '../src/app/storage';
 import { createGameStore } from '../src/app/store';
 
 /**
@@ -27,7 +27,24 @@ export function memoryStorage() {
   };
 }
 
-export function runtimeHarness(active = true, storage = memoryStorage()) {
+/**
+ * A Promise-returning adapter modelled on AsyncStorage: reads resolve on a later microtask and each write
+ * lands only after a timer turn, so a test can see a write that was started but has not landed.
+ */
+export function asyncStorage() {
+  const values = new Map<string, string>();
+  return {
+    values,
+    getItem: vi.fn((key: string) => Promise.resolve().then(() => values.get(key) ?? null)),
+    setItem: vi.fn((key: string, text: string) => new Promise<void>((done) => {
+      setTimeout(() => { values.set(key, text); done(); }, 0);
+    })),
+  };
+}
+
+export type TestStorage = ReturnType<typeof memoryStorage> | ReturnType<typeof asyncStorage>;
+
+export function runtimeHarness<S extends TestStorage = ReturnType<typeof memoryStorage>>(active = true, storage: S = memoryStorage() as S) {
   let foreground = active;
   let changed: (next: boolean) => void = () => undefined;
   const unsubscribe = vi.fn();
@@ -42,6 +59,13 @@ export function runtimeHarness(active = true, storage = memoryStorage()) {
     storage, game, persistence, runtime, lifecycle, unsubscribe,
     activity(next: boolean) { foreground = next; changed(next); },
   };
+}
+
+/** A load that must not be the #736 newer-save hold: narrows the result for specs about ordinary saves. */
+export async function loadedSave(persistence: { load(): Promise<LoadedSave | NewerSave> }): Promise<LoadedSave> {
+  const saved = await persistence.load();
+  if ('kind' in saved) throw new Error('Expected an ordinary save, got one from a newer version');
+  return saved;
 }
 
 export async function settle() {

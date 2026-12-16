@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFixtures } from '../scripts/make-fixtures';
 import { CONTENT } from '../src/content';
-import { createInitialState, deserialize, exportSave, importSave, type GameState } from '../src/engine';
+import { createInitialState, deserialize, exportSave, importSave, SCHEMA_VERSION, type GameState } from '../src/engine';
 import { systemClock } from '../src/app/clock';
 import { startFresh } from '../src/app/newRun';
 import { captureReplacementScope } from '../src/app/replacePlayerGame';
@@ -139,6 +139,18 @@ describe('player save check before confirmation', () => {
     expect(checkPlayerSave(preview)).toEqual({ ok: false, reason: 'This save comes from a preview build and cannot be loaded here.' });
     expect(checkPlayerSave(exportSave(fixture('tick-0')))).toEqual({ ok: true });
     expect(gameStore.store.getState()).toBe(before);
+  });
+
+  it('says a code from a newer version needs an update, and import refuses it with the run unchanged (#736)', () => {
+    gameStore.initialize(fixture('guest-skimmer'), 0, null);
+    const before = gameStore.store.getState();
+    const newer = exportSave({ ...fixture('tick-0'), schemaVersion: SCHEMA_VERSION + 1 } as GameState);
+    const reason = 'This save code is from a newer version of the game. Update the game to load it. Your run is unchanged.';
+    expect(checkPlayerSave(newer)).toEqual({ ok: false, reason });
+    const result = importPlayerSave(newer, captureReplacementScope());
+    expect(result).toMatchObject({ ok: false, reason });
+    expect(gameStore.store.getState().game).toBe(before.game);
+    expect(gameStore.store.getState().restoreRevision).toBe(before.restoreRevision);
   });
 
   it('agrees with import on every code it checks', () => {

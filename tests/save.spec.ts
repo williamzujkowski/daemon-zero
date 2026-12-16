@@ -7,6 +7,7 @@ import {
   migrate,
   reconcile,
   SaveError,
+  SaveVersionError,
   SCHEMA_VERSION,
   serialize,
 } from '../src/engine';
@@ -56,7 +57,9 @@ describe('save codec', () => {
   });
 
   it('rejects unsupported versions and runs migrations in order', () => {
-    expect(() => migrate({ schemaVersion: SCHEMA_VERSION + 1 })).toThrow(/unsupported/);
+    // A newer save is not unsupported but from a newer build (#736): SaveVersionError, still a SaveError.
+    expect(() => migrate({ schemaVersion: SCHEMA_VERSION + 1 })).toThrow(SaveVersionError);
+    expect(() => migrate({ schemaVersion: SCHEMA_VERSION + 1 })).toThrow(SaveError);
     expect(() => migrate({ schemaVersion: 'one' })).toThrow(/unsupported/);
     expect(() => migrate({})).toThrow(/unsupported/);
     const steps = {
