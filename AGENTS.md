@@ -45,6 +45,28 @@ make verify-full   # verify + security + sbom (what CI runs)
 
 Individual gates: `make typecheck | lint | validate | test | sim`.
 
+## Skills and runbooks
+
+The work agents repeat here is written down as step-by-step runbooks. They add no rule:
+each one applies the rules in this file and links the docs it rests on, and where they
+differ this file wins. Claude Code loads them as project skills; other agents open the file
+by path. Use every one that fits the task.
+
+- `.claude/skills/implement-change/SKILL.md` - implementing any change: issue and scope comment, own worktree and install, a regression test shown failing first, `make verify` and its known local failures, the PR.
+- `.claude/skills/review-pr/SKILL.md` - reviewing a PR you did not write: fresh copy of the exact head, lens, mutations and counterexamples, the review record, re-confirmation after the head moves.
+- `.claude/skills/merge-pr/SKILL.md` - checking the merge gate on the live head and base, merging exactly the reviewed SHA, main's CI and Pages afterwards, follow-ups; what to do when blocked.
+- `.claude/skills/ci-triage/SKILL.md` - a red or slow check: reading job logs through REST, known flake signatures, when an empty `ci: re-run` commit is acceptable, test-limit changes.
+- `.claude/skills/save-schema-change/SKILL.md` - any `GameState` shape change, `SCHEMA_VERSION` bump or migration, or shipped exchange id change.
+- `.claude/skills/content-balance-change/SKILL.md` - edits to `src/content/data/`, new content rules, moved sim pins and labelled re-pin commits.
+- `.claude/skills/dependency-update/SKILL.md` - adding or bumping packages, action pins or overrides, and Dependabot PRs.
+- `.claude/skills/design-change/SKILL.md` - before changing a reviewed design rule: a concrete spec revision and two approvals of it.
+- `.claude/skills/android-check/SKILL.md` - changes that can affect the Android build or native behaviour, and how to name Android evidence.
+
+Which of these steps run in parallel, which stay serial, and how agents share a machine
+(worktrees, `/tmp` names, the shared `node_modules` hazard, resuming after a restart):
+[docs/AGENT-WORKFLOW.md](docs/AGENT-WORKFLOW.md). `tests/agent-skills.spec.ts` fails when
+this list and `.claude/skills/` disagree.
+
 ## Definition of done
 
 A task is done only when all of these hold:
@@ -106,7 +128,7 @@ These are enforced by ESLint and tests where possible. Do not work around them.
 
 - One GitHub issue per task; create them with `scripts/seed-issues.sh` or `gh issue create`. Reference the milestone.
 - Branch from `main`: `feat/m<N>-<slug>`, `fix/<slug>`, `chore/<slug>`. Conventional Commits. Small commits.
-- Open a PR with `gh pr create` using the template. CI must be green. Merge authority requires independent adversarial review and green current-head checks. See [Approval and merging](#approval-and-merging).
+- Open a PR with `gh pr create` using the template (or the REST `pulls` endpoint where GraphQL is unavailable; see `.claude/skills/implement-change/SKILL.md`). CI must be green. Merge authority requires independent adversarial review and green current-head checks. See [Approval and merging](#approval-and-merging).
 - Do not force-push shared branches, rewrite history on `main`, or change branch protection, CI permissions, or security tooling configuration without explicit instruction.
 - Identify agent-authored work and independent reviewer identities in the PR record. For coordinated work, use one GitHub polling owner and share commit-bound snapshots with reviewers. Back off for long-running checks and honor rate-limit signals. Keep the final live head, base and current-check recheck before merge.
 
@@ -164,6 +186,8 @@ If you orchestrate sub-agents, split by directory so work does not collide:
 | QA and DevSecOps | `tests/e2e/`, CI, Makefile, tooling | game logic |
 
 The engine's public API (`src/engine/index.ts`) is the contract between them. If the UI needs something the API lacks, add a query or action to the engine with tests; do not reach around it.
+
+Give each agent its own worktree or clone and its own `/tmp` names, and merge one PR at a time. What may run side by side and what must wait: [docs/AGENT-WORKFLOW.md](docs/AGENT-WORKFLOW.md).
 
 ## Things that will waste your time
 

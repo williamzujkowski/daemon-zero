@@ -1,5 +1,9 @@
 # Testing
 
+Agents: the runbooks that apply this page are `.claude/skills/ci-triage/SKILL.md` (red or slow checks, known flakes,
+test limits), `.claude/skills/android-check/SKILL.md` (Android evidence) and `.claude/skills/implement-change/SKILL.md`
+(local verification). Running suites side by side: [AGENT-WORKFLOW.md](AGENT-WORKFLOW.md).
+
 ## Layers
 
 | Layer | Tool | Where | Runs in |
