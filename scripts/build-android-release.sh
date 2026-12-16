@@ -46,4 +46,6 @@ if [[ "${DAEMON_ANDROID_GRADLE_REFRESH:-}" == 1 ]]; then
   # Retry after a plugin-portal failure: ignore the cached absence of the plugin (scripts/android-build-retry.sh).
   tasks=(--refresh-dependencies "${tasks[@]}")
 fi
-./gradlew --no-daemon --max-workers=2 -I ../scripts/android-signing.gradle "${tasks[@]}"
+# The foojay plugin from the plugin portal only, so a Maven Central rate limit cannot fail the build (#749).
+./gradlew --no-daemon --max-workers=2 -I ../scripts/android-plugin-repositories.gradle -I ../scripts/android-signing.gradle \
+  "${tasks[@]}"

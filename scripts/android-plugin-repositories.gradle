@@ -1,0 +1,22 @@
+// The foojay toolchain-resolver plugin, from the Gradle plugin portal only (#669, #749). React Native's Gradle plugin
+// build asks Maven Central first, and a 429 or 5xx from Central stops Gradle's search before the portal is asked.
+// beforeSettings runs for every build in the composite, before its plugins {} block resolves. Only a build whose
+// settings file requests the plugin is changed: a build that declares no plugin repositories gets the portal by
+// default, and adding this one repository to it would end that default for every other plugin.
+beforeSettings { settings ->
+    def requests = ['settings.gradle.kts', 'settings.gradle'].any { name ->
+        def file = new File(settings.settingsDir, name)
+        file.isFile() && file.text.contains('org.gradle.toolchains.foojay-resolver-convention')
+    }
+    if (!requests) return
+    settings.pluginManagement.repositories {
+        exclusiveContent {
+            forRepository { gradlePluginPortal() }
+            filter {
+                // The plugin marker, then the implementation it points to.
+                includeGroup('org.gradle.toolchains.foojay-resolver-convention')
+                includeModule('org.gradle.toolchains', 'foojay-resolver')
+            }
+        }
+    }
+}

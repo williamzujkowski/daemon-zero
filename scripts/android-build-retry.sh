@@ -17,15 +17,20 @@ android_plugin_portal_flake() {
 
 # The repositories Gradle searched for the plugin marker, in the order it searched them, from the log's
 # "Searched in the following repositories:" list. Prints "<key> <base url>" per line; a name this lane does not know
-# prints "unknown -", which a probe round treats as not ready.
+# prints "unknown -", which a probe round treats as not ready. The list ends at the plugin portal: without
+# android-plugin-repositories.gradle it is listed last, and with it Gradle lists the portal that init script adds
+# first and asks no other repository for this plugin, though it still names them (and the settings file's own portal,
+# renamed "Gradle Central Plugin Repository2").
 android_plugin_marker_repositories() {
-  local log=$1 name
+  local log=$1 name portal=
+  # Reads to the end rather than break, so a closed pipe cannot fail the caller under pipefail.
   sed -n '/^  Searched in the following repositories:$/,/^$/p' "$log" | sed -n 's/^    \(.*[^ ]\) *$/\1/p' |
     while IFS= read -r name; do
+      [[ -z "${portal:-}" ]] || continue
       case "$name" in
         MavenRepo) echo 'central https://repo.maven.apache.org/maven2' ;;
         Google) echo 'google https://dl.google.com/dl/android/maven2' ;;
-        'Gradle Central Plugin Repository') echo 'portal https://plugins.gradle.org/m2' ;;
+        'Gradle Central Plugin Repository') echo 'portal https://plugins.gradle.org/m2'; portal=1 ;;
         *) echo 'unknown -' ;;
       esac
     done

@@ -122,6 +122,20 @@ it('reads the repositories Gradle searched, in its order, from the failure', () 
   expect(list('BUILD FAILED in 3s\n')).toBe('');
 });
 
+it('reads only the plugin portal when the init script routes the plugin there, though Gradle names every repository', () => {
+  const list = (log: string): string => stubbed('android_plugin_marker_repositories "$dir/log"', [], log).output;
+  // Gradle 9.4.1's list with scripts/android-plugin-repositories.gradle, from a local run against the same settings
+  // (#749): the init script's portal first, then the settings file's three, its own portal renamed.
+  const routed = replaced(
+    '    MavenRepo\n    Google\n    Gradle Central Plugin Repository\n',
+    '    Gradle Central Plugin Repository\n    MavenRepo\n    Google\n    Gradle Central Plugin Repository2\n',
+  );
+  expect(matches(routed)).toBe(true);
+  expect(list(routed)).toBe('portal https://plugins.gradle.org/m2\n');
+  // The probe then asks the portal alone, as Gradle does: its 404 is not followed by Maven Central's 200.
+  expect(backOff(['404', '404', '404', '404', '404', '404'], routed).urls).toEqual(Array.from({ length: 6 }, () => PORTAL));
+});
+
 function round(statuses: string[], repositories = REPOSITORIES): { output: string; ready: boolean; urls: string[] } {
   const call = `if android_plugin_marker_round 1.0.0 "$(printf '%s' "$REPOS")"; then echo ready; else echo waiting; fi`;
   const result = stubbed(call, statuses, '', repositories);
@@ -213,7 +227,8 @@ function gradleArgs(refresh: string | undefined): string {
 }
 
 it('passes --refresh-dependencies to Gradle only on the plugin-portal retry', () => {
-  const base = '--no-daemon --max-workers=2 -I ../scripts/android-signing.gradle';
+  // The plugin-repository init script on every build, the retry included (#749).
+  const base = '--no-daemon --max-workers=2 -I ../scripts/android-plugin-repositories.gradle -I ../scripts/android-signing.gradle';
   expect(gradleArgs(undefined)).toBe(`${base} -PreactNativeArchitectures=x86_64 :app:assembleRelease`);
   expect(gradleArgs('0')).toBe(`${base} -PreactNativeArchitectures=x86_64 :app:assembleRelease`);
   expect(gradleArgs('1')).toBe(`${base} --refresh-dependencies -PreactNativeArchitectures=x86_64 :app:assembleRelease`);
