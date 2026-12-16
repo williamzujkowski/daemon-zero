@@ -1,7 +1,8 @@
 /**
  * The agent runbooks (#761) stay findable and current: every `.claude/skills/<name>/SKILL.md` carries the frontmatter a
- * harness needs to load it, AGENTS.md's "Skills and runbooks" list names exactly the skills that exist, and every repository
- * path the runbooks and docs/AGENT-WORKFLOW.md name, in backticks or as a link, still exists. Reads files only.
+ * harness needs to load it, AGENTS.md's "Skills and runbooks" list names exactly the skills that exist, every repository
+ * path the runbooks and docs/AGENT-WORKFLOW.md name (and every `.claude/` path the other docs name) still exists, and every
+ * `make` target they name is in the Makefile. Reads files only.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -11,6 +12,8 @@ import { z } from 'zod';
 
 const SKILLS_DIR = '.claude/skills';
 const WORKFLOW_DOC = 'docs/AGENT-WORKFLOW.md';
+// Docs that point agents at the runbooks; only their `.claude/` paths are checked, since their other paths are history.
+const POINTING_DOCS = ['AGENTS.md', 'CLAUDE.md', 'docs/TESTING.md', 'docs/RELEASE.md'];
 const { load } = z.object({ load: z.custom<(text: string) => unknown>((value) => typeof value === 'function') })
   .parse(createRequire(__filename)('js-yaml'));
 
@@ -72,6 +75,29 @@ function namedPaths(file: string, text: string): string[] {
 
 // Every path read below is a skill directory listed from the repository or a path a tracked markdown file names.
 /* eslint-disable security/detect-non-literal-fs-filename */
+/** Make targets named in code (inline spans and fenced blocks, shell comments dropped): each word after `make` until one that is not a target. */
+function makeTargets(text: string): string[] {
+  const fenced = [...text.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].map((found) => found[1] ?? '');
+  const inline = [...text.replace(/^```[\s\S]*?^```/gm, '').matchAll(/`([^`\n]+)`/g)].map((found) => found[1] ?? '');
+  const targets: string[] = [];
+  for (const line of [...fenced, ...inline].flatMap((chunk) => chunk.split('\n'))) {
+    const words = line.replace(/#.*$/, '').split(/\s+/);
+    words.forEach((word, at) => {
+      if (word !== 'make') return;
+      for (const next of words.slice(at + 1)) {
+        if (!/^[a-z][a-z0-9-]*$/.test(next)) break;
+        targets.push(next);
+      }
+    });
+  }
+  return [...new Set(targets)];
+}
+
+/** The targets the Makefile defines. */
+function makefileTargets(makefile: string): Set<string> {
+  return new Set([...makefile.matchAll(/^([a-zA-Z0-9_-]+):/gm)].map((found) => found[1] ?? ''));
+}
+
 const skillDirs = readdirSync(SKILLS_DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
 const skillFile = (name: string): string => join(SKILLS_DIR, name, 'SKILL.md');
 
@@ -92,6 +118,16 @@ describe('agent skills', () => {
   it.each([...skillDirs.map(skillFile), WORKFLOW_DOC])('every repository path %s names exists', (file) => {
     const absent = namedPaths(file, readFileSync(file, 'utf8')).filter((path) => !existsSync(path));
     expect(absent).toEqual([]);
+  });
+
+  it.each(POINTING_DOCS)('every .claude/ path %s names exists', (file) => {
+    const absent = namedPaths(file, readFileSync(file, 'utf8')).filter((path) => path.startsWith('.claude/') && !existsSync(path));
+    expect(absent).toEqual([]);
+  });
+
+  it.each([...skillDirs.map(skillFile), WORKFLOW_DOC])('every make target %s names is in the Makefile', (file) => {
+    const defined = makefileTargets(readFileSync('Makefile', 'utf8'));
+    expect(makeTargets(readFileSync(file, 'utf8')).filter((target) => !defined.has(target))).toEqual([]);
   });
 });
 
@@ -121,6 +157,12 @@ describe('the checks catch their mistakes', () => {
   it('reads only the "Skills and runbooks" section of AGENTS.md', () => {
     const agents = '## Other\n`.claude/skills/x/SKILL.md`\n## Skills and runbooks\n- `.claude/skills/a/SKILL.md` - a\n## Next\n';
     expect(listedSkills(agents)).toEqual(['a']);
+  });
+
+  it('reads make targets from code only, several per command, and stops at a word that is not a target', () => {
+    const text = 'To make a point, `make typecheck lint validate` and\n```bash\nmise exec -- make e2e E2E_ARGS=x # make no\n```\n';
+    expect(makeTargets(text)).toEqual(['e2e', 'typecheck', 'lint', 'validate']);
+    expect(makefileTargets('e2e: build-web ## x\n\techo\nverify: a b\n')).toEqual(new Set(['e2e', 'verify']));
   });
 
   it('names concrete paths and links, and skips placeholders, globs and fenced commands', () => {
