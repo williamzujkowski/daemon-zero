@@ -53,6 +53,17 @@ describe('the ledger (#688 fix (a), R5)', () => {
     ]);
   });
 
+  it('a renamed note reports every line of it, under both names (#742, YY1 N4)', () => {
+    const renamed = content.map((entry) => ({ ...entry, note: entry.note === NOTE ? 'exg_guest_first_note_v2' : entry.note }));
+    const problems = ledgerProblems(renamed, ledger);
+    expect(problems).toContain('note:exg_guest_first_note_v2 ships without a ledger line');
+    expect(problems).toContain(`note:${NOTE} is gone from content without being marked retired`);
+    expect(problems).toContain('id:exg_guest_first_note_v2/no_memory ships without a ledger line');
+    const lines = content.filter((entry) => entry.note === NOTE).length;
+    expect(lines).toBeGreaterThan(1);
+    expect(problems).toHaveLength(2 * lines);
+  });
+
   it.each([
     ['a kind change', edited(content, 'no_calls', (entry) => ({ ...entry, kind: 'partial' }))],
     ['an id moved to another turn', edited(content, 'no_calls', (entry) => ({ ...entry, turn: 1 }))],
@@ -90,9 +101,19 @@ describe('the deferred fence (#688 fix (a), maintainer decision 7756053312)', ()
     expect(fenceProblem(ledger, fence, SCHEMA_VERSION), RULE).toBeNull();
   });
 
+  it('records a save version this build has reached, so an upward edit of the fence is caught (#742, YY1 N2)', () => {
+    expect(fence.schemaVersion).toBeLessThanOrEqual(SCHEMA_VERSION);
+  });
+
   it('asks for a version past the fence once an id is added, until it is bumped', () => {
     expect(fenceProblem([...ledger, added], fence, fence.schemaVersion)).toMatch(/SCHEMA_VERSION must be past 45, not 45/);
     expect(fenceProblem([...ledger, added], fence, fence.schemaVersion + 1)).toBeNull();
+  });
+
+  it('reads a line with its keys reordered as changed, and asks for the bump: it fails safe (tests/fixtures/README.md)', () => {
+    const reordered = ledger.map((entry) => Object.fromEntries(Object.entries(entry).reverse()) as LedgerEntry);
+    expect(ledgerProblems(content, reordered)).toEqual([]);
+    expect(fenceProblem(reordered, fence, fence.schemaVersion)).toMatch(/SCHEMA_VERSION must be past/);
   });
 
   it('compares entries, not counts: a retirement changes no count and still needs the bump', () => {

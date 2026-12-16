@@ -4,9 +4,12 @@
  * the config, the globs and the shard sequencer are the ones CI uses; and of ci.yml, so the jobs set the variables.
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { CHECKS_JOB_SPECS, HEAVY_SPEC_SEC, PARALLEL_WORKER_SPECS, specSelection, UNIT_SHARD_COUNT } from './shard-balance.mjs';
 
 // The package's own bin entry; its exports map does not expose it to resolve().
@@ -14,6 +17,22 @@ const VITEST_CLI = join(__dirname, '..', 'node_modules', 'vitest', 'vitest.mjs')
 const LIST_LIMIT_MS = 60_000;
 // The CI unit shards, 1-based as `--shard` and the ci.yml matrix count them.
 const SHARDS = Array.from({ length: UNIT_SHARD_COUNT }, (_, at) => at + 1);
+
+// ci.yml parsed, for what its text cannot pin: a leg added through `matrix.include`, or a condition moved (#740).
+const { load } = z.object({ load: z.custom<(text: string) => unknown>((value) => typeof value === 'function') })
+  .parse(createRequire(__filename)('js-yaml'));
+const Step = z.looseObject({ name: z.string().optional(), if: z.string().optional(), run: z.string().optional(), env: z.record(z.string(), z.string()).optional() });
+const Job = z.looseObject({
+  if: z.string().optional(), needs: z.union([z.string(), z.array(z.string())]).optional(),
+  strategy: z.unknown().optional(), steps: z.array(Step).optional(),
+});
+const jobs = (): Record<string, z.infer<typeof Job>> => z.object({ jobs: z.record(z.string(), Job) })
+  .parse(load(readFileSync('.github/workflows/ci.yml', 'utf8'))).jobs;
+const step = (job: z.infer<typeof Job> | undefined, name: string) => {
+  const at = job?.steps?.findIndex((entry) => entry.name === name) ?? -1;
+  expect(at, name).toBeGreaterThanOrEqual(0);
+  return { at, step: job?.steps?.[at] };
+};
 
 /** A top-level job's text in ci.yml, from its key to the next job's. */
 function job(workflow: string, name: string, next: string): string {
@@ -86,5 +105,47 @@ describe('the CI spec split', () => {
     // `verify` needs the whole matrix (a matrix job's result is every leg's) and fails unless it and the merge succeeded.
     expect(verify).toMatch(/needs: \[checks, unit, unit-coverage,/);
     expect(verify).toContain("${{ needs.unit.result }} ${{ needs['unit-coverage'].result }}");
+  });
+
+  it('keeps verify from passing on a failed or skipped leg: always() runs it, and it accepts only success from each need (#740)', () => {
+    const { unit, 'unit-coverage': coverage, verify } = jobs();
+    // Every leg to its end, a failed one too, and one leg per shard: a fifth through `matrix.include` would run --shard=5/4.
+    expect(unit?.strategy).toEqual({ 'fail-fast': false, matrix: { shard: SHARDS } });
+    // The merge runs after a failed shard, so its log names the failing test (#505); verify still sees the shard's failure.
+    expect([coverage?.needs, coverage?.if]).toEqual(['unit', 'success() || failure()']);
+    // Without always() a failed leg skips verify, and a skipped required check can count as passing.
+    expect(verify?.if).toBe('${{ always() }}');
+    const { step: gate } = step(verify, 'All legs passed');
+    const results = Object.values(gate?.env ?? {}).join(' ');
+    for (const need of [verify?.needs ?? []].flat()) expect(results, need).toMatch(new RegExp(`needs(\\.${need}|\\['${need}'\\])\\.result`));
+    expect(gate?.run).toContain('if [[ "$DEPENDENCY_REVIEW" != success ]]; then');
+    expect(gate?.run).toContain('if [[ "$ANDROID_RELEASE" != success ]]; then');
+    expect(gate?.run).toMatch(/\nfor result in \$RESULTS; do\n {2}test "\$result" = success \|\| \{ echo "[^"]*"; exit 1; \}\ndone\n$/);
+  });
+
+  it('has the coverage job name any shard whose blob report it did not merge, after the merge and also when it failed (#740)', () => {
+    const coverage = jobs()['unit-coverage'];
+    const merge = step(coverage, 'Merged results and coverage thresholds');
+    const count = step(coverage, "Every shard's blob report was merged");
+    expect(count.at).toBeGreaterThan(merge.at);
+    expect(count.step?.if).toBe('success() || failure()');
+    const total = String(UNIT_SHARD_COUNT);
+    expect(count.step?.run).toContain(`for shard in ${SHARDS.join(' ')}; do`);
+    expect(count.step?.run).toContain(`test -f ".vitest/blob/blob-$shard-${total}.json" || {`);
+    // The step itself, on Vitest's own blob names (blob-<shard>-<count>.json): it passes on all of them, fails on one short.
+    const dir = mkdtempSync(join(tmpdir(), 'daemon-zero-blob-count-'));
+    try {
+      // Every path is under this test's own scratch directory, never input.
+      /* eslint-disable security/detect-non-literal-fs-filename */
+      mkdirSync(join(dir, '.vitest', 'blob'), { recursive: true });
+      for (const shard of SHARDS) writeFileSync(join(dir, '.vitest', 'blob', `blob-${String(shard)}-${total}.json`), '');
+      /* eslint-enable security/detect-non-literal-fs-filename */
+      const ran = () => spawnSync('bash', ['-c', count.step?.run ?? 'false'], { cwd: dir, encoding: 'utf8' });
+      expect(ran().status).toBe(0);
+      rmSync(join(dir, '.vitest', 'blob', `blob-${total}-${total}.json`));
+      expect([ran().status, ran().stdout.trim()]).toEqual([1, `::error::no blob report from unit shard ${total}/${total}`]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

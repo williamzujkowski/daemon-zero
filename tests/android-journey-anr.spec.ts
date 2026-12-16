@@ -36,6 +36,16 @@ it('answers a one-off System UI ANR once, keeps its evidence, and the journey go
   expect(settle.settle?.settled).toBe(true);
 });
 
+it('taps only the system dialog\'s Wait button, never an app node that carries its resource id (#740, WW2 N1)', () => {
+  // The decoy comes first in the hierarchy at [0,0][100,100]; a lookup without the `android` package filter taps [50, 50].
+  const { settle, wait } = run('system-under-app-decoy');
+  for (const entry of [settle, wait]) {
+    expect(entry.result).toBe('matched');
+    expect(entry.taps).toEqual([WAIT_BUTTON]);
+    expect(entry.answered).toEqual([['com.android.systemui']]);
+  }
+});
+
 it('fails after exactly three answers when a system dialog keeps returning', () => {
   const { settle, wait } = run('system-returning');
   for (const entry of [settle, wait]) {

@@ -1389,7 +1389,8 @@ and `make e2e-pages`; these browser suites are separate from
   each shard uploads its blob report even when it failed, the only record of which test failed or timed out;
 - `unit coverage`: merges every shard's report (it downloads each `vitest-blob-*` artifact; `vitest run --merge-reports --coverage`), so every test result counts and
   the `vitest.config.mts` thresholds are enforced on the whole suite's coverage, as `make test` enforces them. It also
-  runs after a failed shard, so its log names the failing test; it then fails, and so does `verify`;
+  runs after a failed shard, so its log names the failing test; it then fails, and so does `verify`. After the merge it
+  checks for each shard's `blob-<n>-4.json` and names any shard whose report is missing (#740);
 - `e2e (1/4)` to `e2e (4/4)`: `make e2e` split with Playwright's `--shard`;
 - `pages (1/3)` to `pages (3/3)`: `make e2e-pages` split the same way; the first uploads the export for deployment.
 The Playwright browser download is cached, keyed on the lockfile. `playwright install --with-deps` still fetches the system
@@ -1398,8 +1399,12 @@ libraries with apt; it runs through `scripts/retry-with-timeout.sh`, 180 s per a
 sudo, which the timeout (running as the runner user) cannot signal, so before the retry `scripts/apt-release-ci.sh` stops
 any leftover `apt-get`, `apt` or `dpkg` as root (KILL after 15 s), waits up to 60 s for the apt and dpkg lock files, and runs
 `dpkg --configure -a` under a 120 s limit; the hook as a whole is bounded at 300 s (SS1 on #734).
-`tests/retry-with-timeout.spec.ts` and `tests/apt-release-ci.spec.ts` check both scripts without root, on scratch processes. The required status check `verify` is a final job
-that passes only when every one of them succeeded, so branch protection and the deploy gate key on one name. One
+`tests/retry-with-timeout.spec.ts` and `tests/apt-release-ci.spec.ts` check both scripts without root, on scratch processes;
+the apt spec skips on a machine without `fuser`, `pkill` or `ps`, but fails under `CI` (#740). The required status check `verify` is a final job
+that passes only when every one of them succeeded, so branch protection and the deploy gate key on one name. It runs
+`if: always()`, so a failed leg cannot skip it, and accepts only `success` from each job it needs;
+`tests/ci-spec-split.spec.ts` pins both, the unit job's `fail-fast: false` and single-list matrix, and the `unit coverage`
+condition (#740). One
 serial job used to take 21-30+ minutes against a 30-minute limit; three legs took about 9.5 minutes, the unsharded
 Pages suite (496 s) and the serial unit suite (349 s) setting the pace, before they were split (2026-11-22, #438: 401 s);
 the browser legs were then split once more (four E2E and three Pages shards), and the unit suite into four (#669).
@@ -2078,9 +2083,10 @@ a median 610 s to 465-517 s.
 at normal priority. A boot starved at `nice 19` left the Android framework
 unresponsive. Of the 7 overlap runs read for #737, 3 met system ANR dialogs, after
 boots of 171-208 s; one of them saw 20 system ANRs before launch and a system_server
-restart. Of 44 sequential runs, 1 met such a dialog. Two failed on main (`2a6cbbf`),
-and on #738's head `eb8d267` the dialogs (system and Pixel Launcher) kept returning
-past three Wait answers. `timings.tsv` again records `avd_create` and `avd_boot`
+restart. Of 44 sequential runs, 1 met such a dialog. Of the three overlap runs with
+dialogs, main `2a6cbbf` (run 49653553149) failed before the Wait answer existed, #738's
+`a398c34` passed after one Wait answer, and #738's `eb8d267` failed because the dialogs
+(system and Pixel Launcher) kept returning past three Wait answers. `timings.tsv` again records `avd_create` and `avd_boot`
 after `native_build`. Baseline for the sequential lane: on 40 green `ci` runs
 retained on 2026-12-15, the median native build took 392 s, `avd_boot` 93 s (max
 138 s), APK installation 17 s, the journey 45 s and the script total 610 s (max
@@ -2104,9 +2110,10 @@ The same failure hit main `2a6cbbf` (run 49653553149) on the overlap lane. There
 the dialog read "Process system isn't responding" (system_server), after a 208 s
 boot at `nice 19`. Neither system ANR appears in the events buffer saved after the
 pre-launch `logcat -c`, so both were raised before the app was installed. An ANR
-dialog is not cancelable and stays until it is answered. In the 48 retained runs
-with an emulator log (#737), a system ANR dialog appeared in 1 of 44 sequential
-runs and 1 of 4 overlap runs. Boot took a median 93 s (max 140 s) sequentially and
+dialog is not cancelable and stays until it is answered. When #737 was written, the
+48 retained runs with an emulator log showed a system ANR dialog in 1 of 44 sequential
+runs and 1 of 4 overlap runs; the 7 overlap runs read later raised that to 3 of 7
+(above). Boot took a median 93 s (max 140 s) sequentially and
 124-208 s at `nice 19`.
 
 Since #737 the journey first waits for the system to settle: `sys.boot_completed`
@@ -2132,7 +2139,9 @@ through `tests/fixtures/android-journey/harness.py` with a stub `uiautomator2`, 
 - a one-off system ANR is answered once and the wait matches;
 - a returning dialog fails after exactly three answers;
 - an app, app `:sub`, crash, system-beside-crash or unidentified dialog gets no tap,
-  and BOOT SEQUENCE times out.
+  and BOOT SEQUENCE times out;
+- with an app node carrying the Wait button's resource id ahead of the system dialog's,
+  only the system dialog's button (package `android`) is tapped (#740).
 
 It also checks that the lane's retry passes `DAEMON_ANDROID_GRADLE_REFRESH=1`. Settle
 polls again 1 s after a tap, so a dialog still closing at that poll can be answered,

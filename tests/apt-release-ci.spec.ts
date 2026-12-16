@@ -3,6 +3,7 @@
  * stops leftover apt and dpkg processes (KILL after a grace period), waits a bounded time for the lock files, then runs the
  * configure step under its own limit. Run without root: scratch processes under unique names, a scratch lock file and a
  * scratch configure command, through the script's APT_RELEASE_* variables. The real names, locks and sudo are pinned below.
+ * Without its tools the spec skips, except under CI (`CI` set), where that fails the run, as audio-assets does.
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -69,6 +70,12 @@ afterEach(() => {
   rmSync(configured, { force: true });
 });
 afterAll(() => { rmSync(dir, { recursive: true, force: true }); });
+
+// Off CI a machine without them skips the spec below; under CI that would turn it into a no-op, so it fails (#740, SS2 N3).
+const onCi = Boolean(process.env.CI);
+it('has sleep, bash, pkill, ps, fuser and timeout wherever CI is set, so the checks below cannot be skipped there', () => {
+  expect(tools || !onCi, 'CI is set but a tool apt-release-ci.sh and this spec need is missing from /bin and /usr/bin').toBe(true);
+});
 
 describe.skipIf(!tools)('apt-release-ci.sh', () => {
   it('with nothing left over and no lock held, runs the configure step and succeeds', async () => {

@@ -358,7 +358,9 @@ checker, `ledgerProblems` (`tests/exchange-id-ledger.ts`).
 
 `exchange-id-fence.json` is the deferred fence: a copy of the ledger and `SCHEMA_VERSION` (45) on `main` when fix (a)
 merged. Never edit it. Once the ledger's entries differ from its `ids`, the ledger spec requires `SCHEMA_VERSION` past
-its `schemaVersion`, so the first id change also bumps the save version.
+its `schemaVersion`, so the first id change also bumps the save version. The fence compares each line's JSON text, so
+reordering the keys inside a ledger line also counts as a change and asks for the bump: it fails safe. Keep each line's
+keys in their order. The spec also fails if the fence's `schemaVersion` is ever above `SCHEMA_VERSION`.
 
 ## A dealt save before the clock salt (v45, #654)
 

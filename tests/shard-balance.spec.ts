@@ -66,6 +66,9 @@ describe('assignShards', () => {
     // starve their shard's CPU: on PR #704's first head three of them shared a shard and sim-reachable took 341 s (median 199).
     expect(assignShards(['x', 'p1', 'p2'], 2, { x: 10, p1: 5, p2: 4 }, [])).toEqual([0, 1, 1]);
     expect(assignShards(['x', 'p1', 'p2'], 2, { x: 10, p1: 5, p2: 4 }, ['p1', 'p2'])).toEqual([1, 0, 1]);
+    // Where the count and the load disagree, the count decides (#740, XX2 N1): after p1 | p2, p3 the next goes to the
+    // shard with fewer two-worker specs (0, at load 10), not the lighter one (1, at load 2), which least load alone picks.
+    expect(assignShards(['p1', 'p2', 'p3', 'p4'], 2, { p1: 10, p2: 1, p3: 1, p4: 1 }, ['p1', 'p2', 'p3', 'p4'])).toEqual([0, 1, 1, 0]);
     // Never more than an even share of them in any shard, on the real list.
     const shards = assignShards(SPECS, UNIT_SHARD_COUNT);
     const counts = SHARDS.map((shard) => PARALLEL_WORKER_SPECS.filter((path) => shards[SPECS.indexOf(path)] === shard).length);
