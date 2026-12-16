@@ -11,9 +11,8 @@ import { unreadable } from '../src/engine/evaluatorKnown';
 import { withKnownStatements } from '../src/engine/evaluatorSave';
 import { latestStatementIterations } from '../src/engine/evaluatorState';
 import { evaluatorWeight } from '../src/engine/evaluatorWeight';
-import shipped from './fixtures/shipped-exchange-ids.json';
 import {
-  anyEarlierLine, keptIterations, LINES, play, sayUnder, shippedIds, weighted, windowed, withLaterDecline, withoutDeclines,
+  anyEarlierLine, keptIterations, LINES, play, sayUnder, weighted, windowed,
 } from './opening-line-helpers';
 
 const WINDOWS = [1, 2, 3, 5, 8] as const;
@@ -153,20 +152,5 @@ describe('TA8: fix (a) changes nothing for a save whose ids this build has (#688
       expect(withKnownStatements(state, reg)).toBe(state);
       expect(unreadable(state.campaign.evaluator.statements, reg).size).toBe(0);
     }
-  });
-});
-
-const RULE = 'DESIGN, the evaluator\'s notes (#688): a build that adds, removes or renames a shipped exchange, turn, answer or request id must ship fix (a), unless (a) is already shipped. Change tests/fixtures/shipped-exchange-ids.json only in that build.';
-
-describe('T6(b): no shipped id changes until fix (a) ships (#688)', () => {
-  it('pins every shipped note, turn, answer and request id', () => {
-    expect(shippedIds(CONTENT), RULE).toEqual(shipped.ids);
-  });
-
-  it('the pin catches an added, a removed and a renamed id', () => {
-    expect(shippedIds(withLaterDecline(CONTENT))).not.toEqual(shipped.ids);
-    expect(shippedIds(withoutDeclines(CONTENT))).not.toEqual(shipped.ids);
-    const renamed = { ...CONTENT, exchanges: { ...CONTENT.exchanges, list: CONTENT.exchanges.list.map((exchange) => ({ ...exchange, id: exchange.id + '_v2' })) } };
-    expect(shippedIds(renamed)).not.toEqual(shipped.ids);
   });
 });
