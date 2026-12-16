@@ -69,7 +69,8 @@ player's confirmation. The rules are the maintainer decision on #736, spec revis
   - `admitChannel` throws it for an unknown channel marker that comes with such a version.
   - A `preview` save stays `SaveChannelError`.
   - The app also treats a parsed envelope whose `version` is a safe integer above 2 as newer; for such a save
-    `saveVersion` is the envelope's own version.
+    `saveVersion` is the envelope's own version and `versionKind` is `envelope`. Otherwise `versionKind` is `game`
+    (the game's `schemaVersion`), so the two numbers are never confused (#747).
   - Still damaged, as before:
     - a missing, non-integer, below-1 or unsafe version;
     - a bare `{"schemaVersion":46}`, because the envelope schema rejects it before any version is read;
@@ -77,9 +78,9 @@ player's confirmation. The rules are the maintainer decision on #736, spec revis
   - A crafted save that only claims a newer version is held as newer. The escape below means it can never lock
     the player out.
 - **Hold.**
-  - `load()` returns `{ kind: 'newer', raw, saveVersion }` and writes nothing: no backup, no live write.
-  - `GameRuntime` keeps `raw` privately. Only `{ saveVersion }` goes into the store, and `raw` never reaches a
-    log, an error or the store.
+  - `load()` returns `{ kind: 'newer', raw, saveVersion, versionKind }` and writes nothing: no backup, no live write.
+  - `GameRuntime` keeps `raw` privately. Only `{ saveVersion, versionKind }` goes into the store, and `raw` never
+    reaches a log, an error or the store.
   - It sets `newerSave` and leaves `ready` false.
   - While a save is held, `resume`, `suspend`, `setPaused`, `dispatch` and `checkpoint` start no timer and write
     nothing, so no game-save key is written while the screen is up.
@@ -87,7 +88,9 @@ player's confirmation. The rules are the maintainer decision on #736, spec revis
     boot shell hands off to it as it does to a restored game.
 - **Escape.**
   - `GameRuntime.replaceNewerSave()` re-reads `SAVE_KEY`.
-  - If the slot is not byte-identical to `raw`, or cannot be read, it refuses and writes nothing.
+  - If the slot is not byte-identical to `raw`, or cannot be read, it refuses and writes nothing. The refusal says
+    "The save changed while this was open. Reload the game." for a changed slot, and "The save could not be read
+    again, so nothing was erased. Reload the game." when the read fails (#747).
   - Otherwise it initializes a fresh run with no catch-up. That run's first checkpoint is the only write.
   - No backup is kept, by the decision on #736.
   - Another running copy of the game can still write over the slot after the escape; that race is #745.
@@ -100,7 +103,8 @@ player's confirmation. The rules are the maintainer decision on #736, spec revis
      - it is OK, not redirected, and `text/html`;
      - it contains `<script data-daemon-offline>`;
      - it names at least one same-origin `_expo/static/` file matching the content-hash rule
-       (`-[\da-f]{16,}\.(css|js)$`).
+       (`-[\da-f]{16,}\.(css|js)$`). `src` and `href` values are read double-quoted, single-quoted or unquoted,
+       with optional space around `=` (#747); a value the parser cannot read is skipped.
      Anything else is "unreachable", and nothing is cleared.
   2. **Compare.** A newer build exists only if the usable shell names a hashed file that the running document's
      `script[src]` and `link[href]` do not. Both sides are resolved to absolute URLs. No cache is read for this
@@ -109,14 +113,18 @@ player's confirmation. The rules are the maintainer decision on #736, spec revis
      - It unregisters only the registrations whose `scope` equals `new URL('./', baseURI)`; parent and sibling
        scopes are left alone.
      - It deletes only cache keys starting with `daemon-zero-offline:` + `encodeURIComponent(scope)` + `:`.
-     - It records `sessionStorage['daemon-zero.update-attempt']`, which holds a number only.
+     - It records `sessionStorage['daemon-zero.update-attempt']`, which holds the version's kind and number only
+       (`game:46` or `envelope:3`, #747). The flag is untrusted: only an exact match for the held save shows
+       "Still older", and anything else, including a bare number from the #746 build, reads as no attempt.
      - It navigates with `location.replace(scope + '?fresh=1')`.
   4. **After the reload.** The boot handoff strips `fresh` from the address. When a save opens, it clears the
      attempt flag.
   - **The bootstrap marker (N6).** The probe depends on the offline bootstrap marker that
     `scripts/prepare-web-offline.ts` writes. A deployment without it reads as "unreachable": for example, a
     retirement worker, or a build that skips that script. That is the safe direction, because nothing is
-    cleared. A change to the marker or to the content-hash rule must change both files.
+    cleared. A change to the marker or to the content-hash rule must change both files. The same holds for an
+    export whose asset references the parser cannot read: no hashed file found reads as "unreachable", and a
+    missed changed file reads as "newest"; neither clears anything.
 - **Releases.** See RELEASE.md, "Saves from a newer build", for the release rules this depends on. Save codes stay
   base64 of the serialized game, so future builds keep importing them.
 

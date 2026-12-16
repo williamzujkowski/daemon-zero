@@ -27,7 +27,7 @@ async function open(page: Page, options: { attempted?: boolean } = {}): Promise<
     if (browser.sessionStorage.getItem('newer-save-seeded') !== null) return;
     browser.sessionStorage.setItem('newer-save-seeded', '1');
     browser.localStorage.setItem(key, raw);
-    if (attempted) browser.sessionStorage.setItem('daemon-zero.update-attempt', String(version));
+    if (attempted) browser.sessionStorage.setItem('daemon-zero.update-attempt', 'game:' + String(version));
   }, { key: SAVE_KEY, raw: RAW, attempted: options.attempted === true, version: NEXT });
   await page.goto('./');
   await expect(page.getByTestId('newer-save-screen')).toBeVisible();

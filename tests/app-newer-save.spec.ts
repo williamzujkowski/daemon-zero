@@ -40,7 +40,7 @@ describe.each(adapters)('a newer save on the %s adapter', (_name, make) => {
     storage.values.set(SAVE_KEY, raw);
     const loaded = await createPersistence(storage).load();
     await settle();
-    expect(loaded).toEqual({ kind: 'newer', raw, saveVersion: NEXT });
+    expect(loaded).toEqual({ kind: 'newer', raw, saveVersion: NEXT, versionKind: 'game' });
     expect(storage.setItem).not.toHaveBeenCalled();
     expect(storage.values.has(BACKUP_KEY)).toBe(false);
     expect(storage.values.get(SAVE_KEY)).toBe(raw);
@@ -54,7 +54,7 @@ describe.each(adapters)('a newer save on the %s adapter', (_name, make) => {
     const h = runtimeHarness(true, storage);
     const release = h.runtime.start();
     await settle();
-    expect(h.game.store.getState()).toMatchObject({ ready: false, newerSave: { saveVersion: NEXT } });
+    expect(h.game.store.getState()).toMatchObject({ ready: false, newerSave: { saveVersion: NEXT, versionKind: 'game' } });
     await vi.advanceTimersByTimeAsync(10_000);
     h.activity(false);
     h.activity(true);
@@ -130,8 +130,11 @@ describe.each(adapters)('a newer save on the %s adapter', (_name, make) => {
     await settle();
     storage.getItem.mockImplementation(() => { throw new Error('denied ' + SECRET); });
     const result = await h.runtime.replaceNewerSave();
-    expect(result).toEqual({ ok: false, reason: 'The save changed while this was open. Reload the game.' });
+    // #747: a failed read is not a changed save, so the refusal says what happened.
+    expect(result).toEqual({ ok: false, reason: 'The save could not be read again, so nothing was erased. Reload the game.' });
+    expect(JSON.stringify(result)).not.toContain(SECRET);
     expect(storage.setItem).not.toHaveBeenCalled();
+    expect(h.game.store.getState()).toMatchObject({ ready: false, newerSave: { saveVersion: NEXT } });
     release();
   });
 
@@ -154,16 +157,28 @@ describe.each(adapters)('a newer save on the %s adapter', (_name, make) => {
 
 describe('app classification of stored saves', () => {
   it.each([
-    ['an envelope version above 2', JSON.stringify({ version: 3, savedAtMs: 1, game: 'x' }), 3],
+    ['an envelope version above 2', JSON.stringify({ version: 3, savedAtMs: 1, game: 'x' }), 3, 'envelope'],
     ['a v2 envelope wrapping junk that claims a newer version', JSON.stringify({ version: 2, savedAtMs: 1, paused: false,
-      game: JSON.stringify({ schemaVersion: NEXT }) }), NEXT],
+      game: JSON.stringify({ schemaVersion: NEXT }) }), NEXT, 'game'],
     ['an unknown channel with a newer version', JSON.stringify({ version: 2, savedAtMs: 1, paused: false,
-      game: JSON.stringify({ schemaVersion: NEXT, contentChannel: 'nightly' }) }), NEXT],
-  ])('holds %s as newer', async (_name, raw, saveVersion) => {
+      game: JSON.stringify({ schemaVersion: NEXT, contentChannel: 'nightly' }) }), NEXT, 'game'],
+  ] as const)('holds %s as newer, saying which version it read', async (_name, raw, saveVersion, versionKind) => {
     const storage = memoryStorage();
     storage.values.set(SAVE_KEY, raw);
-    expect(await createPersistence(storage).load()).toEqual({ kind: 'newer', raw, saveVersion });
+    expect(await createPersistence(storage).load()).toEqual({ kind: 'newer', raw, saveVersion, versionKind });
     expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('puts the kind of version, and never the save text, into the store (#747)', async () => {
+    const storage = memoryStorage();
+    const raw = JSON.stringify({ version: 3, savedAtMs: 1, game: SECRET });
+    storage.values.set(SAVE_KEY, raw);
+    const h = runtimeHarness(true, storage);
+    const release = h.runtime.start();
+    await settle();
+    expect(h.game.store.getState().newerSave).toEqual({ saveVersion: 3, versionKind: 'envelope' });
+    expect(JSON.stringify(h.game.store.getState())).not.toContain(SECRET);
+    release();
   });
 
   it.each([

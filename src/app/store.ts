@@ -6,6 +6,7 @@ import { createStore } from 'zustand/vanilla';
 import { CONTENT } from '../content';
 import type { ContentRegistry } from '../content/registry';
 import { activateCampaignRules, advance, createInitialState, type ActionResult, type GameState } from '../engine';
+import type { HeldVersion, SaveVersionKind } from './storage';
 
 export interface AppState {
   game: GameState;
@@ -16,7 +17,7 @@ export interface AppState {
   /** The player's pause (WCAG 2.2.2, #347): while set no time passes, live or as catch-up. Saved in the envelope. */
   paused: boolean;
   /** Set while the stored save comes from a newer build (#736): nothing plays or saves until it is resolved. */
-  newerSave: { saveVersion: number } | null;
+  newerSave: HeldVersion | null;
 }
 
 export type GameAction = (game: GameState) => ActionResult;
@@ -46,7 +47,7 @@ export function createGameStore(content: ContentRegistry = CONTENT) {
         ready: true, notice, paused, newerSave: null, restoreRevision: restoreRevision + 1 }));
     },
     /** Holds a save from a newer build: `ready` stays false, so dispatch and step refuse. Only the version is kept here. */
-    holdNewer(saveVersion: number) { state.setState({ newerSave: { saveVersion }, ready: false }); },
+    holdNewer(saveVersion: number, versionKind: SaveVersionKind) { state.setState({ newerSave: { saveVersion, versionKind }, ready: false }); },
     dispatch(action: GameAction, restoring = false): ActionResult {
       const { game, ready } = state.getState();
       if (!ready) return { ok: false, state: game, reason: 'The save is still loading.' };

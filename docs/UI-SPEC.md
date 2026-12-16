@@ -208,7 +208,10 @@ one `main` landmark and no MENU, game audio or other control.
   the newer save.").
 - CANCEL ("Cancel Start a new run") comes before the red CONFIRM ("Confirm Start a new run").
 - CANCEL, Escape or Android Back return focus to the escape.
-- On the screen itself, Back leaves the app.
+- On the screen itself, Back leaves the app: the screen registers no Back handler.
+- A refused escape shows "The save changed while this was open. Reload the game." when another copy wrote the
+  slot, or "The save could not be read again, so nothing was erased. Reload the game." when the slot could not be
+  re-read (#747).
 
 **Layout gates.** `tests/e2e/newer-save.e2e.ts` checks these at 390x844 and 360x640, at 100% and 200% text.
 **Visible** means inside the first view; **reachable** means it can be scrolled into view.
