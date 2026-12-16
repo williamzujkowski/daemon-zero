@@ -98,6 +98,20 @@ describe('apt-drop-third-party-ci.sh', () => {
     expect(run.stdout).toContain("it also has hosts not in 'packages.microsoft.com' (archive.ubuntu.com)");
   });
 
+  // apt 2.8.4 reads a double-quoted URI as a live source (#758 review 7769478369, B1).
+  it('reads a double-quoted URI: a quoted Ubuntu source keeps the file, a quoted Microsoft one is still dropped', () => {
+    const { parts, away } = tree({
+      'quoted-mixed.list': `${MICROSOFT}deb "http://archive.ubuntu.com/ubuntu" noble main\n`,
+      'quoted-options.list': `${MICROSOFT}deb [trusted=yes] "http://archive.ubuntu.com/ubuntu" noble main\n`,
+      'quoted-microsoft.list': 'deb [arch=amd64] "https://packages.microsoft.com/ubuntu/26.04/prod" resolute main\n',
+    });
+    const run = drop(parts, away);
+    expect(run.status, run.stdout + run.stderr).toBe(0);
+    expect(list(away)).toEqual(['quoted-microsoft.list']);
+    expect(list(parts)).toEqual(['quoted-mixed.list', 'quoted-options.list']);
+    expect(run.stdout).toContain("hosts not in 'packages.microsoft.com' (archive.ubuntu.com)");
+  });
+
   it('matches the scheme and the host without case', () => {
     const { parts, away } = tree({ 'upper.list': 'deb HTTPS://Packages.Microsoft.COM/ubuntu/26.04/prod resolute main\n' });
     const run = drop(parts, away);
@@ -142,8 +156,9 @@ const Step = z.looseObject({
   name: z.string().optional(), run: z.string().optional(), if: z.unknown().optional(), 'continue-on-error': z.unknown().optional(),
 });
 const Steps = z.object({ jobs: z.record(z.string(), z.looseObject({ steps: z.array(Step).optional() })) });
-// apt, apt-get, aptitude or dpkg as a command word (not apt-drop-... or aapt2), or Playwright's two ways to run apt.
-const USES_APT = /(^|[\s;&|(`'"])(apt|apt-get|aptitude|dpkg)(\s|$)|--with-deps|\binstall-deps\b/m;
+// apt, apt-get, aptitude, dpkg or add-apt-repository (which runs apt update) as a command word, bare or by path
+// (/usr/bin/apt-get), but not apt-drop-... or aapt2; or Playwright's two ways to run apt.
+const USES_APT = /(^|[\s;&|(`'"/])(apt|apt-get|aptitude|dpkg|add-apt-repository)(\s|$)|--with-deps|\binstall-deps\b/m;
 // A repository shell script a command names, wherever it is named (bash, source, ./, a wrapper's argument).
 const SCRIPT_REF = /\bscripts\/[\w.-]+\.sh\b/g;
 const MAKE = /(^|[\s;&|(])make(\s|$)/m;
@@ -230,11 +245,12 @@ describe('the workflows', () => {
     const readFile = (path: string) => files[path] ?? '';
     const reaches = (run: string) => reachesApt(run, readFile);
     for (const run of ['sudo apt-get update', 'apt install -y x', 'sudo aptitude install x', 'sudo dpkg -i x.deb', 'x && apt update',
-      'pnpm exec playwright install-deps chromium', 'pnpm exec playwright install --with-deps', 'bash scripts/bootstrap.sh',
+      'pnpm exec playwright install-deps chromium', 'sudo /usr/bin/apt-get update', 'sudo add-apt-repository -y ppa:x/y',
+       'pnpm exec playwright install --with-deps', 'bash scripts/bootstrap.sh',
       './scripts/outer.sh', 'bash scripts/retry-with-timeout.sh 60 2 bash scripts/bootstrap.sh', 'make setup']) {
       expect(reaches(run), run).toBe(true);
     }
-    for (const run of ['bash scripts/apt-drop-third-party-ci.sh', 'aapt2 dump badging x.apk', 'echo apt-get-free', 'bash scripts/quiet.sh',
+    for (const run of ['bash scripts/apt-drop-third-party-ci.sh', './scripts/apt-drop-third-party-ci.sh', 'aapt2 dump badging x.apk', '/opt/sdk/aapt2 dump x', 'echo apt-get-free', 'bash scripts/quiet.sh',
       'bash scripts/loop-a.sh', 'pnpm exec vitest run']) {
       expect(reaches(run), run).toBe(false);
     }

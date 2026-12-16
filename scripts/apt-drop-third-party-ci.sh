@@ -21,10 +21,13 @@ HOSTS="${APT_DROP_HOSTS-packages.microsoft.com}"
 # shellcheck disable=SC2086
 as_root() { $SUDO "$@"; }
 
-# The URIs on the lines of a file's text that are not comments: every word of the form scheme:rest. Option lists
+# The URIs on the lines of a file's text that are not comments: every word of the form scheme:rest, bare or in double
+# quotes, which apt also accepts (`deb "http://archive.ubuntu.com/ubuntu" noble main`; #758 review B1). Option lists
 # ([signed-by=...]) and deb822 field names (`URIs: `) never take that form. The text is already read, so grep's only
 # non-zero status here is 1, for no URI at all.
-uris_of() { grep -v '^[[:space:]]*#' <<<"$1" | grep -oE '(^|[[:space:]])[A-Za-z][A-Za-z0-9+.-]*:[^[:space:]]+' | sed -E 's/^[[:space:]]+//' || :; }
+uris_of() {
+  grep -v '^[[:space:]]*#' <<<"$1" | grep -oE '(^|[[:space:]"])[A-Za-z][A-Za-z0-9+.-]*:[^[:space:]"]+' | sed -E 's/^[[:space:]"]+//' || :
+}
 
 # Splits URIs into the hosts of the http(s) ones ("host <name>") and the scheme of every other one ("scheme <name>"),
 # both lower-cased. An http(s) URI without a host counts as another scheme, so it keeps the file.
