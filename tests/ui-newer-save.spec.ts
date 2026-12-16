@@ -9,6 +9,10 @@ import { createRoot } from 'react-dom/client';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { SCHEMA_VERSION } from '../src/engine';
 import { NEWER_SAVE_TEXT as T } from '../src/ui/newerSaveText';
+// Loaded once at collection, as every other TerminalScreen spec does, so its cold transform is not timed inside the
+// first case (it took that case past the 5 s test timeout under load, #757). Each case still re-imports it after
+// vi.resetModules() for a fresh runtime singleton, which only re-runs the cached modules.
+import '../src/ui/TerminalScreen';
 
 const storage = vi.hoisted(() => ({ values: new Map<string, string>(), writes: [] as string[] }));
 vi.mock('../src/app/platform', () => ({ getPlatform: () => ({
@@ -35,6 +39,7 @@ afterAll(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('the newer-save screen on the web', () => {
   it('blocks the terminal, refuses a changed slot, checks the network, and the escape starts a run', async () => {
+    vi.resetModules();
     storage.values.set(SAVE_KEY, NEWER);
     const { default: TerminalScreen } = await import('../src/ui/TerminalScreen');
     const container = host.document.createElement('div');
@@ -115,15 +120,20 @@ describe('the newer-save screen on the web', () => {
     container.remove();
   });
 
+  const ENVELOPE_3 = JSON.stringify({ version: 3, savedAtMs: 1, game: 'x' });
+  const GAME = 'game:' + String(SCHEMA_VERSION + 1), ENVELOPE = 'envelope:' + String(SCHEMA_VERSION + 1);
   it.each([
-    ['envelope:3', true],
-    ['game:3', false],
-  ])('passes the held version kind to the attempt flag: an envelope v3 save with %s shows "Still older" = %s (#747)', async (flag, stillOlder) => {
+    ['an envelope v3', 'envelope:3', true, ENVELOPE_3],
+    ['an envelope v3', 'game:3', false, ENVELOPE_3],
+    // #757: the game-schema direction, so a screen that always passes 'envelope' fails here and not only in e2e E4.
+    ['a newer game schema', GAME, true, NEWER],
+    ['a newer game schema', ENVELOPE, false, NEWER],
+  ])('passes the held version kind to the attempt flag: %s save with %s shows "Still older" = %s (#747)', async (_kind, flag, stillOlder, saved) => {
     // A fresh session per mount: the runtime is a module singleton, and the case above replaced its save.
     vi.resetModules();
     storage.values.clear();
     storage.writes.length = 0;
-    storage.values.set(SAVE_KEY, JSON.stringify({ version: 3, savedAtMs: 1, game: 'x' }));
+    storage.values.set(SAVE_KEY, saved);
     host.sessionStorage.setItem('daemon-zero.update-attempt', flag);
     const { default: TerminalScreen } = await import('../src/ui/TerminalScreen');
     const container = host.document.createElement('div');
