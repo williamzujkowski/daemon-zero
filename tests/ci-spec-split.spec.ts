@@ -21,18 +21,46 @@ const SHARDS = Array.from({ length: UNIT_SHARD_COUNT }, (_, at) => at + 1);
 // ci.yml parsed, for what its text cannot pin: a leg added through `matrix.include`, or a condition moved (#740).
 const { load } = z.object({ load: z.custom<(text: string) => unknown>((value) => typeof value === 'function') })
   .parse(createRequire(__filename)('js-yaml'));
-const Step = z.looseObject({ name: z.string().optional(), if: z.string().optional(), run: z.string().optional(), env: z.record(z.string(), z.string()).optional() });
-const Job = z.looseObject({
-  if: z.string().optional(), needs: z.union([z.string(), z.array(z.string())]).optional(),
-  strategy: z.unknown().optional(), steps: z.array(Step).optional(),
+const Step = z.looseObject({
+  name: z.string().optional(), if: z.string().optional(), run: z.string().optional(), env: z.record(z.string(), z.string()).optional(),
+  shell: z.string().optional(),
 });
-const jobs = (): Record<string, z.infer<typeof Job>> => z.object({ jobs: z.record(z.string(), Job) })
-  .parse(load(readFileSync('.github/workflows/ci.yml', 'utf8'))).jobs;
+// `defaults.run.shell` on the workflow or a job: the shell of every `run` step that names none.
+const Defaults = z.looseObject({ run: z.looseObject({ shell: z.string().optional() }).optional() }).optional();
+const Job = z.looseObject({
+  defaults: Defaults,
+  if: z.string().optional(), needs: z.union([z.string(), z.array(z.string())]).optional(),
+  strategy: z.unknown().optional(), steps: z.array(Step).optional(), uses: z.string().optional(),
+});
+const parseJobs = (text: string): Record<string, z.infer<typeof Job>> => z.object({ jobs: z.record(z.string(), Job) }).parse(load(text)).jobs;
+const jobs = () => parseJobs(readFileSync('.github/workflows/ci.yml', 'utf8'));
+const workflowDefaults = () => z.looseObject({ defaults: Defaults }).parse(load(readFileSync('.github/workflows/ci.yml', 'utf8'))).defaults;
+// The local reusable workflows ci.yml calls, by their `uses:` path: one it calls that is not listed here fails the spec.
+const CALLED_WORKFLOWS: Record<string, () => string> = {
+  './.github/workflows/dependency-review.yml': () => readFileSync('.github/workflows/dependency-review.yml', 'utf8'),
+  './.github/workflows/android-release-emulator.yml': () => readFileSync('.github/workflows/android-release-emulator.yml', 'utf8'),
+};
 const step = (job: z.infer<typeof Job> | undefined, name: string) => {
   const at = job?.steps?.findIndex((entry) => entry.name === name) ?? -1;
   expect(at, name).toBeGreaterThanOrEqual(0);
   return { at, step: job?.steps?.[at] };
 };
+// A step's `run` under the hosted runner's default shell (bash -e), with only the given environment.
+function bash(run: string | undefined, env: Record<string, string>, cwd?: string) {
+  // Nothing from this process but PATH: Node leaves out a variable set to undefined.
+  const only: NodeJS.ProcessEnv = { ...process.env };
+  for (const name of Object.keys(only)) if (name !== 'PATH') only[name] = undefined;
+  return spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', run ?? 'false'], { cwd, env: { ...only, ...env }, encoding: 'utf8' });
+}
+const NEED_RESULT = /\$\{\{ needs(?:\.([\w-]+)|\['([\w-]+)'\])\.result \}\}/g;
+
+/** verify's gate step env with each `needs.<job>.result` replaced by that job's result, as Actions would. */
+function gateEnv(env: Record<string, string>, results: Record<string, string>): Record<string, string> {
+  const filled = Object.entries(env).map(([name, value]) =>
+    [name, value.replace(NEED_RESULT, (_, dot?: string, bracket?: string) => results[dot ?? bracket ?? ''] ?? 'unknown-need')]);
+  // The variables every hosted step sees, so a script that behaves differently on a runner cannot pass here alone.
+  return { CI: 'true', GITHUB_ACTIONS: 'true', ...Object.fromEntries(filled) };
+}
 
 /** A top-level job's text in ci.yml, from its key to the next job's. */
 function job(workflow: string, name: string, next: string): string {
@@ -116,14 +144,54 @@ describe('the CI spec split', () => {
     // Without always() a failed leg skips verify, and a skipped required check can count as passing.
     expect(verify?.if).toBe('${{ always() }}');
     const { step: gate } = step(verify, 'All legs passed');
-    const results = Object.values(gate?.env ?? {}).join(' ');
-    for (const need of [verify?.needs ?? []].flat()) expect(results, need).toMatch(new RegExp(`needs(\\.${need}|\\['${need}'\\])\\.result`));
     expect(gate?.run).toContain('if [[ "$DEPENDENCY_REVIEW" != success ]]; then');
     expect(gate?.run).toContain('if [[ "$ANDROID_RELEASE" != success ]]; then');
     expect(gate?.run).toMatch(/\nfor result in \$RESULTS; do\n {2}test "\$result" = success \|\| \{ echo "[^"]*"; exit 1; \}\ndone\n$/);
   });
 
-  it('has the coverage job name any shard whose blob report it did not merge, after the merge and also when it failed (#740)', () => {
+  it('has verify fail when any one need did not succeed, by running its gate step on those results (#744)', () => {
+    const { verify } = jobs();
+    const { step: gate } = step(verify, 'All legs passed');
+    // The gate as Actions runs it (#744, EF1 N1 and EF2 N1 on #748): never skipped by its own `if`, and under bash, the
+    // runner's default on Linux. Under sh (dash) `[[` is not found, an `if` whose test fails skips its branch, and a failed
+    // leg passes; a skipped step leaves verify green.
+    expect(gate?.if, 'gate step if').toBeUndefined();
+    for (const [where, shell] of [['step', gate?.shell], ['job', verify?.defaults?.run?.shell], ['workflow', workflowDefaults()?.run?.shell]]) {
+      expect(shell ?? 'bash', `${String(where)} shell`).toBe('bash');
+    }
+    const needs = [verify?.needs ?? []].flat();
+    const passed = Object.fromEntries(needs.map((need) => [need, 'success']));
+    const env = gateEnv(gate?.env ?? {}, passed);
+    // Every expression is a need's result: one for a job verify does not need would never be success.
+    expect(Object.values(env).join(' ')).not.toContain('${{');
+    expect(bash(gate?.run, env).status).toBe(0);
+    // A need whose result is in an env var the script never reads, or a branch that exits 0, passes here and fails this.
+    for (const need of needs) {
+      for (const result of ['failure', 'cancelled', 'skipped']) {
+        expect(bash(gate?.run, gateEnv(gate?.env ?? {}, { ...passed, [need]: result })).status, `${need} ${result}`).toBe(1);
+      }
+    }
+  });
+
+  it('lets no job verify needs, verify itself, a workflow they call or any of their steps continue on error (#744)', () => {
+    const all = jobs();
+    const names = ['verify', ...[all.verify?.needs ?? []].flat()];
+    for (const name of names) {
+      const entry = all[name];
+      expect(entry, name).toBeDefined();
+      // A local reusable workflow (dependency review, Android): its own jobs decide the result verify reads.
+      const read = entry?.uses === undefined ? undefined : CALLED_WORKFLOWS[entry.uses];
+      if (entry?.uses !== undefined) expect(read, `${name} calls ${entry.uses}, not in CALLED_WORKFLOWS`).toBeDefined();
+      const called = read === undefined ? [] : Object.entries(parseJobs(read()));
+      for (const [label, each] of [[name, entry] as const, ...called]) {
+        // On a job or a step, continue-on-error turns a failure into the success verify accepts.
+        expect(each?.['continue-on-error'], label).toBeUndefined();
+        for (const entryStep of each?.steps ?? []) expect(entryStep['continue-on-error'], `${label}: ${entryStep.name ?? ''}`).toBeUndefined();
+      }
+    }
+  });
+
+  it('has the coverage job name every shard whose blob report it did not merge, after the merge and also when it failed (#740)', () => {
     const coverage = jobs()['unit-coverage'];
     const merge = step(coverage, 'Merged results and coverage thresholds');
     const count = step(coverage, "Every shard's blob report was merged");
@@ -140,10 +208,13 @@ describe('the CI spec split', () => {
       mkdirSync(join(dir, '.vitest', 'blob'), { recursive: true });
       for (const shard of SHARDS) writeFileSync(join(dir, '.vitest', 'blob', `blob-${String(shard)}-${total}.json`), '');
       /* eslint-enable security/detect-non-literal-fs-filename */
-      const ran = () => spawnSync('bash', ['-c', count.step?.run ?? 'false'], { cwd: dir, encoding: 'utf8' });
+      const ran = () => bash(count.step?.run, {}, dir);
       expect(ran().status).toBe(0);
       rmSync(join(dir, '.vitest', 'blob', `blob-${total}-${total}.json`));
       expect([ran().status, ran().stdout.trim()]).toEqual([1, `::error::no blob report from unit shard ${total}/${total}`]);
+      // Two missing: both named, not only the first (#744).
+      rmSync(join(dir, '.vitest', 'blob', `blob-1-${total}.json`));
+      expect([ran().status, ran().stdout.trim().split('\n')]).toEqual([1, ['1', total].map((shard) => `::error::no blob report from unit shard ${shard}/${total}`)]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
