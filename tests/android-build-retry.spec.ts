@@ -73,6 +73,42 @@ it('does not match the plugin text quoted inside another line', () => {
   expect(matches(quoted)).toBe(false);
 });
 
+// The second form (#752 N1): the marker resolved, then the portal answered 429 for the implementation module's POM.
+// Gradle 9.4.1's own output from a local run (agent container, not a hosted runner) against a fake portal at
+// 127.0.0.1, with scripts/android-plugin-repositories.gradle and a composite whose included build requests the plugin,
+// as React Native's does. Only the JVM's "Picked up" lines were removed. It has not yet been seen in a hosted log.
+const moduleLog = readFileSync('tests/fixtures/android-build/foojay-resolver-module-local-9.4.1.txt', 'utf8');
+function moduleReplaced(from: string, to: string): string {
+  expect(moduleLog).toContain(from);
+  return moduleLog.replaceAll(from, to);
+}
+const MODULE_429 = 'Received status code 429 from server: Too Many Requests';
+
+it('matches the foojay-resolver module form, whatever the status or version', () => {
+  expect(matches(moduleLog)).toBe(true);
+  // The same local run with the fake portal answering 503.
+  expect(matches(moduleReplaced(MODULE_429, 'Received status code 503 from server: Service Unavailable'))).toBe(true);
+  expect(matches(moduleReplaced('foojay-resolver:1.0.0.', 'foojay-resolver:1.0.1.'))).toBe(true);
+});
+
+it('does not match a module the portal does not have, another dependency, or a second entry', () => {
+  // Gradle 9.4.1's text when the fake portal answered 404 for the module POM: missing, not a transient failure.
+  const missing = moduleReplaced('> Could not resolve org.gradle.toolchains:foojay-resolver:1.0.0.\n  Required by:',
+    '> Could not find org.gradle.toolchains:foojay-resolver:1.0.0.\n  Required by:');
+  expect(matches(missing)).toBe(false);
+  // And when the POM resolved but the JAR download answered 503: not this form.
+  expect(matches(moduleReplaced('> Could not resolve org.gradle.toolchains:foojay-resolver:1.0.0.\n  Required by:',
+    '> Could not download foojay-resolver-1.0.0.jar (org.gradle.toolchains:foojay-resolver:1.0.0)\n  Required by:'))).toBe(false);
+  expect(matches(moduleReplaced('org.gradle.toolchains:foojay-resolver:1.0.0', 'com.example:other:1.0.0'))).toBe(false);
+  // Required by something other than the foojay plugin's marker.
+  expect(matches(moduleReplaced(' > org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin:1.0.0',
+    ' > com.example:plugin:1.0.0'))).toBe(false);
+  const second = '> Could not resolve com.example:other:2.0.0.\n  Required by:\n      root project :\n';
+  expect(matches(moduleReplaced('\n* Try:', `\n${second}\n* Try:`))).toBe(false);
+  expect(matches(moduleReplaced('BUILD FAILED in 30s', 'BUILD SUCCESSFUL in 30s'))).toBe(false);
+  expect(matches(moduleReplaced('* What went wrong:\n', '* What went wrong:\nExecution failed.\n\n* What went wrong:\n'))).toBe(false);
+});
+
 // The back-off before the retry (#737, #749). curl and sleep are stubs on PATH: each curl call takes the next status
 // from a list and records its URL, and each sleep records its duration.
 function stubbed(call: string, statuses: string[], log: string, repositories = ''): { output: string; urls: string[]; sleeps: string[] } {
@@ -134,6 +170,42 @@ it('reads only the plugin portal when the init script routes the plugin there, t
   expect(list(routed)).toBe('portal https://plugins.gradle.org/m2\n');
   // The probe then asks the portal alone, as Gradle does: its 404 is not followed by Maven Central's 200.
   expect(backOff(['404', '404', '404', '404', '404', '404'], routed).urls).toEqual(Array.from({ length: 6 }, () => PORTAL));
+});
+
+// The same local setup with the fake portal answering 403, serving a POM that is not XML, and redirecting the module
+// POM to an HTTPS host with an untrusted certificate (as the real portal redirects downloads to its CDN). Gradle's own
+// output; each ends in a cause no wait would change, so none is retried (#758 review 7769478369, N1).
+it('does not match the module form when the innermost cause is not a 429 or 5xx', () => {
+  const logs = {
+    403: readFileSync('tests/fixtures/android-build/foojay-resolver-module-local-9.4.1-403.txt', 'utf8'),
+    parse: readFileSync('tests/fixtures/android-build/foojay-resolver-module-local-9.4.1-parse.txt', 'utf8'),
+    tls: readFileSync('tests/fixtures/android-build/foojay-resolver-module-local-9.4.1-tls.txt', 'utf8'),
+  };
+  for (const [name, log] of Object.entries(logs)) {
+    expect(log, name).toContain('> Could not resolve org.gradle.toolchains:foojay-resolver:1.0.0.');
+    expect(matches(log), name).toBe(false);
+  }
+  // A 5xx or 429 innermost, after the same nesting, still matches; any other status does not.
+  expect(matches(moduleReplaced(MODULE_429, 'Received status code 502 from server: Bad Gateway'))).toBe(true);
+  expect(matches(moduleReplaced(MODULE_429, 'Received status code 401 from server: Unauthorized'))).toBe(false);
+  expect(matches(moduleReplaced(MODULE_429, 'Received status code 4290 from server: Too Many Requests'))).toBe(false);
+});
+
+// Constructed from the fixture (#758 review 7769525819, finding 4): the same entry under another heading is not the
+// settings classpath resolution this lane retries.
+it('needs the classpath-resolution heading above the module entry', () => {
+  expect(matches(moduleReplaced("Could not resolve all artifacts for configuration 'classpath'.",
+    "Could not resolve all dependencies for configuration ':app:releaseRuntimeClasspath'."))).toBe(false);
+  expect(matches(moduleReplaced("Could not resolve all artifacts for configuration 'classpath'.",
+    "A problem occurred evaluating settings 'root'."))).toBe(false);
+});
+
+it('probes the module POM at the portal alone for the module form', () => {
+  const module = 'org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom';
+  const result = backOff(['429', '429', '200'], moduleLog);
+  expect(result.metadata).toBe('plugin_portal_probe_0=portal:429\nplugin_portal_probe_1=portal:429\nplugin_portal_probe_2=portal:200\nplugin_portal_ready=2\n');
+  expect(result.urls).toEqual(Array.from({ length: 3 }, () => `https://plugins.gradle.org/m2/${module}`));
+  expect(result.sleeps).toEqual(['30', '45']);
 });
 
 function round(statuses: string[], repositories = REPOSITORIES): { output: string; ready: boolean; urls: string[] } {

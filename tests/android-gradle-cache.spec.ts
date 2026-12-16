@@ -1,6 +1,7 @@
 /** The Android lane's download-cache helpers (#669): the wrapper zip kept checked, and the trim before a save. */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 const VERSION = '9.4.1';
@@ -78,4 +79,28 @@ it('trims Gradle\'s lock and clean-up files and any other version\'s zip before 
   ].join('; '));
   expect(trimmed.status).toBe(0);
   expect(trimmed.files).toEqual([`${CACHED} ${short(BODY)}`, `./.gradle/caches/modules-2/files-2.1/g/a/a.jar ${short('jar\n')}`]);
+});
+
+// The release lane's calls (#752 N3): the helpers above are tested, so this pins that the lane still calls them, where.
+it('seeds the wrapper zip before the first build and trims only after the build, its retry and the exit on failure', () => {
+  const lines = readFileSync('scripts/android-release-ci.sh', 'utf8').split('\n');
+  const at = (line: string) => {
+    const found = lines.flatMap((each, index) => (each === line ? [index] : []));
+    expect(found, line).toHaveLength(1);
+    return found[0] ?? -1;
+  };
+  expect(lines.slice(0, 3)).toContain('set -euo pipefail');
+  const sourced = at('source scripts/android-gradle-cache.sh');
+  // An assignment at the top level, so a failed seed (a zip that does not match its pin) stops the lane under errexit.
+  const seed = at('gradle_distribution="$(android_gradle_seed_wrapper "$DAEMON_ANDROID_GRADLE_VERSION" "$DAEMON_ANDROID_GRADLE_SHA256")"');
+  const firstBuild = at('build_release || build_status=$?');
+  const retry = at('  DAEMON_ANDROID_GRADLE_REFRESH=1 build_release || build_status=$?');
+  const exitOnFailure = at('if (( build_status != 0 )); then exit "$build_status"; fi');
+  // At the top level and unconditional, so every successful build leaves a trimmed tree for the save step.
+  const trim = at('android_gradle_cache_trim "$DAEMON_ANDROID_GRADLE_VERSION"');
+  expect([sourced, seed, firstBuild, retry, exitOnFailure, trim]).toEqual([sourced, seed, firstBuild, retry, exitOnFailure, trim].sort((a, b) => a - b));
+  // Each helper is called once, at the line above, and nowhere else in the lane.
+  for (const name of ['android_gradle_seed_wrapper', 'android_gradle_cache_trim']) {
+    expect(lines.filter((each) => each.includes(name)), name).toHaveLength(1);
+  }
 });

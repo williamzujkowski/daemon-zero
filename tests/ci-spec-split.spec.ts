@@ -4,7 +4,7 @@
  * the config, the globs and the shard sequencer are the ones CI uses; and of ci.yml, so the jobs set the variables.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
@@ -228,7 +228,11 @@ const CacheStep = z.looseObject({
 });
 const workflowSteps = (text: string) => Object.entries(z.object({ jobs: z.record(z.string(), z.looseObject({ steps: z.array(CacheStep).optional() })) })
   .parse(load(text)).jobs).flatMap(([name, entry]) => (entry.steps ?? []).map((each) => ({ job: name, step: each })));
-const WORKFLOWS: Record<string, () => string> = { './.github/workflows/ci.yml': () => readFileSync('.github/workflows/ci.yml', 'utf8'), ...CALLED_WORKFLOWS };
+// Every workflow in the repository, not only ci.yml and the ones it calls (#752 N4): a scheduled or manual workflow that
+// saves a cache is held to the same rule.
+const WORKFLOWS: Record<string, () => string> = Object.fromEntries(readdirSync('.github/workflows').filter((name) => /\.ya?ml$/.test(name))
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- a file the repository's own workflow directory lists
+  .map((name) => [`./.github/workflows/${name}`, () => readFileSync(`.github/workflows/${name}`, 'utf8')]));
 
 /**
  * A step `if` written as `a == 'x' && b != 'y'`, evaluated on the given contexts. Anything else (`||`, `!`, a function,
@@ -304,5 +308,20 @@ describe('the download caches', () => {
         if (each.uses?.startsWith('actions/cache@') === true) expect(each.with?.path, each.name).not.toContain('gradle');
       }
     }
+  });
+
+  it('reads every workflow, and allows the combined action only for the Playwright browser download it already held', () => {
+    expect(Object.keys(WORKFLOWS)).toEqual(expect.arrayContaining(['./.github/workflows/ci.yml', './.github/workflows/ui-atlas.yml',
+      './.github/workflows/live-journey.yml', './.github/workflows/codeql.yml', ...Object.keys(CALLED_WORKFLOWS)]));
+    // actions/cache saves in whatever ref ran it, so its saves cannot be held to the main-only rule above. These two
+    // predate that rule (a pull request's save stays in the pull request's scope); #751 measured re-keying them at about
+    // 0.8 s per job and left them. Any other cache that saves must use restore and save, and so meets the rule.
+    const combined = Object.entries(WORKFLOWS).flatMap(([file, read]) => workflowSteps(read())
+      .filter(({ step: each }) => each.uses?.startsWith('actions/cache@') === true)
+      .map(({ job: name, step: each }) => `${file}/${name}: ${each.name ?? ''} (${String(each.with?.path ?? '')})`));
+    expect(combined).toEqual([
+      './.github/workflows/ci.yml/e2e: Cache the Playwright browser (~/.cache/ms-playwright)',
+      './.github/workflows/ci.yml/pages: Cache the Playwright browser (~/.cache/ms-playwright)',
+    ]);
   });
 });
