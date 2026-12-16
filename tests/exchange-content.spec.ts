@@ -193,3 +193,20 @@ describe('asking and her weight as content (#655 slice 02, option B)', () => {
     })).toContain("the note's relief 9 exceeds the first response rung 8");
   });
 });
+
+describe('ids fit what a save can hold (#688 fix (a), R4)', () => {
+  const sized = (length: number, prefix = 'a'): string => prefix + 'x'.repeat(length - prefix.length);
+
+  it('accepts answer and request ids of 64 characters', () => {
+    expect(problems((raw) => { answer(raw, 0, 'decline').id = sized(64); note(raw).requests[0].id = sized(64, 'r'); })).toBe('');
+  });
+
+  it.each([
+    ['an answer', (raw: Json) => { answer(raw, 0, 'decline').id = sized(65); }, /exchanges\.0\.turns\.0\.answers\.3\.id - Too big: expected string to have <=64 characters/],
+    ['a request', (raw: Json) => { note(raw).requests[0].id = sized(65, 'r'); }, /exchanges\.0\.requests\.0\.id - Too big: expected string to have <=64 characters/],
+    ['a note', (raw: Json) => { note(raw).id = sized(65, 'exg_'); }, /exchanges\.0\.id - Too big: expected string to have <=64 characters/],
+    ['a topic', (raw: Json) => { raw.exchanges.topics[0].id = sized(65, 't'); }, /topics\.0\.id - Too big: expected string to have <=64 characters/],
+  ] as const)('refuses %s id of 65 characters', (_name, edit, message) => {
+    expect(problems(edit)).toMatch(message);
+  });
+});

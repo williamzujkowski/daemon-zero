@@ -14,8 +14,8 @@ import { EffectPayloadSchema, RequirementsSchema } from './schema';
  */
 export const EXCHANGE_ID_MAX = 64;
 
-const snakeId = z.string().regex(/^[a-z][a-z0-9_]*$/, 'ids are snake_case');
-const exchangeId = z.string().regex(/^exg_[a-z0-9_]+$/, 'exchange ids start with exg_');
+const snakeId = z.string().regex(/^[a-z][a-z0-9_]*$/, 'ids are snake_case').max(EXCHANGE_ID_MAX);
+const exchangeId = z.string().regex(/^exg_[a-z0-9_]+$/, 'exchange ids start with exg_').max(EXCHANGE_ID_MAX);
 
 /**
  * `past` is a claim about what this instance has already done, settled the moment it is answered. `pledge` is a
