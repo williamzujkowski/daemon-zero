@@ -42,6 +42,11 @@ jobs:
       - name: Install dependencies
         run: make setup
 
+      # Playwright's apt-get update fails on any source it cannot fetch; the image's packages.microsoft.com source answered
+      # 403 on main f13be41 and failed the install twice. Nothing installed here comes from it; Ubuntu's archives stay (#744).
+      - name: Drop the runner's third-party apt sources
+        run: bash scripts/apt-drop-third-party-ci.sh
+
       - name: Install E2E browser
         id: browser
         run: pnpm exec playwright install --with-deps chromium
