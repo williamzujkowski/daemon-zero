@@ -39,8 +39,12 @@ const step = (job: z.infer<typeof Job> | undefined, name: string) => {
   return { at, step: job?.steps?.[at] };
 };
 // A step's `run` under the hosted runner's default shell (bash -e), with only the given environment.
-const bash = (run: string | undefined, env: Record<string, string>, cwd?: string) =>
-  spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', run ?? 'false'], { cwd, env: { PATH: process.env.PATH ?? '', ...env }, encoding: 'utf8' });
+function bash(run: string | undefined, env: Record<string, string>, cwd?: string) {
+  // Nothing from this process but PATH: Node leaves out a variable set to undefined.
+  const only: NodeJS.ProcessEnv = { ...process.env };
+  for (const name of Object.keys(only)) if (name !== 'PATH') only[name] = undefined;
+  return spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', run ?? 'false'], { cwd, env: { ...only, ...env }, encoding: 'utf8' });
+}
 const NEED_RESULT = /\$\{\{ needs(?:\.([\w-]+)|\['([\w-]+)'\])\.result \}\}/g;
 
 /** verify's gate step env with each `needs.<job>.result` replaced by that job's result, as Actions would. */
