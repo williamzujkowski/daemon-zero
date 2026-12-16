@@ -1,16 +1,5 @@
 # osv-scanner configuration. Every entry here is a dated, maintainer-approved exception;
 # `ignoreUntil` makes the scan fail again on that date so the exception cannot go stale.
-
-# picomatch ReDoS (single-branch repeated extglobs). No patched release exists: every version
-# up to 4.0.7 (the latest) is affected. picomatch reaches this repo only through build and test
-# tooling (expo CLI -> @expo/metro-file-map -> jest-worker / jest-util), never the shipped game,
-# and exploitation needs attacker-supplied glob patterns, which the build never takes.
-# Approved by the maintainer on 2026-11-17. Renewed by the maintainer on 2026-12-16 (#770) as a
-# holding action: GitHub withdrew GHSA-fc5q-39xc-vjpf on 2026-11-18 as not a security issue (OSV
-# `withdrawn`), so this ignore has been unused by osv-scanner since then; CVE-2026-112366 is still
-# listed and trivy may still match it. Remove all three entries once trivy is checked clean
-# without them; revisit by 2027-01-16 at the latest.
-[[IgnoredVulns]]
-id = "GHSA-fc5q-39xc-vjpf"
-ignoreUntil = 2027-01-16T00:00:00Z
-reason = "picomatch ReDoS; build/test tooling only; maintainer-approved 2026-11-17; GHSA withdrawn 2026-11-18 (unused ignore); renewed by the maintainer 2026-12-16 (#770) as a holding action while CVE-2026-112366 is still listed; remove once trivy is clean without it; revisit by 2027-01-16"
+# tests/security-exceptions.spec.ts reads this file and checks that each entry pairs with the
+# pnpm audit and trivy lists. There are no exceptions at present; the picomatch entry
+# (GHSA-fc5q-39xc-vjpf) was removed in #773 (docs/REVIEW-CURRENCY-2026-11-16.md, E1).
