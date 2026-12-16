@@ -13,6 +13,8 @@ import type { GameAction, GameStore } from './store';
 const SAVE_INTERVAL_MS = 5000;
 const WRITE_ERROR = 'The save could not be written. Autosave will retry; keep the app open.';
 export const NEWER_SAVE_CHANGED = 'The save changed while this was open. Reload the game.';
+/** The re-read failed: nothing says the save changed, only that it could not be checked (#747). */
+export const NEWER_SAVE_UNREADABLE = 'The save could not be read again, so nothing was erased. Reload the game.';
 
 export class GameRuntime {
   private users = 0;
@@ -94,7 +96,7 @@ export class GameRuntime {
     const held = this.newerRaw;
     if (held === null) return { ok: true };
     let current: string | null;
-    try { current = await this.persistence.peek(); } catch { current = null; }
+    try { current = await this.persistence.peek(); } catch { return { ok: false, reason: NEWER_SAVE_UNREADABLE }; }
     if (current !== held) return { ok: false, reason: NEWER_SAVE_CHANGED };
     if (this.newerRaw !== held) return { ok: true };
     this.newerRaw = null;
@@ -121,7 +123,7 @@ export class GameRuntime {
       const saved = await this.persistence.load();
       if ('kind' in saved) {
         this.newerRaw = saved.raw;
-        this.game.holdNewer(saved.saveVersion);
+        this.game.holdNewer(saved.saveVersion, saved.versionKind);
         this.initialized = true;
         return;
       }

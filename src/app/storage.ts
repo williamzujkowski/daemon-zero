@@ -37,15 +37,27 @@ export interface LoadedSave {
 }
 
 /**
- * A save from a newer build: nothing was written, and `raw` is kept only so the escape can check the slot is
- * unchanged before replacing it. `saveVersion` is the game's schema version, or the envelope's own version when
- * the envelope itself is newer. `raw` never goes into a log, an error or the store.
+ * Which version a newer save claims (#747): the envelope's own `version` when the envelope itself is newer, otherwise
+ * the game's `schemaVersion`. The two count separately, so a number alone does not say which it is.
  */
-export interface NewerSave {
+export type SaveVersionKind = 'envelope' | 'game';
+
+export interface HeldVersion {
+  saveVersion: number;
+  versionKind: SaveVersionKind;
+}
+
+/**
+ * A save from a newer build: nothing was written, and `raw` is kept only so the escape can check the slot is
+ * unchanged before replacing it. `raw` never goes into a log, an error or the store.
+ */
+export interface NewerSave extends HeldVersion {
   kind: 'newer';
   raw: string;
-  saveVersion: number;
 }
+
+/** The envelope, not the game inside it, is newer: its own version is the one reported. */
+class NewerEnvelopeError extends SaveVersionError {}
 
 /** An envelope version above this build's: read before the strict schema, which would call it damaged. */
 function newerEnvelope(parsed: unknown): number | null {
@@ -60,7 +72,7 @@ function decode(text: string, content: ContentRegistry): LoadedSave {
   try { raw = JSON.parse(text); }
   catch { throw new SaveError('Save envelope is not valid JSON.'); }
   const newer = newerEnvelope(raw);
-  if (newer !== null) throw new SaveVersionError(newer, ENVELOPE_VERSION);
+  if (newer !== null) throw new NewerEnvelopeError(newer, ENVELOPE_VERSION);
   const snapshot = SnapshotSchema.safeParse(raw);
   if (!snapshot.success) throw new SaveError('Save envelope failed validation.');
   const game = deserialize(snapshot.data.game, content);
@@ -94,7 +106,9 @@ export function createPersistence(adapter: KeyValueStorage, content: ContentRegi
       catch (error) {
         if (!(error instanceof SaveError)) throw error;
         // Held, not backed up and not replaced: only the confirmed escape may write over it (#736).
-        if (error instanceof SaveVersionError) return { kind: 'newer', raw, saveVersion: error.saveVersion };
+        if (error instanceof SaveVersionError) {
+          return { kind: 'newer', raw, saveVersion: error.saveVersion, versionKind: error instanceof NewerEnvelopeError ? 'envelope' : 'game' };
+        }
         // A failed backup must stop loading, rather than overwrite the only recoverable copy.
         await adapter.setItem(BACKUP_KEY, raw);
         return { game: createInitialState(content), savedAtMs: null, paused: false, notice: refusalNotice(error) };

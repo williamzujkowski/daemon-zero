@@ -12,6 +12,7 @@ const SCOPE = ORIGIN + '/daemon-zero/';
 const OLD_JS = '_expo/static/js/web/index-0123456789abcdef.js';
 const NEW_JS = '_expo/static/js/web/index-fedcba9876543210.js';
 const CSS = '_expo/static/css/web-00112233445566778899.css';
+const HELD = { saveVersion: 46, versionKind: 'game' } as const;
 const prefix = (scope: string) => 'daemon-zero-offline:' + encodeURIComponent(scope) + ':';
 
 function shell(files: string[], marker = true): string {
@@ -67,7 +68,7 @@ function nothingCleared(t: ReturnType<typeof environment>) {
 describe('reloadToUpdate', () => {
   it('probes the shell URL with a fresh HTTP cache entry and no redirects', async () => {
     const t = environment();
-    await reloadToUpdate(t.env, 46);
+    await reloadToUpdate(t.env, HELD);
     expect(t.env.fetch).toHaveBeenCalledWith(SCOPE + '?fresh=1', { cache: 'reload', redirect: 'error' });
   });
 
@@ -82,20 +83,20 @@ describe('reloadToUpdate', () => {
     ['a shell whose hashed file is on another origin', response(shell(['https://cdn.example/_expo/static/js/web/index-fedcba9876543210.js']))],
   ])('is unreachable when %s, and clears nothing', async (_name, fetched) => {
     const t = environment({ fetched });
-    expect(await reloadToUpdate(t.env, 46)).toBe('unreachable');
+    expect(await reloadToUpdate(t.env, HELD)).toBe('unreachable');
     nothingCleared(t);
   });
 
   it('is unreachable when the body cannot be read', async () => {
     const t = environment({ fetched: { ...response(''), text: () => Promise.reject(new Error('aborted')) } });
-    expect(await reloadToUpdate(t.env, 46)).toBe('unreachable');
+    expect(await reloadToUpdate(t.env, HELD)).toBe('unreachable');
     nothingCleared(t);
   });
 
   it('reports the newest version when the shell names only files the document has, written relative or absolute', async () => {
     for (const files of [[OLD_JS, CSS], ['./' + OLD_JS], ['/daemon-zero/' + OLD_JS, SCOPE + CSS]]) {
       const t = environment({ fetched: response(shell(files)) });
-      expect(await reloadToUpdate(t.env, 46)).toBe('newest');
+      expect(await reloadToUpdate(t.env, HELD)).toBe('newest');
       nothingCleared(t);
       expect(t.env.caches.match).not.toHaveBeenCalled();
     }
@@ -103,26 +104,26 @@ describe('reloadToUpdate', () => {
 
   it('ignores lazily loaded chunks the running page has beyond the shell', async () => {
     const t = environment({ running: [OLD_JS, CSS, '_expo/static/js/web/lazy-aaaaaaaaaaaaaaaa.js'], fetched: response(shell([OLD_JS])) });
-    expect(await reloadToUpdate(t.env, 46)).toBe('newest');
+    expect(await reloadToUpdate(t.env, HELD)).toBe('newest');
   });
 
   it('on a different build clears only this scope, records the attempt and reloads the shell URL', async () => {
     const t = environment();
-    expect(await reloadToUpdate(t.env, 46)).toBe('reloading');
+    expect(await reloadToUpdate(t.env, HELD)).toBe('reloading');
     const [parent, sibling, exact] = t.registrations;
     expect(parent?.unregister).not.toHaveBeenCalled();
     expect(sibling?.unregister).not.toHaveBeenCalled();
     expect(exact?.unregister).toHaveBeenCalledOnce();
     expect(t.env.caches.delete.mock.calls.map(([key]) => key).sort()).toEqual([prefix(SCOPE) + 'new', prefix(SCOPE) + 'old']);
     expect(t.env.caches.match).not.toHaveBeenCalled();
-    expect(t.session.get(UPDATE_ATTEMPT_KEY)).toBe('46');
+    expect(t.session.get(UPDATE_ATTEMPT_KEY)).toBe('game:46');
     expect(t.env.replace).toHaveBeenCalledWith(SCOPE + '?fresh=1');
   });
 
   it('decides "different" from the document alone, with two release caches present', async () => {
     // The newer cache would match the network shell; reading it could call the build the same. Nothing reads it.
     const t = environment({ cacheKeys: [prefix(SCOPE) + 'older', prefix(SCOPE) + 'newer-equals-network'] });
-    expect(await reloadToUpdate(t.env, 46)).toBe('reloading');
+    expect(await reloadToUpdate(t.env, HELD)).toBe('reloading');
     expect(t.env.caches.match).not.toHaveBeenCalled();
   });
 
@@ -131,15 +132,15 @@ describe('reloadToUpdate', () => {
     for (const registration of t.registrations) registration.unregister.mockImplementation(() => Promise.reject(new Error('no')));
     t.env.caches.delete.mockImplementation(() => Promise.reject(new Error('no')));
     t.env.session.setItem.mockImplementation(() => { throw new Error('quota'); });
-    expect(await reloadToUpdate(t.env, 46)).toBe('reloading');
+    expect(await reloadToUpdate(t.env, HELD)).toBe('reloading');
     expect(t.env.replace).toHaveBeenCalledOnce();
     const u = environment();
     u.env.caches.keys.mockImplementation(() => Promise.reject(new Error('no')));
     u.env.serviceWorker.getRegistrations.mockImplementation(() => Promise.reject(new Error('no')));
-    expect(await reloadToUpdate(u.env, 46)).toBe('reloading');
+    expect(await reloadToUpdate(u.env, HELD)).toBe('reloading');
     expect(u.env.replace).toHaveBeenCalledOnce();
     const bare = environment();
-    expect(await reloadToUpdate({ ...bare.env, caches: undefined, serviceWorker: undefined, session: undefined }, 46)).toBe('reloading');
+    expect(await reloadToUpdate({ ...bare.env, caches: undefined, serviceWorker: undefined, session: undefined }, HELD)).toBe('reloading');
     expect(bare.env.replace).toHaveBeenCalledOnce();
   });
 
@@ -147,16 +148,41 @@ describe('reloadToUpdate', () => {
     expect(scopeOf(SCOPE + 'index.html')).toBe(SCOPE);
     expect(scopeOf(SCOPE + 'index.html?fresh=1#x')).toBe(SCOPE);
     const t = environment({ baseURI: SCOPE + 'index.html' });
-    expect(await reloadToUpdate(t.env, 46)).toBe('reloading');
+    expect(await reloadToUpdate(t.env, HELD)).toBe('reloading');
     expect(t.env.fetch).toHaveBeenCalledWith(SCOPE + '?fresh=1', expect.anything());
     expect(t.env.replace).toHaveBeenCalledWith(SCOPE + '?fresh=1');
     expect(t.registrations[2]?.unregister).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['unquoted', (file: string) => file.endsWith('.css') ? `<link rel=stylesheet href=${file}>` : `<script src=${file} defer></script>`],
+    ['unquoted and closing the tag at once', (file: string) => file.endsWith('.css') ? `<link href=${file}>` : `<script src=${file}></script>`],
+    ['spaced around "="', (file: string) => file.endsWith('.css') ? `<link href = "${file}">` : `<script src= '${file}'></script>`],
+    ['upper-case', (file: string) => file.endsWith('.css') ? `<LINK HREF=${file}>` : `<SCRIPT SRC="${file}"></SCRIPT>`],
+  ])('reads %s src and href attributes (#747)', async (_name, tag) => {
+    const page = (files: string[]) => '<!doctype html><html><head><script data-daemon-offline>/* register */</script>' +
+      files.map(tag).join('') + '</head><body></body></html>';
+    const different = environment({ fetched: response(page(['/daemon-zero/' + NEW_JS, '/daemon-zero/' + CSS])) });
+    expect(await reloadToUpdate(different.env, HELD)).toBe('reloading');
+    const same = environment({ fetched: response(page(['/daemon-zero/' + OLD_JS, '/daemon-zero/' + CSS])) });
+    expect(await reloadToUpdate(same.env, HELD)).toBe('newest');
+    nothingCleared(same);
+  });
+
+  it.each([
+    ['an empty unquoted value', '<script src= ></script><link href=>'],
+    ['an unterminated quote', '<script src="/daemon-zero/' + NEW_JS + '></script>'],
+    ['a value that is only a quote mark', '<script src=\'></script>'],
+  ])('stays unreachable for %s, and clears nothing', async (_name, tags) => {
+    const t = environment({ fetched: response('<html><head><script data-daemon-offline></script>' + tags + '</head></html>') });
+    expect(await reloadToUpdate(t.env, HELD)).toBe('unreachable');
+    nothingCleared(t);
+  });
+
   it('works at the origin root', async () => {
     const t = environment({ baseURI: ORIGIN + '/', scopes: [ORIGIN + '/', ORIGIN + '/other/'], fetched: response(shell(['/' + NEW_JS])),
       cacheKeys: [prefix(ORIGIN + '/') + 'v1', prefix(ORIGIN + '/other/') + 'v1', 'another-web-app'] });
-    expect(await reloadToUpdate(t.env, 46)).toBe('reloading');
+    expect(await reloadToUpdate(t.env, HELD)).toBe('reloading');
     expect(t.registrations[0]?.unregister).toHaveBeenCalledOnce();
     expect(t.registrations[1]?.unregister).not.toHaveBeenCalled();
     expect(t.env.caches.delete.mock.calls.map(([key]) => key)).toEqual([prefix(ORIGIN + '/') + 'v1']);
@@ -164,20 +190,46 @@ describe('reloadToUpdate', () => {
 });
 
 describe('the update attempt flag', () => {
-  it('matches only the same save version, and clears', () => {
-    const values = new Map<string, string>([[UPDATE_ATTEMPT_KEY, '46']]);
-    const session = { getItem: (key: string) => values.get(key) ?? null, setItem: () => undefined, removeItem: (key: string) => { values.delete(key); } };
-    expect(attemptedUpdate(session, 46)).toBe(true);
-    expect(attemptedUpdate(session, 47)).toBe(false);
+  const sessionOf = (values: Map<string, string>) => ({ getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); }, removeItem: (key: string) => { values.delete(key); } });
+
+  it('matches only the same kind and number of save version, and clears', () => {
+    const values = new Map<string, string>([[UPDATE_ATTEMPT_KEY, 'game:46']]);
+    const session = sessionOf(values);
+    expect(attemptedUpdate(session, HELD)).toBe(true);
+    expect(attemptedUpdate(session, { saveVersion: 47, versionKind: 'game' })).toBe(false);
+    expect(attemptedUpdate(session, { saveVersion: 46, versionKind: 'envelope' })).toBe(false);
     clearUpdateAttempt(session);
     expect(values.has(UPDATE_ATTEMPT_KEY)).toBe(false);
-    expect(attemptedUpdate(session, 46)).toBe(false);
+    expect(attemptedUpdate(session, HELD)).toBe(false);
+  });
+
+  it('keeps an envelope version and a game schema version with the same number apart (#747)', async () => {
+    // Before #747 both were stored as the bare number, so a reload for envelope v3 read as one for schema 3.
+    const t = environment();
+    expect(await reloadToUpdate(t.env, { saveVersion: 3, versionKind: 'envelope' })).toBe('reloading');
+    const session = sessionOf(t.session);
+    expect(t.session.get(UPDATE_ATTEMPT_KEY)).toBe('envelope:3');
+    expect(attemptedUpdate(session, { saveVersion: 3, versionKind: 'envelope' })).toBe(true);
+    expect(attemptedUpdate(session, { saveVersion: 3, versionKind: 'game' })).toBe(false);
+  });
+
+  it.each([
+    ['a bare number from the #746 build', '46'],
+    ['an unknown kind', 'schema:46'],
+    ['a tag with no number', 'game:'],
+    ['a padded number', 'game: 46'],
+    ['a longer value with the tag inside it', 'xgame:46'],
+    ['junk', '{"saveVersion":46}'],
+  ])('reads %s as no attempt', (_name, stored) => {
+    const session = sessionOf(new Map([[UPDATE_ATTEMPT_KEY, stored]]));
+    expect(attemptedUpdate(session, HELD)).toBe(false);
   });
 
   it('treats unavailable session storage as no attempt and never throws', () => {
     const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => undefined, removeItem: () => { throw new Error('denied'); } };
-    expect(attemptedUpdate(broken, 46)).toBe(false);
-    expect(attemptedUpdate(undefined, 46)).toBe(false);
+    expect(attemptedUpdate(broken, HELD)).toBe(false);
+    expect(attemptedUpdate(undefined, HELD)).toBe(false);
     expect(() => { clearUpdateAttempt(broken); clearUpdateAttempt(undefined); }).not.toThrow();
   });
 });

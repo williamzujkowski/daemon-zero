@@ -3,14 +3,23 @@
  * shell and compares its content-hashed files with the running document's. Only when the network has a different
  * build does it clear this scope's offline copy and reload past the worker. The browser objects are passed in.
  */
+import type { HeldVersion } from './storage';
 
-/** Session-only marker that a reload for this save version already happened; holds a number, never a save. */
+/**
+ * Session-only marker that a reload for this save version already happened. It holds the version's kind and number
+ * (`game:46`, `envelope:3`), never a save, so an envelope version and a game schema version cannot be confused (#747).
+ */
 export const UPDATE_ATTEMPT_KEY = 'daemon-zero.update-attempt';
 /** The marker the offline bootstrap (scripts/prepare-web-offline.ts) puts in every published shell. */
 const BOOTSTRAP_MARKER = '<script data-daemon-offline>';
 /** The content-hash rule prepare-web-offline.ts enforces on every exported script and style. */
 const HASHED_FILE = /-[\da-f]{16,}\.(?:css|js)$/;
-const REFERENCE = /\b(?:src|href)=["']([^"']+)["']/g;
+/**
+ * A `src` or `href` value: double-quoted, single-quoted or unquoted (the HTML rule: no whitespace, quotes, `=`, `<`,
+ * `>` or backtick), with optional space around `=` (#747). A value it cannot read is skipped, which fails safe: no
+ * hashed file reads as unreachable, and nothing is cleared.
+ */
+const REFERENCE = /\b(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
 
 export interface ProbedShell {
   ok: boolean;
@@ -64,7 +73,7 @@ async function probe(env: UpdateEnvironment, scope: string): Promise<Set<string>
     if (!response.ok || response.redirected || !type.startsWith('text/html')) return null;
     const body = await response.text();
     if (!body.includes(BOOTSTRAP_MARKER)) return null;
-    const files = hashedFiles(Array.from(body.matchAll(REFERENCE), (match) => match[1] ?? ''), scope);
+    const files = hashedFiles(Array.from(body.matchAll(REFERENCE), (match) => match[1] ?? match[2] ?? match[3] ?? ''), scope);
     return files.size > 0 ? files : null;
   } catch {
     return null;
@@ -86,7 +95,12 @@ async function clearOfflineCopy(env: UpdateEnvironment, scope: string): Promise<
   } catch { /* A stale cache is replaced by the next worker install. */ }
 }
 
-export async function reloadToUpdate(env: UpdateEnvironment, saveVersion: number): Promise<UpdateOutcome> {
+/** The flag's value for a held save: its kind of version and the number. */
+function attemptTag(held: HeldVersion): string {
+  return held.versionKind + ':' + String(held.saveVersion);
+}
+
+export async function reloadToUpdate(env: UpdateEnvironment, held: HeldVersion): Promise<UpdateOutcome> {
   const scope = scopeOf(env.baseURI);
   const network = await probe(env, scope);
   // Clearing while offline would leave no copy to start from, so an unusable answer changes nothing.
@@ -95,14 +109,18 @@ export async function reloadToUpdate(env: UpdateEnvironment, saveVersion: number
   const running = hashedFiles(env.documentAssets(), scope);
   if ([...network].every((file) => running.has(file))) return 'newest';
   await clearOfflineCopy(env, scope);
-  try { env.session?.setItem(UPDATE_ATTEMPT_KEY, String(saveVersion)); } catch { /* Only the status wording depends on it. */ }
+  try { env.session?.setItem(UPDATE_ATTEMPT_KEY, attemptTag(held)); } catch { /* Only the status wording depends on it. */ }
   env.replace(new URL('./?fresh=1', scope).href);
   return 'reloading';
 }
 
-/** True after a reload for this same save version: the latest build still cannot open it. */
-export function attemptedUpdate(session: SessionStore | undefined, saveVersion: number): boolean {
-  try { return session?.getItem(UPDATE_ATTEMPT_KEY) === String(saveVersion); } catch { return false; }
+/**
+ * True after a reload for this same kind and number of save version: the latest build still cannot open it. The
+ * flag is untrusted, so only an exact match counts; anything else, such as a bare number left by an earlier build,
+ * reads as no attempt and changes only the status wording.
+ */
+export function attemptedUpdate(session: SessionStore | undefined, held: HeldVersion): boolean {
+  try { return session?.getItem(UPDATE_ATTEMPT_KEY) === attemptTag(held); } catch { return false; }
 }
 
 export function clearUpdateAttempt(session: SessionStore | undefined): void {

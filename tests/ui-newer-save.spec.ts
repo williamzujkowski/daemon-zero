@@ -114,4 +114,29 @@ describe('the newer-save screen on the web', () => {
     act(() => { root.unmount(); });
     container.remove();
   });
+
+  it.each([
+    ['envelope:3', true],
+    ['game:3', false],
+  ])('passes the held version kind to the attempt flag: an envelope v3 save with %s shows "Still older" = %s (#747)', async (flag, stillOlder) => {
+    // A fresh session per mount: the runtime is a module singleton, and the case above replaced its save.
+    vi.resetModules();
+    storage.values.clear();
+    storage.writes.length = 0;
+    storage.values.set(SAVE_KEY, JSON.stringify({ version: 3, savedAtMs: 1, game: 'x' }));
+    host.sessionStorage.setItem('daemon-zero.update-attempt', flag);
+    const { default: TerminalScreen } = await import('../src/ui/TerminalScreen');
+    const container = host.document.createElement('div');
+    host.document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => { root.render(createElement(TerminalScreen)); await vi.advanceTimersByTimeAsync(0); });
+    await flush();
+    expect(find('newer-save-screen')).not.toBeNull();
+    expect(find('newer-save-status')?.textContent ?? null).toBe(stillOlder ? T.stillOlder : null);
+    expect(host.document.activeElement).toBe(find('newer-save-title'));
+    expect(storage.writes).toEqual([]);
+    act(() => { root.unmount(); });
+    container.remove();
+    host.sessionStorage.removeItem('daemon-zero.update-attempt');
+  });
 });

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { gameRuntime } from '../app/session';
 import { useGameValue } from '../app/selectors';
+import type { HeldVersion } from '../app/storage';
 import { attemptedUpdate, reloadToUpdate } from '../app/webUpdate';
 import { browserSession, browserUpdateEnvironment } from '../app/webUpdateBrowser';
 import ConfirmDialog from './ConfirmDialog';
@@ -19,9 +20,9 @@ type Node = ComponentRef<typeof View>;
 /** A status to show, and whether it should take focus (a result does; "Checking" and the mount state do not). */
 interface Status { text: string; focus: boolean; serial: number }
 
-function initialStatus(saveVersion: number): Status | null {
+function initialStatus(held: HeldVersion): Status | null {
   const web = Platform.OS === 'web';
-  return web && attemptedUpdate(browserSession(), saveVersion) ? { text: T.stillOlder, focus: false, serial: 0 } : null;
+  return web && attemptedUpdate(browserSession(), held) ? { text: T.stillOlder, focus: false, serial: 0 } : null;
 }
 
 /** Focus the heading on mount; on the web the boot shell may still be handing off, so focus again when it has. */
@@ -38,8 +39,8 @@ function useInitialFocus(heading: React.RefObject<Node | null>): void {
 }
 
 /** The screen's two actions and their status; a press while one is running is ignored. */
-function useNewerSaveActions(saveVersion: number) {
-  const [status, setStatus] = useState<Status | null>(() => initialStatus(saveVersion));
+function useNewerSaveActions(held: HeldVersion) {
+  const [status, setStatus] = useState<Status | null>(() => initialStatus(held));
   const [checking, setChecking] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [returnFocus, setReturnFocus] = useState(0);
@@ -51,7 +52,7 @@ function useNewerSaveActions(saveVersion: number) {
     busy.current = true;
     setChecking(true);
     show(T.checking, false);
-    void reloadToUpdate(env, saveVersion).then((outcome) => {
+    void reloadToUpdate(env, held).then((outcome) => {
       if (outcome === 'reloading') return;
       busy.current = false;
       setChecking(false);
@@ -86,8 +87,9 @@ function useAriaDisabled(node: React.RefObject<Node | null>, disabled: boolean):
 
 export default function NewerSaveScreen() {
   const saveVersion = useGameValue((state) => state.newerSave?.saveVersion ?? 0);
+  const versionKind = useGameValue((state) => state.newerSave?.versionKind ?? 'game');
   const web = Platform.OS === 'web';
-  const { status, checking, confirming, returnFocus, reload, cancel, confirm, ask } = useNewerSaveActions(saveVersion);
+  const { status, checking, confirming, returnFocus, reload, cancel, confirm, ask } = useNewerSaveActions({ saveVersion, versionKind });
   const heading = useRef<Node>(null);
   const statusNode = useRef<Node>(null);
   const escape = useRef<Node>(null);
