@@ -21,13 +21,20 @@ const SHARDS = Array.from({ length: UNIT_SHARD_COUNT }, (_, at) => at + 1);
 // ci.yml parsed, for what its text cannot pin: a leg added through `matrix.include`, or a condition moved (#740).
 const { load } = z.object({ load: z.custom<(text: string) => unknown>((value) => typeof value === 'function') })
   .parse(createRequire(__filename)('js-yaml'));
-const Step = z.looseObject({ name: z.string().optional(), if: z.string().optional(), run: z.string().optional(), env: z.record(z.string(), z.string()).optional() });
+const Step = z.looseObject({
+  name: z.string().optional(), if: z.string().optional(), run: z.string().optional(), env: z.record(z.string(), z.string()).optional(),
+  shell: z.string().optional(),
+});
+// `defaults.run.shell` on the workflow or a job: the shell of every `run` step that names none.
+const Defaults = z.looseObject({ run: z.looseObject({ shell: z.string().optional() }).optional() }).optional();
 const Job = z.looseObject({
+  defaults: Defaults,
   if: z.string().optional(), needs: z.union([z.string(), z.array(z.string())]).optional(),
   strategy: z.unknown().optional(), steps: z.array(Step).optional(), uses: z.string().optional(),
 });
 const parseJobs = (text: string): Record<string, z.infer<typeof Job>> => z.object({ jobs: z.record(z.string(), Job) }).parse(load(text)).jobs;
 const jobs = () => parseJobs(readFileSync('.github/workflows/ci.yml', 'utf8'));
+const workflowDefaults = () => z.looseObject({ defaults: Defaults }).parse(load(readFileSync('.github/workflows/ci.yml', 'utf8'))).defaults;
 // The local reusable workflows ci.yml calls, by their `uses:` path: one it calls that is not listed here fails the spec.
 const CALLED_WORKFLOWS: Record<string, () => string> = {
   './.github/workflows/dependency-review.yml': () => readFileSync('.github/workflows/dependency-review.yml', 'utf8'),
@@ -49,8 +56,10 @@ const NEED_RESULT = /\$\{\{ needs(?:\.([\w-]+)|\['([\w-]+)'\])\.result \}\}/g;
 
 /** verify's gate step env with each `needs.<job>.result` replaced by that job's result, as Actions would. */
 function gateEnv(env: Record<string, string>, results: Record<string, string>): Record<string, string> {
-  return Object.fromEntries(Object.entries(env).map(([name, value]) =>
-    [name, value.replace(NEED_RESULT, (_, dot?: string, bracket?: string) => results[dot ?? bracket ?? ''] ?? 'unknown-need')]));
+  const filled = Object.entries(env).map(([name, value]) =>
+    [name, value.replace(NEED_RESULT, (_, dot?: string, bracket?: string) => results[dot ?? bracket ?? ''] ?? 'unknown-need')]);
+  // The variables every hosted step sees, so a script that behaves differently on a runner cannot pass here alone.
+  return { CI: 'true', GITHUB_ACTIONS: 'true', ...Object.fromEntries(filled) };
 }
 
 /** A top-level job's text in ci.yml, from its key to the next job's. */
@@ -143,6 +152,13 @@ describe('the CI spec split', () => {
   it('has verify fail when any one need did not succeed, by running its gate step on those results (#744)', () => {
     const { verify } = jobs();
     const { step: gate } = step(verify, 'All legs passed');
+    // The gate as Actions runs it (#744, EF1 N1 and EF2 N1 on #748): never skipped by its own `if`, and under bash, the
+    // runner's default on Linux. Under sh (dash) `[[` is not found, an `if` whose test fails skips its branch, and a failed
+    // leg passes; a skipped step leaves verify green.
+    expect(gate?.if, 'gate step if').toBeUndefined();
+    for (const [where, shell] of [['step', gate?.shell], ['job', verify?.defaults?.run?.shell], ['workflow', workflowDefaults()?.run?.shell]]) {
+      expect(shell ?? 'bash', `${String(where)} shell`).toBe('bash');
+    }
     const needs = [verify?.needs ?? []].flat();
     const passed = Object.fromEntries(needs.map((need) => [need, 'success']));
     const env = gateEnv(gate?.env ?? {}, passed);
