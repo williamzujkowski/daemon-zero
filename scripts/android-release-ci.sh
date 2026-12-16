@@ -182,7 +182,8 @@ if (( build_status != 0 )) && android_plugin_portal_flake "$scratch/build.privat
   rm -rf -- android
   android_plugin_portal_wait "$scratch/build.private.log" "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
   build_status=0
-  # Gradle records the module's absence in ~/.gradle, which the first retry (#735) then failed on in 7 s (#737).
+  # --refresh-dependencies (#737) is kept, but #749 measured on Gradle 9.4.1 that a missed plugin marker is not cached
+  # between runs: both hosted retries failed because the repositories still failed, which the back-off now probes.
   DAEMON_ANDROID_GRADLE_REFRESH=1 build_release || build_status=$?
   rm -f -- "$scratch/emulator-test.p12"
 fi

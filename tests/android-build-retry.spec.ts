@@ -73,8 +73,9 @@ it('does not match the plugin text quoted inside another line', () => {
   expect(matches(quoted)).toBe(false);
 });
 
-// The back-off before the retry (#737). curl and sleep are stubs on PATH; each probe's status comes from a list.
-function backOff(statuses: string[], log: string): { metadata: string; probes: string[]; sleeps: number } {
+// The back-off before the retry (#737, #749). curl and sleep are stubs on PATH: each curl call takes the next status
+// from a list and records its URL, and each sleep records its duration.
+function stubbed(call: string, statuses: string[], log: string, repositories = ''): { output: string; urls: string[]; sleeps: string[] } {
   const script = [
     'set -euo pipefail',
     'source scripts/android-build-retry.sh',
@@ -83,44 +84,108 @@ function backOff(statuses: string[], log: string): { metadata: string; probes: s
     'mkdir "$dir/bin"',
     'cat > "$dir/log"',
     'printf "%s\\n" $STATUSES > "$dir/statuses"',
-    'printf \'#!/usr/bin/env bash\\necho >> "%s/sleeps"\\n\' "$dir" > "$dir/bin/sleep"',
-    'printf \'#!/usr/bin/env bash\\nprintf "%%s\\\\n" "${@: -1}" >> "%s/urls"\\nhead -n 1 "%s/statuses"\\nsed -i 1d "%s/statuses"\\n\' "$dir" "$dir" "$dir" > "$dir/bin/curl"',
+    'printf \'#!/usr/bin/env bash\\necho "$1" >> "%s/sleeps"\\n\' "$dir" > "$dir/bin/sleep"',
+    'printf \'#!/usr/bin/env bash\\nprintf "%%s\\\\n" "${@: -1}" >> "%s/urls"\\nprintf "%%s\\\\n" "$*" >> "%s/args"\\nhead -n 1 "%s/statuses"\\nsed -i 1d "%s/statuses"\\n\' "$dir" "$dir" "$dir" "$dir" > "$dir/bin/curl"',
     'chmod +x "$dir/bin/sleep" "$dir/bin/curl"',
-    'PATH="$dir/bin:$PATH" android_plugin_portal_wait "$dir/log" "$dir/metadata"',
-    'printf "%s\\n" "---" ; cat "$dir/metadata"; printf "%s\\n" "---"; cat "$dir/urls" 2>/dev/null || :; printf "%s\\n" "---"; wc -l < "$dir/sleeps"',
+    'export PATH="$dir/bin:$PATH"',
+    call,
+    'printf "%s\\n" "---"; cat "$dir/urls" 2>/dev/null || :; printf "%s\\n" "---"; cat "$dir/sleeps" 2>/dev/null || :',
+    // Gradle GETs the POM on a first resolution, so the probe does too (the #738 probe used HEAD).
+    'if grep -qE -- "(^| )(--head|-I)( |$)" "$dir/args" 2>/dev/null; then echo "curl was asked for HEAD" >&2; exit 9; fi',
   ].join('\n');
   const output = execFileSync('bash', ['-c', script], {
     input: log,
     timeout: 10_000,
     stdio: 'pipe',
-    env: { ...process.env, STATUSES: statuses.join(' ') },
+    env: { ...process.env, STATUSES: statuses.join(' '), REPOS: repositories },
   }).toString();
-  const [, metadata = '', urls = '', sleeps = '0'] = output.split('---\n');
-  return { metadata, probes: urls.split('\n').filter(Boolean), sleeps: Number(sleeps.trim()) };
+  const [result = '', urls = '', sleeps = ''] = output.split('---\n');
+  return { output: result, urls: urls.split('\n').filter(Boolean), sleeps: sleeps.split('\n').filter(Boolean) };
 }
 
 const MARKER = 'org.gradle.toolchains.foojay-resolver-convention.gradle.plugin';
+const MARKER_PATH = `org/gradle/toolchains/foojay-resolver-convention/${MARKER}/1.0.0/${MARKER}-1.0.0.pom`;
+const CENTRAL = `https://repo.maven.apache.org/maven2/${MARKER_PATH}`;
+const GOOGLE = `https://dl.google.com/dl/android/maven2/${MARKER_PATH}`;
+const PORTAL = `https://plugins.gradle.org/m2/${MARKER_PATH}`;
+const REPOSITORIES = 'central https://repo.maven.apache.org/maven2\ngoogle https://dl.google.com/dl/android/maven2\nportal https://plugins.gradle.org/m2\n';
 
-it('backs off until the portal serves the plugin marker, then stops probing', () => {
-  const result = backOff(['503', '000', '200', '200'], portalLog);
-  expect(result.metadata).toBe('plugin_portal_probe_1=503\nplugin_portal_probe_2=000\nplugin_portal_probe_3=200\n');
-  expect(result.sleeps).toBe(3);
-  expect(result.probes).toEqual(Array(3).fill(
-    `https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/${MARKER}/1.0.0/${MARKER}-1.0.0.pom`,
-  ));
+it('reads the repositories Gradle searched, in its order, from the failure', () => {
+  const list = (log: string): string => stubbed('android_plugin_marker_repositories "$dir/log"', [], log).output;
+  expect(list(portalLog)).toBe(REPOSITORIES);
+  // A repository this lane does not know cannot be probed; it is kept in place as unknown.
+  expect(list(replaced('    Google\n', '    Corporate Mirror\n'))).toBe(
+    'central https://repo.maven.apache.org/maven2\nunknown -\nportal https://plugins.gradle.org/m2\n',
+  );
+  // The list ends at the blank line: later indented text is not a repository.
+  expect(list(replaced('\n* Try:', '\n    Not A Repository\n* Try:'))).toBe(REPOSITORIES);
+  expect(list('BUILD FAILED in 3s\n')).toBe('');
 });
 
-it('gives up probing after six attempts and still lets the retry run', () => {
-  const result = backOff(Array<string>(8).fill('404'), portalLog);
-  expect(result.metadata.trim().split('\n')).toHaveLength(6);
-  expect(result.sleeps).toBe(6);
+function round(statuses: string[], repositories = REPOSITORIES): { output: string; ready: boolean; urls: string[] } {
+  const call = `if android_plugin_marker_round 1.0.0 "$(printf '%s' "$REPOS")"; then echo ready; else echo waiting; fi`;
+  const result = stubbed(call, statuses, '', repositories);
+  const [line = '', verdict = ''] = result.output.trim().split('\n');
+  return { output: line, ready: verdict === 'ready', urls: result.urls };
+}
+
+it('walks the repositories as Gradle does: a 404 moves on, a 200 resolves', () => {
+  expect(round(['404', '404', '200'])).toEqual({
+    output: 'central:404,google:404,portal:200', ready: true, urls: [CENTRAL, GOOGLE, PORTAL],
+  });
+  expect(round(['404', '404', '404'])).toEqual({
+    output: 'central:404,google:404,portal:404', ready: false, urls: [CENTRAL, GOOGLE, PORTAL],
+  });
 });
 
-it('probes nothing when the log names no plugin version, after the same first wait', () => {
-  const result = backOff(['200'], 'BUILD FAILED in 3s\n');
-  expect(result.metadata).toBe('plugin_portal_probe=no-version\n');
-  expect(result.probes).toEqual([]);
-  expect(result.sleeps).toBe(1);
+it('stops a round at any answer other than 404, as Gradle stops resolving there (#749)', () => {
+  // Run 49705673682: the portal answered 200 to the old probe, but Gradle asks Maven Central first.
+  expect(round(['429', '404', '200'])).toEqual({ output: 'central:429', ready: false, urls: [CENTRAL] });
+  expect(round(['404', '503', '200'])).toEqual({ output: 'central:404,google:503', ready: false, urls: [CENTRAL, GOOGLE] });
+  expect(round(['000'])).toEqual({ output: 'central:000', ready: false, urls: [CENTRAL] });
+  expect(round(['404', '404', '301'])).toMatchObject({ output: 'central:404,google:404,portal:301', ready: false });
+});
+
+it('treats an unknown repository as not ready without requesting it', () => {
+  const repositories = 'central https://repo.maven.apache.org/maven2\nunknown -\nportal https://plugins.gradle.org/m2\n';
+  expect(round(['404', '200'], repositories)).toEqual({ output: 'central:404,unknown:unknown', ready: false, urls: [CENTRAL] });
+  expect(round([], '')).toEqual({ output: 'none', ready: false, urls: [] });
+});
+
+function backOff(statuses: string[], log = portalLog): { metadata: string; urls: string[]; sleeps: string[] } {
+  const result = stubbed('android_plugin_portal_wait "$dir/log" "$dir/metadata"; cat "$dir/metadata"', statuses, log);
+  return { metadata: result.output, urls: result.urls, sleeps: result.sleeps };
+}
+
+it('records the answers at the failure, then waits and stops at the first round that resolves', () => {
+  const ok = ['404', '404', '200'];
+  const result = backOff(['429', '429', ...ok]);
+  expect(result.metadata).toBe(
+    'plugin_portal_probe_0=central:429\nplugin_portal_probe_1=central:429\n' +
+      'plugin_portal_probe_2=central:404,google:404,portal:200\nplugin_portal_ready=2\n',
+  );
+  expect(result.sleeps).toEqual(['20', '20']);
+  // A good answer at the moment of failure is evidence only; the lane still waits once before retrying.
+  expect(backOff([...ok, ...ok]).sleeps).toEqual(['20']);
+});
+
+it('gives up after the bounded schedule and still lets the retry run', () => {
+  const result = backOff(Array<string>(12).fill('429'));
+  expect(result.metadata.trim().split('\n')).toEqual([
+    ...['0', '1', '2', '3', '4', '5'].map((n) => `plugin_portal_probe_${n}=central:429`),
+    'plugin_portal_ready=no',
+  ]);
+  expect(result.sleeps).toEqual(['20', '20', '20', '20', '20']);
+});
+
+it('probes nothing when the log names no version or no repositories, after one wait', () => {
+  expect(backOff(['200'], 'BUILD FAILED in 3s\n')).toEqual({ metadata: 'plugin_portal_probe=no-version\n', urls: [], sleeps: ['20'] });
+  const unlisted = portalLog
+    .split('\n')
+    .filter((line) => line !== '  Searched in the following repositories:' && !line.startsWith('    '))
+    .join('\n');
+  expect(unlisted).not.toBe(portalLog);
+  expect(backOff(['200'], unlisted)).toEqual({ metadata: 'plugin_portal_probe=no-repositories\n', urls: [], sleeps: ['20'] });
 });
 
 // build-android-release.sh up to Gradle, with expo prebuild and the wrapper as stubs in a scratch copy.

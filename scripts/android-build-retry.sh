@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sourced by android-release-ci.sh. Recognises the one transient Gradle failure the release lane retries (#669):
 # the plugin portal failing to serve foojay-resolver-convention during settings evaluation, before any task runs.
-# It also holds the back-off before that retry (#737).
+# It also holds the back-off before that retry, which probes the marker where Gradle looks for it (#737, #749).
 
 # Succeeds only for a log whose single failure is that plugin resolution. Any other failure, a second failure
 # beside it, or a log without BUILD FAILED does not match, so the caller fails as before.
@@ -15,19 +15,67 @@ android_plugin_portal_flake() {
   grep -Eq '^BUILD FAILED in ' "$log"
 }
 
-# Back-off before the single retry. Probes the plugin marker on the portal (the only repository that serves it) every
-# 20 s, at most 6 times, and records each HTTP status; the retry follows either way, so a probe never fails the lane.
-android_plugin_portal_wait() {
-  local log=$1 metadata=$2 version attempt status group=org/gradle/toolchains/foojay-resolver-convention
+# The repositories Gradle searched for the plugin marker, in the order it searched them, from the log's
+# "Searched in the following repositories:" list. Prints "<key> <base url>" per line; a name this lane does not know
+# prints "unknown -", which a probe round treats as not ready.
+android_plugin_marker_repositories() {
+  local log=$1 name
+  sed -n '/^  Searched in the following repositories:$/,/^$/p' "$log" | sed -n 's/^    \(.*[^ ]\) *$/\1/p' |
+    while IFS= read -r name; do
+      case "$name" in
+        MavenRepo) echo 'central https://repo.maven.apache.org/maven2' ;;
+        Google) echo 'google https://dl.google.com/dl/android/maven2' ;;
+        'Gradle Central Plugin Repository') echo 'portal https://plugins.gradle.org/m2' ;;
+        *) echo 'unknown -' ;;
+      esac
+    done
+}
+
+# One probe round, walked the way Gradle walks the repositories (#749): a 404 moves on to the next repository, a 200
+# means the marker resolves, and anything else (429, 5xx, timeout) stops the round, as it stops Gradle's resolution.
+# Prints "key:status" pairs; succeeds only when the round ends in a 200.
+android_plugin_marker_round() {
+  local version=$1 repositories=$2 key base status result='' group=org/gradle/toolchains/foojay-resolver-convention
   local marker=org.gradle.toolchains.foojay-resolver-convention.gradle.plugin
+  while read -r key base; do
+    [[ -n "$key" ]] || continue
+    status=unknown
+    if [[ "$base" != - ]]; then
+      status="$(curl --silent --output /dev/null --location --max-time 10 --write-out '%{http_code}' \
+        "$base/$group/$marker/$version/$marker-$version.pom")" || :
+    fi
+    result+="${result:+,}$key:${status:-000}"
+    [[ "$status" == 404 ]] && continue
+    printf '%s\n' "$result"
+    [[ "$status" == 200 ]]
+    return
+  done <<< "$repositories"
+  printf '%s\n' "${result:-none}"
+  return 1
+}
+
+# Back-off before the single retry (#737, #749). Probe 0 records what each repository answered when the build failed.
+# Then the lane waits 20 s up to five times (at most 100 s, plus at most 10 s per request), probing after each
+# wait, and stops at the first round that would resolve the marker. The retry follows either way.
+android_plugin_portal_wait() {
+  local log=$1 metadata=$2 version repositories attempt=0 round wait
   version="$(sed -nE "s/^Plugin \[id: 'org\.gradle\.toolchains\.foojay-resolver-convention', version: '([0-9A-Za-z._-]+)'\] was not found.*/\1/p" "$log" | head -n 1)"
-  for attempt in 1 2 3 4 5 6; do
+  repositories="$(android_plugin_marker_repositories "$log")"
+  if [[ -z "$version" || -z "$repositories" ]]; then
+    printf 'plugin_portal_probe=%s\n' "$([[ -z "$version" ]] && echo no-version || echo no-repositories)" >> "$metadata"
     sleep 20
-    [[ -n "$version" ]] || { printf 'plugin_portal_probe=no-version\n' >> "$metadata"; return 0; }
-    status="$(curl --silent --output /dev/null --head --location --max-time 15 --write-out '%{http_code}' \
-      "https://plugins.gradle.org/m2/$group/$marker/$version/$marker-$version.pom")" || :
-    printf 'plugin_portal_probe_%s=%s\n' "$attempt" "${status:-none}" >> "$metadata"
-    [[ "$status" == 200 ]] && return 0
+    return 0
+  fi
+  for wait in 0 20 20 20 20 20; do
+    (( wait == 0 )) || sleep "$wait"
+    # Probe 0 is evidence only: the build failed a moment ago, so one good answer then does not end the wait.
+    if round="$(android_plugin_marker_round "$version" "$repositories")" && (( attempt > 0 )); then
+      printf 'plugin_portal_probe_%s=%s\nplugin_portal_ready=%s\n' "$attempt" "$round" "$attempt" >> "$metadata"
+      return 0
+    fi
+    printf 'plugin_portal_probe_%s=%s\n' "$attempt" "$round" >> "$metadata"
+    attempt=$((attempt + 1))
   done
+  printf 'plugin_portal_ready=no\n' >> "$metadata"
   return 0
 }
