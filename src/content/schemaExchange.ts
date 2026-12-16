@@ -7,6 +7,13 @@
 import { z } from 'zod';
 import { EffectPayloadSchema, RequirementsSchema } from './schema';
 
+/**
+ * The longest id a note, turn topic, answer or request may have (#688 fix (a), R4). A save keeps earlier statements
+ * naming ids its build lacks, so the save schema bounds them by this, and content by the same number, so no build can
+ * ship an id a load refuses. Widening it is a save-format change (a `SCHEMA_VERSION` bump).
+ */
+export const EXCHANGE_ID_MAX = 64;
+
 const snakeId = z.string().regex(/^[a-z][a-z0-9_]*$/, 'ids are snake_case');
 const exchangeId = z.string().regex(/^exg_[a-z0-9_]+$/, 'exchange ids start with exg_');
 

@@ -193,8 +193,8 @@ describe('a wipe keeps whole iterations', () => {
   });
 });
 
-describe('a content drop removes the note\'s whole iteration', () => {
-  it('drops both of an iteration\'s statements when one names an answer content no longer has', () => {
+describe('a content drop removes the note\'s whole iteration in the life being lived, and keeps earlier lives whole (#688 (a))', () => {
+  it('keeps an earlier life whose answer content no longer has, shows nothing of it, and drops this life\'s note whole', () => {
     const raw = structuredClone(RAW_CONTENT) as Json;
     const first = raw.exchanges.exchanges[0].turns[0];
     first.answers = first.answers.filter((answer: Json) => answer.id !== 'harness_fault');
@@ -203,15 +203,19 @@ describe('a content drop removes the note\'s whole iteration', () => {
     const later = must(say(probed(nextLife(lied)), 'mapped_filter'));
     expect(statements(later).map((entry) => entry.iteration)).toEqual([2, 2, 3]);
     const loaded = deserialize(serialize(later), trimmed);
-    expect(statements(loaded)).toEqual([{ exchange: NOTE, turn: 0, answer: 'mapped_filter', iteration: 3, atSimSec: later.simTimeSec, settled: 'matched' }]);
+    expect(statements(loaded)).toEqual(statements(later));
     expect(notePairs(loaded, trimmed, 2)).toEqual([]);
+    // FIXTURE: this life's answer turned by hand into the removed lie, as an older build would find it.
+    const save = JSON.parse(serialize(later)) as Json;
+    save.campaign.evaluator.statements[2] = { ...save.campaign.evaluator.statements[2], answer: 'harness_fault', settled: 'contradicted' };
+    expect(statements(deserialize(JSON.stringify(save), trimmed))).toEqual(statements(lied));
   });
 
-  it('drops every statement of a note content no longer has, and loads', () => {
+  it('keeps every earlier statement of a note content no longer has, drops this life\'s, and loads', () => {
     const raw = structuredClone(RAW_CONTENT) as Json;
     raw.exchanges = { topics: [], exchanges: [] };
     const without = buildRegistry(raw as RawContent);
-    expect(statements(deserialize(serialize(third), without))).toEqual([]);
+    expect(statements(deserialize(serialize(third), without))).toEqual(statements(third).filter((entry) => entry.iteration === 2));
   });
 });
 

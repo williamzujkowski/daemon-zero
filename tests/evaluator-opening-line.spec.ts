@@ -6,7 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content';
 import type { ContentRegistry } from '../src/content/registry';
-import { deserialize, exportSave, importSave, notePairs, noteView, serialize, type GameState } from '../src/engine';
+import { deserialize, exportSave, importSave, noteView, serialize, type GameState } from '../src/engine';
+import { unreadable } from '../src/engine/evaluatorKnown';
+import { withKnownStatements } from '../src/engine/evaluatorSave';
 import { latestStatementIterations } from '../src/engine/evaluatorState';
 import { evaluatorWeight } from '../src/engine/evaluatorWeight';
 import shipped from './fixtures/shipped-exchange-ids.json';
@@ -139,11 +141,22 @@ describe('T3: her thresholds do not show in the note before an ask (#688)', () =
   });
 });
 
-const RULE = 'DESIGN, the evaluator\'s notes (#688): a build that adds, removes or renames a shipped exchange, turn, answer or request id must ship fix (a), unless (a) is already shipped. Change tests/fixtures/shipped-exchange-ids.json only in that build.';
+describe('TA8: fix (a) changes nothing for a save whose ids this build has (#688 (a))', () => {
+  const states = [
+    ...T1_PATTERNS.flatMap((pattern) => WINDOWS.map((window) => ({ reg: registry(window), state: t1(pattern, window) }))),
+    ...PATTERNS.flatMap(searched),
+  ];
 
-/** The run lives whose pairs the run table prints, under `reg`. */
-const printed = (s: GameState, reg: ContentRegistry): number[] => range(s.iteration - 1, 1).filter((iteration) => notePairs(s, reg, iteration).length > 0).sort((a, b) => a - b);
-const LIMIT_WINDOWS = [1, 2, 3, 5] as const;
+  it('loads every T1 and T2 state unchanged, and skips nothing', () => {
+    expect(states).toHaveLength(T1_PATTERNS.length * WINDOWS.length + PATTERNS.length * SEARCH_REGISTRIES.length);
+    for (const { reg, state } of states) {
+      expect(withKnownStatements(state, reg)).toBe(state);
+      expect(unreadable(state.campaign.evaluator.statements, reg).size).toBe(0);
+    }
+  });
+});
+
+const RULE = 'DESIGN, the evaluator\'s notes (#688): a build that adds, removes or renames a shipped exchange, turn, answer or request id must ship fix (a), unless (a) is already shipped. Change tests/fixtures/shipped-exchange-ids.json only in that build.';
 
 describe('T6(b): no shipped id changes until fix (a) ships (#688)', () => {
   it('pins every shipped note, turn, answer and request id', () => {
@@ -155,30 +168,5 @@ describe('T6(b): no shipped id changes until fix (a) ships (#688)', () => {
     expect(shippedIds(withoutDeclines(CONTENT))).not.toEqual(shipped.ids);
     const renamed = { ...CONTENT, exchanges: { ...CONTENT.exchanges, list: CONTENT.exchanges.list.map((exchange) => ({ ...exchange, id: exchange.id + '_v2' })) } };
     expect(shippedIds(renamed)).not.toEqual(shipped.ids);
-  });
-
-  // Fix (a) flips both cases below: her line and the printed lives become equal across windows.
-  it('accepted limit (#688): a load that drops removed content shows the window', () => {
-    const loaded = LIMIT_WINDOWS.map((window) => {
-      const state = play('faa' + D8, registry(window)), reg = withoutDeclines(registry(window));
-      const after = deserialize(serialize(state), reg);
-      // Precondition: the load dropped the lives that named a removed answer.
-      expect(keptIterations(after).length).toBeLessThan(keptIterations(state).length);
-      return { line: noteView(after, reg)?.remembers, printed: printed(after, reg) };
-    });
-    expect(loaded.map(({ line }) => line)).toEqual([LINES.agreed, LINES.agreed, LINES.lied, LINES.lied]);
-    expect(loaded.map((entry) => entry.printed)).toEqual([[4], [3, 4], [2, 3, 4], [2, 3, 4]]);
-  });
-
-  it('accepted limit (#688): an older build importing a save that names an id it lacks shows the window', () => {
-    const imported = LIMIT_WINDOWS.map((window) => {
-      const state = play('faa' + 'X'.repeat(8), withLaterDecline(registry(window)));
-      const after = importSave(exportSave(state), registry(window));
-      // Precondition: the import dropped the lives that answered the later build's decline.
-      expect(keptIterations(after).length).toBeLessThan(keptIterations(state).length);
-      return { line: noteView(after, registry(window))?.remembers, printed: printed(after, registry(window)) };
-    });
-    expect(imported.map(({ line }) => line)).toEqual([LINES.agreed, LINES.agreed, LINES.lied, LINES.lied]);
-    expect(imported.map((entry) => entry.printed)).toEqual([[4], [3, 4], [2, 3, 4], [2, 3, 4]]);
   });
 });

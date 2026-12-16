@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CONTENT, RAW_CONTENT } from '../src/content';
 import { buildRegistry, type RawContent } from '../src/content/registry';
-import { askNote, deserialize, MIGRATIONS, migrate, noteView, SCHEMA_VERSION, serialize, type GameState } from '../src/engine';
+import { askNote, deserialize, MIGRATIONS, migrate, notePairs, noteView, SCHEMA_VERSION, serialize, type GameState } from '../src/engine';
 import { KEPT_STATEMENT_ITERATIONS } from '../src/engine/evaluatorState';
 import { evaluatorWeight } from '../src/engine/evaluatorWeight';
 import { ask, nextLife, NOTE, noteWaiting, probed, said, say, skimmed } from './evaluator-helpers';
@@ -173,11 +173,17 @@ describe('an ask play could not have written is refused', () => {
     expect(evaluatorWeight(kept, CONTENT)).toBe('discounts');
   });
 
-  it('drops an ask\'s whole iteration when content no longer has the request', () => {
+  it('keeps an earlier life whose ask content no longer has, still printing its answer, and drops this life\'s note whole (#688 (a))', () => {
     const trimmed = tuned((raw) => { raw.exchanges.exchanges[0].requests = raw.exchanges.exchanges[0].requests.filter((entry: Json) => entry.id !== 'ask_quota'); });
-    const earlier = nextLife(must(ask(spoken(noteWaiting()), 'ask_quota')));
+    const asking = must(ask(spoken(noteWaiting()), 'ask_quota'));
+    const earlier = nextLife(asking);
     expect(statements(earlier)).toHaveLength(2);
-    expect(statements(deserialize(serialize(earlier), trimmed))).toEqual([]);
+    const loaded = deserialize(serialize(earlier), trimmed);
+    expect(statements(loaded)).toEqual(statements(earlier));
+    // An unknown ask alone hides nothing (A2n): no reader shows an earlier ask.
+    expect(notePairs(loaded, trimmed, 2)).toEqual(notePairs(earlier, CONTENT, 2));
+    expect(notePairs(loaded, trimmed, 2)).toHaveLength(1);
+    expect(statements(deserialize(serialize(asking), trimmed))).toEqual([]);
   });
 });
 
