@@ -147,13 +147,16 @@ jobs:
       - name: Merged results and coverage thresholds
         run: pnpm exec vitest run --merge-reports --coverage
 
-      # After the merge, so a missing report cannot hide the failing tests the others name; it names the shard instead (#740).
+      # After the merge, so a missing report cannot hide the failing tests the others name; it names every missing shard
+      # and then fails (#740, #744).
       - name: Every shard's blob report was merged
         if: success() || failure()
         run: |
+          missing=0
           for shard in 1 2 3 4; do
-            test -f ".vitest/blob/blob-$shard-4.json" || { echo "::error::no blob report from unit shard $shard/4"; exit 1; }
+            test -f ".vitest/blob/blob-$shard-4.json" || { echo "::error::no blob report from unit shard $shard/4"; missing=1; }
           done
+          exit "$missing"
 
   # `make e2e` split across four runners with Playwright's built-in sharding (three measured 299-322 s each, #438).
   e2e:
