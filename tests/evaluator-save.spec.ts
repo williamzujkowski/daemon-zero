@@ -287,3 +287,46 @@ describe('a record play could not have written is refused', () => {
     expect(start).toBeGreaterThan(0);
   });
 });
+
+/**
+ * `count` statements a newer build's notes could leave in life 2, after its two known ones: answers to turns 0-2 of
+ * notes this build lacks, three to a note, so only the per-life bound can refuse them (#688 fix (a), R3).
+ */
+function unknownPad(count: number, at: number): Json[] {
+  return Array.from({ length: count }, (_, index) => ({
+    exchange: `exg_later_${String(Math.floor(index / 3))}`, turn: index % 3, answer: 'later_account', iteration: 2, atSimSec: at, settled: 'matched',
+  }));
+}
+
+describe('the load\'s bounds hold for ids this build lacks (#688 fix (a), R3 and R4)', () => {
+  const earlier = nextLife(second);
+  const padded = (count: number) => forged(earlier, (_save, entries) => { entries.splice(2, 0, ...unknownPad(count, Number(entries[1].atSimSec))); });
+
+  it('loads an earlier life of eight statements, six of them in notes this build lacks, and keeps it whole', () => {
+    expect(statements(padded(6)()).filter((entry) => entry.iteration === 2)).toHaveLength(8);
+  });
+
+  it.each([7, 132])('refuses an earlier life of %i more, past what play can leave in one life', (count) => {
+    expect(padded(count)).toThrow(/more statements in one iteration than play can leave/);
+  });
+
+  const LONG = 'x'.repeat(61);
+  const unknown = (field: 'exchange' | 'answer', id: string) => forged(earlier, (_save, entries) => {
+    entries.splice(2, 0, { ...unknownPad(1, Number(entries[1].atSimSec))[0], [field]: id });
+  });
+
+  it('keeps an earlier statement whose unknown note id is 64 characters long', () => {
+    expect(statements(unknown('exchange', 'exg' + LONG)()).filter((entry) => entry.iteration === 2)).toHaveLength(3);
+  });
+
+  it.each([['exchange', 'exg_' + LONG], ['answer', 'abcd' + LONG]] as const)('refuses an earlier statement whose %s id is 65 characters long', (field, id) => {
+    expect(unknown(field, id)).toThrow(new RegExp(`statements\\.2\\.${field} Too big: expected string to have <=64 characters`));
+  });
+
+  it('refuses an ask whose request id is 65 characters long', () => {
+    const asked = forged(earlier, (_save, entries) => {
+      entries.push({ kind: 'request', exchange: NOTE, request: 'a'.repeat(65), iteration: 2, atSimSec: entries[1].atSimSec, settled: 'refused' });
+    });
+    expect(asked).toThrow(/statements\.2\.request Too big: expected string to have <=64 characters/);
+  });
+});
