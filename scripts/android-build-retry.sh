@@ -18,15 +18,20 @@ android_plugin_portal_flake() {
 }
 
 # The second form (#752 N1): the marker resolved, then the portal failed to serve the implementation module it points
-# to (a 429 or 5xx on its POM). Gradle 9.4.1 printed this against a local fake portal, through the routing init script.
-# The module must be the only entry under "What went wrong", and required by the plugin's marker. A 404 on the module
-# reads "Could not find", and a failed JAR download "Could not download"; neither matches.
+# to. Gradle 9.4.1 printed this against a local fake portal, through the routing init script. The module must be the
+# only entry under "What went wrong", required by the plugin's marker, and the innermost cause Gradle lists must be an
+# HTTP 429 or 5xx: the transient answers a wait can outlast. A 403, a POM that does not parse and a TLS failure end in
+# other causes, a 404 on the module reads "Could not find", and a failed JAR download "Could not download"; none matches.
 android_foojay_module_failure() {
-  local log=$1 plugin='org\.gradle\.toolchains\.foojay-resolver-convention'
-  grep -Eq "^Could not resolve all artifacts for configuration '[^']+'\.\$" "$log" || return 1
+  local log=$1 plugin='org\.gradle\.toolchains\.foojay-resolver-convention' block
+  block="$(sed -n '/^\* What went wrong:$/,/^\* Try:$/p' "$log")"
+  grep -Eq "^Could not resolve all artifacts for configuration '[^']+'\.\$" <<<"$block" || return 1
   [[ -n "$(android_foojay_module_version "$log")" ]] || return 1
-  [[ "$(sed -n '/^\* What went wrong:$/,/^\* Try:$/p' "$log" | grep -c '^> ')" == 1 ]] || return 1
-  grep -Eq "^ +settings file '[^']+' > $plugin:$plugin\.gradle\.plugin:[0-9A-Za-z._-]+\$" "$log"
+  [[ "$(grep -c '^> ' <<<"$block")" == 1 ]] || return 1
+  grep -Eq "^ +settings file '[^']+' > $plugin:$plugin\.gradle\.plugin:[0-9A-Za-z._-]+\$" <<<"$block" || return 1
+  # The last, most deeply nested cause.
+  grep -E '^ *> ' <<<"$block" | tail -n 1 |
+    grep -Eq "^ +> Could not (GET|HEAD) '[^']+'\. Received status code (429|5[0-9][0-9]) from server(: .*)?\$"
 }
 
 # The module version from the second form's top entry, or nothing.

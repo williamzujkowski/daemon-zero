@@ -172,6 +172,34 @@ it('reads only the plugin portal when the init script routes the plugin there, t
   expect(backOff(['404', '404', '404', '404', '404', '404'], routed).urls).toEqual(Array.from({ length: 6 }, () => PORTAL));
 });
 
+// The same local setup with the fake portal answering 403, serving a POM that is not XML, and redirecting the module
+// POM to an HTTPS host with an untrusted certificate (as the real portal redirects downloads to its CDN). Gradle's own
+// output; each ends in a cause no wait would change, so none is retried (#758 review 7769478369, N1).
+it('does not match the module form when the innermost cause is not a 429 or 5xx', () => {
+  const logs = {
+    403: readFileSync('tests/fixtures/android-build/foojay-resolver-module-local-9.4.1-403.txt', 'utf8'),
+    parse: readFileSync('tests/fixtures/android-build/foojay-resolver-module-local-9.4.1-parse.txt', 'utf8'),
+    tls: readFileSync('tests/fixtures/android-build/foojay-resolver-module-local-9.4.1-tls.txt', 'utf8'),
+  };
+  for (const [name, log] of Object.entries(logs)) {
+    expect(log, name).toContain('> Could not resolve org.gradle.toolchains:foojay-resolver:1.0.0.');
+    expect(matches(log), name).toBe(false);
+  }
+  // A 5xx or 429 innermost, after the same nesting, still matches; any other status does not.
+  expect(matches(moduleReplaced(MODULE_429, 'Received status code 502 from server: Bad Gateway'))).toBe(true);
+  expect(matches(moduleReplaced(MODULE_429, 'Received status code 401 from server: Unauthorized'))).toBe(false);
+  expect(matches(moduleReplaced(MODULE_429, 'Received status code 4290 from server: Too Many Requests'))).toBe(false);
+});
+
+// Constructed from the fixture (#758 review 7769525819, finding 4): the same entry under another heading is not the
+// settings classpath resolution this lane retries.
+it('needs the classpath-resolution heading above the module entry', () => {
+  expect(matches(moduleReplaced("Could not resolve all artifacts for configuration 'classpath'.",
+    "Could not resolve all dependencies for configuration ':app:releaseRuntimeClasspath'."))).toBe(false);
+  expect(matches(moduleReplaced("Could not resolve all artifacts for configuration 'classpath'.",
+    "A problem occurred evaluating settings 'root'."))).toBe(false);
+});
+
 it('probes the module POM at the portal alone for the module form', () => {
   const module = 'org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom';
   const result = backOff(['429', '429', '200'], moduleLog);
