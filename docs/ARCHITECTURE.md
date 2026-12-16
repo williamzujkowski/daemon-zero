@@ -2429,16 +2429,22 @@ nothing unless `iteration` is among the latest `KEPT_STATEMENT_ITERATIONS` itera
 statement (#687). That set is read from `s.campaign.evaluator.statements` alone, never through `windowIterations` or
 `reg.exchanges.weight`, so which lives print pairs cannot reveal her window. It is `latestStatementIterations`
 (`evaluatorState.ts`), the same selection the wipe's `keptStatements` makes besides her window, read through the one
-private `shownIterations` that both `notePairs` and her opening line use. A load that drops lives naming content the
-build lacks can still let the set reach past those eight; DESIGN.md records that accepted limit until fix (a) of #688.
+private `shownIterations` that both `notePairs` and her opening line use. Both skip a (note, life) holding an answer
+this build lacks (`unreadable`, `evaluatorKnown.ts`; fix (a) of #688, A2n), and a load keeps earlier lives whole, so a
+content drop cannot move the set back into lives kept only for her window.
 
 **Wipes and loads (`evaluatorSave.ts`).** `carryCampaign` carries `carriedStatements(old)`: the statements of the
 eight most recent iterations that hold any, read from the ended run, each iteration whole. On load,
-`withKnownStatements` drops a note's whole iteration when one of its statements names a note, turn or answer content
-no longer has, and `evaluatorProblem` refuses, never heals: statements out of order; an earlier instance's dated
+`withKnownStatements` drops a note's whole iteration when one of its statements in the life being lived (or a future
+one) names a note, turn, answer or request content no longer has. Earlier lives stay whole and are counted as the
+writing build counted them (fix (a) of #688); `known()`, `lifeKey()` and `unreadable()` live in `evaluatorKnown.ts`, so
+the readers share the load's one definition without depending on the save module. The save schema bounds saved
+exchange, answer and request ids by `EXCHANGE_ID_MAX` (64, `schemaExchange.ts`), the bound content's ids also hold.
+`evaluatorProblem` refuses, never heals: statements out of order; an earlier instance's dated
 after this iteration began, or this instance's outside its clock; one before campaign activation or before its
 note's `minIteration`; one from a future iteration; two for one turn; a turn without the one before it; an `open`
-status; a status the answer's kind cannot settle to; more than eight earlier iterations holding statements; and, for
+status; a status the answer's kind cannot settle to; more than eight statements in one iteration, known and unknown
+counted together; and, for
 this instance's own statements, a note whose opening nodes it does not own and an answer gated on its topic holding
 while the topic does not hold (holds and owned nodes only grow inside an iteration, and integrity keeps strike-shield
 nodes out of both; an answer gated on the topic not holding cannot be checked, because an honest "not yet" may be
@@ -2457,8 +2463,10 @@ was seen, opened or gone to (the latch), and whether the response notice is up. 
 verified on the web against native.
 
 Tests: `tests/exchange-content.spec.ts`, `evaluator-note.spec.ts`, `evaluator-save.spec.ts` (with the genuine v39
-fixture), `sim-evaluator.spec.ts`, `note-ghost-margin.spec.ts`, `ui-evaluator-note.spec.ts`, `ui-run-table-window.spec.ts` (#687, #688), `evaluator-opening-line.spec.ts` (#688, with the shipped-id pin in
-`tests/fixtures/shipped-exchange-ids.json`), `ui-note-cue.spec.ts`, `tests/e2e/evaluator-note.e2e.ts` and the atlas
+fixture), `sim-evaluator.spec.ts`, `note-ghost-margin.spec.ts`, `ui-evaluator-note.spec.ts`, `ui-run-table-window.spec.ts` (#687, #688), `evaluator-opening-line.spec.ts` (#688),
+`evaluator-content-drop.spec.ts` (fix (a) of #688: a newer build's save in an older build, renamed and removed answers,
+hostile unknown ids), `exchange-id-ledger.spec.ts` (the never-reuse ledger in `tests/fixtures/shipped-exchange-ids.json`
+and the deferred fence in `tests/fixtures/exchange-id-fence.json`), `ui-note-cue.spec.ts`, `tests/e2e/evaluator-note.e2e.ts` and the atlas
 stages `it2-note-waiting` and `it2-note-open`.
 
 ### Slice 02: her weight and asking plainly (#667)
@@ -2501,7 +2509,7 @@ follow. Integrity holds the window no wider than the eight, so `STATEMENT_LIMIT`
 **Loads.** Besides slice 01's refusals: two asks in one note and iteration; an ask before that life gave the note an
 answer other than a decline (option B item 3; play cannot write one); an ask naming an answer, or an answer naming an
 ask (an id of the other kind counts as known content, so it is refused rather than dropped); an ask in a note whose
-opening nodes this instance does not own (S6). A content drop removes an ask's whole note iteration like an answer's.
+opening nodes this instance does not own (S6). A content drop in the life being lived removes an ask's whole note iteration like an answer's; an earlier life keeps an ask this build lacks, and shows its answers (A2n, #688).
 Then `withKeptStatements` re-runs the wipe's eviction over the earlier iterations: a save holds what a wipe kept under
 the content it was played on, and a build that narrows her window keeps less. That replaces slice 01's refusal of
 "more than eight earlier iterations", which heals the same way. Last, `withSettledAsks` drops this life's ask when

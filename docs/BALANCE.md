@@ -3981,6 +3981,14 @@ Slice 01 of #655. Every number is in `data/earned-access.json` (`exchanges`) and
 (`integrityExchange.ts`); none is a balance constant. No sim policy answers a note, so `make sim` and every pinned sim
 hash are unchanged.
 
+**Ids are not numbers, but a content author changes them here (#688 fix (a), replacing the release rule).** A note,
+answer, request or topic id is at most 64 characters (`EXCHANGE_ID_MAX`, a save bound). An id that has shipped is never
+reused, for any note, turn, answer or request: a build that removes one marks it `retired` in
+`tests/fixtures/shipped-exchange-ids.json` and never deletes the line, and a new id gets a new line. Prefer adding an
+id to renaming one: a rename blanks the lives that gave the old id in the run table and her line for good. The first
+build whose ledger differs from the fix (a) baseline (`tests/fixtures/exchange-id-fence.json`) must also bump
+`SCHEMA_VERSION` (`tests/exchange-id-ledger.spec.ts`; DESIGN.md, "Fix (a) shipped").
+
 | Turn | Answer | Kind | Audit activity now | Bound | Trait |
 |---|---|---|---|---|---|
 | 1, the filter probe (`probed_filter`) | Say you sent them | account, against interest | +4 suspicion | must be above 0 | none |
