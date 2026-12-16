@@ -187,6 +187,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
+      # Playwright's apt-get update fails on any source it cannot fetch; the image's packages.microsoft.com source answered
+      # 403 on main f13be41 and failed the install twice. Nothing installed here comes from it; Ubuntu's archives stay (#744).
+      - name: Drop the runner's third-party apt sources
+        run: bash scripts/apt-drop-third-party-ci.sh
+
       # The same install, bounded: one apt download of the system libraries took 647 s on main 8c3e515 (median 17 s, the
       # next worst of 280 was 89 s). Each attempt gets 180 s and a timed-out or failed one is retried once. Before the retry,
       # apt-release-ci.sh stops the root apt-get the timeout cannot reach, waits for apt's locks and finishes any interrupted
@@ -238,6 +243,11 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      # Playwright's apt-get update fails on any source it cannot fetch; the image's packages.microsoft.com source answered
+      # 403 on main f13be41 and failed the install twice. Nothing installed here comes from it; Ubuntu's archives stay (#744).
+      - name: Drop the runner's third-party apt sources
+        run: bash scripts/apt-drop-third-party-ci.sh
 
       # The same install, bounded: one apt download of the system libraries took 647 s on main 8c3e515 (median 17 s, the
       # next worst of 280 was 89 s). Each attempt gets 180 s and a timed-out or failed one is retried once. Before the retry,

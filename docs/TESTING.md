@@ -1426,6 +1426,13 @@ libraries with apt; it runs through `scripts/retry-with-timeout.sh`, 180 s per a
 sudo, which the timeout (running as the runner user) cannot signal, so before the retry `scripts/apt-release-ci.sh` stops
 any leftover `apt-get`, `apt` or `dpkg` as root (KILL after 15 s), waits up to 60 s for the apt and dpkg lock files, and runs
 `dpkg --configure -a` under a 120 s limit; the hook as a whole is bounded at 300 s (SS1 on #734).
+Before that install, in every job that runs it (`e2e`, `pages`, `ui-atlas`, `live-journey`), `scripts/apt-drop-third-party-ci.sh`
+moves out of `/etc/apt/sources.list.d` each source file whose every host is `packages.microsoft.com`, found by content, not
+name. The hosted image ships that source and nothing CI installs comes from it, but Playwright's `apt-get update` fails on any
+source it cannot fetch: it answered 403 and failed `pages (3/3)` on both attempts on main f13be41, so Pages was not deployed
+(#744). Ubuntu's own archives are never dropped (a file that names another host stays, with a warning), and `apt-get update`
+still fails on any of them. `tests/apt-drop-third-party-ci.spec.ts` runs the script on a scratch tree and requires the drop
+step before every workflow step that runs apt or `--with-deps`.
 `tests/retry-with-timeout.spec.ts` and `tests/apt-release-ci.spec.ts` check both scripts without root, on scratch processes;
 the apt spec skips when any one of the six tools it needs (`sleep`, `bash`, `pkill`, `ps`, `fuser`, `timeout`) is missing, but fails under `CI` (#740). The required status check `verify` is a final job
 that passes only when every one of them succeeded, so branch protection and the deploy gate key on one name. It runs
