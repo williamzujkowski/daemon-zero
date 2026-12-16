@@ -4,7 +4,7 @@
  * Kept apart from campaignState.ts, which embeds it, so that schema stays readable.
  */
 import { z } from 'zod';
-import { KEPT_STATEMENT_ITERATIONS, RequestStatusSchema, STATEMENTS_PER_ITERATION_MAX, StatementStatusSchema } from '../content/schemaExchange';
+import { EXCHANGE_ID_MAX, KEPT_STATEMENT_ITERATIONS, RequestStatusSchema, STATEMENTS_PER_ITERATION_MAX, StatementStatusSchema } from '../content/schemaExchange';
 
 /** How many iterations holding statements a wipe keeps besides her window's; older ones leave whole, never in part (reviewer D, R5). */
 export { KEPT_STATEMENT_ITERATIONS };
@@ -22,9 +22,9 @@ export const STATEMENT_LIMIT = (2 * KEPT_STATEMENT_ITERATIONS + 1) * STATEMENTS_
 export const AnswerStatementSchema = z.strictObject({
   /** Only a request carries a kind; an answer, as slice 01 saved it, carries none. */
   kind: z.literal(undefined).optional(),
-  exchange: z.string().min(1),
+  exchange: z.string().min(1).max(EXCHANGE_ID_MAX),
   turn: z.number().int().min(0).max(2),
-  answer: z.string().min(1),
+  answer: z.string().min(1).max(EXCHANGE_ID_MAX),
   iteration: z.number().int().min(1),
   atSimSec: z.number().nonnegative().refine(Number.isFinite, 'must be finite'),
   settled: StatementStatusSchema,
@@ -33,8 +33,8 @@ export const AnswerStatementSchema = z.strictObject({
 /** One ask (#655 slice 02, reviewer N's S1): frozen granted or refused when it is made. Never in her weight's window. */
 export const RequestStatementSchema = z.strictObject({
   kind: z.literal('request'),
-  exchange: z.string().min(1),
-  request: z.string().min(1),
+  exchange: z.string().min(1).max(EXCHANGE_ID_MAX),
+  request: z.string().min(1).max(EXCHANGE_ID_MAX),
   iteration: z.number().int().min(1),
   atSimSec: z.number().nonnegative().refine(Number.isFinite, 'must be finite'),
   settled: RequestStatusSchema,

@@ -348,13 +348,17 @@ decode record from iteration 2 (`{ id, iteration: 2, answer: null }`, no `held`)
 `tests/predecessor-notes-retention-save.spec.ts` loads it through the v45 step: the decode is grandfathered as held and
 reads free, as slice 01 promised when it was paid for.
 
-## The shipped exchange ids (#688)
+## The exchange id ledger (#688)
 
-`shipped-exchange-ids.json` is not a save. It lists every shipped note, turn, answer and request id with its note, turn
-and kind, and `tests/evaluator-opening-line.spec.ts` asserts that content ships exactly these. A build that adds,
-removes or renames one must ship fix (a) of #688 unless it has already shipped (DESIGN.md, the release rule under "A
-content change mid-note"). The build that ships (a) turns this file into a ledger whose lines are marked `retired`,
-never deleted.
+`shipped-exchange-ids.json` is not a save. Since fix (a) of #688 it is the ledger of every note, turn, answer and request
+id that has ever shipped, with its note, turn, topic and kind. Lines are never deleted: a build that removes an id adds
+`"retired": "<PR>"` to its line, and a retired id is never reused, as any type (DESIGN.md, the ledger rule under "A
+content change mid-note"). `tests/exchange-id-ledger.spec.ts` checks content against it in both directions with one
+checker, `ledgerProblems` (`tests/exchange-id-ledger.ts`).
+
+`exchange-id-fence.json` is the deferred fence: a copy of the ledger and `SCHEMA_VERSION` (45) on `main` when fix (a)
+merged. Never edit it. Once the ledger's entries differ from its `ids`, the ledger spec requires `SCHEMA_VERSION` past
+its `schemaVersion`, so the first id change also bumps the save version.
 
 ## A dealt save before the clock salt (v45, #654)
 

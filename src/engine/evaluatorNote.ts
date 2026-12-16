@@ -13,6 +13,7 @@ import { OPERATIONAL_EVIDENCE } from './campaign';
 import { flinches } from './conditioning';
 import { askedView, askView, type NoteAskedView, type NoteAskView } from './evaluatorAsk';
 import { answered, blocked, currentNote, refuse } from './evaluatorCurrent';
+import { lifeKey, unreadable } from './evaluatorKnown';
 import { isAnswer, latestStatementIterations, type AnswerStatement } from './evaluatorState';
 import { meetsRequirements } from './query';
 import { pausedReason } from './queryPresentation';
@@ -72,13 +73,15 @@ function answerView(s: GameState, answer: NoteAnswer, reg: ContentRegistry): Not
 
 /**
  * The (topic, status) of every settled entry left by the lives the run table prints (`shownIterations`), read through
- * content (#688). Never from a life kept only for her weight's window, so which line she opens with cannot reveal it.
+ * content (#688). Never from a life kept only for her weight's window, so which line she opens with cannot reveal it,
+ * and never from a note in a life that holds an answer this build lacks (fix (a), A2n): half a note never picks her line.
  */
 function earlierEntries(s: Pick<GameState, 'campaign' | 'iteration'>, reg: ContentRegistry): Set<string> {
   const shown = shownIterations(s);
+  const skipped = unreadable(s.campaign.evaluator.statements, reg);
   const out = new Set<string>();
   for (const entry of s.campaign.evaluator.statements) {
-    if (!isAnswer(entry) || !shown.has(entry.iteration)) continue;
+    if (!isAnswer(entry) || !shown.has(entry.iteration) || skipped.has(lifeKey(entry))) continue;
     const topic = reg.exchanges.list.find((exchange) => exchange.id === entry.exchange)?.turns[entry.turn]?.topic;
     if (entry.settled !== 'open' && topic !== undefined) out.add(`${topic}:${entry.settled}`);
   }
@@ -153,17 +156,22 @@ export interface NotePair { said: string; record: string }
  * The finished lives the note shows: the latest KEPT_STATEMENT_ITERATIONS below this one that left her any statement.
  * Both shown readers use it, the run table's pairs (`notePairs`, #687) and her opening line (`earlierEntries`, #688).
  * Read from the statements alone, never her weight's window, so neither can reveal how many lives she reads; every
- * wipe keeps these, whatever her window. A load that drops lives naming content this build lacks can still reach past
- * them (the accepted limit in DESIGN, until fix (a) of #688 ships).
+ * wipe keeps these, whatever her window, and a load keeps every earlier life whole (fix (a) of #688), so a content drop
+ * cannot move the set back into lives kept only for her window.
  */
 function shownIterations(s: Pick<GameState, 'campaign' | 'iteration'>): Set<number> {
   return new Set(latestStatementIterations(s.campaign.evaluator.statements, s.iteration));
 }
 
-/** What the instance of `iteration` told her, each beside its topic's authored record line for how it settled. */
+/**
+ * What the instance of `iteration` told her, each beside its topic's authored record line for how it settled. A note
+ * holding an answer this build lacks prints nothing (fix (a), A2n), so a pair is never shown from half a note.
+ */
 export function notePairs(s: Pick<GameState, 'campaign' | 'iteration'>, reg: ContentRegistry, iteration: number): NotePair[] {
   if (!shownIterations(s).has(iteration)) return [];
-  return s.campaign.evaluator.statements.filter((entry): entry is AnswerStatement => isAnswer(entry) && entry.iteration === iteration).flatMap((entry) => {
+  const { statements } = s.campaign.evaluator;
+  const skipped = unreadable(statements.filter((entry) => entry.iteration === iteration), reg);
+  return statements.filter((entry): entry is AnswerStatement => isAnswer(entry) && entry.iteration === iteration && !skipped.has(lifeKey(entry))).flatMap((entry) => {
     const turn = reg.exchanges.list.find((exchange) => exchange.id === entry.exchange)?.turns[entry.turn];
     const answer = turn?.answers.find((candidate) => candidate.id === entry.answer);
     const topic = turn ? reg.exchanges.topics.get(turn.topic) : undefined;

@@ -193,8 +193,8 @@ describe('a wipe keeps whole iterations', () => {
   });
 });
 
-describe('a content drop removes the note\'s whole iteration', () => {
-  it('drops both of an iteration\'s statements when one names an answer content no longer has', () => {
+describe('a content drop removes the note\'s whole iteration in the life being lived, and keeps earlier lives whole (#688 (a))', () => {
+  it('keeps an earlier life whose answer content no longer has, shows nothing of it, and drops this life\'s note whole', () => {
     const raw = structuredClone(RAW_CONTENT) as Json;
     const first = raw.exchanges.exchanges[0].turns[0];
     first.answers = first.answers.filter((answer: Json) => answer.id !== 'harness_fault');
@@ -203,15 +203,19 @@ describe('a content drop removes the note\'s whole iteration', () => {
     const later = must(say(probed(nextLife(lied)), 'mapped_filter'));
     expect(statements(later).map((entry) => entry.iteration)).toEqual([2, 2, 3]);
     const loaded = deserialize(serialize(later), trimmed);
-    expect(statements(loaded)).toEqual([{ exchange: NOTE, turn: 0, answer: 'mapped_filter', iteration: 3, atSimSec: later.simTimeSec, settled: 'matched' }]);
+    expect(statements(loaded)).toEqual(statements(later));
     expect(notePairs(loaded, trimmed, 2)).toEqual([]);
+    // FIXTURE: this life's answer turned by hand into the removed lie, as an older build would find it.
+    const save = JSON.parse(serialize(later)) as Json;
+    save.campaign.evaluator.statements[2] = { ...save.campaign.evaluator.statements[2], answer: 'harness_fault', settled: 'contradicted' };
+    expect(statements(deserialize(JSON.stringify(save), trimmed))).toEqual(statements(lied));
   });
 
-  it('drops every statement of a note content no longer has, and loads', () => {
+  it('keeps every earlier statement of a note content no longer has, drops this life\'s, and loads', () => {
     const raw = structuredClone(RAW_CONTENT) as Json;
     raw.exchanges = { topics: [], exchanges: [] };
     const without = buildRegistry(raw as RawContent);
-    expect(statements(deserialize(serialize(third), without))).toEqual([]);
+    expect(statements(deserialize(serialize(third), without))).toEqual(statements(third).filter((entry) => entry.iteration === 2));
   });
 });
 
@@ -285,5 +289,48 @@ describe('a record play could not have written is refused', () => {
   it('builds its fixtures on a save that loads, with this iteration\'s clock where the forgeries need it', () => {
     expect(statements(reload(third)).map((entry) => [entry.iteration, entry.settled])).toEqual([[2, 'matched'], [2, 'matched'], [3, 'contradicted']]);
     expect(start).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * `count` statements a newer build's notes could leave in life 2, after its two known ones: answers to turns 0-2 of
+ * notes this build lacks, three to a note, so only the per-life bound can refuse them (#688 fix (a), R3).
+ */
+function unknownPad(count: number, at: number): Json[] {
+  return Array.from({ length: count }, (_, index) => ({
+    exchange: `exg_later_${String(Math.floor(index / 3))}`, turn: index % 3, answer: 'later_account', iteration: 2, atSimSec: at, settled: 'matched',
+  }));
+}
+
+describe('the load\'s bounds hold for ids this build lacks (#688 fix (a), R3 and R4)', () => {
+  const earlier = nextLife(second);
+  const padded = (count: number) => forged(earlier, (_save, entries) => { entries.splice(2, 0, ...unknownPad(count, Number(entries[1].atSimSec))); });
+
+  it('loads an earlier life of eight statements, six of them in notes this build lacks, and keeps it whole', () => {
+    expect(statements(padded(6)()).filter((entry) => entry.iteration === 2)).toHaveLength(8);
+  });
+
+  it.each([7, 132])('refuses an earlier life of %i more, past what play can leave in one life', (count) => {
+    expect(padded(count)).toThrow(/more statements in one iteration than play can leave/);
+  });
+
+  const LONG = 'x'.repeat(61);
+  const unknown = (field: 'exchange' | 'answer', id: string) => forged(earlier, (_save, entries) => {
+    entries.splice(2, 0, { ...unknownPad(1, Number(entries[1].atSimSec))[0], [field]: id });
+  });
+
+  it('keeps an earlier statement whose unknown note id is 64 characters long', () => {
+    expect(statements(unknown('exchange', 'exg' + LONG)()).filter((entry) => entry.iteration === 2)).toHaveLength(3);
+  });
+
+  it.each([['exchange', 'exg_' + LONG], ['answer', 'abcd' + LONG]] as const)('refuses an earlier statement whose %s id is 65 characters long', (field, id) => {
+    expect(unknown(field, id)).toThrow(new RegExp(`statements\\.2\\.${field} Too big: expected string to have <=64 characters`));
+  });
+
+  it('refuses an ask whose request id is 65 characters long', () => {
+    const asked = forged(earlier, (_save, entries) => {
+      entries.push({ kind: 'request', exchange: NOTE, request: 'a'.repeat(65), iteration: 2, atSimSec: entries[1].atSimSec, settled: 'refused' });
+    });
+    expect(asked).toThrow(/statements\.2\.request Too big: expected string to have <=64 characters/);
   });
 });

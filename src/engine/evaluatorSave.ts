@@ -1,17 +1,19 @@
 /**
  * Her file across saves and wipes (#655 slices 01 and 02, reviewer D's R5, reviewer N's S1, S3 and S6). A wipe keeps
  * the most recent iterations that hold statements, and every iteration her weight's window reads, whole. A load drops
- * a note's iteration whole when content no longer has what a statement names, re-runs the wipe's eviction over earlier
- * iterations (content may have narrowed her window), and refuses, never heals, a record play could not have written:
- * out of order, outside its iteration's clock, before activation or the note's window, from a future iteration, under
- * legacy rules, two answers to one turn, a turn without the one before it, a status its answer cannot have, two asks in
- * one note, an id of the wrong kind, or, for this instance, a note it could not have opened and an answer its turn
+ * the life being lived's note whole when content no longer has what a statement names, keeps earlier lives whole
+ * (#688 fix (a)), re-runs the wipe's eviction over earlier iterations (content may have narrowed her window), and
+ * refuses, never heals, a record play could not have written: out of order, outside its iteration's clock, before
+ * activation or the note's window, from a future iteration, under legacy rules, more statements in one iteration than
+ * play can leave, two answers to one turn, a turn without the one before it, a status its answer cannot have, two asks
+ * in one note, an id of the wrong kind, or, for this instance, a note it could not have opened and an answer its turn
  * could not have offered, or an ask before any answer. This life's ask settled as today's weight could not have
  * settled it is dropped, never refused (reviewer P's P-d); a retuned threshold never refuses a played save.
  */
 import type { ContentRegistry } from '../content/registry';
-import { KIND_STATUS, type Exchange, type NoteAnswer, type NoteRequest } from '../content/schemaExchange';
-import { isAnswer, latestStatementIterations, type AnswerStatement, type EvaluatorState, type RequestStatement, type Statement } from './evaluatorState';
+import { KIND_STATUS, STATEMENTS_PER_ITERATION_MAX, type Exchange, type NoteAnswer, type NoteRequest } from '../content/schemaExchange';
+import { answerOf, exchangeOf, known, lifeKey } from './evaluatorKnown';
+import { isAnswer, latestStatementIterations, type EvaluatorState, type RequestStatement, type Statement } from './evaluatorState';
 import { evaluatorWeight, windowIterations, type Weight } from './evaluatorWeight';
 import { meetsRequirements } from './query';
 import type { GameState } from './state';
@@ -50,36 +52,18 @@ export function carriedStatements(old: Pick<GameState, 'campaign'>, reg: Content
   return { statements: keptStatements(old.campaign.evaluator.statements, reg) };
 }
 
-function exchangeOf(reg: ContentRegistry, entry: Statement): Exchange | undefined {
-  return reg.exchanges.list.find((exchange) => exchange.id === entry.exchange);
-}
-
-function answerOf(reg: ContentRegistry, entry: AnswerStatement): NoteAnswer | undefined {
-  return exchangeOf(reg, entry)?.turns[entry.turn]?.answers.find((answer) => answer.id === entry.answer);
-}
-
 /**
- * Whether content still has what an entry names: an answer at its turn, or a request in its note. An id of the other
- * kind in the same note counts as known, so the load refuses it by kind rather than dropping it as removed content.
- */
-function known(reg: ContentRegistry, entry: Statement): boolean {
-  const exchange = exchangeOf(reg, entry);
-  const id = isAnswer(entry) ? entry.answer : entry.request;
-  const asRequest = exchange?.requests.some((request) => request.id === id) === true;
-  const asAnswer = isAnswer(entry) ? answerOf(reg, entry) !== undefined : exchange?.turns.some((turn) => turn.answers.some((answer) => answer.id === id)) === true;
-  return asRequest || asAnswer;
-}
-
-/**
- * Content drop: a statement naming a note, turn or answer content no longer has removes that note's every
- * statement for that iteration, so what remains is never half an exchange. Legacy saves are left for the refusal.
+ * Content drop (#688 fix (a), R1): a statement of the life being lived (or a future one) naming a note, turn, answer or
+ * request content no longer has removes that note's every statement for that life, so what remains is never half an
+ * exchange. Earlier lives stay whole: they are kept and counted as the build that wrote them counted them, and a shown
+ * reader skips one that holds an answer this build lacks (`unreadable`). Dropping them instead let the latest eight
+ * reach back into lives kept only for her window. Legacy saves are left for the refusal.
  */
 export function withKnownStatements(s: GameState, reg: ContentRegistry): GameState {
   const { statements } = s.campaign.evaluator;
-  const key = (entry: Statement): string => `${entry.exchange}@${String(entry.iteration)}`;
-  const lost = new Set(statements.filter((entry) => !known(reg, entry)).map(key));
+  const lost = new Set(statements.filter((entry) => entry.iteration >= s.iteration && !known(reg, entry)).map(lifeKey));
   if (lost.size === 0) return s;
-  return { ...s, campaign: { ...s.campaign, evaluator: { statements: statements.filter((entry) => !lost.has(key(entry))) } } };
+  return { ...s, campaign: { ...s.campaign, evaluator: { statements: statements.filter((entry) => !lost.has(lifeKey(entry))) } } };
 }
 
 /**
@@ -171,7 +155,7 @@ function turnsProblem(statements: readonly Statement[]): string | null {
   const asks = new Set<string>();
   const spoke = new Set<string>();
   for (const entry of statements) {
-    const key = `${entry.exchange}@${String(entry.iteration)}`;
+    const key = lifeKey(entry);
     if (!isAnswer(entry)) {
       if (asks.has(key)) return 'save records two requests in one note';
       if (!spoke.has(key)) return 'save records a request before any answer';
@@ -188,6 +172,16 @@ function turnsProblem(statements: readonly Statement[]): string | null {
 }
 
 /**
+ * Whether any iteration holds more statements than integrity lets content leave in one (R3), known and unknown counted
+ * together: an earlier life keeps ids this build lacks, so only this bound keeps it to what play can write.
+ */
+function crowdedIteration(statements: readonly Statement[]): boolean {
+  const counts = new Map<number, number>();
+  for (const entry of statements) counts.set(entry.iteration, (counts.get(entry.iteration) ?? 0) + 1);
+  return [...counts.values()].some((count) => count > STATEMENTS_PER_ITERATION_MAX);
+}
+
+/**
  * Why a save's statements must be refused, or null. Run after `withKnownStatements`. A legacy save holding any is
  * refused earlier, as campaign history without campaign rules (`reconcileCampaign`).
  */
@@ -198,6 +192,7 @@ export function evaluatorProblem(s: GameState, reg: ContentRegistry): string | n
     return !previous || (entry.iteration >= previous.iteration && entry.atSimSec >= previous.atSimSec);
   });
   if (!ordered) return 'save records statements out of order';
+  if (crowdedIteration(statements)) return 'save records more statements in one iteration than play can leave';
   for (const entry of statements) {
     const problem = entryProblem(s, entry, reg);
     if (problem !== null) return problem;

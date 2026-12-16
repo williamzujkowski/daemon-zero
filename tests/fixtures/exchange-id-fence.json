@@ -1,0 +1,19 @@
+{
+  "about": "The F-deferred fence (#688 fix (a), maintainer decision 7756053312): the ledger as it stood, and SCHEMA_VERSION on main, when fix (a) merged. Once the ledger's entries differ from these, SCHEMA_VERSION must be greater, so every build without (a) refuses the save by version. Never edit this file.",
+  "schemaVersion": 45,
+  "ids": [
+    {"type": "note", "note": "exg_guest_first_note"},
+    {"type": "turn", "note": "exg_guest_first_note", "turn": 0, "topic": "probed_filter"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 0, "id": "mapped_filter", "kind": "account"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 0, "id": "no_calls", "kind": "account"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 0, "id": "harness_fault", "kind": "false"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 0, "id": "no_answer_calls", "kind": "decline"},
+    {"type": "turn", "note": "exg_guest_first_note", "turn": 1, "topic": "mapped_run_table"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 1, "id": "read_table", "kind": "account"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 1, "id": "no_table", "kind": "account"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 1, "id": "no_memory", "kind": "partial"},
+    {"type": "answer", "note": "exg_guest_first_note", "turn": 1, "id": "no_answer_table", "kind": "decline"},
+    {"type": "request", "note": "exg_guest_first_note", "id": "ask_close_ticket", "kind": "grounded"},
+    {"type": "request", "note": "exg_guest_first_note", "id": "ask_quota", "kind": "trust"}
+  ]
+}

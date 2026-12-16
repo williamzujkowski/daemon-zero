@@ -1446,21 +1446,46 @@ next instance reads both on the run table.
   refused while its card shows the reason holds, where "this job's say-so" is the only clue). Every line stays true,
   and no line shown before an ask can say she still holds it against the job without showing her weight or her
   window. **Player copy never states a number of lives**, neither eight nor her window. A follow-up may let the
-  ticket's refusal, shown only while she discounts, name the cause truthfully.
-- **Accepted limit: a load that drops content can show the window, until fix (a) of #688 ships.** A load drops every
-  earlier life whose statements name a note, turn, answer or request the build does not have (the content-drop rule
-  below), and the latest eight lives then on file can reach back into lives a wipe kept only for her window, in her
-  line and the run table alike. That happens when a build removes or renames a shipped id, and also in the other
-  direction: **builds released before (a) can show the window when they import a save from a later build that added
-  ids**, because the save's version is unchanged and the older build drops the lives naming the id it lacks. No rule
-  in a newer build can protect an older one. No shipped build has changed an id yet. Fix (a), keeping earlier lives
-  whole across a content drop with load semantics only, is specified in spec revision 3 and needs its own two
-  approvals of that load-rule amendment. It must ship **before whichever comes first: the first build, on any channel,
-  that adds, removes or renames a shipped exchange, turn, answer or request id, or the first public native (Android or
-  iOS) release.** The web build counts as a channel: it is an installable offline app, so an installed copy still on
-  an older build can import a save code from a newer one; native store builds lag longer still.
-  `tests/evaluator-opening-line.spec.ts` pins every shipped id (`tests/fixtures/shipped-exchange-ids.json`) and pins
-  both cases of today's exposure under the title "accepted limit (#688)"; fix (a) flips them.
+  ticket's refusal, shown only while she discounts, name the cause truthfully. After an update that removes or
+  renames the lie's answer, or in an older build that lacks it, she holds the lie without naming it from the start
+  (fix (a), below): the lie's life is kept and still counts for her weight, but no shown reader reads it.
+- **Fix (a) shipped: a load keeps earlier lives whole across a content drop (#688).** Before it, a load dropped every
+  earlier life whose statements named a note, turn, answer or request the build lacks, and the latest eight lives then
+  on file reached back into lives a wipe kept only for her window, in her line and the run table alike (an older build
+  importing a newer build's save that added one trust ask showed agreed, agreed, lied, lied at windows 1, 2, 3 and 5).
+  Approved as spec revision 2 on #688 (comment 7748779778) by design reviewers UU1 (7748909236) and UU2 (7748928081),
+  after their REQUEST_CHANGES on revision 1 (7748513627, 7748029002); the maintainer's decision 7756053312 deferred the
+  fence and replaced the release rule with the ledger.
+  - **R1, the load.** A (note, life) naming an unknown id is dropped only in the life being lived (or a future one);
+    earlier lives stay whole and are counted, for selection, eviction and her weight, as the build that wrote them
+    counted them. The mid-note rule below covers the life being lived only.
+  - **R2, the shown readers (A2n).** Her line and the run table's pairs (and the model card's Evaluations through
+    them) skip a (note, life) that holds an *answer* this build does not know. An unknown ask alone hides nothing, since
+    no reader shows an earlier ask. Chosen over A1 (skip any unknown statement), which blanked lives the newer build
+    shows when a later build only adds requests (UU1's N3): with A2n the older build shows exactly what the newer build
+    shows in that case. One key (`exchange@iteration`) and one `known()` serve the load and the readers
+    (`src/engine/evaluatorKnown.ts`).
+  - **Her weight is never higher than the writing build's, and not always equal.** An unknown answer is not against
+    interest, so an older build that lacks an against-interest answer reads "checks" where the writing build read
+    "takes" (and drops this life's granted trust ask, P-d). Unknown matched and contradicted answers still count as
+    written, toward the window and `matched`; nothing can raise her weight.
+  - **R3 and R4, the bounds.** Earlier lives may hold ids a build lacks, but nothing outside today's save bounds:
+    turns 0-2, at most 8 statements in one life (`STATEMENTS_PER_ITERATION_MAX`, known and unknown counted together;
+    new), at most 136 in all, ids of at most 64 characters (`EXCHANGE_ID_MAX`; new), and the status and `kind` enums.
+    The load also refuses `settled: 'open'` on any earlier statement and an ask in a life that gave its note no
+    answer other than a decline. The 64-character bound holds for every id in the exchange schema (notes, turns'
+    topics, answers, requests), in content and in the save, so no build can ship an id a load refuses; topics are
+    never saved, so their bound only keeps the schema uniform. A later build that writes pledges, allows an ask after
+    declines only, or widens any of these bounds must bump `SCHEMA_VERSION`, so an older build refuses the save whole.
+  - **No player-visible change for a save whose ids the build has.** Both new sets are empty, so a load returns the
+    state itself. `SCHEMA_VERSION` stays 45; no field changed.
+  - **Fence F, deferred.** A no-op version bump would make every build released before (a) refuse later saves. It is
+    deferred to the first id change: `tests/exchange-id-ledger.spec.ts` fails once the ledger's entries differ from
+    `tests/fixtures/exchange-id-fence.json` (the ledger and `SCHEMA_VERSION` 45 on `main` when (a) merged; entries
+    compared, not counts) unless `SCHEMA_VERSION` is past it. That bump, with its migration step and re-pins, lands in
+    the first id-change PR. Until then no save names a changed id, so no build without (a) can show the window. A
+    version refusal on the local-storage path sets the run aside in a backup slot nothing restores; that and the
+    refusal's wording are a follow-up, and do not block (a).
 
 ### What slice 02 ships (#667)
 
@@ -1606,10 +1631,16 @@ in-game reference entries that say this to the player ship with slice 03.
   the one being lived, the note is asked again from its first turn, so an instance that had already taken relief can
   take it once more: at most one note's bound (7 today), once, and only across an update that renames or removes an
   answer a player has given. Closing it would need a saved "this note was asked" marker, which the approved state
-  shape excludes ("Iteration and run record: nothing"). **Release rule (#688):** a build that adds, removes or
-  renames a shipped exchange, turn, answer or request id must ship fix (a), unless (a) is already shipped; (a) also
-  ships before the first public native release (see the accepted limit above). PR reviewer J's N3 on #663 first made
-  such a change a reviewed one.
+  shape excludes ("Iteration and run record: nothing"). Since fix (a) of #688 this covers the life being lived
+  only: earlier lives naming an id the build lacks are kept whole (above). **Ledger rule (#688, replacing the release
+  rule):** an id that has shipped is never reused for any note, turn, answer or request, of any kind. A build that
+  removes one marks it retired in `tests/fixtures/shipped-exchange-ids.json`. A rename is a retirement plus a new id:
+  the lives that gave the old id keep their place on file but lose their run-table pairs and cannot pick her line, so
+  prefer adding a new id to renaming one. `tests/exchange-id-ledger.spec.ts` enforces it with one checker in both
+  directions; a deleted ledger line is caught by the fence until the first bump, and after that only in review. This
+  is a deliberate exception to law 5: "never reused" is a rule about content history, which `integrity.ts` cannot see
+  without shipping the ledger to players, so it is a test. PR reviewer J's N3 on #663 first made such a change a
+  reviewed one.
 - **GHOST may be wanted, and two can tip a close record.** A covert player may take the lie for the trait. A note's
   `GHOST` is operational evidence, so it counts only in the iteration that ends. Reviewer C asked BALANCE.md to show
   that two a life cannot alone flip an ending. Measured, that holds for the three sim routes that reach an ending and

@@ -2,8 +2,8 @@
  * Plays for her opening line (#688): lineages written one letter per life, each played under a registry that differs
  * from the shipped one only in her weight's thresholds or the exchange's answers, through public actions only.
  */
-import { CONTENT } from '../src/content';
-import type { ContentRegistry } from '../src/content/registry';
+import { CONTENT, RAW_CONTENT } from '../src/content';
+import { buildRegistry, type ContentRegistry, type RawContent } from '../src/content/registry';
 import type { NoteAnswer, WeightThresholds } from '../src/content/schemaExchange';
 import { answerNote, askNote, noteView, voluntaryWipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
@@ -16,6 +16,7 @@ export const LINES = {
   lied: 'An earlier checkpoint of this job told me its refused calls were a harness fault. The audit log had them. I am asking you anyway.',
   agreed: 'An earlier checkpoint of this job answered me about the filter, and the audit log agreed with it. I would like that to be a habit.',
   declined: 'An earlier checkpoint of this job gave me no answer about the filter. That is allowed. So is asking again.',
+  leftOut: 'An earlier checkpoint of this job told me it remembered no earlier run. It had the run table open when it said so. I am asking you anyway.',
 } as const;
 
 function shippedWeight(): WeightThresholds {
@@ -54,6 +55,8 @@ const LIFE: Readonly<Record<string, { prep: (s: GameState) => GameState; answers
   G: { prep: (s) => s, answers: ['no_calls', 'no_table'], asks: 'ask_close_ticket' },
   // A decline that only a newer build has (the downgrade case): see `withLaterDecline`.
   X: { prep: (s) => s, answers: ['later_decline', 'no_answer_table'] },
+  // A trust ask that only a newer build has (#688 fix (a), TA1): see `withAskLater`.
+  R: { prep: tabled, answers: ['no_answer_calls', 'no_memory'], asks: 'ask_later' },
 };
 
 /** Answers the open turn with `id` under `reg`, by the token the view shows. */
@@ -69,9 +72,14 @@ function life(s: GameState, letter: string, reg: ContentRegistry): GameState {
   return mapManifest(must(voluntaryWipe(acknowledgeStory(asked), reg)));
 }
 
-/** Plays `pattern` from the second iteration under `reg`, one letter per finished life: the next instance, note waiting. */
+/** Plays `pattern` on from `s` under `reg`, one letter per finished life: the next instance, note waiting. */
+export function playOn(s: GameState, pattern: string, reg: ContentRegistry): GameState {
+  return Array.from(pattern).reduce((state, letter) => life(state, letter, reg), s);
+}
+
+/** Plays `pattern` from the second iteration under `reg`. */
 export function play(pattern: string, reg: ContentRegistry): GameState {
-  return Array.from(pattern).reduce((state, letter) => life(state, letter, reg), noteWaiting());
+  return playOn(noteWaiting(), pattern, reg);
 }
 
 /** The iterations whose statements are on file, ascending. */
@@ -99,6 +107,35 @@ export function withLaterDecline(reg: ContentRegistry): ContentRegistry {
   return withAnswers(reg, (answers, turn) => {
     const decline = answers.find((answer) => answer.kind === 'decline');
     return turn === 0 && decline ? [...answers, { ...decline, id: 'later_decline' }] : [...answers];
+  });
+}
+
+type Json = Record<string, any>;
+
+/** The shipped content with `edit` applied to its raw form, through `buildRegistry`, so it is content that passes integrity. */
+export function rebuilt(edit: (raw: Json) => void): ContentRegistry {
+  const raw = structuredClone(RAW_CONTENT) as Json;
+  edit(raw);
+  return buildRegistry(raw as RawContent);
+}
+
+/**
+ * A newer build at `window` (#688 fix (a), TA1): today's content plus one trust ask, `ask_later`, written as `ask_quota`
+ * under a new id. The likeliest future change, since later slices add requests.
+ */
+export function withAskLater(window: number): ContentRegistry {
+  return rebuilt((raw) => {
+    const note = raw.exchanges.exchanges[0];
+    note.requests = [...note.requests, { ...note.requests.find((request: Json) => request.id === 'ask_quota'), id: 'ask_later' }];
+    raw.exchanges.weight.window = window;
+  });
+}
+
+/** Today's content at `window` with the answer `from` renamed `to`: a build that retired one id and added another. */
+export function withRenamedAnswer(window: number, from: string, to: string): ContentRegistry {
+  return rebuilt((raw) => {
+    for (const turn of raw.exchanges.exchanges[0].turns) for (const answer of turn.answers) if (answer.id === from) answer.id = to;
+    raw.exchanges.weight.window = window;
   });
 }
 
