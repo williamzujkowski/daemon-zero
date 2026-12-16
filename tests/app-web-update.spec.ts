@@ -1,5 +1,5 @@
 /**
- * #736 "Reload to update" (spec revision 4 section 4 as amended by revision 5 D1-D3): probe the network shell,
+ * #736 "[ UPDATE ]" (spec revision 4 section 4 as amended by revision 5 D1-D3): probe the network shell,
  * compare its hashed files with the running document's, and only then clear this scope's offline copy and reload.
  */
 import { describe, expect, it, vi } from 'vitest';

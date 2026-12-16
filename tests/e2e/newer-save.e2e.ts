@@ -1,7 +1,7 @@
 /**
  * #736 on the production export. E1: a save from a newer build shows the blocking screen and is never written over,
  * through 6 s of live time and a reload. E4: the escape confirms first and starts a run that saves; and the
- * accessibility gates of spec revision 5 D7 at 390x844 and 360x640, at 100% and 200% text, for every state.
+ * accessibility gates of spec revision 5 D7 (as amended by D12) at 390x844 and 360x640, at 100% and 200% text, for every state.
  * The reload's probe is answered by page.route here (the first visit is not yet under the worker); the worker itself is E2/E3.
  */
 import type { Locator, Page, Route } from '@playwright/test';
@@ -167,7 +167,8 @@ for (const { width, height, doubled } of CELLS) {
     await expect(title).toBeFocused();
     await everyState(page, width, doubled);
     for (const id of ['newer-save-title', 'newer-save-body', 'newer-save-reload']) await visible(page, page.getByTestId(id));
-    if (tight) await reachable(page, escape); else await visible(page, escape);
+    // D12: at 200% text the escape is reachable; the primary above stays visible in every cell.
+    if (doubled) await reachable(page, escape); else await visible(page, escape);
     const primaryTop = (await box(reload)).contentTop;
 
     // Checking: the press is held at the network; focus and the primary stay put, a second press is ignored.
@@ -201,9 +202,11 @@ for (const { width, height, doubled } of CELLS) {
       await expect(page.getByTestId('newer-save-reset-title')).toBeFocused();
       if (close === 'cancel') {
         await everyState(page, width, doubled);
-        for (const id of ['newer-save-reset-cancel', 'newer-save-reset-confirm']) {
-          if (tight) await reachable(page, page.getByTestId(id)); else await visible(page, page.getByTestId(id));
-        }
+        // D12: CANCEL stays visible except at 360x640 200%; CONFIRM is reachable at 200%.
+        if (tight) await reachable(page, page.getByTestId('newer-save-reset-cancel'));
+        else await visible(page, page.getByTestId('newer-save-reset-cancel'));
+        if (doubled) await reachable(page, page.getByTestId('newer-save-reset-confirm'));
+        else await visible(page, page.getByTestId('newer-save-reset-confirm'));
         await page.getByTestId('newer-save-reset-cancel').click();
       } else await page.keyboard.press('Escape');
       await expect(page.getByTestId('newer-save-reset-dialog')).toHaveCount(0);

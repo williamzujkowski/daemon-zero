@@ -1,5 +1,5 @@
 /**
- * "Reload to update" for a save from a newer build (#736, spec revision 5 D1-D3). The helper probes the network
+ * "[ UPDATE ]" (reload to the latest build) for a save from a newer build (#736, spec revision 5 D1-D3). The helper probes the network
  * shell and compares its content-hashed files with the running document's. Only when the network has a different
  * build does it clear this scope's offline copy and reload past the worker. The browser objects are passed in.
  */

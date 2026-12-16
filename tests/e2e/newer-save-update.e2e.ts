@@ -1,6 +1,6 @@
 /**
  * #736 E2 and E3 with the service worker ON, on a test-owned server in front of the production export (root or
- * the Pages base path). E2: "Reload to update" bypasses the worker and a 10-minute HTTP-cached shell, lands on a
+ * the Pages base path). E2: "[ UPDATE ]" bypasses the worker and a 10-minute HTTP-cached shell, lands on a
  * renamed-bundle shell B, clears only this scope (dummy workers at the parent and a sibling scope survive, as do
  * foreign caches), keeps the save byte for byte, and strips `fresh`. E3: offline, a 404 and a non-game 200 each
  * leave everything as it was.
