@@ -1414,7 +1414,7 @@ and `make e2e-pages`; these browser suites are separate from
 - `unit coverage`: merges every shard's report (it downloads each `vitest-blob-*` artifact; `vitest run --merge-reports --coverage`), so every test result counts and
   the `vitest.config.mts` thresholds are enforced on the whole suite's coverage, as `make test` enforces them. It also
   runs after a failed shard, so its log names the failing test; it then fails, and so does `verify`. After the merge it
-  checks for each shard's `blob-<n>-4.json` and names any shard whose report is missing (#740);
+  checks for each shard's `blob-<n>-4.json`, names every shard whose report is missing and then fails (#740, #744);
 - `e2e (1/4)` to `e2e (4/4)`: `make e2e` split with Playwright's `--shard`;
 - `pages (1/3)` to `pages (3/3)`: `make e2e-pages` split the same way; the first uploads the export for deployment.
 The Playwright browser download is cached, keyed on the lockfile. `playwright install --with-deps` still fetches the system
@@ -1424,11 +1424,15 @@ sudo, which the timeout (running as the runner user) cannot signal, so before th
 any leftover `apt-get`, `apt` or `dpkg` as root (KILL after 15 s), waits up to 60 s for the apt and dpkg lock files, and runs
 `dpkg --configure -a` under a 120 s limit; the hook as a whole is bounded at 300 s (SS1 on #734).
 `tests/retry-with-timeout.spec.ts` and `tests/apt-release-ci.spec.ts` check both scripts without root, on scratch processes;
-the apt spec skips on a machine without `fuser`, `pkill` or `ps`, but fails under `CI` (#740). The required status check `verify` is a final job
+the apt spec skips on a machine without any of `sleep`, `bash`, `pkill`, `ps`, `fuser` or `timeout`, but fails under `CI` (#740). The required status check `verify` is a final job
 that passes only when every one of them succeeded, so branch protection and the deploy gate key on one name. It runs
 `if: always()`, so a failed leg cannot skip it, and accepts only `success` from each job it needs;
 `tests/ci-spec-split.spec.ts` pins both, the unit job's `fail-fast: false` and single-list matrix, and the `unit coverage`
-condition (#740). One
+condition (#740). It also runs `verify`'s gate step under `bash -e` on results built from the step's own expressions:
+it must pass when every need succeeded and fail when any one of them failed, was cancelled or was skipped, so a need whose
+result sits in an env var the script never reads, or a branch that exits 0, fails the spec. No job `verify` needs, nor
+`verify`, nor a job of the two local workflows it calls, nor any of their steps, may set `continue-on-error`, which would
+turn a failure into the success `verify` accepts (#744). One
 serial job used to take 21-30+ minutes against a 30-minute limit; three legs took about 9.5 minutes, the unsharded
 Pages suite (496 s) and the serial unit suite (349 s) setting the pace, before they were split (2026-11-22, #438: 401 s);
 the browser legs were then split once more (four E2E and three Pages shards), and the unit suite into four (#669).
