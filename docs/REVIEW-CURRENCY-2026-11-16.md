@@ -259,11 +259,16 @@ install prints no deprecation warning and asks to run no new build script.
   `exp:2026-12-17`, also checked by the test. So all three scanners read the two-document
   lockfile and saw the advisory; none of them was passing vacuously. Remove all three entries
   when a fixed picomatch ships.
-- **E1 renewal, 2026-12-16 (#770).** picomatch 4.0.7 was still the latest release and OSV
-  (record modified 2026-11-19) still listed `last_affected: 4.0.7` with no fixed version. The
-  maintainer renewed the same single exception for 30 days: `osv-scanner.toml` `ignoreUntil`
-  and `.trivyignore` `exp:` now read 2027-01-16, and the `pnpm-workspace.yaml` comment records
-  the renewal. The scope is unchanged; revisit by 2027-01-16.
+- **E1 renewal, 2026-12-16 (#770).** picomatch 4.0.7 is still the latest release. GitHub
+  withdrew GHSA-fc5q-39xc-vjpf on 2026-11-18 as not a security issue (OSV record `withdrawn:
+  2026-11-18T15:38:56Z`; picomatch PR #235); since then osv-scanner has reported the ignore as
+  unused and OSV queries for picomatch return nothing. CVE-2026-112366 is still listed, so trivy
+  may still match it. Told this, the maintainer renewed the same single exception for 30 days as
+  a holding action (#770): `osv-scanner.toml` `ignoreUntil` and `.trivyignore` `exp:` now read
+  2027-01-16, and the `pnpm-workspace.yaml` comment records the renewal. The scope is unchanged.
+  Next step: confirm `make security` (trivy included) passes without the three entries, then
+  remove them; revisit by 2027-01-16 at the latest. The withdrawal was found by the #771 reviews
+  (7778652100, 7778868343).
 
 ## Holds
 
