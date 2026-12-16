@@ -171,11 +171,28 @@ describe('reloadToUpdate', () => {
 
   it.each([
     ['an empty unquoted value', '<script src= ></script><link href=>'],
-    ['an unterminated quote', '<script src="/daemon-zero/' + NEW_JS + '></script>'],
+    // The src is a whole new-build file; only dropping the tag that never closes keeps it from being read (#757).
+    ['a tag whose later attribute quote never closes', '<script src="/daemon-zero/' + NEW_JS + '" data-x="open></script></head></html>'],
     ['a value that is only a quote mark', '<script src=\'></script>'],
   ])('stays unreachable for %s, and clears nothing', async (_name, tags) => {
     const t = environment({ fetched: response('<html><head><script data-daemon-offline></script>' + tags + '</head></html>') });
     expect(await reloadToUpdate(t.env, HELD)).toBe('unreachable');
+    nothingCleared(t);
+  });
+
+  it.each([
+    ['a comment', `<!-- <script src="/daemon-zero/${NEW_JS}"></script> src=/daemon-zero/${NEW_JS} -->`],
+    ['inline script text', `<script>const tag = "<script src='/daemon-zero/${NEW_JS}'>"; next.src = "/daemon-zero/${NEW_JS}";</script>`],
+    ['an inline script that opens an HTML comment', `<script><!-- document.write('<script src="/daemon-zero/${NEW_JS}"></script>') --></script>`],
+    ['style text', `<style>/* href=/daemon-zero/${NEW_JS} */</style>`],
+    ['noscript text', `<noscript><script src="/daemon-zero/${NEW_JS}"></script></noscript>`],
+    ['body text', `<p>src=/daemon-zero/${NEW_JS} and href="/daemon-zero/${NEW_JS}"</p>`],
+    ['a tag the document is not compared on', `<a href="/daemon-zero/${NEW_JS}">x</a><img src=/daemon-zero/${NEW_JS}>`],
+  ])('reads a same-build shell with a new-build path in %s as the newest, and clears nothing (#757)', async (_name, text) => {
+    const page = '<!doctype html><html><head><script data-daemon-offline>/* register */</script>' +
+      `<script src="/daemon-zero/${OLD_JS}" defer></script><link rel="stylesheet" href="/daemon-zero/${CSS}">` + text + '</head><body></body></html>';
+    const t = environment({ fetched: response(page) });
+    expect(await reloadToUpdate(t.env, HELD)).toBe('newest');
     nothingCleared(t);
   });
 

@@ -11,6 +11,10 @@ import { createRoot } from 'react-dom/client';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { SCHEMA_VERSION } from '../src/engine';
 import { NEWER_SAVE_TEXT as T } from '../src/ui/newerSaveText';
+// Loaded once at collection, as every other TerminalScreen spec does, so its cold transform is not timed inside the
+// first case (it took that case past the 5 s test timeout under load, #757). Each case still re-imports it after
+// vi.resetModules() for a fresh runtime singleton, which only re-runs the cached modules.
+import '../src/ui/TerminalScreen';
 
 const native = vi.hoisted(() => ({ focus: vi.fn(), values: new Map<string, string>(), writes: [] as string[],
   backListeners: [] as (() => boolean | null | undefined)[], exits: 0 }));
@@ -67,6 +71,7 @@ afterAll(() => { vi.useRealTimers(); });
 
 describe('the newer-save screen on Android', () => {
   it('tells the player to install the latest app, offers only the confirmed escape, and writes nothing', async () => {
+    vi.resetModules();
     native.values.set('daemon-zero.save.v1', NEWER);
     const { default: TerminalScreen } = await import('../src/ui/TerminalScreen');
     const container = host.document.createElement('div');

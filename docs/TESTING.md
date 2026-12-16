@@ -269,16 +269,24 @@ not the current suite size.
     `memoryStorage` and `asyncStorage` (`tests/app-helpers.ts`), an AsyncStorage-like adapter with deferred
     writes.
   - `tests/app-web-update.spec.ts` covers the update helper with injected browser objects.
+  - `tests/app-shell-references.spec.ts` covers the probe's tag reader (#757): only `script[src]` and
+    `link[href]` in real tags count, never text in comments, inline scripts or other raw-text elements, and it
+    stops at anything it does not model. It also reads `tests/fixtures/web-shell.html`, a saved copy of the
+    published shell.
   - `tests/ui-newer-save.spec.ts` and `tests/ui-newer-save-native.spec.ts` render the screen on the web and with
     the platform forced to Android. The Android render also models hardware Back (#747): with no handler on the
     screen it reaches `BackHandler.exitApp` and writes nothing, and with the confirmation open it is the Modal's
     `onRequestClose`, which acts as CANCEL. It is a model of React Native's routing, not a device run.
+    Both import `TerminalScreen` at collection, like the other screen specs, and re-import it after
+    `vi.resetModules()` in each case. Importing it cold inside the first case took that case past the 5 s test
+    timeout under CPU load (#757).
 - **Browser tests.**
   - `tests/e2e/newer-save.e2e.ts`:
     - E1 holds the save through 6 s of live time and a reload.
     - E4 covers the escape and the layout gates in UI-SPEC at four sizes. Its 200% text is a stylesheet keyed on
       each text style, so a status rendered later is already doubled when it takes focus. The reload's probe is
-      answered with `page.route`.
+      answered with `page.route`. Both refusals are gated in every cell: the slot changed, and the slot could not be
+      read again (`Storage.prototype.getItem` throws for the save key, #757).
   - `tests/e2e/newer-save-update.e2e.ts` runs with the service worker on, behind its own server:
     - E2: the reload bypasses the worker and a `max-age=600` shell and lands on a renamed-bundle shell. Only this
       scope is cleared: dummy workers at the parent and a sibling scope survive, and so do foreign caches.
