@@ -259,6 +259,11 @@ install prints no deprecation warning and asks to run no new build script.
   `exp:2026-12-17`, also checked by the test. So all three scanners read the two-document
   lockfile and saw the advisory; none of them was passing vacuously. Remove all three entries
   when a fixed picomatch ships.
+- **E1 renewal, 2026-12-16 (#770).** picomatch 4.0.7 was still the latest release and OSV
+  (record modified 2026-11-19) still listed `last_affected: 4.0.7` with no fixed version. The
+  maintainer renewed the same single exception for 30 days: `osv-scanner.toml` `ignoreUntil`
+  and `.trivyignore` `exp:` now read 2027-01-16, and the `pnpm-workspace.yaml` comment records
+  the renewal. The scope is unchanged; revisit by 2027-01-16.
 
 ## Holds
 

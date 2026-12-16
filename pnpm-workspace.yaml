@@ -39,7 +39,9 @@ overrides:
 # Dated, maintainer-approved audit exceptions (2026-11-17). Each id here is also in
 # osv-scanner.toml with the same expiry; tests/security-exceptions.spec.ts fails once the
 # expiry passes, so an exception cannot outlive its review.
-# GHSA-fc5q-39xc-vjpf: picomatch ReDoS, no patched release; build/test tooling only.
+# GHSA-fc5q-39xc-vjpf: picomatch ReDoS, no patched release; build/test tooling only. Renewed by the
+# maintainer on 2026-12-16 (#770) to 2027-01-16: no fixed picomatch as of 2026-12-16 (latest 4.0.7,
+# OSV last_affected 4.0.7).
 auditConfig:
   ignoreGhsas:
     - GHSA-fc5q-39xc-vjpf
