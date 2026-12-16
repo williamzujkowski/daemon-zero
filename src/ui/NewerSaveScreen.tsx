@@ -71,6 +71,19 @@ function useNewerSaveActions(saveVersion: number) {
   return { status, checking, confirming, returnFocus, reload, cancel, confirm, ask: () => { setConfirming(true); } };
 }
 
+/**
+ * While checking, the primary says it is unavailable but stays focusable and in place. React Native Web turns
+ * `disabled` on a button into the native attribute, which drops focus, so aria-disabled is set directly; presses
+ * are ignored by the action itself. Web only: Android has no primary.
+ */
+function useAriaDisabled(node: React.RefObject<Node | null>, disabled: boolean): void {
+  useEffect(() => {
+    const element = node.current as unknown as { setAttribute?: (name: string, value: string) => void; removeAttribute?: (name: string) => void } | null;
+    if (disabled) element?.setAttribute?.('aria-disabled', 'true');
+    else element?.removeAttribute?.('aria-disabled');
+  }, [node, disabled]);
+}
+
 export default function NewerSaveScreen() {
   const saveVersion = useGameValue((state) => state.newerSave?.saveVersion ?? 0);
   const web = Platform.OS === 'web';
@@ -78,7 +91,9 @@ export default function NewerSaveScreen() {
   const heading = useRef<Node>(null);
   const statusNode = useRef<Node>(null);
   const escape = useRef<Node>(null);
+  const primary = useRef<Node>(null);
   useInitialFocus(heading);
+  useAriaDisabled(primary, checking);
   // A result is read once: focused (and so scrolled into view on the web), never announced as a live region.
   useEffect(() => { if (status?.focus === true) focusHeading(statusNode.current); }, [status]);
   useEffect(() => { if (returnFocus > 0) focusHeading(escape.current); }, [returnFocus]);
@@ -89,7 +104,7 @@ export default function NewerSaveScreen() {
         tabIndex={-1}><Text style={theme.heading}>{T.heading}</Text></View>
       <Text testID="newer-save-body" style={theme.text}>{web ? T.bodyWeb : T.bodyNative}</Text>
       {web && <Pressable testID="newer-save-reload" accessibilityRole="button" accessibilityLabel={T.reloadName}
-        aria-disabled={checking} style={[theme.button, styles.button]} onPress={reload}>
+        ref={primary} style={[theme.button, styles.button]} onPress={reload}>
         <Text style={theme.text}>{T.reload}</Text></Pressable>}
       {status !== null && <View ref={statusNode} key={status.serial} testID="newer-save-status" tabIndex={-1}>
         <Text style={theme.text}>{status.text}</Text></View>}
