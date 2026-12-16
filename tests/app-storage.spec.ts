@@ -6,14 +6,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { createPersistence, BACKUP_KEY, SAVE_KEY } from '../src/app/storage';
 import { createInitialState, manualCycle, serialize } from '../src/engine';
 import { CONTENT } from '../src/content';
-import { memoryStorage } from './app-helpers';
+import { loadedSave, memoryStorage } from './app-helpers';
 import { must } from './helpers';
 
 describe('app save envelopes', () => {
   it('round trips the engine state and wall timestamp without changing GameState', async () => {
     const storage = memoryStorage();
     const saves = createPersistence(storage);
-    expect((await saves.load()).savedAtMs).toBeNull();
+    expect((await loadedSave(saves)).savedAtMs).toBeNull();
     const game = must(manualCycle(createInitialState(CONTENT), CONTENT));
     await saves.save(game, 123456);
     expect(await saves.load()).toEqual({ game, savedAtMs: 123456, paused: false, notice: null });
@@ -38,7 +38,7 @@ describe('app save envelopes', () => {
     for (const bad of [{ version: 2, savedAtMs: 5, game: serialize(game) }, { version: 2, savedAtMs: 5, paused: 'yes', game: serialize(game) },
       { version: 1, savedAtMs: 5, paused: true, game: serialize(game) }]) {
       storage.setItem(SAVE_KEY, JSON.stringify(bad));
-      expect((await createPersistence(storage).load()).notice).toContain('damaged');
+      expect((await loadedSave(createPersistence(storage))).notice).toContain('damaged');
     }
   });
 
@@ -47,13 +47,12 @@ describe('app save envelopes', () => {
     JSON.stringify({ version: 1, game: '{}', savedAtMs: 1 }),
     JSON.stringify({ version: 1, game: serialize(createInitialState(CONTENT)), savedAtMs: -1 }),
     JSON.stringify({ version: 1, game: serialize(createInitialState(CONTENT)), savedAtMs: 1, extra: true }),
-    JSON.stringify({ version: 99, game: serialize(createInitialState(CONTENT)), savedAtMs: 1 }),
     JSON.stringify({ version: 1, game: serialize({ ...createInitialState(CONTENT), tickAccumulatorSec: 1e100 }), savedAtMs: 1 }),
     'x'.repeat(2_100_001),
   ])('preserves invalid input under the backup key before starting fresh (%#)', async (raw) => {
     const storage = memoryStorage();
     storage.values.set(SAVE_KEY, raw);
-    const recovered = await createPersistence(storage).load();
+    const recovered = await loadedSave(createPersistence(storage));
     expect(recovered.game).toEqual(createInitialState(CONTENT));
     expect(recovered.savedAtMs).toBeNull();
     expect(recovered.notice).toContain('backup was kept');

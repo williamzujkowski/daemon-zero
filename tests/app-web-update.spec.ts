@@ -42,7 +42,7 @@ function environment(options: { baseURI?: string; running?: string[]; fetched?: 
     caches: {
       keys: vi.fn(() => Promise.resolve(options.cacheKeys ?? [prefix(scope) + 'old', prefix(scope) + 'new', 'another-web-app',
         prefix(ORIGIN + '/other/') + 'v1', prefix(ORIGIN + '/') + 'v1'])),
-      delete: vi.fn(() => Promise.resolve(true)),
+      delete: vi.fn((_name: string) => Promise.resolve(true)),
       match: vi.fn(() => Promise.resolve(undefined)),
     },
     serviceWorker: { getRegistrations: vi.fn(() => Promise.resolve(registrations)) },
@@ -51,7 +51,7 @@ function environment(options: { baseURI?: string; running?: string[]; fetched?: 
     replace: vi.fn(),
   };
   const typed: UpdateEnvironment = env;
-  void typed;
+  expect(typed.baseURI).toBe(baseURI);
   return { env, registrations, session, scope };
 }
 
@@ -139,8 +139,7 @@ describe('reloadToUpdate', () => {
     expect(await reloadToUpdate(u.env, 46)).toBe('reloading');
     expect(u.env.replace).toHaveBeenCalledOnce();
     const bare = environment();
-    const { caches: _caches, serviceWorker: _worker, session: _session, ...rest } = bare.env;
-    expect(await reloadToUpdate({ ...rest, caches: undefined, serviceWorker: undefined, session: undefined }, 46)).toBe('reloading');
+    expect(await reloadToUpdate({ ...bare.env, caches: undefined, serviceWorker: undefined, session: undefined }, 46)).toBe('reloading');
     expect(bare.env.replace).toHaveBeenCalledOnce();
   });
 
@@ -155,7 +154,8 @@ describe('reloadToUpdate', () => {
   });
 
   it('works at the origin root', async () => {
-    const t = environment({ baseURI: ORIGIN + '/', scopes: [ORIGIN + '/', ORIGIN + '/other/'], fetched: response(shell(['/' + NEW_JS])) });
+    const t = environment({ baseURI: ORIGIN + '/', scopes: [ORIGIN + '/', ORIGIN + '/other/'], fetched: response(shell(['/' + NEW_JS])),
+      cacheKeys: [prefix(ORIGIN + '/') + 'v1', prefix(ORIGIN + '/other/') + 'v1', 'another-web-app'] });
     expect(await reloadToUpdate(t.env, 46)).toBe('reloading');
     expect(t.registrations[0]?.unregister).toHaveBeenCalledOnce();
     expect(t.registrations[1]?.unregister).not.toHaveBeenCalled();

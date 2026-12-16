@@ -5,7 +5,7 @@
 import { vi } from 'vitest';
 import { systemClock } from '../src/app/clock';
 import { GameRuntime } from '../src/app/runtime';
-import { createPersistence } from '../src/app/storage';
+import { createPersistence, type LoadedSave, type NewerSave } from '../src/app/storage';
 import { createGameStore } from '../src/app/store';
 
 /**
@@ -59,6 +59,13 @@ export function runtimeHarness<S extends TestStorage = ReturnType<typeof memoryS
     storage, game, persistence, runtime, lifecycle, unsubscribe,
     activity(next: boolean) { foreground = next; changed(next); },
   };
+}
+
+/** A load that must not be the #736 newer-save hold: narrows the result for specs about ordinary saves. */
+export async function loadedSave(persistence: { load(): Promise<LoadedSave | NewerSave> }): Promise<LoadedSave> {
+  const saved = await persistence.load();
+  if ('kind' in saved) throw new Error('Expected an ordinary save, got one from a newer version');
+  return saved;
 }
 
 export async function settle() {

@@ -250,6 +250,27 @@ export class SaveChannelError extends SaveError {
   }
 }
 
+/**
+ * A save written by a newer build (#736): intact, just unreadable here, so it is never called damaged. Only a
+ * safe-integer version above this build's counts; anything else stays a plain SaveError.
+ */
+export class SaveVersionError extends SaveError {
+  readonly saveVersion: number;
+  readonly buildVersion: number;
+
+  constructor(saveVersion: number, buildVersion: number) {
+    super(`save version ${String(saveVersion)} is newer than this build's ${String(buildVersion)}`);
+    this.name = 'SaveVersionError';
+    this.saveVersion = saveVersion;
+    this.buildVersion = buildVersion;
+  }
+}
+
+function newerVersion(raw: RawSave, target: number): number | null {
+  const version = raw.schemaVersion;
+  return typeof version === 'number' && Number.isSafeInteger(version) && version > target ? version : null;
+}
+
 /** The one channel every shipped build is. */
 const BUILD_CHANNEL: ContentChannel = 'production';
 
@@ -260,13 +281,19 @@ const BUILD_CHANNEL: ContentChannel = 'production';
 function admitChannel(raw: RawSave): void {
   if (!Object.hasOwn(raw, 'contentChannel')) return;
   const marker = ContentChannelSchema.safeParse(raw.contentChannel);
-  if (!marker.success) throw new SaveError('save has an unknown content channel');
+  if (!marker.success) {
+    // A later build may add a channel; with a newer version that save is from the future, not broken.
+    const newer = newerVersion(raw, SCHEMA_VERSION);
+    throw newer === null ? new SaveError('save has an unknown content channel') : new SaveVersionError(newer, SCHEMA_VERSION);
+  }
   // A preview save is refused, never healed: reconcile would rewrite what that build recorded
   // (nexus votes gamestate-channel-marker and keep-refusing-preview-saves, #233).
   if (marker.data !== BUILD_CHANNEL) throw new SaveChannelError(marker.data, BUILD_CHANNEL);
 }
 
 export function migrate(raw: RawSave, migrations = MIGRATIONS, target = SCHEMA_VERSION): RawSave {
+  const newer = newerVersion(raw, target);
+  if (newer !== null) throw new SaveVersionError(newer, target);
   let version = raw.schemaVersion;
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version > target) {
     throw new SaveError(`unsupported save version: ${String(raw.schemaVersion)}`);
@@ -426,7 +453,8 @@ function parseObject(text: string): RawSave {
 
 /**
  * Parses, checks the channel, migrates, validates and reconciles a serialized save. Throws
- * SaveError, or SaveChannelError for a save from the pre-release preview channel.
+ * SaveError, SaveChannelError for a save from the pre-release preview channel, or SaveVersionError
+ * for a save from a newer build.
  */
 export function deserialize(text: string, reg: ContentRegistry): GameState {
   const raw = parseObject(text);

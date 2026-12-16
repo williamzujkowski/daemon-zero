@@ -66,7 +66,7 @@ describe('SaveVersionError', () => {
   it('never carries the save text in its message', () => {
     const secret = 'secret-' + 'x'.repeat(40);
     const error = thrown(() => deserialize(text({ schemaVersion: NEXT, junk: secret }), CONTENT));
-    expect(String((error as Error).message)).not.toContain(secret);
+    expect((error as Error).message).not.toContain(secret);
     expect(String((error as Error).stack)).not.toContain(secret);
   });
 });

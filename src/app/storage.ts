@@ -1,16 +1,19 @@
 /**
  * Encodes app timestamps around engine saves and treats both layers as untrusted.
- * Invalid saves are backed up before replacement; writes use an ordered queue.
+ * Invalid saves are backed up before replacement; a save from a newer build is held untouched (#736);
+ * writes use an ordered queue.
  */
 import { z } from 'zod';
 import { CONTENT } from '../content';
 import type { ContentRegistry } from '../content/registry';
-import { createInitialState, deserialize, SaveChannelError, SaveError, serialize, type GameState } from '../engine';
+import { createInitialState, deserialize, SaveChannelError, SaveError, SaveVersionError, serialize, type GameState } from '../engine';
 import { createSaveQueue } from './saveQueue';
 
 export const SAVE_KEY = 'daemon-zero.save.v1';
 export const BACKUP_KEY = 'daemon-zero.save.corrupt-backup';
 const MAX_ENVELOPE_CHARS = 2_100_000;
+/** The newest envelope this build writes; a later one came from a newer build. */
+const ENVELOPE_VERSION = 2;
 const SAVED_AT = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const GAME = z.string().max(1_000_000);
 // Version 2 adds the persisted pause (vote-1795214789307-78d7g5s, #347): it qualifies savedAtMs, saying whether the
@@ -33,11 +36,31 @@ export interface LoadedSave {
   notice: string | null;
 }
 
+/**
+ * A save from a newer build: nothing was written, and `raw` is kept only so the escape can check the slot is
+ * unchanged before replacing it. `saveVersion` is the game's schema version, or the envelope's own version when
+ * the envelope itself is newer. `raw` never goes into a log, an error or the store.
+ */
+export interface NewerSave {
+  kind: 'newer';
+  raw: string;
+  saveVersion: number;
+}
+
+/** An envelope version above this build's: read before the strict schema, which would call it damaged. */
+function newerEnvelope(parsed: unknown): number | null {
+  if (typeof parsed !== 'object' || parsed === null || !('version' in parsed)) return null;
+  const { version } = parsed;
+  return typeof version === 'number' && Number.isSafeInteger(version) && version > ENVELOPE_VERSION ? version : null;
+}
+
 function decode(text: string, content: ContentRegistry): LoadedSave {
   if (text.length > MAX_ENVELOPE_CHARS) throw new SaveError('Save envelope is too large.');
   let raw: unknown;
   try { raw = JSON.parse(text); }
   catch { throw new SaveError('Save envelope is not valid JSON.'); }
+  const newer = newerEnvelope(raw);
+  if (newer !== null) throw new SaveVersionError(newer, ENVELOPE_VERSION);
   const snapshot = SnapshotSchema.safeParse(raw);
   if (!snapshot.success) throw new SaveError('Save envelope failed validation.');
   const game = deserialize(snapshot.data.game, content);
@@ -64,16 +87,22 @@ function refusalNotice(error: SaveError): string {
 export function createPersistence(adapter: KeyValueStorage, content: ContentRegistry = CONTENT) {
   const write = createSaveQueue((text) => adapter.setItem(SAVE_KEY, text));
   return {
-    async load(): Promise<LoadedSave> {
+    async load(): Promise<LoadedSave | NewerSave> {
       const raw = await adapter.getItem(SAVE_KEY);
       if (raw === null) return { game: createInitialState(content), savedAtMs: null, paused: false, notice: null };
       try { return decode(raw, content); }
       catch (error) {
         if (!(error instanceof SaveError)) throw error;
+        // Held, not backed up and not replaced: only the confirmed escape may write over it (#736).
+        if (error instanceof SaveVersionError) return { kind: 'newer', raw, saveVersion: error.saveVersion };
         // A failed backup must stop loading, rather than overwrite the only recoverable copy.
         await adapter.setItem(BACKUP_KEY, raw);
         return { game: createInitialState(content), savedAtMs: null, paused: false, notice: refusalNotice(error) };
       }
+    },
+    /** The slot as it is now, for the escape's check that nothing else wrote to it. */
+    async peek(): Promise<string | null> {
+      return adapter.getItem(SAVE_KEY);
     },
     save(game: GameState, savedAtMs: number, paused = false): Promise<void> {
       return write(JSON.stringify({ version: 2, savedAtMs, paused, game: serialize(game) }));
