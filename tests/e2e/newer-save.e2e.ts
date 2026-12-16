@@ -1,7 +1,8 @@
 /**
  * #736 on the production export. E1: a save from a newer build shows the blocking screen and is never written over,
  * through 6 s of live time and a reload. E4: the escape confirms first and starts a run that saves; and the
- * accessibility gates of spec revision 5 D7 (as amended by D12) at 390x844 and 360x640, at 100% and 200% text, for every state.
+ * accessibility gates of spec revision 5 D7 (as amended by D12) at 390x844 and 360x640, at 100% and 200% text, for every state,
+ * including both refusals (the slot changed, and the slot could not be read again, #757).
  * The reload's probe is answered by page.route here (the first visit is not yet under the worker); the worker itself is E2/E3.
  */
 import type { Locator, Page, Route } from '@playwright/test';
@@ -221,6 +222,25 @@ for (const { width, height, doubled } of CELLS) {
     await expect(status).toBeFocused();
     await everyState(page, width, doubled);
     await inView(page, status);
+    expect(await stored(page, SAVE_KEY)).toBe(RAW + ' ');
+
+    // The slot cannot be read again (#757): the read-failure refusal, nothing erased, focused and in view, as above.
+    await page.evaluate((key) => {
+      const storage = (globalThis as unknown as { Storage: { prototype: { getItem: (this: unknown, name: string) => string | null } } }).Storage.prototype;
+      const read = storage.getItem;
+      (globalThis as unknown as Record<string, unknown>).restoreGetItem = () => { storage.getItem = read; };
+      storage.getItem = function (this: unknown, name: string) {
+        if (name === key) throw new Error('denied');
+        return read.call(this, name);
+      };
+    }, SAVE_KEY);
+    await escape.click();
+    await page.getByTestId('newer-save-reset-confirm').click();
+    await expect(status).toHaveText('The save could not be read again, so nothing was erased. Reload the game.');
+    await expect(status).toBeFocused();
+    await everyState(page, width, doubled);
+    await inView(page, status);
+    await page.evaluate(() => { ((globalThis as unknown as Record<string, unknown>).restoreGetItem as () => void)(); });
     expect(await stored(page, SAVE_KEY)).toBe(RAW + ' ');
   });
 
