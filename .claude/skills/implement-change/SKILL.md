@@ -28,7 +28,9 @@ cd <your-dir> && git checkout -b <branch> origin/main
 pnpm install --frozen-lockfile        # a real node_modules of its own, never through a symlink
 ```
 
-- Branch names: `feat/m<N>-<slug>`, `fix/<slug>`, `chore/<slug>` (AGENTS.md).
+- Branch names: `feat/m<N>-<slug>` for milestone work, otherwise a Conventional Commits
+  type and `<slug>`: `feat/`, `fix/`, `chore/`, `ci/`, `docs/`, `test/`, `refactor/`,
+  `build/`, `perf/` (AGENTS.md, "Git and GitHub workflow").
 - Never install through a symlinked `node_modules`; never run git in another agent's tree
   (docs/AGENT-WORKFLOW.md, "The shared node_modules hazard").
 - Unique `/tmp` names (`/tmp/<agent>-<issue>-...`); delete only your own.
@@ -95,8 +97,9 @@ If a command could not run, say so and why. Never claim what you did not run.
 
 ## 7. Open the PR
 
-`gh pr create` with `.github/pull_request_template.md`, or through REST where GraphQL is
-unavailable:
+`gh pr create` with `.github/pull_request_template.md`, or the REST pulls endpoint, which
+AGENTS.md ("Git and GitHub workflow") allows as an alternative, for example where GraphQL
+is unavailable:
 
 ```bash
 gh api repos/williamzujkowski/daemon-zero/pulls -f title='fix: ...' -f head=<branch> \

@@ -51,9 +51,10 @@ fix it with a regression test, or record why it is unrelated with evidence from 
 
 ## 3. When an empty re-run commit is acceptable
 
-**Current practice, not a rule in AGENTS.md** (it is used because agents cannot re-run
-jobs, for example on #751). It is for a known flake only, and each use is recorded on that
-flake's tracking issue. Use it only when all of these hold:
+This is a rule in AGENTS.md ("Git and GitHub workflow"), approved by the maintainer on
+#763; this section applies it. It exists because agents cannot re-run jobs. It is for a
+known flake only, and each use is recorded on that flake's tracking issue. Use it only
+when all of these hold:
 
 - the log matches a known signature above (quote the matching lines);
 - every other job on the head passed;

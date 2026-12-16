@@ -35,7 +35,7 @@ which of those steps may run side by side and which must wait for each other.
 
 ## Keep serial
 
-- **Merges.** One at a time (current practice). After each merge, refresh the next PR in
+- **Merges.** One at a time (AGENTS.md, "Merge gate"). After each merge, refresh the next PR in
   the coordinated set of agent PRs from `main` (`PUT /pulls/<n>/update-branch`, or a
   merge of `origin/main` into the branch), let current-head CI rerun, and get each
   reviewer's re-confirmation of the new head before it merges (AGENTS.md, "Merge gate";
@@ -92,7 +92,9 @@ into that directory, and every other agent's runs break when it is deleted.
   `rm <dir>/node_modules` (the link only), then `pnpm install --frozen-lockfile` there,
   with pnpm's store and caches under your own `/tmp` path if the home store is shared.
 - **In a linked copy, call tools directly**: `node_modules/.bin/vitest`,
-  `node_modules/.bin/tsc`, `node_modules/.bin/eslint`, with their caches under `/tmp`.
+  `node_modules/.bin/tsc`, `node_modules/.bin/eslint`, with their caches under `/tmp`:
+  vitest `--no-cache --fsModuleCache=false` (or `--fsModuleCachePath=/tmp/<you>-vitest`;
+  `--no-cache` alone still writes `node_modules/.vitest-cache` through the link).
 - **If the shared links look wrong** (`ls -l node_modules/.bin/vitest` points into a
   `/tmp` copy or a worktree), stop and report it to whoever owns the install. Do not
   repair it from your copy.
