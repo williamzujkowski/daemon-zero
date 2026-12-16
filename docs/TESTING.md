@@ -1434,10 +1434,12 @@ content, not name, with schemes and hosts compared without case. The hosted imag
 comes from it, but Playwright's `apt-get update` fails on any source it cannot fetch: it answered 403 and failed `pages (3/3)`
 on both attempts on main f13be41, so Pages was not deployed (#744). Ubuntu's own archives are never dropped: a file that also
 names another host, or holds a URI in any other scheme (`mirror://`, `ftp://`, `mirror+file:`, `cdrom:`, `tor+https://`),
-stays with a warning, as does a file the script cannot read (#756). `apt-get update` still fails on any of them.
+stays with a warning, as does a file the script cannot read (#756). A URI in double quotes, which apt accepts, counts
+like a bare one (#758 review B1). `apt-get update` still fails on any of them.
 `tests/apt-drop-third-party-ci.spec.ts` runs the script on a scratch tree (including the #754 review's `mirror://`, `ftp://`
 and upper-case reproductions) and reads every workflow. It requires an unconditional drop step (no `if:`, no
-`continue-on-error`) before each step whose `run:` text reaches apt: `apt`, `apt-get`, `aptitude` or `dpkg` as a command,
+`continue-on-error`) before each step whose `run:` text reaches apt: `apt`, `apt-get`, `aptitude`, `dpkg` or
+`add-apt-repository` as a command, bare or by path (`/usr/bin/apt-get`),
 Playwright's `--with-deps` or `install-deps`, a repository `scripts/*.sh` the text names (followed through the scripts it
 names in turn), or `make`, for which it reads the whole Makefile and the scripts that names. Comment lines are skipped. It
 does not see apt inside a `uses:` action, a TypeScript or Python program, a `package.json` script or a command built at run
@@ -2146,10 +2148,12 @@ not a runner), on a composite whose included build has React Native's settings f
 The #750 retry stays as a backstop for the portal itself failing. Since #752 (N1) the matcher also accepts the second
 form, where the marker resolved and the portal then failed on the `org.gradle.toolchains:foojay-resolver` module: `Could not
 resolve all artifacts for configuration '...'` with `> Could not resolve org.gradle.toolchains:foojay-resolver:<version>.`
-as its only entry, required by the plugin's marker. Its back-off probes that module's POM at the portal alone, the only
+as its only entry, required by the plugin's marker, and an innermost cause of `Received status code 429` or a 5xx. Its back-off probes that module's POM at the portal alone, the only
 repository the init script lets Gradle ask. The fixture is Gradle 9.4.1's own output from a local run against a fake
-portal answering 429 (not yet seen on a hosted runner); 503 matches too. A 404 (`Could not find ...`), a failed JAR download
-(`Could not download foojay-resolver-<version>.jar`), another module or a second entry does not match, and fails as before.
+portal answering 429 (not yet seen on a hosted runner); 503 matches too. The same setup answering 403, serving a POM that
+does not parse, or redirecting to an HTTPS host with an untrusted certificate (`PKIX path building failed`) gives fixtures
+that must not match. Neither does a 404 (`Could not find ...`), a failed JAR download
+(`Could not download foojay-resolver-<version>.jar`), another module or a second entry; each fails as before.
 
 **Gradle download cache (#669).** The release job restores Gradle's downloads before
 the build step: `~/.gradle/caches/modules-2` (the downloaded artifacts and their metadata)
