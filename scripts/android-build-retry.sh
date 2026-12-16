@@ -55,7 +55,7 @@ android_plugin_marker_round() {
 }
 
 # Back-off before the single retry (#737, #749). Probe 0 records what each repository answered when the build failed.
-# Then the lane waits 20 s up to five times (at most 100 s, plus at most 10 s per request), probing after each
+# Then the lane waits 30, 45, 60, 90 and 120 s (at most 345 s, plus at most 10 s per request), probing after each
 # wait, and stops at the first round that would resolve the marker. The retry follows either way.
 android_plugin_portal_wait() {
   local log=$1 metadata=$2 version repositories attempt=0 round wait
@@ -63,10 +63,10 @@ android_plugin_portal_wait() {
   repositories="$(android_plugin_marker_repositories "$log")"
   if [[ -z "$version" || -z "$repositories" ]]; then
     printf 'plugin_portal_probe=%s\n' "$([[ -z "$version" ]] && echo no-version || echo no-repositories)" >> "$metadata"
-    sleep 20
+    sleep 30
     return 0
   fi
-  for wait in 0 20 20 20 20 20; do
+  for wait in 0 30 45 60 90 120; do
     (( wait == 0 )) || sleep "$wait"
     # Probe 0 is evidence only: the build failed a moment ago, so one good answer then does not end the wait.
     if round="$(android_plugin_marker_round "$version" "$repositories")" && (( attempt > 0 )); then

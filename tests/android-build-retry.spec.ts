@@ -164,9 +164,9 @@ it('records the answers at the failure, then waits and stops at the first round 
     'plugin_portal_probe_0=central:429\nplugin_portal_probe_1=central:429\n' +
       'plugin_portal_probe_2=central:404,google:404,portal:200\nplugin_portal_ready=2\n',
   );
-  expect(result.sleeps).toEqual(['20', '20']);
+  expect(result.sleeps).toEqual(['30', '45']);
   // A good answer at the moment of failure is evidence only; the lane still waits once before retrying.
-  expect(backOff([...ok, ...ok]).sleeps).toEqual(['20']);
+  expect(backOff([...ok, ...ok]).sleeps).toEqual(['30']);
 });
 
 it('gives up after the bounded schedule and still lets the retry run', () => {
@@ -175,17 +175,17 @@ it('gives up after the bounded schedule and still lets the retry run', () => {
     ...['0', '1', '2', '3', '4', '5'].map((n) => `plugin_portal_probe_${n}=central:429`),
     'plugin_portal_ready=no',
   ]);
-  expect(result.sleeps).toEqual(['20', '20', '20', '20', '20']);
+  expect(result.sleeps).toEqual(['30', '45', '60', '90', '120']);
 });
 
 it('probes nothing when the log names no version or no repositories, after one wait', () => {
-  expect(backOff(['200'], 'BUILD FAILED in 3s\n')).toEqual({ metadata: 'plugin_portal_probe=no-version\n', urls: [], sleeps: ['20'] });
+  expect(backOff(['200'], 'BUILD FAILED in 3s\n')).toEqual({ metadata: 'plugin_portal_probe=no-version\n', urls: [], sleeps: ['30'] });
   const unlisted = portalLog
     .split('\n')
     .filter((line) => line !== '  Searched in the following repositories:' && !line.startsWith('    '))
     .join('\n');
   expect(unlisted).not.toBe(portalLog);
-  expect(backOff(['200'], unlisted)).toEqual({ metadata: 'plugin_portal_probe=no-repositories\n', urls: [], sleeps: ['20'] });
+  expect(backOff(['200'], unlisted)).toEqual({ metadata: 'plugin_portal_probe=no-repositories\n', urls: [], sleeps: ['30'] });
 });
 
 // build-android-release.sh up to Gradle, with expo prebuild and the wrapper as stubs in a scratch copy.
