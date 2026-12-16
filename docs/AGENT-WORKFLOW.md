@@ -26,18 +26,22 @@ which of those steps may run side by side and which must wait for each other.
   browser sessions".
 - **Unit tests.** CI already splits the unit suite into four shards and the browser
   suites into four E2E and three Pages shards, as parallel jobs (TESTING.md, "What CI
-  runs"). Locally, run only the specs you need with
-  `node_modules/.bin/vitest run --coverage.enabled=false <spec>...` while hosted CI
-  runs the whole suite.
+  runs"). While iterating, run only the specs you need with
+  `node_modules/.bin/vitest run --coverage.enabled=false <spec>...`. The Definition of
+  done still applies (`make verify` and its tail in the PR); see
+  `.claude/skills/implement-change/SKILL.md` for labelling known local failures.
 - **Read-only GitHub queries.** Reviewers read PRs, comments, runs and job logs
   themselves, within rate limits.
 
 ## Keep serial
 
-- **Merges.** One at a time. After each merge, refresh every open PR from `main`
-  (`PUT /pulls/<n>/update-branch`, or a merge of `origin/main` into the branch), let
-  current-head CI rerun, and get each reviewer's re-confirmation of the new head before
-  the next merge (AGENTS.md, "Merge gate"; `.claude/skills/merge-pr/SKILL.md`).
+- **Merges.** One at a time (current practice). After each merge, refresh the next PR in
+  the coordinated set of agent PRs from `main` (`PUT /pulls/<n>/update-branch`, or a
+  merge of `origin/main` into the branch), let current-head CI rerun, and get each
+  reviewer's re-confirmation of the new head before it merges (AGENTS.md, "Merge gate";
+  `.claude/skills/merge-pr/SKILL.md`). Do not update Dependabot PRs or other people's PRs
+  that are not about to merge. An implementer whose branch was updated fetches before the
+  next commit and pushes normally; never force-push to reconcile.
   Branch protection requires an up-to-date `verify`, so a second merge on a stale base
   is refused anyway.
 - **Stacked PRs.** A PR built on another PR's branch waits for that one to merge, then

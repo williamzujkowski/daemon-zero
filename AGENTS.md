@@ -128,7 +128,7 @@ These are enforced by ESLint and tests where possible. Do not work around them.
 
 - One GitHub issue per task; create them with `scripts/seed-issues.sh` or `gh issue create`. Reference the milestone.
 - Branch from `main`: `feat/m<N>-<slug>`, `fix/<slug>`, `chore/<slug>`. Conventional Commits. Small commits.
-- Open a PR with `gh pr create` using the template (or the REST `pulls` endpoint where GraphQL is unavailable; see `.claude/skills/implement-change/SKILL.md`). CI must be green. Merge authority requires independent adversarial review and green current-head checks. See [Approval and merging](#approval-and-merging).
+- Open a PR with `gh pr create` using the template. CI must be green. Merge authority requires independent adversarial review and green current-head checks. See [Approval and merging](#approval-and-merging).
 - Do not force-push shared branches, rewrite history on `main`, or change branch protection, CI permissions, or security tooling configuration without explicit instruction.
 - Identify agent-authored work and independent reviewer identities in the PR record. For coordinated work, use one GitHub polling owner and share commit-bound snapshots with reviewers. Back off for long-running checks and honor rate-limit signals. Keep the final live head, base and current-check recheck before merge.
 
@@ -187,7 +187,7 @@ If you orchestrate sub-agents, split by directory so work does not collide:
 
 The engine's public API (`src/engine/index.ts`) is the contract between them. If the UI needs something the API lacks, add a query or action to the engine with tests; do not reach around it.
 
-Give each agent its own worktree or clone and its own `/tmp` names, and merge one PR at a time. What may run side by side and what must wait: [docs/AGENT-WORKFLOW.md](docs/AGENT-WORKFLOW.md).
+What may run side by side and what must wait, as current practice: [docs/AGENT-WORKFLOW.md](docs/AGENT-WORKFLOW.md).
 
 ## Things that will waste your time
 

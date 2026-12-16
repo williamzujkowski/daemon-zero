@@ -32,7 +32,9 @@ gh api "$R/issues/<n>/comments?per_page=100" --jq '.[] | "\(.id) \(.created_at) 
       and the Android release emulator) and CodeQL. `deploy-pages` skipped on a PR is
       expected.
 - [ ] The base is current: `behind_by` is 0 (branch protection requires an up-to-date
-      `verify`). If not, update the branch (step 4) and start again.
+      `verify`). If not, update it
+      (`gh api -X PUT $R/pulls/<n>/update-branch -f expected_head_sha=<head>`), wait for
+      current-head CI and the reviewers' re-confirmation, and start again.
 - [ ] The PR body has the verification evidence and its checklist is honest.
 
 If any box is empty, do not merge. Go to step 5.
@@ -60,10 +62,13 @@ a new SHA without re-running step 2.
 3. File one follow-up issue for the nonblocking findings left open, each with its
    reviewer comment id and file:line, and link it from the PR. Close or update the task
    issue if `Fixes #` did not.
-4. Refresh every other open PR from the new `main`, one by one:
+4. Refresh the other PRs in the coordinated set (the agent PRs this orchestration is
+   merging; not Dependabot PRs or PRs owned by others) from the new `main`, one by one,
+   when each is next up:
    `gh api -X PUT $R/pulls/<m>/update-branch -f expected_head_sha=<m-head>`. That
-   moves their heads: their CI reruns and their reviewers re-confirm before they merge.
-   Retarget stacked PRs to `main` first.
+   moves their heads: tell each implementer, who fetches before the next commit and
+   pushes normally (never a force-push to reconcile). Their CI reruns and their reviewers
+   re-confirm before they merge. Retarget stacked PRs to `main` first.
 5. Remove your local worktree and `/tmp` files for this PR.
 
 ## 5. When the gate does not hold

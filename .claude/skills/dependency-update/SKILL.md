@@ -41,9 +41,20 @@ pnpm install --frozen-lockfile       # must pass on the committed lockfile
   needed.
 - Never hand-edit `pnpm-lock.yaml` (two YAML documents: the pnpm boot document, then the
   project lockfile). Let pnpm write both and commit them.
-- Overrides and audit exceptions in `pnpm-workspace.yaml` / `osv-scanner.toml` are
-  security settings: change them only with the reason, the advisory ids and, for
-  exceptions, a dated expiry (`tests/security-exceptions.spec.ts` checks them).
+- **Audit exceptions are maintainer decisions.** They live in three files that must agree:
+  `osv-scanner.toml` (`[[IgnoredVulns]]` with `ignoreUntil`), `.trivyignore` (`exp:`) and
+  `pnpm-workspace.yaml` (`auditConfig.ignoreGhsas`); each file's header calls them
+  "dated, maintainer-approved". `tests/security-exceptions.spec.ts` checks that they pair
+  across the scanners and fails once one passes its expiry. Adding, extending or widening
+  an exception needs the maintainer's explicit approval, recorded on the issue with the
+  reason, the advisory ids and the expiry; an agent never does it on its own authority
+  (AGENTS.md: no security tooling change without explicit instruction).
+- **An expired exception** (that spec or a scanner failing on the date) means stop and ask
+  the maintainer, with the advisory and whether a fixed release now exists. Never renew the
+  date yourself, and never remove the expiry. Removing an exception because a fixed
+  version landed is a dependency change like any other, reviewed in its own PR.
+- `overrides` in `pnpm-workspace.yaml` pin patched versions for advisories; change one only
+  with its advisory ids and reason in the comment beside it.
 - GitHub Actions are pinned by full commit SHA with the tag in a comment; check the SHA
   against the tag with `git ls-remote https://github.com/<owner>/<action>`.
 
@@ -76,7 +87,9 @@ pnpm exec expo export --platform web --clear   # once, if Metro's cache points a
 - Dependabot opens grouped PRs weekly after a 3-day cooldown (`.github/dependabot.yml`).
   Review them like any PR (`review-pr`), with the checks above, in a copy with its own
   `node_modules` (`pnpm install --frozen-lockfile`).
-- When `main` moved, bring the branch up to date through REST, not a local rebase:
+- When `main` moved and the PR is in the set being merged, bring the branch up to date
+  through REST, not a local rebase (a merge commit stops Dependabot's own rebases of that
+  PR, so do it only when you are about to merge it):
 
   ```bash
   gh api -X PUT repos/williamzujkowski/daemon-zero/pulls/<n>/update-branch -f expected_head_sha=<head>
