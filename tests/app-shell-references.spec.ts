@@ -18,6 +18,7 @@ describe('shellReferences', () => {
       '<!doctype html><?xml src="no.js"?></p foo="<script src=no.js>"></><img src="no.js"><a href="no.js">' +
       '<title><script src="no.js"></TITLE ><style></title><script src="no.js"></style><textarea><link href="no.js"></textarea>' +
       '<noscript><script src="no.js"></script></noscript><script>var s = "<script src=no.js>";</script/>' +
+      '</ <script src="no.js"></ x href="no.js"></1 src=no.js>' +
       'src="no.js" 1 < 2 <script src="5.js"></script>';
     expect(shellReferences(html)).toEqual(['2.js', '3.js', '4.js', '5.js']);
   });
@@ -49,10 +50,16 @@ describe('shellReferences', () => {
       '/daemon-zero/_expo/static/js/web/index-3766c288125f0cccff490a0945bd707d.js']);
   });
 
-  it('reads a large malformed page in linear time', () => {
-    const soup = 'src= = = href href <a <!x <? </ '.repeat(5_000) + '<script src="z.js"></script>';
+  it.each([
+    // The `<a` tag runs to the last tag's `>`, so the script after it is never read.
+    ['a large malformed page', 'src= = = href href <a <!x <? </ '.repeat(5_000), []],
+    // A long run of each closing form: a reader that searches for each form apart runs past the whole run of the
+    // other form per comment (#760 review).
+    ['many closed comments', '<!-- a -->'.repeat(20_000) + '<!-- b --!>'.repeat(20_000), ['z.js']],
+  ])('reads %s in linear time', (_name, page, expected) => {
     const started = performance.now();
-    shellReferences(soup);
-    expect(performance.now() - started).toBeLessThan(2000);
+    expect(shellReferences(page + '<script src="z.js"></script>')).toEqual(expected);
+    // Generous for a loaded CI runner; the linear reader takes milliseconds, the quadratic one took 10.5 s locally.
+    expect(performance.now() - started).toBeLessThan(3000);
   });
 });

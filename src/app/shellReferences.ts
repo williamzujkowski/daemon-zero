@@ -16,6 +16,7 @@ const BETWEEN_ATTRIBUTES = /[\t\n\f\r /]*/y;
 const ATTRIBUTE_NAME = /[^\t\n\f\r />][^\t\n\f\r />=]*/y;
 const SPACE = /[\t\n\f\r ]*/y;
 const UNQUOTED = /[^\t\n\f\r >]*/y;
+const COMMENT_END = /--!?>/g;
 /** Characters the HTML rule forbids in an unquoted value: such a value is not read. */
 const UNREADABLE = /["'=<`]/;
 
@@ -68,10 +69,11 @@ function readTag(html: string, start: number): Tag | null {
 function afterComment(html: string, at: number): number | null {
   if (html.startsWith('>', at)) return at + 1;
   if (html.startsWith('->', at)) return at + 2;
-  const ends = [html.indexOf('-->', at), html.indexOf('--!>', at)].filter((index) => index >= 0);
-  if (ends.length === 0) return null;
-  const end = Math.min(...ends);
-  return end + (html.startsWith('-->', end) ? 3 : 4);
+  // One scan for whichever close comes first: searching for each form apart ran to the end of the page for the
+  // form that was not used, once per comment, which made many comments quadratic (#760 review).
+  COMMENT_END.lastIndex = at;
+  const end = COMMENT_END.exec(html);
+  return end === null ? null : end.index + end[0].length;
 }
 
 /** Past the next `>` (a doctype, `<?…>` or other bogus comment), or null when there is none. */
