@@ -393,3 +393,10 @@ at the re-pin base `a057704` (the clock salt on `main` at `f2cb121`), by a scrip
 | `sim-guard-a057704-original-greedy.json` | `originalRecklessGuard` | 32883 | 8 | `cc3a5ea2e7208b5bd1965a438b0196affe1bb4be6af3e104909a01b740fa2dde` |
 | `sim-guard-a057704-stealth-return.json` | `campaignStealthReturn` | 87698 | 19 | `0ba068b0542f82920d412f109d6a1ab60f8830f0da96a9f0aadf25faf156f002` |
 | `sim-guard-a057704-evaluating-return.json` | `campaignEvaluatingReturn` | 87538 | 19 | `58c8138a90faedf734f669e72c3886b0f4df6985194eaac45ba2b81123facff9` |
+
+Published web shell (#757):
+- `web-shell.html`: the GitHub Pages shell exactly as served at `/daemon-zero/?fresh=1` on 2026-12-16
+  (deployed from `main`, 4402 bytes, `text/html`), saved unchanged. `tests/app-shell-references.spec.ts` checks that
+  the update probe's tag reader skips its inline bootstrap scripts, `<style>` and `<noscript>` text and reads its
+  `link` hrefs and hashed entry script. SHA256:
+  `b9d71e6d29b5e5e2ef445af3b7dd7d9cbf6c0e72747a414164931931806063bc`.

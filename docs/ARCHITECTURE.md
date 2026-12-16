@@ -103,8 +103,13 @@ player's confirmation. The rules are the maintainer decision on #736, spec revis
      - it is OK, not redirected, and `text/html`;
      - it contains `<script data-daemon-offline>`;
      - it names at least one same-origin `_expo/static/` file matching the content-hash rule
-       (`-[\da-f]{16,}\.(css|js)$`). `src` and `href` values are read double-quoted, single-quoted or unquoted,
-       with optional space around `=` (#747); a value the parser cannot read is skipped.
+       (`-[\da-f]{16,}\.(css|js)$`). Only the `src` of a `<script>` tag and the `href` of a `<link>` tag count,
+       read the way the HTML tokenizer sees tags (`src/app/shellReferences.ts`, #757). Text in comments, in
+       inline scripts and other raw-text elements, in other tags and between tags is never read. Values are read
+       double-quoted, single-quoted or unquoted, with optional space around `=` (#747). A value it cannot read
+       is skipped. A tag, comment or raw-text element that never closes, or an inline script whose text opens
+       `<!--`, stops the reading. Fewer references can only read as "newest" or "unreachable", never as a new
+       build.
      Anything else is "unreachable", and nothing is cleared.
   2. **Compare.** A newer build exists only if the usable shell names a hashed file that the running document's
      `script[src]` and `link[href]` do not. Both sides are resolved to absolute URLs. No cache is read for this
@@ -123,7 +128,7 @@ player's confirmation. The rules are the maintainer decision on #736, spec revis
     `scripts/prepare-web-offline.ts` writes. A deployment without it reads as "unreachable": for example, a
     retirement worker, or a build that skips that script. That is the safe direction, because nothing is
     cleared. A change to the marker or to the content-hash rule must change both files. The same holds for an
-    export whose asset references the parser cannot read: no hashed file found reads as "unreachable", and a
+    export whose asset references the tag reader cannot read: no hashed file found reads as "unreachable", and a
     missed changed file reads as "newest"; neither clears anything.
 - **Releases.** See RELEASE.md, "Saves from a newer build", for the release rules this depends on. Save codes stay
   base64 of the serialized game, so future builds keep importing them.
