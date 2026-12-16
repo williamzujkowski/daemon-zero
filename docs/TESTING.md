@@ -1429,14 +1429,22 @@ sudo, which the timeout (running as the runner user) cannot signal, so before th
 any leftover `apt-get`, `apt` or `dpkg` as root (KILL after 15 s), waits up to 60 s for the apt and dpkg lock files, and runs
 `dpkg --configure -a` under a 120 s limit; the hook as a whole is bounded at 300 s (SS1 on #734).
 Before that install, in every job that runs it (`e2e`, `pages`, `ui-atlas`, `live-journey`), `scripts/apt-drop-third-party-ci.sh`
-moves out of `/etc/apt/sources.list.d` each source file whose every host is `packages.microsoft.com`, found by content, not
-name. The hosted image ships that source and nothing CI installs comes from it, but Playwright's `apt-get update` fails on any
-source it cannot fetch: it answered 403 and failed `pages (3/3)` on both attempts on main f13be41, so Pages was not deployed
-(#744). Ubuntu's own archives are never dropped (a file that names another host stays, with a warning), and `apt-get update`
-still fails on any of them. `tests/apt-drop-third-party-ci.spec.ts` runs the script on a scratch tree and requires the drop
-step before every workflow step that runs apt or `--with-deps`.
-`tests/retry-with-timeout.spec.ts` and `tests/apt-release-ci.spec.ts` check both scripts without root, on scratch processes;
-the apt spec skips when any one of the six tools it needs (`sleep`, `bash`, `pkill`, `ps`, `fuser`, `timeout`) is missing, but fails under `CI` (#740). The required status check `verify` is a final job
+moves out of `/etc/apt/sources.list.d` each source file whose every URI is `http(s)` on `packages.microsoft.com`, found by
+content, not name, with schemes and hosts compared without case. The hosted image ships that source and nothing CI installs
+comes from it, but Playwright's `apt-get update` fails on any source it cannot fetch: it answered 403 and failed `pages (3/3)`
+on both attempts on main f13be41, so Pages was not deployed (#744). Ubuntu's own archives are never dropped: a file that also
+names another host, or holds a URI in any other scheme (`mirror://`, `ftp://`, `mirror+file:`, `cdrom:`, `tor+https://`),
+stays with a warning, as does a file the script cannot read (#756). `apt-get update` still fails on any of them.
+`tests/apt-drop-third-party-ci.spec.ts` runs the script on a scratch tree (including the #754 review's `mirror://`, `ftp://`
+and upper-case reproductions) and reads every workflow. It requires an unconditional drop step (no `if:`, no
+`continue-on-error`) before each step whose `run:` text reaches apt: `apt`, `apt-get`, `aptitude` or `dpkg` as a command,
+Playwright's `--with-deps` or `install-deps`, a repository `scripts/*.sh` the text names (followed through the scripts it
+names in turn), or `make`, for which it reads the whole Makefile and the scripts that names. Comment lines are skipped. It
+does not see apt inside a `uses:` action, a TypeScript or Python program, a `package.json` script or a command built at run
+time; a step like that needs the drop step added by hand.
+`tests/retry-with-timeout.spec.ts` and `tests/apt-release-ci.spec.ts` check the retry wrapper and the lock-release hook without
+root, on scratch processes;
+the lock-release spec skips when any one of the six tools it needs (`sleep`, `bash`, `pkill`, `ps`, `fuser`, `timeout`) is missing, but fails under `CI` (#740). The required status check `verify` is a final job
 that passes only when every one of them succeeded, so branch protection and the deploy gate key on one name. It runs
 `if: always()`, so a failed leg cannot skip it, and accepts only `success` from each job it needs;
 `tests/ci-spec-split.spec.ts` pins both, the unit job's `fail-fast: false` and single-list matrix, and the `unit coverage`
@@ -2131,11 +2139,17 @@ repositories of its own, like the generated `android/` root, gets the portal by 
 repository would end that default. Measured locally with Gradle 9.4.1 (agent container,
 not a runner), on a composite whose included build has React Native's settings file:
 - without the init script, Maven Central answered 429 for `foojay-resolver-1.0.0.pom`, and the build failed with
-  `Could not resolve org.gradle.toolchains:foojay-resolver:1.0.0`, a second form of this failure that the retry's
-  matcher does not recognise;
+  `Could not resolve org.gradle.toolchains:foojay-resolver:1.0.0`, a second form of this failure (the retry's matcher
+  recognises it since #752, below);
 - with it, the build passed, and every foojay request went to `plugins.gradle.org`;
 - without the settings-file check, the root build's own portal plugin was "not found".
-The #750 retry stays as a backstop for the portal itself failing.
+The #750 retry stays as a backstop for the portal itself failing. Since #752 (N1) the matcher also accepts the second
+form, where the marker resolved and the portal then failed on the `org.gradle.toolchains:foojay-resolver` module: `Could not
+resolve all artifacts for configuration '...'` with `> Could not resolve org.gradle.toolchains:foojay-resolver:<version>.`
+as its only entry, required by the plugin's marker. Its back-off probes that module's POM at the portal alone, the only
+repository the init script lets Gradle ask. The fixture is Gradle 9.4.1's own output from a local run against a fake
+portal answering 429 (not yet seen on a hosted runner); 503 matches too. A 404 (`Could not find ...`), a failed JAR download
+(`Could not download foojay-resolver-<version>.jar`), another module or a second entry does not match, and fails as before.
 
 **Gradle download cache (#669).** The release job restores Gradle's downloads before
 the build step: `~/.gradle/caches/modules-2` (the downloaded artifacts and their metadata)
@@ -2167,14 +2181,26 @@ anyway.
   `gradle_distribution=cache|download`. `timings.tsv` has a `gradle_distribution` row.
   After a successful build the lane removes Gradle's `modules-2.lock` and `gc.properties`
   and any other version's zip, so a save holds downloads only.
-- **Tests:** `tests/android-gradle-cache.spec.ts` checks the helper with a stub `curl`.
-  `tests/ci-spec-split.spec.ts` ("the download caches") reads every workflow `ci.yml` runs
+- **Tests:** `tests/android-gradle-cache.spec.ts` checks the helper with a stub `curl`, and that
+  `android-release-ci.sh` seeds the wrapper zip before the first build and trims once, unconditionally, after the build,
+  its retry and the exit on failure (#752 N3).
+  `tests/ci-spec-split.spec.ts` ("the download caches") reads every workflow in `.github/workflows` (#752 N4)
   and requires each `actions/cache/save` step to have a condition this spec can evaluate
   (`a == 'x' && b != 'y'`, nothing else). That condition must be true only for a push to
   `main` without an exact hit. The step must also save the restore step's primary key and
   paths, after the step it serves. No combined `actions/cache` step may hold a Gradle path.
   Dropping the push test, adding `|| github.event_name == 'pull_request'`, using the
-  combined action or loosening the ref test each fail it.
+  combined action or loosening the ref test each fail it. The combined `actions/cache` saves in
+  whatever ref ran it, so the spec allows it only for the two Playwright browser steps in `ci.yml`
+  that predate the rule (above); a new combined cache step in any workflow fails it.
+- **Recovery from a bad cache (#752 N2):** a cache entry that breaks the build (a partial
+  extraction, or a bad artifact in `modules-2`) keeps failing pull request runs until the ISO week
+  ends: the restore key falls back to the newest entry of the week, and `main` saves nothing while it
+  fails. A maintainer deletes it with `gh cache delete --all` (or `gh cache list` then
+  `gh cache delete <key>` for the `gradle-downloads-*` entries), or from the repository's Actions >
+  Caches page; both need `actions: write`, which agents here do not have. The next green `main`
+  push saves a fresh entry. Gradle dependency verification, which would detect a bad artifact
+  itself, is not set up (a maintainer decision on #752).
 
 [Expo native template](https://registry.npmjs.org/expo-template-bare-minimum/58.0.36) ·
 [Gradle binary distribution checksum](https://services.gradle.org/distributions/gradle-9.4.1-bin.zip.sha256) ·
