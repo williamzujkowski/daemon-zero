@@ -3,9 +3,11 @@
 # `install --with-deps` runs `apt-get update`, which fails on any source it cannot fetch: on main f13be41 the image's
 # packages.microsoft.com source answered 403 and failed the install twice, though nothing CI installs comes from it.
 #
-# A source file under sources.list.d is moved to a directory apt does not read when every host it names is one of HOSTS.
-# Files are found by content, not name. A file that also names another host (an Ubuntu archive) stays, with a warning, so
-# Ubuntu's own archives are never dropped and their failures still fail apt-get. /etc/apt/sources.list is not touched.
+# A source file under sources.list.d is moved to a directory apt does not read when every URI on its lines is http(s)
+# on one of HOSTS. Files are found by content, not name. A file that also names another host (an Ubuntu archive), holds
+# a URI in any other scheme (mirror://, ftp://, mirror+file:, cdrom:, tor+https://), or cannot be read stays, so
+# Ubuntu's own archives are never dropped and their failures still fail apt-get (#756). /etc/apt/sources.list is not
+# touched. Schemes and hosts are compared without case, as apt and DNS compare them.
 #
 # The APT_DROP_* variables exist for tests/apt-drop-third-party-ci.spec.ts, which runs it without root on a scratch tree.
 set -euo pipefail
@@ -19,28 +21,54 @@ HOSTS="${APT_DROP_HOSTS-packages.microsoft.com}"
 # shellcheck disable=SC2086
 as_root() { $SUDO "$@"; }
 
-# The hosts of the http(s) URIs on a file's lines that are not comments, one per line. `mirror+file:` and `cdrom:` URIs
-# name no host and are not listed, so a file of those alone is never dropped.
-hosts_of() { grep -v '^[[:space:]]*#' "$1" | grep -oE 'https?://[^/[:space:]]+' | sed -E 's#^https?://##; s#^[^@]*@##; s#:[0-9]+$##' | sort -u || true; }
+# The URIs on the lines of a file's text that are not comments: every word of the form scheme:rest. Option lists
+# ([signed-by=...]) and deb822 field names (`URIs: `) never take that form. The text is already read, so grep's only
+# non-zero status here is 1, for no URI at all.
+uris_of() { grep -v '^[[:space:]]*#' <<<"$1" | grep -oE '(^|[[:space:]])[A-Za-z][A-Za-z0-9+.-]*:[^[:space:]]+' | sed -E 's/^[[:space:]]+//' || :; }
+
+# Splits URIs into the hosts of the http(s) ones ("host <name>") and the scheme of every other one ("scheme <name>"),
+# both lower-cased. An http(s) URI without a host counts as another scheme, so it keeps the file.
+classify() {
+  local uri scheme host
+  while IFS= read -r uri; do
+    [[ -n "$uri" ]] || continue
+    scheme="$(tr '[:upper:]' '[:lower:]' <<<"${uri%%:*}")"
+    host="$(sed -nE 's#^[^:]+://([^/]+).*#\1#p' <<<"$uri" | sed -E 's#^[^@]*@##; s#:[0-9]+$##' | tr '[:upper:]' '[:lower:]')"
+    if [[ ( "$scheme" == http || "$scheme" == https ) && -n "$host" ]]; then echo "host $host"; else echo "scheme $scheme"; fi
+  done <<<"$1"
+}
+
+# A list on one line, space-separated.
+words() { tr '\n' ' ' <<<"$1" | sed 's/ *$//'; }
 
 if [[ ! -d "$PARTS" ]]; then
   echo "apt-drop: no $PARTS, nothing to drop"
   exit 0
 fi
+ours="$(tr ' ' '\n' <<<"$HOSTS" | grep . | tr '[:upper:]' '[:lower:]')"
 dropped=0
 shopt -s nullglob
 for file in "$PARTS"/*.list "$PARTS"/*.sources; do
-  named="$(hosts_of "$file")"
+  # A file that cannot be read is kept, and said so: apt will report on it itself.
+  if ! text="$(cat -- "$file")"; then
+    echo "::warning::apt-drop: could not read $file; it is left in place"
+    continue
+  fi
+  kinds="$(classify "$(uris_of "$text")" | sort -u)"
+  named="$(sed -n 's/^host //p' <<<"$kinds")"
+  schemes="$(sed -n 's/^scheme //p' <<<"$kinds")"
   [[ -n "$named" ]] || continue
-  others="$(grep -vxF -f <(tr ' ' '\n' <<<"$HOSTS" | grep .) <<<"$named" || true)"
+  others="$(grep -vxF -f <(cat <<<"$ours") <<<"$named" || :)"
+  # Names none of HOSTS: not this script's business.
   if [[ "$others" == "$named" ]]; then continue; fi
-  if [[ -n "$others" ]]; then
-    echo "::warning::apt-drop: $file names $(tr '\n' ' ' <<<"$named")and is left in place: it also names a host not in '$HOSTS'"
+  if [[ -n "$others" || -n "$schemes" ]]; then
+    echo "::warning::apt-drop: $file names $(words "$named") and is left in place: it also has" \
+      "${others:+hosts not in '$HOSTS' ($(words "$others"))}${others:+${schemes:+ and }}${schemes:+URIs in another scheme ($(words "$schemes"))}"
     continue
   fi
   as_root mkdir -p "$AWAY"
   as_root mv -- "$file" "$AWAY/"
-  echo "apt-drop: moved $file to $AWAY ($(tr '\n' ' ' <<<"$named" | sed 's/ $//'))"
+  echo "apt-drop: moved $file to $AWAY ($(words "$named"))"
   dropped=$((dropped + 1))
 done
 echo "apt-drop: $dropped source file(s) dropped for this job"
