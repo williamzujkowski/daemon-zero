@@ -2059,25 +2059,47 @@ for the 9.4.1 binary distribution. SDK packages come from Google's official SDK
 manager. Their installed revisions are recorded with the build, and the job
 uses no SDK or Gradle cache. The artifact expires after one day.
 
-The native build is retried once, and only for one known transient failure: the
-Gradle plugin portal not serving `org.gradle.toolchains.foojay-resolver-convention`
-while the settings file is evaluated (#669: 4 of 100 `ci` runs from 2026-12-12 to
-2026-12-15, each about 100 s in). `scripts/android-build-retry.sh` matches a log
-whose single failure is that plugin resolution and that ends in `BUILD FAILED`. The
-lane then discards the generated `android/` project and backs off. It probes the
-plugin marker POM on the portal every 20 s, at most six times, until it returns 200,
-recording each status as `plugin_portal_probe_<n>` in `build-metadata.txt`. Then it
-builds again in the same step with `--refresh-dependencies`. Any other failure, or a
-second plugin-portal failure, fails as before. The first retry, on PR #734 run
-49653579782, waited 20 s and failed in 7 s with the same error. Gradle caches the
-absence of a module in a repository under `~/.gradle`, which deleting `android/` does
-not touch (#737), so the retry now ignores that cache. The portal is the only
-repository that serves the marker; Maven Central returns 404. A retry leaves
-`native_build_retry=plugin-portal` in `build-metadata.txt`, a warning annotation, a
-`native_build_failed` timing row and both attempts in `build.log`.
-`tests/android-build-retry.spec.ts` checks the matcher against the redacted log of
-run 49566192713 and variants that must not match. It also checks the back-off with
-stub `curl` and `sleep`, and checks that only the retry passes
+The native build is retried once, and only for one known transient failure: Gradle
+not resolving the `org.gradle.toolchains.foojay-resolver-convention` plugin while the
+settings file of React Native's included `@react-native/gradle-plugin` build is
+evaluated (#669: 8 hosted jobs from 2026-12-12 to 2026-12-16, each about 100 s into
+the step). `scripts/android-build-retry.sh` matches a log whose single failure is that
+plugin resolution and that contains a `BUILD FAILED in` line. The lane then discards
+the generated `android/` project, backs off and builds once more in the same step with
+`--refresh-dependencies`. Any other failure, or a second plugin-portal failure, fails
+as before. A retry leaves `native_build_retry=plugin-portal` in `build-metadata.txt`, a
+warning annotation, a `native_build_failed` timing row and both attempts in `build.log`.
+
+What the failure means (#749). That settings file searches Maven Central (`MavenRepo`),
+then `Google`, then the plugin portal, and the error lists all three. Gradle 9.4.1
+resolves the marker POM
+(`<repository>/org/gradle/toolchains/foojay-resolver-convention/<marker>/<version>/<marker>-<version>.pom`)
+through a lenient view, so any failure gives the same "could not resolve plugin
+artifact" text. A 404 moves Gradle on to the next repository. Any other answer stops
+the search there. Against a local fake repository, Gradle 9.4.1 printed that exact
+error when Maven Central answered 429 or 500. It retried Central three times and
+never asked the portal. From an agent container, Central answered 429 to 3 of 10
+requests for this marker. Sonatype documents consumption limits on Maven Central for
+hosted CI's shared egress. A real 404 is not cached between runs: a second run in the
+same `GRADLE_USER_HOME` asked all three repositories again. So `--refresh-dependencies`
+was not what the two failed retries lacked (PR #734 run 49653579782 and main run
+49705673682). The old probe asked only the portal, with HEAD, and saw 200, while Gradle
+was failing earlier in the list.
+
+The back-off therefore walks the repositories that the log says Gradle searched, in
+the same order and with the same rule: GET the marker POM, move on after a 404, and
+count the round ready only when it ends in a 200. A 429, a 5xx or a timeout ends the
+round as not ready. Probe 0 records the answers at the moment of failure, as
+`plugin_portal_probe_0=central:429` for example. Then the lane waits 30, 45, 60, 90
+and 120 s, probing after each wait, and stops at the first ready round, writing
+`plugin_portal_ready=<n>`, or `plugin_portal_ready=no` after the last one. That is at
+most 345 s of sleep, plus at most 10 s per request. The step's 36-minute timeout is
+unchanged. The retry follows either way. If a repository keeps failing past the
+back-off, the retry fails as before, and the probe lines name the repository. There
+is still no Gradle dependency cache. `tests/android-build-retry.spec.ts` checks the
+matcher against the redacted log of run 49566192713 and variants that must not match.
+With stub `curl` and `sleep`, it checks the repository list, the probe order and its
+stop rule, and the schedule. It also checks that only the retry passes
 `--refresh-dependencies` to Gradle.
 
 [Expo native template](https://registry.npmjs.org/expo-template-bare-minimum/58.0.36) ·
