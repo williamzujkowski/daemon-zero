@@ -220,3 +220,89 @@ describe('the CI spec split', () => {
     }
   });
 });
+
+// The download caches (#669, maintainer decision 7762570939): any run may restore one, only a push to main may write one.
+const CacheStep = z.looseObject({
+  id: z.string().optional(), name: z.string().optional(), if: z.string().optional(), uses: z.string().optional(), run: z.string().optional(),
+  with: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+});
+const workflowSteps = (text: string) => Object.entries(z.object({ jobs: z.record(z.string(), z.looseObject({ steps: z.array(CacheStep).optional() })) })
+  .parse(load(text)).jobs).flatMap(([name, entry]) => (entry.steps ?? []).map((each) => ({ job: name, step: each })));
+const WORKFLOWS: Record<string, () => string> = { './.github/workflows/ci.yml': () => readFileSync('.github/workflows/ci.yml', 'utf8'), ...CALLED_WORKFLOWS };
+
+/**
+ * A step `if` written as `a == 'x' && b != 'y'`, evaluated on the given contexts. Anything else (`||`, `!`, a function,
+ * a context not given) is refused, so a condition cannot widen the save rule in a form this spec does not read.
+ */
+function evaluate(condition: string | undefined, contexts: Record<string, string>): boolean {
+  expect(condition, 'a save step needs an if').toBeDefined();
+  return (condition ?? '').split(' && ').every((term) => {
+    const parts = /^([\w.-]+) (==|!=) '([^']*)'$/.exec(term.trim());
+    expect(parts, `unreadable term: ${term}`).not.toBeNull();
+    const [, name = '', op = '', literal = ''] = parts ?? [];
+    expect(Object.keys(contexts), `unknown context: ${name}`).toContain(name);
+    return (contexts[name] === literal) === (op === '==');
+  });
+}
+
+describe('the download caches', () => {
+  it('reads the save condition as Actions would, and refuses a widened one (the mutation check)', () => {
+    const main = { 'github.event_name': 'push', 'github.ref': 'refs/heads/main', 'steps.gradle-restore.outputs.cache-hit': 'false' };
+    const rule = "github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.gradle-restore.outputs.cache-hit != 'true'";
+    expect(evaluate(rule, main)).toBe(true);
+    expect(evaluate(rule, { ...main, 'github.event_name': 'pull_request' })).toBe(false);
+    // Each mutation lets a pull request write the cache, or cannot be read; each fails the test below.
+    expect(evaluate(rule.replace("github.event_name == 'push' && ", ''), { ...main, 'github.event_name': 'pull_request' })).toBe(true);
+    expect(() => evaluate(`${rule} || github.event_name == 'pull_request'`, main)).toThrow();
+    expect(() => evaluate("always() && github.ref == 'refs/heads/main'", main)).toThrow();
+    expect(() => evaluate(undefined, main)).toThrow();
+  });
+
+  it('saves a cache only on a push to main, after the step it serves, under the key and paths it restored', () => {
+    const saves = Object.entries(WORKFLOWS).flatMap(([file, read]) => workflowSteps(read()).map((entry) => ({ file, ...entry })))
+      .filter(({ step: each }) => each.uses?.startsWith('actions/cache/save@') === true);
+    // The Gradle cache's save; a new one gets the same checks by being in this list.
+    expect(saves.map(({ file, step: each }) => `${file}: ${each.name ?? ''}`)).toEqual(['./.github/workflows/android-release-emulator.yml: Save Gradle downloads']);
+    for (const { file, job: name, step: save } of saves) {
+      const steps = workflowSteps(WORKFLOWS[file]?.() ?? '').filter(({ job: other }) => other === name).map(({ step: each }) => each);
+      const restoreAt = steps.findIndex((each) => each.uses?.startsWith('actions/cache/restore@') === true && each.with?.path === save.with?.path);
+      const restore = steps[restoreAt];
+      expect(restore?.id, 'the restore step that the save pairs with').toBeDefined();
+      const hit = `steps.${restore?.id ?? ''}.outputs.cache-hit`;
+      const pushed = { 'github.event_name': 'push', 'github.ref': 'refs/heads/main', [hit]: 'false' };
+      expect(evaluate(save.if, pushed)).toBe(true);
+      for (const event of ['pull_request', 'pull_request_target', 'workflow_dispatch', 'merge_group']) {
+        expect(evaluate(save.if, { ...pushed, 'github.event_name': event }), event).toBe(false);
+      }
+      for (const ref of ['refs/heads/feature', 'refs/pull/1/merge', 'refs/tags/v1']) expect(evaluate(save.if, { ...pushed, 'github.ref': ref }), ref).toBe(false);
+      expect(evaluate(save.if, { ...pushed, [hit]: 'true' }), 'an exact hit is not saved again').toBe(false);
+      expect(save.with?.key).toBe(`\${{ steps.${restore?.id ?? ''}.outputs.cache-primary-key }}`);
+      // After the step that fills it: no status function in its if, so it runs only when that step succeeded.
+      expect(steps.findIndex((each) => each.name === save.name) - restoreAt, 'the save follows a step after the restore').toBeGreaterThan(1);
+    }
+  });
+
+  it('keeps the Gradle cache on a weekly key, restored within the week, and never written by actions/cache itself', () => {
+    const steps = workflowSteps(CALLED_WORKFLOWS['./.github/workflows/android-release-emulator.yml']?.() ?? '').map(({ step: each }) => each);
+    const restore = steps.find((each) => each.id === 'gradle-restore');
+    const week = steps.find((each) => each.id === 'gradle-cache');
+    // Run as Actions would: one ISO week (a TTL of about 7 days), not a day or a month.
+    const dir = mkdtempSync(join(tmpdir(), 'daemon-zero-cache-week-'));
+    try {
+      const output = join(dir, 'output');
+      expect(bash(week?.run, { GITHUB_OUTPUT: output }).status).toBe(0);
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- this test's own scratch file
+      expect(readFileSync(output, 'utf8')).toMatch(/^week=\d{4}-W(0[1-9]|[1-4]\d|5[0-3])\n$/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    expect(restore?.with?.key).toMatch(/^gradle-downloads-\$\{\{ runner\.os \}\}-\$\{\{ steps\.gradle-cache\.outputs\.week \}\}-\$\{\{ hashFiles\('pnpm-lock\.yaml', /);
+    expect(restore?.with?.['restore-keys']).toBe('gradle-downloads-${{ runner.os }}-${{ steps.gradle-cache.outputs.week }}-\n');
+    // The combined action saves at the end of any run, a pull request's included.
+    for (const read of Object.values(WORKFLOWS)) {
+      for (const { step: each } of workflowSteps(read())) {
+        if (each.uses?.startsWith('actions/cache@') === true) expect(each.with?.path, each.name).not.toContain('gradle');
+      }
+    }
+  });
+});
