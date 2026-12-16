@@ -36,7 +36,7 @@ jobs:
       # action caches the mise data directory under a key that hashes mise.toml and mise.lock, so
       # a run with an unchanged toolchain restores them instead of downloading anything.
       - name: Install pinned toolchain (mise.toml)
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       # tests/audio-assets.spec.ts measures the committed audio with ffmpeg and ffprobe, and fails
       # rather than skips when CI is set and they are missing. This fails earlier, and also if a
@@ -94,7 +94,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pinned toolchain (mise.toml)
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       - name: Install dependencies
         run: make setup
@@ -132,7 +132,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pinned toolchain (mise.toml)
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       - name: Install dependencies
         run: make setup
@@ -174,7 +174,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pinned toolchain (mise.toml)
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       - name: Install dependencies
         run: make setup
@@ -231,7 +231,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pinned toolchain (mise.toml)
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       - name: Install dependencies
         run: make setup
