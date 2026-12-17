@@ -303,6 +303,10 @@ not the current suite size.
     rapid asynchronous writes, a write that lands but rejects, and N9's landed-then-unlanded pair), U5 (an emptied
     slot), U6 (a compare read that throws), U7 (quota), U9 (#736) and U11 (no save text in the store, a notice, an
     error, the console or a runtime field).
+  - `tests/app-save-guards.spec.ts` (#786): the cap on unconfirmed attempts (N1: only the 8 most recent are kept;
+    an attempt seen in the slot by a later write or recheck survives any run of failures; a foreign write after it
+    still stops the copy), and one pin for each duplicate stop guard (N3: `dispatch`, `setPaused` and `checkpoint`
+    in the runtime, and the write job's first check), so removing any one of them alone fails.
   - `tests/app-save-prompt.spec.ts`: U8 a-f, the prompt and the web binding (`createWebSaveChanges`, with an event
     whose `newValue` getter throws).
   - `tests/ui-save-yielded.spec.ts` (U12 web, over an open confirmation dialog, through the real `storage` event in
@@ -313,7 +317,9 @@ not the current suite size.
   - **T4 (a page restored from the back/forward cache, or a really frozen tab) is covered by unit tests only** (U3,
     U8): CDP freezing did not freeze a page in this Playwright Chromium, and bfcache was not active.
 - **Browser tests.** `tests/e2e/save-yielded.e2e.ts` runs two pages in ONE browser context (separate contexts have
-  separate storage), each recording its own writes to the slot in an init script mirrored to `sessionStorage`. F1
+  separate storage), each recording its own writes to the slot, with the slot text read just before each one, in an
+  init script mirrored to `sessionStorage`. F1, F2 and F3 check that the stopped copy never wrote over a slot it had
+  not loaded or written (clock-free, #786 UI N2) as well as that it wrote nothing after the other copy's write. F1
   same build; F2 an older tab against the newer save and a real reload; F3 a page whose `storage` listeners are
   suppressed and counted, hidden and shown through the `visibilityState` override, so only the compare can stop it;
   F4 `[ RELOAD ]` (the slot captured by an init script before the app runs, and checked to be one of B's writes);

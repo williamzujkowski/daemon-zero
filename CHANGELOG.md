@@ -27,6 +27,8 @@ On `main` and deployed to GitHub Pages; not yet in a versioned build (the latest
   Each save first checks that the slot still holds what this copy last read or wrote. If another copy has saved
   since, this copy stops and shows "ANOTHER COPY HAS THE SAVE" with `[ RELOAD ]`, which continues from that save.
   Tabs still running a build from before this change are not protected.
+- On a phone whose storage keeps refusing saves, the game now keeps at most the last 8 failed saves in memory while
+  it retries, instead of every one (#786).
 
 ### Changed
 

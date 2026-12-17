@@ -13,7 +13,8 @@ const SAVE_KEY = 'daemon-zero.save.v1';
 /** A same-origin document that is not the game (N10): it writes, but never runs a copy. */
 const NOT_THE_GAME = './manifest.webmanifest';
 const RECORD = 'e2e-save-writes';
-interface Write { at: number; text: string }
+/** `before` is the slot text read in the same task, just before the write: no clock is compared across renderers. */
+interface Write { at: number; text: string; before: string | null }
 interface Recorded { writes: Write[]; writesAtLoad: number; slotAtLoad: string | null }
 interface Browser {
   localStorage: { getItem(key: string): string | null; setItem(key: string, value: string): void; clear(): void };
@@ -39,7 +40,7 @@ async function record(page: Page): Promise<void> {
     const set = proto.setItem;
     proto.setItem = function (this: unknown, name: string, value: string) {
       if (this === w.localStorage && name === key) {
-        writes.push({ at: Date.now(), text: value });
+        writes.push({ at: Date.now(), text: value, before: w.localStorage.getItem(key) });
         set.call(w.sessionStorage, mirror, JSON.stringify(writes));
       }
       set.call(this, name, value);
@@ -55,6 +56,22 @@ const slotAndLast = (page: Page) => page.evaluate((key) => {
   const w = globalThis as unknown as Browser;
   return [w.localStorage.getItem(key), w.__recorded.writes.at(-1)?.text ?? null];
 }, SAVE_KEY);
+
+/**
+ * The writes this page made over a slot it had not loaded or written itself (#786 UI N2): the compare-and-set rule
+ * checked byte for byte, so a write in the same millisecond as the other copy's cannot slip past the time filters.
+ * Those stay strict: `>=` would fail on this page's own write made just before, in that same millisecond. Read before
+ * any reload of the page, since `slotAtLoad` belongs to the current document.
+ */
+const overForeign = async (page: Page) => {
+  const { writes, slotAtLoad } = await recorded(page);
+  const own = new Set<string | null>([null, slotAtLoad]);
+  return writes.flatMap((write, index) => {
+    const foreign = !own.has(write.before);
+    own.add(write.text);
+    return foreign ? [{ index, at: write.at }] : [];
+  });
+};
 
 /** Hides or shows the page through the visibility override the audio-startup suite uses (headless pages stay visible). */
 const setVisible = (page: Page, visible: boolean) => page.evaluate((active) => {
@@ -100,6 +117,7 @@ test('F1: a second copy of the same build saves, and the first stops without wri
   await expect(a.getByTestId('save-yielded-screen')).toBeVisible();
   await expect(a.getByTestId('save-yielded-title')).toBeFocused();
   await expect(a.getByTestId('terminal-screen')).toHaveCount(0);
+  expect(await overForeign(a)).toEqual([]);
   expect((await writesOf(a)).filter((write) => write.at > firstAt)).toEqual([]);
   const [now, last] = await slotAndLast(b);
   expect(now).toBe(last);
@@ -111,6 +129,7 @@ test('F2: an older tab stops when a newer save lands, and its real reload writes
   await copyA(a);
   const { other, at } = await foreignWrite(a, NEWER_RAW);
   await expect(a.getByTestId('save-yielded-screen')).toBeVisible();
+  expect(await overForeign(a)).toEqual([]);
   expect((await writesOf(a)).filter((write) => write.at > at)).toEqual([]);
   // T1's worst case: a real reload fires pagehide; the slot must still be the newer save, which the new document holds.
   await a.reload();
@@ -140,6 +159,7 @@ test('F3: a hidden copy that missed the event compares on its return, and stops 
   await expect(a.getByTestId('save-yielded-screen'), 'nothing but the compare can stop A here').toHaveCount(0);
   await setVisible(a, true);
   await expect(a.getByTestId('save-yielded-screen')).toBeVisible();
+  expect(await overForeign(a)).toEqual([]);
   expect((await writesOf(a)).filter((write) => write.at > firstAt)).toEqual([]);
   const [now, last] = await slotAndLast(b);
   expect(now).toBe(last);
