@@ -5,6 +5,7 @@ source scripts/android-emulator-shutdown.sh
 source scripts/android-ci-timing.sh
 source scripts/android-build-retry.sh
 source scripts/android-gradle-cache.sh
+source scripts/android-apk-version.sh
 : "${RUNNER_TEMP:?Run on a fresh hosted runner}"
 : "${ANDROID_HOME:?Runner Android SDK location is required}"
 : "${ANDROID_EVIDENCE_DIR:?Evidence directory is required}"
@@ -227,6 +228,8 @@ awk -v quote="'" '
 ' "$ANDROID_EVIDENCE_DIR/apk-permissions.txt" | sort -u > "$scratch/actual-permissions.txt"
 diff -u "$expected_permissions" "$scratch/actual-permissions.txt"
 "$ANDROID_HOME/$build_tools/aapt2" dump badging "$apk" > "$ANDROID_EVIDENCE_DIR/apk-badging.txt"
+# Again on the final APK, after any retry rebuilt android/ (#753); build-android-release.sh checked its own copy.
+android_check_apk_version "$ANDROID_EVIDENCE_DIR/apk-badging.txt" app.json | tee "$ANDROID_EVIDENCE_DIR/apk-version.txt"
 grep -Fq "package: name='$app'" "$ANDROID_EVIDENCE_DIR/apk-badging.txt"
 if grep -Fq application-debuggable "$ANDROID_EVIDENCE_DIR/apk-badging.txt"; then exit 1; fi
 unzip -Z1 "$apk" > "$scratch/apk-entries.txt"
@@ -317,6 +320,7 @@ fi
 {
   printf '### Android release emulator\n\n'
   printf -- '- Source SHA: `%s`\n- APK SHA-256: `%s`\n- APK size: %s bytes\n' "$ANDROID_SOURCE_SHA" "$apk_digest" "$apk_bytes"
+  printf -- '- APK version: %s\n' "$(< "$ANDROID_EVIDENCE_DIR/apk-version.txt")"
   printf -- '- App crashes/ANRs: %s\n- System ANRs before launch: %s\n- Journey: `%s`\n' "$android_faults" \
     "$(grep -c 'am_anr' "$ANDROID_EVIDENCE_DIR/boot-anr.log" || :)" "$report"
 } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
