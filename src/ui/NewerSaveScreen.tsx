@@ -14,6 +14,7 @@ import ConfirmDialog from './ConfirmDialog';
 import { focusHeading } from './focusHeading';
 import { NEWER_SAVE_TEXT as T } from './newerSaveText';
 import { useEdgePadding } from './safeArea';
+import { useInitialFocus } from './useInitialFocus';
 import { palette, theme } from './theme';
 
 type Node = ComponentRef<typeof View>;
@@ -23,19 +24,6 @@ interface Status { text: string; focus: boolean; serial: number }
 function initialStatus(held: HeldVersion): Status | null {
   const web = Platform.OS === 'web';
   return web && attemptedUpdate(browserSession(), held) ? { text: T.stillOlder, focus: false, serial: 0 } : null;
-}
-
-/** Focus the heading on mount; on the web the boot shell may still be handing off, so focus again when it has. */
-function useInitialFocus(heading: React.RefObject<Node | null>): void {
-  useEffect(() => {
-    focusHeading(heading.current);
-    if (Platform.OS !== 'web') return;
-    const target = globalThis as unknown as { addEventListener?: (name: string, run: () => void) => void;
-      removeEventListener?: (name: string, run: () => void) => void };
-    const again = () => { focusHeading(heading.current); };
-    target.addEventListener?.('daemon:startup-ready', again);
-    return () => { target.removeEventListener?.('daemon:startup-ready', again); };
-  }, [heading]);
 }
 
 /** The screen's two actions and their status; a press while one is running is ignored. */

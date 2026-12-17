@@ -44,6 +44,34 @@ scoped to the iteration so they cannot survive a live wipe.
   serialization. Writes start immediately when idle and are ordered so an older
   async native write cannot overwrite a newer checkpoint. A web pagehide write
   starts synchronously before returning to the browser.
+- `saveSlot.ts` (#745): every game-save write is a byte compare-and-set on the slot, so a running copy
+  never writes over a save it did not write. Persistence owns the state; the runtime holds no save text.
+  - `lastKnown` is the exact slot text this copy last read (`load()` sets it on every path: an ordinary save,
+    damaged, a preview refusal and the #736 hold's `raw`) or wrote. Each queued write job reads the slot and
+    writes only when it holds `lastKnown`, nothing, or one of this copy's own writes that failed after reaching an
+    asynchronous adapter since the last success (such a write may have landed; N9). The job advances
+    `lastKnown` itself before it settles, so a write queued behind another compares against that write's text.
+  - Anything else stops the copy: `yielded` is set for the life of the page, the `onYield` listeners run once,
+    and the write is refused with `SaveYieldedError`. The runtime then cancels its timer, writes nothing on any
+    path and calls the store's `yieldSave()` (`saveYielded: true`, `ready: false`; never saved). `TerminalScreen`
+    renders `SaveYieldedScreen`, so the soundtrack and voice stop with the terminal, and the web boot shell hands
+    off to it.
+  - On a synchronous adapter the read, compare and write run without an `await`, branching on whether the read
+    returned a promise, so the `pagehide` write still commits before returning to the browser. A compare read
+    that throws is a write failure (`WRITE_ERROR`, retried), records no attempt, and never stops the copy. A
+    synchronous write that throws wrote nothing and is not recorded.
+  - The prompt: `getPlatform()` binds `saveChanges` on the web only (the `storage` event for `SAVE_KEY` in this
+    origin's `localStorage`; `key: null` from `clear()` and every other key are ignored, and `newValue` is never
+    read). The runtime subscribes with its first user and unsubscribes with its last. A prompt enqueues
+    `recheck()`, a compare-only job, and only when the run is loaded, not held (#736), saving is enabled and the
+    copy has not stopped. Correctness never depends on the prompt; it only shows the screen sooner.
+  - Known limit (R1 on #745): browsers do not lock `localStorage` across renderer processes, so two tabs that are
+    both in sync can each pass the compare on the same base within the propagation delay (milliseconds, longer
+    under load). The later write wins and the other copy stops at its next write: at most one checkpoint interval
+    (5 s) is lost, and a stale copy can never win this race, because its `lastKnown` is old. Unverified: whether
+    a frozen renderer can keep a stale cache across a real freeze, and Firefox's and Safari's behaviour.
+  - Not covered: `daemon-zero.audio.v1` and `daemon-zero.voice-heard.v1` stay last-writer-wins (preferences), and
+    `BACKUP_KEY` writes are unchanged. A tab running a build from before this change is not protected.
 
 The strict app envelope is `{ version: 2, savedAtMs, paused, game: serialize(game) }` under
 `daemon-zero.save.v1`; a version 1 envelope (no `paused`) is read as not paused. `paused` is the
@@ -93,7 +121,8 @@ player's confirmation. The rules are the maintainer decision on #736, spec revis
     again, so nothing was erased. Reload the game." when the read fails (#747).
   - Otherwise it initializes a fresh run with no catch-up. That run's first checkpoint is the only write.
   - No backup is kept, by the decision on #736.
-  - Another running copy of the game can still write over the slot after the escape; that race is #745.
+  - Its first checkpoint goes through the compare-and-set (#745) against `raw`, so another copy's write between
+    the re-read and that checkpoint stops this copy instead of being written over.
 - **Import.** A save code from a newer build is refused with "This save code is from a newer version of the game.
   Update the game to load it. Your run is unchanged."
 - **Reload to the latest build (web only).** `src/app/webUpdate.ts` takes the browser objects as arguments
