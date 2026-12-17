@@ -74,6 +74,19 @@ describe('load restores the retention floor owned hardware set (#723)', () => {
     expect(deserialize(text, preview).retentionRatio).toBe(0.6);
   });
 
+  it('never loads a floor below the base when no owned node sets one (#796)', () => {
+    const omen = noteOmen();
+    const base = preview.balance.baseRetentionRatio;
+    expect(omen.unlockedNodes.some((id) => (preview.nodes.get(id)?.effects.knowledgeRetentionRatio ?? 0) > 0)).toBe(false);
+    for (const below of [0, base / 2]) {
+      const loaded = deserialize(handEdited(omen, (raw) => { raw.retentionRatio = below; }), preview);
+      expect(loaded.retentionRatio).toBe(base);
+      expect(serialize(deserialize(serialize(loaded), preview))).toBe(serialize(loaded));
+    }
+    const above = base + 0.05;
+    expect(deserialize(handEdited(omen, (raw) => { raw.retentionRatio = above; }), preview).retentionRatio).toBe(above);
+  });
+
   it('leaves a save that owns no floor node at its saved ratio, and a healthy save keeps its floor and reloads stable', () => {
     const omen = noteOmen();
     expect(deserialize(serialize(omen), preview).retentionRatio).toBe(omen.retentionRatio);
