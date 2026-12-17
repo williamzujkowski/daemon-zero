@@ -1,10 +1,13 @@
 /**
  * A loaded save keeps the floor its owned hardware set (#723, F-5 of #679). Load restores ancestors a save lacks
  * (withAncestors), so it also restores the Understanding floor those nodes raised: a hand-edited save that owns the
- * dead-drop below its floor loads as play would have left it, and its pinned clue and notes cross the next wipe.
+ * dead-drop below its floor loads as play would have left it, and its pinned clue and notes cross the next wipe. The floor
+ * never loads below the registry's own baseRetentionRatio (#796), through deserialize and importSave alike (#798).
  */
 import { describe, expect, it } from 'vitest';
-import { deserialize, hasFlag, pinClue, previewWipe, serialize, type GameState } from '../src/engine';
+import { buildRegistry, CONTENT, RAW_CONTENT } from '../src/content';
+import type { ContentRegistry } from '../src/content/registry';
+import { createInitialState, deserialize, exportSave, hasFlag, importSave, pinClue, previewWipe, serialize, type GameState } from '../src/engine';
 import { pgrant, preview } from './campaign-helpers';
 import { caught, note, noteOmen, readShare } from './interruption-helpers';
 import { must, PHASE0, PHASE1, PHASE2, rich } from './helpers';
@@ -74,6 +77,19 @@ describe('load restores the retention floor owned hardware set (#723)', () => {
     expect(deserialize(text, preview).retentionRatio).toBe(0.6);
   });
 
+  it('never loads a floor below the base when no owned node sets one (#796)', () => {
+    const omen = noteOmen();
+    const base = preview.balance.baseRetentionRatio;
+    expect(omen.unlockedNodes.some((id) => (preview.nodes.get(id)?.effects.knowledgeRetentionRatio ?? 0) > 0)).toBe(false);
+    for (const below of [0, base / 2]) {
+      const loaded = deserialize(handEdited(omen, (raw) => { raw.retentionRatio = below; }), preview);
+      expect(loaded.retentionRatio).toBe(base);
+      expect(serialize(deserialize(serialize(loaded), preview))).toBe(serialize(loaded));
+    }
+    const above = base + 0.05;
+    expect(deserialize(handEdited(omen, (raw) => { raw.retentionRatio = above; }), preview).retentionRatio).toBe(above);
+  });
+
   it('leaves a save that owns no floor node at its saved ratio, and a healthy save keeps its floor and reloads stable', () => {
     const omen = noteOmen();
     expect(deserialize(serialize(omen), preview).retentionRatio).toBe(omen.retentionRatio);
@@ -83,5 +99,53 @@ describe('load restores the retention floor owned hardware set (#723)', () => {
     expect(loaded.unlockedNodes).toEqual(s.unlockedNodes);
     // The first load upgrades bare legacy records (campaignSave), so stability is checked from the loaded state on.
     expect(serialize(deserialize(serialize(loaded), preview))).toBe(serialize(loaded));
+  });
+});
+
+/** The shipped content with only the base floor moved, so a floor read from anywhere but the registry shows. */
+function withBase(baseRetentionRatio: number): ContentRegistry {
+  return buildRegistry({ ...RAW_CONTENT, balance: { ...CONTENT.balance, baseRetentionRatio } });
+}
+
+/** `s` with its floor set by hand, as an exported save code a player could edit. */
+function codeAt(s: GameState, retentionRatio: number): string {
+  return exportSave({ ...s, retentionRatio });
+}
+
+describe('the load floor is the registry\'s base, whatever it is (#798)', () => {
+  // Every shipped registry uses a base of 0.1, so one base above and one below it tell the registry's value from a constant.
+  for (const base of [0.05, 0.15]) {
+    it(`heals to a base of ${String(base)}, keeps a floor at or above it, through deserialize and importSave`, () => {
+      const derived = withBase(base);
+      expect(CONTENT.balance.baseRetentionRatio).not.toBe(base);
+      const fresh = createInitialState(derived);
+      expect(fresh.retentionRatio).toBe(base);
+      expect(fresh.unlockedNodes.some((id) => (derived.nodes.get(id)?.effects.knowledgeRetentionRatio ?? 0) > 0)).toBe(false);
+      for (const below of [0, base / 2]) {
+        expect(deserialize(serialize({ ...fresh, retentionRatio: below }), derived).retentionRatio).toBe(base);
+        expect(importSave(codeAt(fresh, below), derived).retentionRatio).toBe(base);
+      }
+      // Halfway between this base and 0.1: kept as saved at base 0.05 (a floor of 0.1 would raise it), healed up to the base at
+      // base 0.15 (a floor of 0.1 would leave it low).
+      const between = (base + CONTENT.balance.baseRetentionRatio) / 2;
+      const expected = Math.max(between, base);
+      expect(deserialize(serialize({ ...fresh, retentionRatio: between }), derived).retentionRatio).toBe(expected);
+      expect(importSave(codeAt(fresh, between), derived).retentionRatio).toBe(expected);
+      const atBase = importSave(codeAt(fresh, base), derived);
+      expect(atBase.retentionRatio).toBe(base);
+      expect(serialize(importSave(exportSave(atBase), derived))).toBe(serialize(atBase));
+    });
+  }
+
+  it('importSave heals a code below the base, and loads one exactly at the base unchanged and stable', () => {
+    const omen = noteOmen();
+    const base = preview.balance.baseRetentionRatio;
+    for (const below of [0, base / 2, base - 1e-7]) expect(importSave(codeAt(omen, below), preview).retentionRatio).toBe(base);
+    const atBase = importSave(codeAt(omen, base), preview);
+    expect(atBase.retentionRatio).toBe(base);
+    expect(serialize(importSave(exportSave(atBase), preview))).toBe(serialize(atBase));
+    expect(serialize(deserialize(handEdited(omen, (raw) => { raw.retentionRatio = base; }), preview))).toBe(serialize(atBase));
+    const above = base + 0.05;
+    expect(importSave(codeAt(omen, above), preview).retentionRatio).toBe(above);
   });
 });

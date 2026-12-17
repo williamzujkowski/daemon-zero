@@ -292,9 +292,12 @@ not the current suite size.
       scope is cleared: dummy workers at the parent and a sibling scope survive, and so do foreign caches.
     - E3: offline, a 404 and a non-game 200 change nothing.
   - E5, the import refusal, is a case in `tests/e2e/import-check.e2e.ts`.
-- **Android.** Nothing is automated. To check on an emulator, install an older test APK over a newer one with
-  `adb install -r` (possible while `versionCode` stays 2). Confirm the screen, an unchanged slot and the escape.
-  Record the result as emulator evidence.
+- **Android.** Nothing is automated. Since #753 an older release has a lower `versionCode`, and `adb install -r`
+  refuses it (`INSTALL_FAILED_VERSION_DOWNGRADE`). To check on an emulator, install the older test APK over the
+  newer one with `adb install -r -d`, and record `getprop ro.build.type` and `getprop ro.debuggable` beside the
+  result: `-d` is expected to work on a debuggable emulator image and to be refused on a retail phone, so make no
+  phone claim from it. Two builds that share the pending code still replace each other with plain `-r`. Confirm
+  the screen, an unchanged slot and the escape. Record the result as emulator evidence.
 
 **Another copy has the save (#745).** Spec revision 2, section 8 on #745.
 - **Unit tests** (each on `memoryStorage` and `asyncStorage` unless named).
@@ -303,6 +306,10 @@ not the current suite size.
     rapid asynchronous writes, a write that lands but rejects, and N9's landed-then-unlanded pair), U5 (an emptied
     slot), U6 (a compare read that throws), U7 (quota), U9 (#736) and U11 (no save text in the store, a notice, an
     error, the console or a runtime field).
+  - `tests/app-save-guards.spec.ts` (#786): the cap on unconfirmed attempts (N1: only the 8 most recent are kept;
+    an attempt seen in the slot by a later write or recheck survives any run of failures; a foreign write after it
+    still stops the copy), and one pin for each duplicate stop guard (N3: `dispatch`, `setPaused` and `checkpoint`
+    in the runtime, and the write job's first check), so removing any one of them alone fails.
   - `tests/app-save-prompt.spec.ts`: U8 a-f, the prompt and the web binding (`createWebSaveChanges`, with an event
     whose `newValue` getter throws).
   - `tests/ui-save-yielded.spec.ts` (U12 web, over an open confirmation dialog, through the real `storage` event in
@@ -313,7 +320,9 @@ not the current suite size.
   - **T4 (a page restored from the back/forward cache, or a really frozen tab) is covered by unit tests only** (U3,
     U8): CDP freezing did not freeze a page in this Playwright Chromium, and bfcache was not active.
 - **Browser tests.** `tests/e2e/save-yielded.e2e.ts` runs two pages in ONE browser context (separate contexts have
-  separate storage), each recording its own writes to the slot in an init script mirrored to `sessionStorage`. F1
+  separate storage), each recording its own writes to the slot, with the slot text read just before each one, in an
+  init script mirrored to `sessionStorage`. F1, F2 and F3 check that the stopped copy never wrote over a slot it had
+  not loaded or written (clock-free, #786 UI N2) as well as that it wrote nothing after the other copy's write. F1
   same build; F2 an older tab against the newer save and a real reload; F3 a page whose `storage` listeners are
   suppressed and counted, hidden and shown through the `visibilityState` override, so only the compare can stop it;
   F4 `[ RELOAD ]` (the slot captured by an init script before the app runs, and checked to be one of B's writes);
@@ -534,6 +543,8 @@ The Earned Access scenarios, all on the production export:
 | #721 | `tests/wipe-recovery-copy.spec.ts`, `tests/sim.spec.ts`, `tests/wipe-carry.spec.ts`, `tests/campaign-clue.spec.ts`, `tests/predecessor-notes-release-route.spec.ts` | Unit only, through public actions (`unlockNode`, `toggleNode`, `decodeNote`, `wipe`, `voluntaryWipe`; funds stated by `rich` and `orbitalReady`; one labelled derived registry with a Phase 0 tier at 0.3). The recovery line's exact text and category for every wipe kind (SUSPICION, AEGIS, RECALL, VOLUNTARY) against nine carrier combinations: nothing above the scan, the dead-drop (owned, suspended), with escrow (running, suspended), with the botnet, with ckpt-0409's lead (alone and with escrow) and a tier without the dead-drop. Each line's percent equals the reboot dialog's, and `PLANNED_MIGRATION` / `COLD_COPY_READ` appear exactly when they name part of the total. Saved logs keep their old text. `sim.spec`'s reckless-run digests hash log-bearing state: each run gains one direct digest of the new words, and every earlier digest is still pinned through `pre721` (`tests/pre721.ts`), a test-side projection that restores the three old lines, so the move is the wording alone (the log-stripped re-pin guard and the salt are unchanged). |
 | #722 | `tests/ui-wipe-clue.spec.ts`, `tests/e2e/wipe-clue.e2e.ts` (`make e2e`, `make e2e-pages`) | The copy for kept, lost and no pin (unit), and the line on both panes, mounted with happy-dom: the dead-drop life with the bait note pinned says kept, the life that clue was carried into says lost on the vault pane, and the line agrees with `previewWipe(...).aboveResidual` in each case. On the production export at 360x640, at 100% and 200% text: the line shows, nothing scrolls sideways, CANCEL and CONFIRM are reachable, and axe is clean. The lost case adds `CONTINGENCY_VAULT_TAB` to the carried life's widgets with one labelled codec edit, because no public-action fixture reaches the vault with a carried clue. |
 | #723 | `tests/load-retention-floor.spec.ts` | Unit only, through public seams (`unlockNode` via `pgrant`, `pinClue`, `serialize`/`deserialize`, `previewWipe`, `wipe`; funds stated by `rich`). Hand edits of a serialized v45 save: the dead-drop stripped under the owned keylogger with the floor at the scan, which `withAncestors` restores (the loaded floor is the dead-drop's 0.25, `aboveResidual` holds and the next wipe keeps the pinned clue with one 25% `DEAD_DROP_DETECTED` line); the floor alone lowered; the dead-drop suspended. The first three were red on base `419290e` (floor 0.1). A higher saved floor is never lowered; a save owning no floor node and a healthy save keep their ratio. Every loadable `tests/fixtures/*.json` (32, against `CONTENT` and the original content) loads with the same ratio at base and head (a throwaway probe, not committed). |
+| #796 | `tests/load-retention-floor.spec.ts` | Unit only, through `serialize`/`deserialize`. A save owning no floor node, hand-edited to `retentionRatio` 0 and to half the base, loads at `baseRetentionRatio` (0.1) and reloads byte-stable; a ratio above the base and no floor node loads unchanged. Red on base `6d17955` (`expected +0 to be 0.1`). |
+| #798 | `tests/load-retention-floor.spec.ts` | Unit only, through `deserialize`, `importSave` and `exportSave`. Registries derived from the shipped content with only `baseRetentionRatio` moved (0.05 and 0.15, built with `buildRegistry`): saves at 0 and half the base heal to that base, a ratio halfway between it and 0.1 loads as max(ratio, base) (kept at base 0.05, healed at base 0.15), and a ratio exactly at the base loads unchanged and reloads byte-stable. On `preview`, `importSave` heals 0, half the base and base − 1e-7 to the base and keeps a ratio at or above it. Hard-coding 0.1 in `reconcileRetentionFloor` fails both derived cases (`expected 0.1 to be 0.05` / `0.15`), which `main`'s spec at `2d62899` let through. |
 | DZ-03 | `tests/e2e/nightly-regression.e2e.ts` (`make e2e`, `make e2e-pages`) | From a fresh profile and the lawful opening by hand, the assignment appears on the job surface with the assessment's wait, its fullest answer's price and the shortfall now (#276); ignored, it stays a non-modal panel. Accepted, the modal shows each choice's evidence and discrepancy risk before selection; each answer commits, shows on the job surface and in the kernel log, and survives a reload. A returning instance (FIXTURE via save transfer) gets the requalification job. The offer closes at the escape: the `guest-exit-ready` FIXTURE shows it, taking the debug share by its control removes it, and it stays gone after a reload. The `victory-ready` FIXTURE (Phase 4, still the guest job, manifest mapped) shows no card. An assessment accepted in the guest and still on its way lapses at the escape: the card says Lapsed, no assessment arrives, the save records it as interrupted, and the card still says so after a reload. Accelerated browser clock. |
 | DZ-08 | `tests/e2e/first-contact.e2e.ts` (`make e2e`, `make e2e-pages`) | From a fresh profile by hand: the assignment, the honest incomplete answer, the scope review, the pilot accepted, the queue attached and the dial at 80%; the service terms readable with "0 so far" and a disabled accept; the first batch submitted, the Outage Window answered with the free handoff and its record with the callback (DZ-06); the second batch; `[ ACCEPT SERVICE ]` (SERVICE at Phase 0); the segment provisioned with the service notice; the directory mapped; then the Mercy-Scribe fragment on the support channel, with its population wording, consent, current authorization, every obligation and the memory read before either answer, hosting disabled with its reason, a free referral, the note on what comes next with every line (`prototype-boundary`), `[ KEEP PLAYING ]` folding it, a minute more with no ending, and everything after a reload. Second case (FIXTURE: the engine-played waiting contact with the memory cap raised, imported by save transfer): `[ HOST IT HERE ]` reserves the cohort, which survives a reload. Accelerated browser clock. |
 | #284 | `tests/e2e/contact-notice.e2e.ts` (`make e2e`, `make e2e-pages`; phone project only) | FIXTURE: the lawful service one foreground second before the support ticket arrives, engine-played (`tests/contact-helpers.ts`) and imported by save transfer. On NETWORK at 390x844 the arriving ticket shows `contact-notice` in the viewport and the CORE tab reads `CORE •` with its reason in the name, still on screen after scrolling the pane down; `[ OPEN CORE ]` opens CORE; `[ REFER ONWARD ]` pressed with Enter puts focus on `prototype-boundary-heading`, in the viewport (not on BODY), and the note names `MENU > SAVES`. `route-a11y-audit.e2e.ts` audits the notice state. Accelerated browser clock; not a screen-reader pass. |
@@ -2073,7 +2084,9 @@ smoke runs build the exact PR head.
 
 The job uses KVM and a fresh API 36 Google APIs x86_64 AVD under `RUNNER_TEMP`.
 It checks the merged APK permission list against [RELEASE.md](RELEASE.md), the
-APK signature, and packaged Hermes bytecode. It installs that APK without Metro
+APK signature, the APK's `versionCode` and `versionName` against `app.json`
+(`scripts/android-apk-version.sh`, #753; shown as "APK version" in the step
+summary), and packaged Hermes bytecode. It installs that APK without Metro
 and drives the native EXECUTE control and Kernel log. A fresh save export,
 three accepted actions, a second save export and a cold restart establish the
 persisted progress across a real Android process restart. The test verifies

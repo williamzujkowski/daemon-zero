@@ -92,8 +92,13 @@ pnpm exec expo export --platform web --clear   # once, if Metro's cache points a
 - Dependabot opens grouped PRs weekly after a 3-day cooldown (`.github/dependabot.yml`).
   Review them like any PR (`review-pr`), with the checks above, in a copy with its own
   `node_modules` (`pnpm install --frozen-lockfile`).
-- It proposes only patch updates of `react`, `react-dom` and `react-native` (they follow the
-  Expo SDK; judge a patch against `npx expo install --check`), and bumps every
+- Its version updates of `react`, `react-dom` and `react-native` are patches only (they follow
+  the Expo SDK; judge a patch against `npx expo install --check`). A security update can still
+  propose a minor or major of them: the `update-types` ignores do not apply to security updates
+  (Dependabot's `common/lib/dependabot/config/ignore_condition.rb` returns no ignored versions
+  when `security_updates_only`; only an ignore's `versions` list would, and these have none).
+  Judge such a PR against `npx expo install --check` too, and say in the review when the fix
+  needs a version the SDK does not pin (#791). It bumps every
   `github/codeql-action` step in one PR, since init and analyze must match (#788;
   `tests/dependabot-config.spec.ts`).
 - When `main` moved and the PR is in the set being merged, bring the branch up to date

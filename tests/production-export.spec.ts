@@ -1,7 +1,7 @@
 /**
  * Exports the actual production web and native JavaScript and inspects every emitted JavaScript chunk.
  * A stale dist folder cannot make a development-hook leak pass this gate, and since the release (#233)
- * every platform must carry the Earned Access route (T5, #205).
+ * every platform must carry the Earned Access route (T5, #205), and no platform may carry package.json (#784, #787).
  */
 import { openAsBlob } from 'node:fs';
 import { mkdtemp, opendir, rm } from 'node:fs/promises';
@@ -12,6 +12,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { packIds } from '../src/content/pack';
 import { EARNED_ACCESS_PACK } from '../src/content';
 import { assertFinished, runCommand } from './export-process';
+import { manifestStringsIn } from './manifest-strings';
 
 // The expo CLI itself, not the pnpm wrapper, so the limit reaches the process that bundles (#660).
 const EXPO_CLI = createRequire(__filename).resolve('expo/bin/cli');
@@ -79,4 +80,12 @@ it('ships the Earned Access route in every production web/native export, and no 
     expect(ids.filter((id) => !text.includes(id)), platform).toEqual([]);
   }
   for (const chunk of chunks) expect(chunk).not.toContain('daemon-zero:preview-overlay');
+});
+
+// The backstop behind tests/no-package-json-in-app.spec.ts (#787): however package.json reached the bundle, Metro
+// ships it whole, so its scripts, dependency pins and packageManager pin would show up here on every platform.
+it('never ships package.json in the production web/native exports', () => {
+  const found = ['web', 'android', 'ios'].map((platform) =>
+    [platform, new Set((byPlatform.get(platform) ?? []).flatMap((chunk) => manifestStringsIn(chunk))).size]);
+  expect(Object.fromEntries(found)).toEqual({ web: 0, android: 0, ios: 0 });
 });

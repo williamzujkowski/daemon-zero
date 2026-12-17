@@ -29,18 +29,20 @@ Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to ex
   from writing over a save it did not write (#745, PR #783) first reached Pages, so cached
   pre-fix shells age out (maintainer decision on #783, comment 7799076946). This replaces the
   earlier wait of 7 days after #746 (`cfc2a8c`, first served 2026-12-16T04:46Z, deployment
-  8589945110, lapsing 2026-12-23T04:46Z). The new date is fixed when #783 merges and deploys
-  and is then recorded in RELEASE.md, "Saves from a newer build (#736)"; until it is, the
-  bump waits. Before it lands, check that no later deploy rolled either release back
-  (`make pages-deployment`). The wait narrows, but does not close, the case of an older tab
-  still running.
+  8589945110, lapsing 2026-12-23T04:46Z). #783 (`c704e22`) was first served at
+  2026-12-17T08:20:52Z (deployment 8626054792), so the wait lapses no earlier than
+  2026-12-24T08:20:52Z, as RELEASE.md, "Saves from a newer build (#736)", records. Before it
+  lands, check that no later deploy rolled either release back (`make pages-deployment`).
+  The wait narrows, but does not close, the case of an older tab still running.
 - **A version that reached Pages and was reverted is burned.** A re-land takes the next
   number, with a migration. Read `git log -p -- src/engine/state.ts` and the issue history
   for burned or reserved numbers before picking yours.
 - **Never roll back past the release that holds the newer-save screen, nor past the #745
   release (#783) that stops a running copy from writing over a save it did not write.**
-- Android `versionCode` is fixed at 2 (#753): an older APK installs over a newer one. Out
-  of scope here; do not change it in a schema PR.
+- **Android: roll forward, never lower `SCHEMA_VERSION`** (RELEASE.md, "Native version codes
+  (#753)"). Once a schema is in an APK listed in `release-versions.json`, a revert of its bump
+  fails `tests/release-versions.spec.ts`; back the behaviour out with a forward change instead.
+  A schema PR does not touch `versionCode`; the record PR after a release does.
 
 ## 2. Make the change
 

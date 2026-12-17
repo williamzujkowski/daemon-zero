@@ -27,9 +27,15 @@ On `main` and deployed to GitHub Pages; not yet in a versioned build (the latest
   Each save first checks that the slot still holds what this copy last read or wrote. If another copy has saved
   since, this copy stops and shows "ANOTHER COPY HAS THE SAVE" with `[ RELOAD ]`, which continues from that save.
   Tabs still running a build from before this change are not protected.
+- On a phone whose storage keeps refusing saves, the game now keeps at most the last 8 failed saves in memory while
+  it retries, instead of every one (#786).
 
 ### Changed
 
+- Android `versionCode` and iOS `buildNumber` are now 3 (#753), above the published 0.2.0-rc.1 (2), so that older
+  APK can no longer install silently over a newer build and write over its save. `release-versions.json` lists
+  every code that left the build machine and a test keeps `app.json` above them; the Android release build checks
+  that the APK carries the code `app.json` holds (RELEASE.md, "Native version codes (#753)").
 - One content composition: the route is an add-only content pack in `src/content/data/`; the
   preview build, `make build-preview`, `make e2e-preview` and the preview save keys are removed
   (Nexus vote dz13a). `make sim-preview` is now `make sim-report`.

@@ -64,7 +64,8 @@ a new SHA without re-running step 2.
    build smoke check").
 3. File one follow-up issue for the nonblocking findings left open, each with its
    reviewer comment id and file:line, and link it from the PR. Close or update the task
-   issue if `Fixes #` did not.
+   issue if `Fixes #` did not. After a release or a tester APK, open the record PR that
+   lists its code and bumps `app.json` (RELEASE.md, "Native version codes (#753)").
 4. Refresh the other PRs in the coordinated set (the agent PRs this orchestration is
    merging; not Dependabot PRs or PRs owned by others) from the new `main`, one by one,
    when each is next up:
