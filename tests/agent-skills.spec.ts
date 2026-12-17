@@ -32,7 +32,7 @@ const OPTIONAL_KEYS = ['when_to_use', 'argument-hint', 'arguments', 'disable-mod
 // `name` follows the Agent Skills specification (agentskills.io/specification): at most 64 lowercase letters, digits and
 // single inner hyphens. The description is what decides when a skill is used, so it must say so, within that spec's 1024.
 const Frontmatter = z.strictObject({
-  name: z.string().max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  name: z.string().max(64).regex(/^[a-z0-9-]+$/).refine((name) => !/^-|-$|--/.test(name), 'a hyphen starts, ends or doubles'),
   description: z.string().min(80).max(1024),
   ...Object.fromEntries(OPTIONAL_KEYS.map((key) => [key, z.unknown().optional()])),
 });
@@ -105,9 +105,19 @@ function anchors(text: string): string[] {
  */
 function citedSections(text: string): { file: string; section: string }[] {
   const prose = lf(text).replace(/^```[\s\S]*?^```/gm, '').replace(/\s+/g, ' ');
-  const cites = [...prose.matchAll(/([\w./-]+\.md)`?\)?,? \(?((?:"[^"]+"(?:, | and )?)+)/g)];
-  return cites.flatMap((found) => [...(found[2] ?? '').matchAll(/"([^"]+)"/g)]
-    .map((name) => ({ file: found[1] ?? '', section: name[1] ?? '' })));
+  const found: { file: string; section: string }[] = [];
+  for (const head of prose.matchAll(/([\w./-]+\.md)`?\)?,? \(?(?=")/g)) {
+    const quoted = /"([^"]+)"/y;
+    const between = /, | and /y;
+    quoted.lastIndex = head.index + head[0].length;
+    for (let name = quoted.exec(prose); name !== null; name = quoted.exec(prose)) {
+      found.push({ file: head[1] ?? '', section: name[1] ?? '' });
+      between.lastIndex = quoted.lastIndex;
+      if (between.exec(prose) === null) break;
+      quoted.lastIndex = between.lastIndex;
+    }
+  }
+  return found;
 }
 
 /** A cited file as written, from the citing file's directory, or under docs/ (the runbooks write `TESTING.md` for docs/TESTING.md). */
