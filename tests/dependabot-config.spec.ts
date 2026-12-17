@@ -35,6 +35,13 @@ const ecosystem = (name: string) => {
 const matches = (pattern: string, name: string) =>
   new RegExp(`^${pattern.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\/]/g, '\\$&')).join('.*')}$`, 'i').test(name);
 const EXPO_SDK_PINNED = ['react', 'react-dom', 'react-native'] as const;
+// Every `uses:` naming codeql-action, pinned or not, quoted or not, so an unpinned or tag reference is seen too.
+const CODEQL_USE = /uses:\s*['"]?(github\/codeql-action[^\s'"@]*)@?([^\s'"#]*)/gi;
+const codeqlUses = (text: string) => [...text.matchAll(CODEQL_USE)]
+  .map((use) => ({ line: use[0], step: (use[1] ?? '').toLowerCase(), ref: use[2] ?? '' }));
+/** The uses whose ref is not a full 40-hex commit SHA: a tag, a branch, a short or overlong SHA, or no ref (#801). */
+const notCommitPinned = (uses: readonly { line: string; ref: string }[]) =>
+  uses.filter((use) => !/^[0-9a-f]{40}$/.test(use.ref)).map((use) => use.line);
 
 describe('schedule and cooldown', () => {
   // Weekly, and a version update waits 3 days so its lockfile passes pnpm's one-day minimumReleaseAge (the header of
@@ -108,12 +115,23 @@ describe('github-actions updates', () => {
     const dir = '.github/workflows';
     const workflows = readdirSync(dir).filter((name) => /\.ya?ml$/.test(name));
     expect(workflows).toContain('codeql.yml');
-    // Every `uses:` naming codeql-action in any workflow, pinned or not, so an unpinned or tag reference fails too.
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- names listed from the repository's workflow folder
-    const uses = workflows.flatMap((name) => [...readFileSync(`${dir}/${name}`, 'utf8')
-      .matchAll(/uses:\s*['"]?(github\/codeql-action[^\s'"@]*)@?([^\s'"#]*)/gi)]);
-    expect(uses.map((use) => use[1]?.toLowerCase()).sort()).toEqual([...CODEQL_STEPS].sort());
-    for (const use of uses) expect(use[2], use[0]).toMatch(/^[0-9a-f]{40}$/);
-    expect(new Set(uses.map((use) => use[2])).size).toBe(1);
+    const uses = workflows.flatMap((name) => codeqlUses(readFileSync(`${dir}/${name}`, 'utf8')));
+    expect(uses.map((use) => use.step).sort()).toEqual([...CODEQL_STEPS].sort());
+    expect(notCommitPinned(uses)).toEqual([]);
+    expect(new Set(uses.map((use) => use.ref)).size).toBe(1);
+  });
+
+  // The per-use check above must catch one shared tag too: the one-commit Set check alone would pass it (#801).
+  it('rejects a CodeQL step pinned to a tag or to anything but a full 40-hex SHA', () => {
+    const sha = 'a'.repeat(40);
+    const workflow = (ref: string) => codeqlUses(`steps:\n  - uses: github/codeql-action/init${ref}\n`);
+    expect(notCommitPinned(workflow(`@${sha}`))).toEqual([]);
+    for (const ref of ['@v4', '@v4.31.2', '@main', `@${sha.slice(1)}`, `@${sha}a`, `@${'g'.repeat(40)}`, '']) {
+      expect(notCommitPinned(workflow(ref)), ref || '(no ref)').toHaveLength(1);
+    }
+    const quotedTag = codeqlUses("      - uses: 'GitHub/CodeQL-Action/analyze@v4' # tag\n");
+    expect(quotedTag.map((use) => [use.step, use.ref])).toEqual([['github/codeql-action/analyze', 'v4']]);
+    expect(notCommitPinned(quotedTag)).toHaveLength(1);
   });
 });
