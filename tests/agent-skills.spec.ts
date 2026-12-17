@@ -1,8 +1,9 @@
 /**
  * The agent runbooks (#761) stay findable and current: every `.claude/skills/<name>/SKILL.md` carries the frontmatter a
  * harness needs to load it, AGENTS.md's "Skills and runbooks" list names exactly the skills that exist, every repository
- * path the runbooks and docs/AGENT-WORKFLOW.md name (and every `.claude/` path the other docs name) still exists, and every
- * `make` target they name is in the Makefile. Reads files only.
+ * path the runbooks, docs/AGENT-WORKFLOW.md and the agent entry files name (and every `.claude/` path the other docs name)
+ * still exists, every section they cite by name is a heading of the cited file, and every `make` target they name is in
+ * the Makefile (#774). Reads files only.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -12,20 +13,33 @@ import { z } from 'zod';
 
 const SKILLS_DIR = '.claude/skills';
 const WORKFLOW_DOC = 'docs/AGENT-WORKFLOW.md';
-// Docs that point agents at the runbooks; only their `.claude/` paths are checked, since their other paths are history.
-const POINTING_DOCS = ['AGENTS.md', 'CLAUDE.md', 'docs/TESTING.md', 'docs/RELEASE.md'];
+// The files each harness loads first; every path they name is checked.
+const ENTRY_DOCS = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'];
+// Other docs that point agents at the runbooks; only their `.claude/` paths are checked, since their other paths are history.
+const POINTING_DOCS = ['docs/TESTING.md', 'docs/RELEASE.md'];
 const { load } = z.object({ load: z.custom<(text: string) => unknown>((value) => typeof value === 'function') })
   .parse(createRequire(__filename)('js-yaml'));
 
-// Claude Code reads `name` and `description`; the description is what decides when a skill is used, so it must say so.
+/** The text with CRLF and lone CR line ends read as LF, so a file saved on Windows parses the same. */
+const lf = (text: string): string => text.replace(/\r\n?/g, '\n');
+
+// The other keys Claude Code documents for a skill (code.claude.com/docs/en/skills, read 2026-12-16), so a valid key is
+// accepted and a misspelt one is still refused.
+const OPTIONAL_KEYS = ['when_to_use', 'argument-hint', 'arguments', 'disable-model-invocation', 'user-invocable',
+  'allowed-tools', 'disallowed-tools', 'model', 'effort', 'context', 'agent', 'background', 'hooks', 'paths', 'shell',
+  'metadata', 'license', 'compatibility'] as const;
+
+// `name` follows the Agent Skills specification (agentskills.io/specification): at most 64 lowercase letters, digits and
+// single inner hyphens. The description is what decides when a skill is used, so it must say so, within that spec's 1024.
 const Frontmatter = z.strictObject({
-  name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+  name: z.string().max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   description: z.string().min(80).max(1024),
+  ...Object.fromEntries(OPTIONAL_KEYS.map((key) => [key, z.unknown().optional()])),
 });
 
 /** The frontmatter of a SKILL.md, or a message saying why it is unusable. */
 function frontmatterProblem(dir: string, text: string): string | null {
-  const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(lf(text));
   if (match?.[1] === undefined) return `${dir}: no frontmatter block at the top`;
   let parsed: unknown;
   try {
@@ -53,7 +67,7 @@ function listProblems(onDisk: readonly string[], listed: readonly string[]): str
 }
 
 const REPO_ROOTS = ['.claude/', '.github/', 'docs/', 'scripts/', 'src/', 'tests/'];
-const ROOT_FILES = new Set(['AGENTS.md', 'CLAUDE.md', 'Makefile', 'mise.toml', 'osv-scanner.toml', 'package.json',
+const ROOT_FILES = new Set(['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'Makefile', 'mise.toml', 'osv-scanner.toml', 'package.json',
   'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'app.json', 'app.config.ts', 'vitest.config.mts', 'eslint.config.mjs']);
 
 /**
@@ -62,7 +76,7 @@ const ROOT_FILES = new Set(['AGENTS.md', 'CLAUDE.md', 'Makefile', 'mise.toml', '
  * hold commands, so they are skipped.
  */
 function namedPaths(file: string, text: string): string[] {
-  const prose = text.replace(/^```[\s\S]*?^```/gm, '');
+  const prose = lf(text).replace(/^```[\s\S]*?^```/gm, '');
   const code = [...prose.matchAll(/`([^`\n]+)`/g)].map((found) => found[1] ?? '')
     .map((span) => span.replace(/:[\d-]+$/, ''))
     .filter((span) => !/[<>*{}\s[\]$]/.test(span))
@@ -71,6 +85,48 @@ function namedPaths(file: string, text: string): string[] {
     .filter((target) => !/^[a-z]+:/.test(target))
     .map((target) => normalize(join(dirname(file), target)));
   return [...new Set([...code, ...links])];
+}
+
+/**
+ * What a section citation can point at in a markdown file, fenced blocks skipped: its headings, and the bold run-in labels
+ * that open a paragraph or list item (`**A save from a newer build (#736).**`), which the long docs use as subsections.
+ */
+function anchors(text: string): string[] {
+  const prose = lf(text).replace(/^```[\s\S]*?^```/gm, '');
+  const heads = [...prose.matchAll(/^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/gm)].map((found) => found[1] ?? '');
+  const labels = [...prose.matchAll(/^(?:[-*] )?\*\*([^*]+?)\*\*/gm)].map((found) => (found[1] ?? '').replace(/\s+/g, ' ').replace(/[.:]$/, ''));
+  return [...heads, ...labels];
+}
+
+/**
+ * Sections a markdown file cites by name: a `.md` file (bare, in backticks or as a link target) followed, after an optional
+ * comma or opening parenthesis, by one or more quoted names, as in `AGENTS.md, "Merge gate"` or
+ * `TESTING.md ("Clocks", "What CI runs")`. Line breaks inside a citation are read as spaces; fenced blocks are skipped.
+ */
+function citedSections(text: string): { file: string; section: string }[] {
+  const prose = lf(text).replace(/^```[\s\S]*?^```/gm, '').replace(/\s+/g, ' ');
+  const cites = [...prose.matchAll(/([\w./-]+\.md)`?\)?,? \(?((?:"[^"]+"(?:, | and )?)+)/g)];
+  return cites.flatMap((found) => [...(found[2] ?? '').matchAll(/"([^"]+)"/g)]
+    .map((name) => ({ file: found[1] ?? '', section: name[1] ?? '' })));
+}
+
+/** A cited file as written, from the citing file's directory, or under docs/ (the runbooks write `TESTING.md` for docs/TESTING.md). */
+function citedFile(from: string, cited: string, exists: (path: string) => boolean): string | null {
+  const candidates = [normalize(join(dirname(from), cited)), normalize(cited), join('docs', cited)];
+  return candidates.find((path) => exists(path)) ?? null;
+}
+
+/**
+ * Citations whose section is not an anchor (heading or bold label) of the cited file. The anchor may add a parenthesised
+ * tag the citation leaves out ("Test runtime budget" for "Test runtime budget (#505)").
+ */
+function sectionProblems(from: string, text: string, read: (path: string) => string | null): string[] {
+  return citedSections(text).flatMap(({ file, section }) => {
+    const path = citedFile(from, file, (candidate) => read(candidate) !== null);
+    if (path === null) return [`${file}: no such file (cited for "${section}")`];
+    const found = anchors(read(path) ?? '').some((anchor) => anchor === section || anchor.startsWith(`${section} (`));
+    return found ? [] : [`${path}: no heading or bold label "${section}"`];
+  });
 }
 
 // Every path read below is a skill directory listed from the repository or a path a tracked markdown file names.
@@ -120,9 +176,29 @@ describe('agent skills', () => {
     expect(absent).toEqual([]);
   });
 
+  it.each(ENTRY_DOCS)('every repository path %s names exists', (file) => {
+    const absent = namedPaths(file, readFileSync(file, 'utf8')).filter((path) => !existsSync(path));
+    expect(absent).toEqual([]);
+  });
+
   it.each(POINTING_DOCS)('every .claude/ path %s names exists', (file) => {
     const absent = namedPaths(file, readFileSync(file, 'utf8')).filter((path) => path.startsWith('.claude/') && !existsSync(path));
     expect(absent).toEqual([]);
+  });
+
+  it.each([...skillDirs.map(skillFile), WORKFLOW_DOC, ...ENTRY_DOCS])('every section %s cites by name is in the cited file', (file) => {
+    const read = (path: string): string | null => (existsSync(path) ? readFileSync(path, 'utf8') : null);
+    expect(sectionProblems(file, readFileSync(file, 'utf8'), read)).toEqual([]);
+  });
+
+  it('AGENTS.md does not call its rules or the workflow doc "current practice" (#774)', () => {
+    // The merge order docs/AGENT-WORKFLOW.md describes is a rule ("Merge gate"); the label came back once already.
+    expect(lf(readFileSync('AGENTS.md', 'utf8')).match(/^.*current practice.*$/gim) ?? []).toEqual([]);
+  });
+
+  it('GEMINI.md imports AGENTS.md, as CLAUDE.md does, so every harness reads the same rules', () => {
+    expect(lf(readFileSync('GEMINI.md', 'utf8'))).toMatch(/^@\.\/AGENTS\.md$/m);
+    expect(lf(readFileSync('CLAUDE.md', 'utf8'))).toMatch(/^@AGENTS\.md$/m);
   });
 
   it.each([...skillDirs.map(skillFile), WORKFLOW_DOC])('every make target %s names is in the Makefile', (file) => {
@@ -138,6 +214,19 @@ describe('the checks catch their mistakes', () => {
 
   it('accepts well-formed frontmatter', () => {
     expect(frontmatterProblem('merge-pr', good)).toBeNull();
+  });
+
+  it('accepts CRLF line ends and the other keys Claude Code documents', () => {
+    expect(frontmatterProblem('merge-pr', good.replace(/\n/g, '\r\n'))).toBeNull();
+    expect(frontmatterProblem('merge-pr', good.replace('---\n# x', 'allowed-tools: Bash(git:*) Read\nlicense: MIT\n---\n# x'))).toBeNull();
+  });
+
+  it('refuses a name longer than 64 characters or with a stray hyphen', () => {
+    const long = 'a'.repeat(65);
+    expect(frontmatterProblem(long, good.replace('name: merge-pr', `name: ${long}`))).toMatch(/name/);
+    expect(frontmatterProblem('a'.repeat(64), good.replace('name: merge-pr', `name: ${'a'.repeat(64)}`))).toBeNull();
+    expect(frontmatterProblem('merge--pr', good.replace('name: merge-pr', 'name: merge--pr'))).toMatch(/name/);
+    expect(frontmatterProblem('merge-pr-', good.replace('name: merge-pr', 'name: merge-pr-'))).toMatch(/name/);
   });
 
   it('refuses a missing block, bad YAML, a short description, an extra key and a name that differs', () => {
@@ -169,5 +258,31 @@ describe('the checks catch their mistakes', () => {
     const text = 'See `tests/x.spec.ts:12`, `docs/<date>.md`, `tests/sim*.spec.ts`, `make e2e` and [a](../AGENTS.md#y).\n'
       + '```bash\ncat src/nowhere.ts\n```\n';
     expect(namedPaths('docs/AGENT-WORKFLOW.md', text)).toEqual(['tests/x.spec.ts', 'AGENTS.md']);
+    expect(namedPaths('AGENTS.md', 'See `docs/x.md`.\r\n```\r\ncat src/nowhere.ts\r\n```\r\n')).toEqual(['docs/x.md']);
+  });
+
+  it('reads section citations in every written form, across a line break, and not in fenced blocks', () => {
+    const text = 'Rules: AGENTS.md ("Definition of done", "Code\nstandards"); TESTING.md, "Clocks"; `docs/A.md` "B" and\n'
+      + '[AGENTS.md](../AGENTS.md), "Merge gate".\n```\nAGENTS.md "Fenced"\n```\n';
+    expect(citedSections(text)).toEqual([
+      { file: 'AGENTS.md', section: 'Definition of done' }, { file: 'AGENTS.md', section: 'Code standards' },
+      { file: 'TESTING.md', section: 'Clocks' }, { file: 'docs/A.md', section: 'B' },
+      { file: '../AGENTS.md', section: 'Merge gate' },
+    ]);
+  });
+
+  it('finds a cited section that is not a heading, and a cited file that does not exist', () => {
+    const files: Record<string, string> = {
+      'AGENTS.md': '# T\n## Merge gate\n```\n## Fenced\n**Fenced label**\n```\nA **mid-line** word.\n',
+      'docs/TESTING.md': '### Test runtime budget (#505)\r\n\r\n**A save from a newer\r\nbuild (#736).** Text\r\n- **Item.** x\r\n',
+    };
+    const read = (path: string): string | null => files[path] ?? null;
+    const good = '[AGENTS.md](../AGENTS.md), "Merge gate"; TESTING.md "Test runtime budget", "A save from a newer build", "Item"';
+    expect(sectionProblems('docs/W.md', good, read)).toEqual([]);
+    expect(sectionProblems('docs/W.md', 'AGENTS.md, "Merge"; AGENTS.md "Fenced", "Fenced label", "mid-line"; NOPE.md "X"', read)).toEqual([
+      'AGENTS.md: no heading or bold label "Merge"', 'AGENTS.md: no heading or bold label "Fenced"',
+      'AGENTS.md: no heading or bold label "Fenced label"', 'AGENTS.md: no heading or bold label "mid-line"',
+      'NOPE.md: no such file (cited for "X")',
+    ]);
   });
 });

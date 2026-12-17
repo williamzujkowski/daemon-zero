@@ -28,8 +28,11 @@ gh api "$R/issues/<n>/comments?per_page=100" --jq '.[] | "\(.id) \(.created_at) 
 - [ ] No `REQUEST_CHANGES` remains unresolved: each blocking finding is fixed and that
       reviewer re-confirmed, or the reviewer accepted a recorded rationale.
 - [ ] Current-head required CI is green, including security checks: `verify` (the
-      aggregate of checks, unit 1-4, unit coverage, e2e 1-4, pages 1-3, dependency review
-      and the Android release emulator) and CodeQL. `deploy-pages` skipped on a PR is
+      aggregate of checks, every `unit`, `e2e` and `pages` shard, unit coverage, dependency
+      review and the Android release emulator) and CodeQL. The shard counts are the job
+      matrices in `.github/workflows/ci.yml` (the unit count is `UNIT_SHARD_COUNT` in
+      `tests/shard-balance.mts`); count the check runs against them, not against a number
+      written here. `deploy-pages` skipped on a PR is
       expected.
 - [ ] The base is current: `behind_by` is 0 (branch protection requires an up-to-date
       `verify`). If not, update it

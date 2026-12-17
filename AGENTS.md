@@ -169,8 +169,9 @@ security checks is green. Abstention, a failed or missing review, and author sel
 Recheck the head and target branch before merging. Merge one PR at a time. After each merge,
 refresh the coordinated set of agent PRs from the target (retargeting stacked PRs as needed), rerun
 affected checks on each resulting head, and have its reviewers explicitly re-confirm that head
-before it merges. Use ordinary merge methods allowed by repository protections. If a human action is genuinely required, record the exact
-blocker, dependencies and order, and current review and check evidence on the PR and umbrella issue.
+before it merges. Use ordinary merge methods allowed by repository protections. If a human
+action is genuinely required, record the exact blocker, dependencies and order, and current
+review and check evidence on the PR and umbrella issue.
 
 The review process does not authorize force-pushing shared branches, rewriting `main`, weakening
 gates, changing branch protections, CI permissions or security tooling policy, or spending money.
@@ -189,7 +190,7 @@ If you orchestrate sub-agents, split by directory so work does not collide:
 
 The engine's public API (`src/engine/index.ts`) is the contract between them. If the UI needs something the API lacks, add a query or action to the engine with tests; do not reach around it.
 
-What may run side by side and what must wait, as current practice: [docs/AGENT-WORKFLOW.md](docs/AGENT-WORKFLOW.md).
+What may run side by side and what must wait, applying the rules above: [docs/AGENT-WORKFLOW.md](docs/AGENT-WORKFLOW.md).
 
 ## Things that will waste your time
 
