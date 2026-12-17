@@ -8,6 +8,7 @@ set -euo pipefail
 : "${DAEMON_ANDROID_KEY_PASSWORD:?Set the key password in the environment}"
 repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_dir"
+source scripts/android-apk-version.sh
 [[ "$DAEMON_ANDROID_KEYSTORE" = /* && -f "$DAEMON_ANDROID_KEYSTORE" ]] || {
   echo 'Signing keystore must be an existing absolute path.' >&2; exit 1;
 }
@@ -49,3 +50,8 @@ fi
 # The foojay plugin from the plugin portal only, so a Maven Central rate limit cannot fail the build (#749).
 ./gradlew --no-daemon --max-workers=2 -I ../scripts/android-plugin-repositories.gradle -I ../scripts/android-signing.gradle \
   "${tasks[@]}"
+# The APK must carry the code app.json holds (#753). A missing aapt2 fails the build rather than
+# skipping the check. The badging file sits in Gradle's output, so it needs no clean-up of its own.
+aapt2="$(android_find_aapt2 "$ANDROID_HOME")"
+"$aapt2" dump badging app/build/outputs/apk/release/app-release.apk > app/build/apk-badging.txt
+android_check_apk_version app/build/apk-badging.txt ../app.json

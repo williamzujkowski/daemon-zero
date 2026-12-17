@@ -39,8 +39,10 @@ Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to ex
   for burned or reserved numbers before picking yours.
 - **Never roll back past the release that holds the newer-save screen, nor past the #745
   release (#783) that stops a running copy from writing over a save it did not write.**
-- Android `versionCode` is fixed at 2 (#753): an older APK installs over a newer one. Out
-  of scope here; do not change it in a schema PR.
+- **Android: roll forward, never lower `SCHEMA_VERSION`** (RELEASE.md, "Native version codes
+  (#753)"). Once a schema is in an APK listed in `release-versions.json`, a revert of its bump
+  fails `tests/release-versions.spec.ts`; back the behaviour out with a forward change instead.
+  A schema PR does not touch `versionCode`; the record PR after a release does.
 
 ## 2. Make the change
 

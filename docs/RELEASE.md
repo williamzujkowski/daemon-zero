@@ -79,7 +79,8 @@ read-only and not part of CI; see the "Published build smoke check" in TESTING.m
 Keep the hosting origin stable: browser saves are local to that origin, with no
 cloud sync. Use Save export/import to transfer from localhost or Android.
 GitHub receives normal hosting requests, not gameplay saves (see PRIVACY.md).
-Roll back through a reviewed revert on `main` and the same quality gates.
+Roll back through a reviewed revert on `main` and the same quality gates. Once a `SCHEMA_VERSION` is in a listed
+APK, a revert must not lower it: roll forward instead ("Native version codes (#753)" below).
 
 ### Saves from a newer build (#736)
 
@@ -102,13 +103,47 @@ raises the cost of a careless rollback, so follow these rules:
   2026-12-16T04:46Z (lapsing 2026-12-23T04:46Z). The wait lets cached pre-fix shells age out. It **narrows but
   does not close** the case of an older tab that is still running: a tab started on a build before #745
   is unprotected however long the wait (maintainer decision on #783, comment 7799076946).
-- **Android `versionCode`** is fixed at 2 (`app.json`), which lets an older APK install over a newer one. That is
-  a separate release-process question and out of scope here.
+- **These rules apply to Android releases too.** Android has no `[ UPDATE ]`, and an APK install replaces the
+  running app, so the version-code rules in "Native version codes (#753)" below are what stop an older APK
+  replacing a newer build.
 
 Saves that earlier builds already moved to `daemon-zero.save.corrupt-backup` cannot be recovered in the app. That is
 the recorded cost of the decision on #736.
 
 The steps for a schema change under these rules: `.claude/skills/save-schema-change/SKILL.md`.
+
+### Native version codes (#753)
+
+Android refuses to install a lower `versionCode` over a higher one, but replaces an equal one silently. While the
+code was fixed at 2, the published `v0.2.0-rc.1` APK (schema 4, without the newer-save screen) could install over
+a current build signed with the same key, call its save damaged and autosave a new run over it. Spec revision 2 on
+#753 (comment 7802133973), design-approved in 7802171185 and 7802171427; maintainer decision in 7804812645.
+
+- **Android `versionCode` and iOS `buildNumber` are one release counter.** `buildNumber` is always
+  `String(versionCode)`.
+- **`release-versions.json` lists every code that left the build machine** on an APK signed with a persistent key
+  (the test key, or a future production key). A release is listed with its tag and `version` (the APK's
+  `versionName`: `expo.android.version ?? expo.version` at the tagged commit). A tester APK handed out without a
+  release, for example for physical qualification (#6), is listed as `burned` with its date and reason. Each entry
+  records its commit and the `SCHEMA_VERSION` it carries.
+- **A listed code is burned:** never reuse it or go below it, and never edit or remove an entry. `app.json` always
+  holds the next unlisted code; `tests/release-versions.spec.ts` (rules in `scripts/release-versions.ts`) fails
+  otherwise.
+- **After a release or tester APK, a record PR** appends its entry and bumps `app.json` to the next code. Build no
+  other persistent-key APK until it merges. Two local builds between releases share the pending code; that is
+  fine only while neither leaves the build machine.
+- **Never roll back an Android release.** The never-roll-back rules above (#746, #783) apply: tag or hand out only a
+  `main` commit at or after the last listed commit, never one before #746 or #783. A higher code on older code is
+  still a rollback.
+- **Roll forward without lowering `SCHEMA_VERSION`.** Once a `SCHEMA_VERSION` is in a listed APK, back out the
+  behaviour with a forward change (and a migration if needed) that keeps `SCHEMA_VERSION` at least that number.
+  A plain revert of the bump would put a lower schema under a higher code, and on Android nothing would offer an
+  update. `tests/release-versions.spec.ts` fails when `SCHEMA_VERSION` is below the last listed `schemaVersion`.
+- **Check the APK.** `make android-release` compares the APK's `aapt2 dump badging` `package:` line with
+  `app.json` (`scripts/android-apk-version.sh`) and fails on a mismatch or a missing `aapt2`; the CI lane checks
+  its own APK the same way. Record that `package:` line in the release notes.
+- **Switching signing keys** (CI's disposable key, the test key, a future production key) forces an uninstall,
+  and with `allowBackup: false` that erases the save. Version codes play no part in it.
 
 ### Installing and playing offline
 
@@ -164,7 +199,8 @@ The APK and AAB must come from the same source, version and signing configuratio
 A local test key is not a production upload key. Do not submit its artifacts to a
 store or promise updates signed by it. A future production key must be retained
 securely by the maintainer; losing it can prevent updates. Native version codes
-and iOS build numbers are explicit in app.json and must increase for store updates.
+and iOS build numbers are explicit in app.json and follow "Native version codes (#753)": the code in
+app.json is always the next one not listed in `release-versions.json`.
 
 ## Android permissions and size
 
@@ -260,9 +296,16 @@ Merge only the exact reviewed head after CI passes (`.claude/skills/merge-pr/SKI
 the APK/AAB, static web archive, `SHA256SUMS.txt` and `sbom.cdx.json` to a GitHub
 release. v0.2.0-rc.1 uses app/package version 0.2.0-rc.1, Android versionCode 2
 and iOS buildNumber 2 (no iOS native qualification claimed).
+For each release, following "Native version codes (#753)":
+1. Build from that `main` commit with the pending code in `app.json`; `make android-release` checks the APK
+   carries it.
+2. Put the APK's `aapt2 dump badging` `package:` line in the release notes.
+3. Open the record PR at once: append the release to `release-versions.json` (tag, `version`, code, build number,
+   commit, `schemaVersion`) and bump `android.versionCode` and `ios.buildNumber` to the next code. A tester APK
+   handed out without a release gets a `burned` entry in the same way.
 A version bump changes `package.json`, `app.json` (`expo.version`) and `src/ui/appVersion.ts` together;
-the native `versionCode` and `buildNumber` in `app.json` are separate and must increase for store updates
-(see "A local test key" above, and #753 for the versionCode fixed at 2).
+the native `versionCode` and `buildNumber` in `app.json` are separate: they follow "Native version codes (#753)"
+above, not the version bump.
 The Help page reads the constant, not `package.json`, so the web bundle does not carry the manifest's
 scripts and toolchain pins (#784). `tests/release-config.spec.ts` and `tests/no-package-json-in-app.spec.ts`
 fail when the three disagree or when app code imports `package.json`; the production export spec above is the
