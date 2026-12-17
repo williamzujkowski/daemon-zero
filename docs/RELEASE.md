@@ -91,8 +91,15 @@ raises the cost of a careless rollback, so follow these rules:
   a migration.
 - **Never roll back past the release that holds this screen.** A build without it calls a newer save damaged,
   backs it up, then autosaves a new run over it.
-- **Ship it before any version bump.** The release with this screen carries no `SCHEMA_VERSION` bump. Wait at
-  least **7 days** before #688's deferred bump lands, so that cached pre-fix shells age out.
+- **Never roll back past the release that stops a running copy from writing over a save it did not write (#745,
+  #783).** A build without it lets a tab that is still open write its older run over a newer save, including at the
+  reload that would have shown this screen. Maintainer decision on #783 (comment 7799076946).
+- **Ship it before any version bump.** The release with this screen carries no `SCHEMA_VERSION` bump. #688's
+  deferred bump waits at least **7 days** after the #745 release (#783) first reached Pages. That replaces the
+  earlier wait of 7 days after #746, which Pages first served at 2026-12-16T04:46Z (lapsing 2026-12-23T04:46Z);
+  the new date is fixed when #783 merges and deploys, and is recorded here then. The wait lets cached pre-fix
+  shells age out. It **narrows but does not close** the case of an older tab that is still running: a tab started
+  on a build before #745 is unprotected however long the wait (maintainer decision on #783, comment 7799076946).
 - **Android `versionCode`** is fixed at 2 (`app.json`), which lets an older APK install over a newer one. That is
   a separate release-process question and out of scope here.
 

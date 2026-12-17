@@ -24,16 +24,21 @@ Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to ex
 
 ## 1. Check the release rules before you start
 
-- **Wait 7 days after the newer-save screen shipped.** The release holding "SAVE FROM A
-  NEWER VERSION" (#746, merged as `cfc2a8c`) must have been on Pages at least 7 days before
-  the first bump after it (#688's deferred bump) lands, so cached pre-fix shells age out.
-  Pages first served it at 2026-12-16T04:46Z (deployment 8589945110), so the wait lapses at
-  2026-12-23T04:46Z; from then on this item no longer applies. Before that, check that no
-  later deploy rolled it back (`make pages-deployment`).
+- **Wait 7 days after the #745 fix reached Pages.** #688's deferred bump, the first bump after
+  the newer-save screen, lands at least 7 days after the release that stops a running copy
+  from writing over a save it did not write (#745, PR #783) first reached Pages, so cached
+  pre-fix shells age out (maintainer decision on #783, comment 7799076946). This replaces the
+  earlier wait of 7 days after #746 (`cfc2a8c`, first served 2026-12-16T04:46Z, deployment
+  8589945110, lapsing 2026-12-23T04:46Z). The new date is fixed when #783 merges and deploys
+  and is then recorded in RELEASE.md, "Saves from a newer build (#736)"; until it is, the
+  bump waits. Before it lands, check that no later deploy rolled either release back
+  (`make pages-deployment`). The wait narrows, but does not close, the case of an older tab
+  still running.
 - **A version that reached Pages and was reverted is burned.** A re-land takes the next
   number, with a migration. Read `git log -p -- src/engine/state.ts` and the issue history
   for burned or reserved numbers before picking yours.
-- **Never roll back past the release that holds the newer-save screen.**
+- **Never roll back past the release that holds the newer-save screen, nor past the #745
+  release (#783) that stops a running copy from writing over a save it did not write.**
 - Android `versionCode` is fixed at 2 (#753): an older APK installs over a newer one. Out
   of scope here; do not change it in a schema PR.
 
