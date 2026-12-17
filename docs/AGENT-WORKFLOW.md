@@ -24,9 +24,10 @@ which of those steps may run side by side and which must wait for each other.
   waiting. A bare `pnpm exec playwright test` must be wrapped:
   `bash scripts/e2e-lock.sh pnpm exec playwright test ...`. See TESTING.md, "Live
   browser sessions".
-- **Unit tests.** CI already splits the unit suite into four shards and the browser
-  suites into four E2E and three Pages shards, as parallel jobs (TESTING.md, "What CI
-  runs"). While iterating, run only the specs you need with
+- **Unit tests.** CI already splits the unit suite and both browser suites (E2E and
+  Pages) into shards that run as parallel jobs (TESTING.md, "What CI runs"). The counts
+  are the job matrices in `.github/workflows/ci.yml`; the unit count is `UNIT_SHARD_COUNT`
+  in `tests/shard-balance.mts`, which `tests/ci-spec-split.spec.ts` holds the workflow to. While iterating, run only the specs you need with
   `node_modules/.bin/vitest run --coverage.enabled=false <spec>...`. The Definition of
   done still applies (`make verify` and its tail in the PR); see
   `.claude/skills/implement-change/SKILL.md` for labelling known local failures.
