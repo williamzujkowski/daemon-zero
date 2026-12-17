@@ -8,6 +8,7 @@ import { gameRuntime, gameStore } from '../src/app/session';
 import { host, m4State, mountM4, setupM4Tests } from './ui-m4-helpers';
 import { presentableDilemma } from './helpers';
 import { openChoices } from './dilemmaChoices';
+import pkg from '../package.json';
 
 setupM4Tests();
 type View = Awaited<ReturnType<typeof mountM4>>;
@@ -46,6 +47,8 @@ describe('utility menu routes', () => {
     view.click('menu-help');
     expect(view.find('menu-help-page')).not.toBeNull();
     expect(view.find('menu-help-page')?.textContent).not.toMatch(/suspicion|AEGIS|transcendence/i);
+    // The about line is unchanged by moving the version out of package.json (#784).
+    expect(view.find('menu-help-page')?.textContent).toContain(`DAEMON // 0 · ${pkg.version}`);
     view.click('menu-back');
     expect(view.find('menu-root')).not.toBeNull();
     view.click('menu-close');
