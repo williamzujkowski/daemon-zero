@@ -36,12 +36,14 @@ describe('app runtime', () => {
 
   it('coalesces hydration across Strict Mode remounts and supports shared leases', async () => {
     const h = runtimeHarness();
+    // Counted at the load, not at getItem: every write also reads the slot first to compare it (#745).
+    const load = vi.spyOn(h.persistence, 'load');
     const releaseOld = h.runtime.start();
     releaseOld();
     const release = h.runtime.start();
     const releaseOther = h.runtime.start();
     await settle();
-    expect(h.storage.getItem).toHaveBeenCalledOnce();
+    expect(load).toHaveBeenCalledOnce();
     expect(h.storage.setItem).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(1);
     releaseOther();
@@ -50,7 +52,7 @@ describe('app runtime', () => {
     expect(vi.getTimerCount()).toBe(0);
     const restart = h.runtime.start();
     await settle();
-    expect(h.storage.getItem).toHaveBeenCalledOnce();
+    expect(load).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(1);
     restart();
   });
@@ -58,6 +60,7 @@ describe('app runtime', () => {
   it('keeps running when an older lease is released after a newer one was taken, however often', async () => {
     // The order an Android activity recreation produces: the new root starts first (#185).
     const h = runtimeHarness();
+    const load = vi.spyOn(h.persistence, 'load');
     const releaseOld = h.runtime.start();
     await settle();
     const releaseNew = h.runtime.start();
@@ -65,7 +68,7 @@ describe('app runtime', () => {
     await settle();
     expect(vi.getTimerCount()).toBe(1);
     expect(h.runtime.dispatch((state) => ({ ok: true, state })).ok).toBe(true);
-    expect(h.storage.getItem).toHaveBeenCalledOnce();
+    expect(load).toHaveBeenCalledOnce();
     releaseNew();
     expect(vi.getTimerCount()).toBe(0);
     expect(h.runtime.dispatch((state) => ({ ok: true, state })).ok).toBe(false);
