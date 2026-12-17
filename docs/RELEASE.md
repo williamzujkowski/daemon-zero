@@ -99,6 +99,8 @@ raises the cost of a careless rollback, so follow these rules:
 Saves that earlier builds already moved to `daemon-zero.save.corrupt-backup` cannot be recovered in the app. That is
 the recorded cost of the decision on #736.
 
+The steps for a schema change under these rules: `.claude/skills/save-schema-change/SKILL.md`.
+
 ### Installing and playing offline
 
 Open the game over HTTPS and use the browser's Install or Add to Home Screen
@@ -245,7 +247,7 @@ See [Expo signing](https://docs.expo.dev/app-signing/existing-credentials/),
 
 ## Publishing
 
-Merge only the exact reviewed head after CI passes. Tag that main commit, attach
+Merge only the exact reviewed head after CI passes (`.claude/skills/merge-pr/SKILL.md`). Tag that main commit, attach
 the APK/AAB, static web archive, `SHA256SUMS.txt` and `sbom.cdx.json` to a GitHub
 release. v0.2.0-rc.1 uses app/package version 0.2.0-rc.1, Android versionCode 2
 and iOS buildNumber 2 (no iOS native qualification claimed).

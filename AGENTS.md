@@ -45,6 +45,28 @@ make verify-full   # verify + security + sbom (what CI runs)
 
 Individual gates: `make typecheck | lint | validate | test | sim`.
 
+## Skills and runbooks
+
+The work agents repeat here is written down as step-by-step runbooks. They add no rule:
+each one applies the rules in this file and links the docs it rests on, and where they
+differ this file wins. Claude Code loads them as project skills; other agents open the file
+by path. Use every one that fits the task.
+
+- `.claude/skills/implement-change/SKILL.md` - implementing any change: issue and scope comment, own worktree and install, a regression test shown failing first, `make verify` and its known local failures, the PR.
+- `.claude/skills/review-pr/SKILL.md` - reviewing a PR you did not write: fresh copy of the exact head, lens, mutations and counterexamples, the review record, re-confirmation after the head moves.
+- `.claude/skills/merge-pr/SKILL.md` - checking the merge gate on the live head and base, merging exactly the reviewed SHA, main's CI and Pages afterwards, follow-ups; what to do when blocked.
+- `.claude/skills/ci-triage/SKILL.md` - a red or slow check: reading job logs through REST, known flake signatures, when an empty `ci: re-run` commit is acceptable, test-limit changes.
+- `.claude/skills/save-schema-change/SKILL.md` - any `GameState` shape change, `SCHEMA_VERSION` bump or migration, or shipped exchange id change.
+- `.claude/skills/content-balance-change/SKILL.md` - edits to `src/content/data/`, new content rules, moved sim pins and labelled re-pin commits.
+- `.claude/skills/dependency-update/SKILL.md` - adding or bumping packages, action pins or overrides, and Dependabot PRs.
+- `.claude/skills/design-change/SKILL.md` - before changing a reviewed design rule: a concrete spec revision and two approvals of it.
+- `.claude/skills/android-check/SKILL.md` - changes that can affect the Android build or native behaviour, and how to name Android evidence.
+
+Which of these steps run in parallel, which stay serial, and how agents share a machine
+(worktrees, `/tmp` names, the shared `node_modules` hazard, resuming after a restart):
+[docs/AGENT-WORKFLOW.md](docs/AGENT-WORKFLOW.md). `tests/agent-skills.spec.ts` fails when
+this list and `.claude/skills/` disagree.
+
 ## Definition of done
 
 A task is done only when all of these hold:
@@ -105,9 +127,10 @@ These are enforced by ESLint and tests where possible. Do not work around them.
 ## Git and GitHub workflow
 
 - One GitHub issue per task; create them with `scripts/seed-issues.sh` or `gh issue create`. Reference the milestone.
-- Branch from `main`: `feat/m<N>-<slug>`, `fix/<slug>`, `chore/<slug>`. Conventional Commits. Small commits.
-- Open a PR with `gh pr create` using the template. CI must be green. Merge authority requires independent adversarial review and green current-head checks. See [Approval and merging](#approval-and-merging).
+- Branch from `main`. Milestone work uses `feat/m<N>-<slug>`. Other branches take a Conventional Commits type as prefix: `feat/`, `fix/`, `chore/`, `ci/`, `docs/`, `test/`, `refactor/`, `build/` or `perf/`, then `<slug>`. Conventional Commits. Small commits.
+- Open a PR with `gh pr create`, or through the REST pulls endpoint (`gh api repos/<owner>/<repo>/pulls -f title=… -f head=… -f base=… -f body=…`, for example where GraphQL is unavailable). Either way the body follows `.github/pull_request_template.md`. CI must be green. Merge authority requires independent adversarial review and green current-head checks. See [Approval and merging](#approval-and-merging).
 - Do not force-push shared branches, rewrite history on `main`, or change branch protection, CI permissions, or security tooling configuration without explicit instruction.
+- Empty `ci: re-run` commits. An agent that cannot re-run a job may push an empty commit with the message `ci: re-run` to its PR branch for a known flake, and only when all of these hold: the failing job's log matches a known flake signature that is marked as a re-run candidate (`.claude/skills/ci-triage/SKILL.md`, section 2, under that row's condition), quoted in the record; every other job on that head passed; the PR's diff does not touch the failing area; and the same signature did not already fail the previous `ci: re-run` head of that PR. Record each use on the flake's tracking issue (opened first if none is open) and in a PR comment, with run id, job id, head SHA and the quoted signature. Never use it to mask a real failure, a failure not yet identified, or a repeat of the same signature. The new head needs current-head CI and the reviewers' re-confirmation like any other head.
 - Identify agent-authored work and independent reviewer identities in the PR record. For coordinated work, use one GitHub polling owner and share commit-bound snapshots with reviewers. Back off for long-running checks and honor rate-limit signals. Keep the final live head, base and current-check recheck before merge.
 
 ## Approval and merging
@@ -143,10 +166,13 @@ continue to govern the design decisions they recorded. Use the following workflo
 Merge only when **at least two independent reviewers explicitly approve the resulting current
 change**, no blocking requests remain unresolved, and current-head required CI including applicable
 security checks is green. Abstention, a failed or missing review, and author self-review do not count.
-Recheck the head and target branch before merging. After a predecessor lands, refresh from the target,
-retarget stacked PRs as needed, and rerun affected checks on the resulting head. Use ordinary merge
-methods allowed by repository protections. If a human action is genuinely required, record the exact
-blocker, dependencies and order, and current review and check evidence on the PR and umbrella issue.
+Recheck the head and target branch before merging. Merge one PR at a time. After each merge,
+refresh the next PR in the coordinated set of agent PRs from the target when it is up to merge,
+not every open PR at once (retargeting stacked PRs as needed), rerun affected checks on its
+resulting head, and have its reviewers explicitly re-confirm that head before it merges. Use
+ordinary merge methods allowed by repository protections. If a human action is genuinely
+required, record the exact blocker, dependencies and order, and current review and check
+evidence on the PR and umbrella issue.
 
 The review process does not authorize force-pushing shared branches, rewriting `main`, weakening
 gates, changing branch protections, CI permissions or security tooling policy, or spending money.
@@ -164,6 +190,8 @@ If you orchestrate sub-agents, split by directory so work does not collide:
 | QA and DevSecOps | `tests/e2e/`, CI, Makefile, tooling | game logic |
 
 The engine's public API (`src/engine/index.ts`) is the contract between them. If the UI needs something the API lacks, add a query or action to the engine with tests; do not reach around it.
+
+What may run side by side and what must wait, applying the rules above: [docs/AGENT-WORKFLOW.md](docs/AGENT-WORKFLOW.md).
 
 ## Things that will waste your time
 

@@ -1,0 +1,85 @@
+---
+name: save-schema-change
+description: Use when a daemon-zero change alters the saved GameState shape, bumps SCHEMA_VERSION, adds or would edit a migration, or changes shipped exchange ids (which trip the #688 fence). Covers the bump and migration, old-shape fixtures and tests, and the release rules for newer saves, burned versions and the 7-day wait. Use with implement-change.
+---
+
+# Change the save schema
+
+Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to extend"
+("Change saved state") and "Legacy migration limits", RELEASE.md "Saves from a newer build
+(#736)". Schema changes are sequenced, the second built on a `main` that holds the first
+(docs/AGENT-WORKFLOW.md, "Keep serial").
+
+## 0. Do you need a bump?
+
+- Any change to what `GameStateSchema` (`src/engine/state.ts`) accepts or writes: **yes**.
+- A new field that `reconcile` can derive on load with no shape change: usually no;
+  ARCHITECTURE.md records several "No `SCHEMA_VERSION` step" cases with the reason. Say
+  which in the PR and why the old shape still parses.
+- Adding, retiring, renaming or reordering a shipped exchange id (`tests/fixtures/shipped-exchange-ids.json`):
+  the first such change must bump (`tests/exchange-id-ledger.spec.ts`, the deferred fence
+  in `tests/fixtures/exchange-id-fence.json`; the Ledger rule (#688) in DESIGN.md, "Open after slice 01"). Never edit
+  the fence file. An id that shipped is never reused; prefer a new id to a rename.
+- If the change also alters a reviewed design rule, run `design-change` first.
+
+## 1. Check the release rules before you start
+
+- **Wait 7 days after the newer-save screen shipped.** The release holding "SAVE FROM A
+  NEWER VERSION" (#746, merged as `cfc2a8c`) must have been on Pages at least 7 days before
+  the first bump after it (#688's deferred bump) lands, so cached pre-fix shells age out.
+  Pages first served it at 2026-12-16T04:46Z (deployment 8589945110), so the wait lapses at
+  2026-12-23T04:46Z; from then on this item no longer applies. Before that, check that no
+  later deploy rolled it back (`make pages-deployment`).
+- **A version that reached Pages and was reverted is burned.** A re-land takes the next
+  number, with a migration. Read `git log -p -- src/engine/state.ts` and the issue history
+  for burned or reserved numbers before picking yours.
+- **Never roll back past the release that holds the newer-save screen.**
+- Android `versionCode` is fixed at 2 (#753): an older APK installs over a newer one. Out
+  of scope here; do not change it in a schema PR.
+
+## 2. Make the change
+
+1. Bump `SCHEMA_VERSION` in `src/engine/state.ts` by one.
+2. Add `MIGRATIONS[<old>]` in `src/engine/save.ts`, upgrading an old-version save to the
+   new one. **Never edit an existing step**: players hold saves of every old version.
+   Prefer a step that writes only its own fields, so it can be renumbered past a parallel
+   bump unchanged. Put larger steps in their own module, as the existing `*Save.ts` files do.
+3. Treat the old save as hostile: type-check every field you read, default what is
+   missing, never trust counts or ids. Reconcile against content on load (drop ids content
+   no longer has, clamp to caps), as `reconcile*` helpers do.
+4. Loading still goes only through `deserialize()` / `importSave()`. The UI never builds a
+   `GameState` by hand.
+5. Keep storage keys byte for byte: `daemon-zero.save.v1`, `daemon-zero.save.corrupt-backup`,
+   `daemon-zero.audio.v1` (RELEASE.md).
+
+## 3. Tests
+
+- **A fixture of the old shape**: a genuine codec output of the previous version, made
+  from the parent commit with the public factory, a sim policy and fixed engine ticks,
+  then `serialize`. Record its source commit, how it was made and its SHA-256 in
+  `tests/fixtures/README.md`. Never hand-write or reuse old review output as a "genuine" save.
+- **Migration test**: the fixture loads, gains the new fields with the intended values,
+  keeps everything else, and round-trips (`serialize` then `deserialize` equal).
+- **Older fixtures still load**: the chain from every earlier fixture reaches the new
+  version (the existing `*-save.spec.ts` files do this; extend the one that fits).
+- **Hostile inputs**: wrong types, missing fields, unknown ids, out-of-range values are
+  refused or reconciled, never crash.
+- **Newer saves**: a save with a version above the new `SCHEMA_VERSION` still gets the
+  newer-save screen, not "damaged" (`tests/save-version-error.spec.ts`,
+  `tests/app-newer-save.spec.ts`).
+- Show each new test failing on the parent (fail-without evidence).
+
+## 4. Pins and docs
+
+- Sim specs that pin `finalState.schemaVersion` or whole-state hashes move: do that in its
+  own labelled commit with the reason, and say so in the PR (see `content-balance-change`
+  for re-pin commits).
+- Update ARCHITECTURE.md "How to extend" (the version count and a line for your step),
+  and any design doc that describes the saved fields.
+- The PR checklist line "`GameState` changed? `SCHEMA_VERSION` bumped and a migration
+  added" is ticked with the version numbers.
+
+## 5. Review focus
+
+Ask for a saves lens on one reviewer. Point them at the migration, the fixture's
+provenance, the hostile cases and the release-rule checks in step 1.
