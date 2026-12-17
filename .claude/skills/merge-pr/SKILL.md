@@ -6,8 +6,8 @@ description: Use when a daemon-zero PR may be ready to merge, to check the merge
 # Merge a pull request
 
 Rules: AGENTS.md, "Merge gate". This runbook checks that gate; it does not relax it.
-Merges are serial: one at a time, with a refresh of the coordinated set of agent PRs after
-each (AGENTS.md, "Merge gate"; docs/AGENT-WORKFLOW.md, "Keep serial").
+Merges are serial: one at a time, and after each the next PR in the coordinated set of agent
+PRs is refreshed when it is up (AGENTS.md, "Merge gate"; docs/AGENT-WORKFLOW.md, "Keep serial").
 
 ## 1. Read the live state
 
