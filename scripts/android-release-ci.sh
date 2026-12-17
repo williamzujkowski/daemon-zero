@@ -320,7 +320,7 @@ fi
 {
   printf '### Android release emulator\n\n'
   printf -- '- Source SHA: `%s`\n- APK SHA-256: `%s`\n- APK size: %s bytes\n' "$ANDROID_SOURCE_SHA" "$apk_digest" "$apk_bytes"
-  printf -- '- APK version: %s\n' "$(< "$ANDROID_EVIDENCE_DIR/apk-version.txt")"
+  printf -- '- %s\n' "$(< "$ANDROID_EVIDENCE_DIR/apk-version.txt")"
   printf -- '- App crashes/ANRs: %s\n- System ANRs before launch: %s\n- Journey: `%s`\n' "$android_faults" \
     "$(grep -c 'am_anr' "$ANDROID_EVIDENCE_DIR/boot-anr.log" || :)" "$report"
 } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
