@@ -95,11 +95,12 @@ raises the cost of a careless rollback, so follow these rules:
   #783).** A build without it lets a tab that is still open write its older run over a newer save, including at the
   reload that would have shown this screen. Maintainer decision on #783 (comment 7799076946).
 - **Ship it before any version bump.** The release with this screen carries no `SCHEMA_VERSION` bump. #688's
-  deferred bump waits at least **7 days** after the #745 release (#783) first reached Pages. That replaces the
-  earlier wait of 7 days after #746, which Pages first served at 2026-12-16T04:46Z (lapsing 2026-12-23T04:46Z);
-  the new date is fixed when #783 merges and deploys, and is recorded here then. The wait lets cached pre-fix
-  shells age out. It **narrows but does not close** the case of an older tab that is still running: a tab started
-  on a build before #745 is unprotected however long the wait (maintainer decision on #783, comment 7799076946).
+  deferred bump waits at least **7 days** after the #745 release (#783, `c704e22`) first reached Pages. Pages first
+  served it at 2026-12-17T08:20:52Z (deployment 8626054792), so the wait lapses no earlier than
+  2026-12-24T08:20:52Z. That replaces the earlier wait of 7 days after #746, which Pages first served at
+  2026-12-16T04:46Z (lapsing 2026-12-23T04:46Z). The wait lets cached pre-fix shells age out. It **narrows but
+  does not close** the case of an older tab that is still running: a tab started on a build before #745
+  is unprotected however long the wait (maintainer decision on #783, comment 7799076946).
 - **Android `versionCode`** is fixed at 2 (`app.json`), which lets an older APK install over a newer one. That is
   a separate release-process question and out of scope here.
 
