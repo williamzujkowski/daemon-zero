@@ -44,7 +44,7 @@ export function frontmatterProblem(dir: string, text: string): string | null {
 
 /** The skill names AGENTS.md's "Skills and runbooks" section lists by path. */
 export function listedSkills(agents: string): string[] {
-  const section = /^## Skills and runbooks\n([\s\S]*?)(?=^## )/m.exec(agents)?.[1] ?? '';
+  const section = /^## Skills and runbooks\n([\s\S]*?)(?=^## )/m.exec(lf(agents))?.[1] ?? '';
   return [...section.matchAll(/`\.claude\/skills\/([^/`]+)\/SKILL\.md`/g)].map((found) => found[1] ?? '');
 }
 
@@ -60,21 +60,37 @@ const REPO_ROOTS = ['.claude/', '.github/', 'docs/', 'scripts/', 'src/', 'tests/
 const ROOT_FILES = new Set(['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'Makefile', 'mise.toml', 'osv-scanner.toml', 'package.json',
   'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'app.json', 'app.config.ts', 'vitest.config.mts', 'eslint.config.mjs']);
 
+const FENCED = /^```[\s\S]*?^```/gm;
+
+/**
+ * Markdown link targets: `[t](target)`, `[t](<target with spaces>)` and either with a title, title and `#fragment` dropped.
+ * Fragment-only links give an empty target.
+ */
+function linkTargets(prose: string): string[] {
+  return [...prose.matchAll(/\]\((?:<([^>\n]*)>|([^)\s]*))[^)]*\)/g)].map((found) => (found[1] ?? found[2] ?? '').replace(/#.*$/, ''));
+}
+
 /**
  * Repository paths a markdown file names: inline code that is a concrete path (no placeholder, glob or space) under a
  * repository directory or a known root file, and relative link targets resolved from the file's directory. Fenced blocks
  * hold commands, so they are skipped.
  */
 export function namedPaths(file: string, text: string): string[] {
-  const prose = lf(text).replace(/^```[\s\S]*?^```/gm, '');
+  const prose = lf(text).replace(FENCED, '');
   const code = [...prose.matchAll(/`([^`\n]+)`/g)].map((found) => found[1] ?? '')
     .map((span) => span.replace(/:[\d-]+$/, ''))
     .filter((span) => !/[<>*{}\s[\]$]/.test(span))
     .filter((span) => REPO_ROOTS.some((root) => span.startsWith(root)) || ROOT_FILES.has(span));
-  const links = [...prose.matchAll(/\]\(([^)#\s]+)[^)]*\)/g)].map((found) => found[1] ?? '')
-    .filter((target) => !/^[a-z]+:/.test(target))
+  const links = linkTargets(prose).filter((target) => target !== '' && !/^[a-z]+:/.test(target))
     .map((target) => normalize(join(dirname(file), target)));
   return [...new Set([...code, ...links])];
+}
+
+/** A heading's text without trailing blanks or a closing sequence of `#`s, which CommonMark needs a blank before. */
+function headingText(raw: string): string {
+  const text = raw.trimEnd();
+  const closing = /(?:^|[ \t])#+$/.exec(text);
+  return (closing === null ? text : text.slice(0, closing.index)).trim();
 }
 
 /**
@@ -82,21 +98,41 @@ export function namedPaths(file: string, text: string): string[] {
  * that open a paragraph or list item (`**A save from a newer build (#736).**`), which the long docs use as subsections.
  */
 export function anchors(text: string): string[] {
-  const prose = lf(text).replace(/^```[\s\S]*?^```/gm, '');
-  const heads = [...prose.matchAll(/^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/gm)].map((found) => found[1] ?? '');
+  const prose = lf(text).replace(FENCED, '');
+  // Capture the whole line, then cut a closing `#` run in code: the lazy-capture regex this replaced backtracked
+  // polynomially on long inner blank runs, and CommonMark keeps a `#` that is not preceded by a blank (`Using C#`) (#778).
+  const heads = [...prose.matchAll(/^#{1,6}[ \t]+(.*)$/gm)].map((found) => headingText(found[1] ?? '')).filter((head) => head !== '');
   const labels = [...prose.matchAll(/^(?:[-*] )?\*\*([^*]+?)\*\*/gm)].map((found) => (found[1] ?? '').replace(/\s+/g, ' ').replace(/[.:]$/, ''));
   return [...heads, ...labels];
 }
 
 /**
- * Sections a markdown file cites by name: a `.md` file (bare, in backticks or as a link target) followed, after an optional
- * comma or opening parenthesis, by one or more quoted names, as in `AGENTS.md, "Merge gate"` or
- * `TESTING.md ("Clocks", "What CI runs")`. Line breaks inside a citation are read as spaces; fenced blocks are skipped.
+ * The prose citations are read from: fenced blocks dropped; link titles dropped and `<target>` unwrapped; inline code
+ * replaced by a neutral word unless the span is just a `.md` path (`` `docs/A.md` "B" `` cites); curly double quotes
+ * read as straight ones; every run of white space, line breaks included, read as one space.
+ */
+function citationProse(text: string): string {
+  return lf(text).replace(FENCED, '')
+    .replace(/\]\((?:<([^>\n]*)>|([^)\s]*))[^)]*\)/g, (_link, angled?: string, plain?: string) => `](${angled ?? plain ?? ''})`)
+    .replace(/`([^`\n]+)`/g, (_span, code: string) => (/^[\w./-]+\.md$/.test(code) ? code : 'CODE'))
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * Sections a markdown file cites by name: a repository `.md` file (bare, in backticks or as a relative link target)
+ * followed, after an optional comma or opening parenthesis, by one or more double-quoted names joined by ", " or " and ",
+ * as in `AGENTS.md, "Merge gate"` or `TESTING.md ("Clocks", "What CI runs")`. A quoted phrase in that position is always
+ * read as a citation. A `.md` name inside a URL is not a repository file and starts no citation.
+ *
+ * Not read, so not checked (#778 N4): `AGENTS.md section "X"`, `AGENTS.md's "X"`, `AGENTS.md: "X"`, `"X" in AGENTS.md`,
+ * single quotes, a citation interrupted by other words (`AGENTS.md laws 2 and 5, "X"`, `the "X" paragraph`), and
+ * backslash paths (`docs\TESTING.md`). Write citations in the read form so they are checked.
  */
 export function citedSections(text: string): { file: string; section: string }[] {
-  const prose = lf(text).replace(/^```[\s\S]*?^```/gm, '').replace(/\s+/g, ' ');
+  const prose = citationProse(text);
   const found: { file: string; section: string }[] = [];
-  for (const head of prose.matchAll(/([\w./-]+\.md)`?\)?,? \(?(?=")/g)) {
+  for (const head of prose.matchAll(/(?<![\w./:\\-])([\w./-]+\.md)`?\)?,? \(?(?=")/g)) {
     const quoted = /"([^"]+)"/y;
     const between = /, | and /y;
     quoted.lastIndex = head.index + head[0].length;
@@ -129,28 +165,46 @@ export function sectionProblems(from: string, text: string, read: (path: string)
   });
 }
 
+/** The rows the maintainer's decision on #774 (comment 7793522541) names as never re-run candidates, by their stable id. */
+export const NEVER_RERUN_IDS = ['apt-source', 'shard-timeout'] as const;
+
+interface FlakeRow { id: string; signature: string; candidate: string }
+
 /**
- * The known-flake table of ci-triage section 2 as signature and "Re-run candidate" cell, or a message if the section,
- * table or column is missing. AGENTS.md allows an empty `ci: re-run` commit only for a row marked as a candidate (#774).
+ * The known-flake table of ci-triage section 2 as id (the first cell, in backticks), signature and "Re-run candidate" cell,
+ * or a message if the section, table or a column is missing. AGENTS.md allows an empty `ci: re-run` commit only for a row
+ * marked as a candidate (#774).
  */
-export function rerunRows(triage: string): { signature: string; candidate: string }[] | string {
+export function rerunRows(triage: string): FlakeRow[] | string {
   const section = /^## 2\.[^\n]*\n([\s\S]*?)(?=^## )/m.exec(lf(triage))?.[1];
   if (section === undefined) return 'no section 2';
   const rows = section.split('\n').filter((line) => line.startsWith('|')).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
-  const column = rows[0]?.indexOf('Re-run candidate') ?? -1;
+  if (rows[0]?.[0] !== 'Id') return 'no "Id" column first';
+  const column = rows[0].indexOf('Re-run candidate');
   if (column < 0) return 'no "Re-run candidate" column';
-  return rows.slice(2).map((cells) => ({ signature: cells[0] ?? '', candidate: cells[column] ?? '' }));
+  return rows.slice(2).map((cells) => ({
+    id: /^`([a-z0-9-]+)`$/.exec(cells[0] ?? '')?.[1] ?? '', signature: cells[1] ?? '', candidate: cells[column] ?? '',
+  }));
 }
 
-/** Rows not marked **Yes** or **No**, and the rows the maintainer's decision names that are not marked **No**. */
+/**
+ * Rows without an id or with a repeated one, rows not marked **Yes** or **No**, and the rows the maintainer's decision names
+ * that are missing or not marked **No**. Keyed on the id, so rewording a row's signature cannot make it a candidate (#778).
+ */
 export function rerunProblems(triage: string): string[] {
   const rows = rerunRows(triage);
   if (typeof rows === 'string') return [rows];
   if (rows.length === 0) return ['no rows'];
-  const unmarked = rows.filter((row) => !/^\*\*(?:Yes|No)\*\*/.test(row.candidate)).map((row) => `unmarked: ${row.signature}`);
-  const mustNot = rows.filter((row) => /packages\.microsoft\.com|15-minute job limit/.test(row.signature) && !row.candidate.startsWith('**No**'))
-    .map((row) => `must not be a candidate: ${row.signature}`);
-  return [...unmarked, ...mustNot];
+  const ids = rows.map((row) => row.id);
+  const noId = rows.filter((row) => row.id === '').map((row) => `no id: ${row.signature}`);
+  const twice = ids.filter((id, at) => id !== '' && ids.indexOf(id) !== at).map((id) => `id twice: ${id}`);
+  const unmarked = rows.filter((row) => !/^\*\*(?:Yes|No)\*\*/.test(row.candidate)).map((row) => `unmarked: ${row.id || row.signature}`);
+  const mustNot = NEVER_RERUN_IDS.flatMap((id) => {
+    const row = rows.find((candidate) => candidate.id === id);
+    if (row === undefined) return [`missing row: ${id}`];
+    return row.candidate.startsWith('**No**') ? [] : [`must not be a candidate: ${id}`];
+  });
+  return [...noId, ...twice, ...unmarked, ...mustNot];
 }
 
 /** Make targets named in code (inline spans and fenced blocks, shell comments dropped): each word after `make` until one that is not a target. */

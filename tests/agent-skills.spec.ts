@@ -2,8 +2,9 @@
  * The agent runbooks (#761) stay findable and current: every `.claude/skills/<name>/SKILL.md` carries the frontmatter a
  * harness needs to load it, AGENTS.md's "Skills and runbooks" list names exactly the skills that exist, every repository
  * path the runbooks, docs/AGENT-WORKFLOW.md and the agent entry files name (and every `.claude/` path the other docs name)
- * still exists, every section they cite by name is a heading of the cited file, and every `make` target they name is in
- * the Makefile (#774). Reads files only.
+ * still exists, every section they cite in the read form (`AGENTS.md, "Merge gate"`; the forms not read are listed at
+ * `citedSections` in tests/agent-docs-helpers.ts) is a heading or bold label of the cited file, every `make` target they
+ * name is in the Makefile, and the rule wording the maintainer approved on #774 stays (#774, #778). Reads files only.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -71,6 +72,21 @@ describe('agent skills', () => {
   it('GEMINI.md imports AGENTS.md, as CLAUDE.md does, so every harness reads the same rules', () => {
     expect(lf(readFileSync('GEMINI.md', 'utf8'))).toMatch(/^@\.\/AGENTS\.md$/m);
     expect(lf(readFileSync('CLAUDE.md', 'utf8'))).toMatch(/^@AGENTS\.md$/m);
+  });
+
+  it('checks the paths of every root markdown file that imports AGENTS.md, and AGENTS.md says which do (#778)', () => {
+    const importers = readdirSync('.').filter((name) => name.endsWith('.md'))
+      .filter((name) => /^@(?:\.\/)?AGENTS\.md$/m.test(lf(readFileSync(name, 'utf8'))));
+    expect(importers.length).toBeGreaterThan(1);
+    expect(ENTRY_DOCS.slice().sort()).toEqual(['AGENTS.md', ...importers].sort());
+    const intro = lf(readFileSync('AGENTS.md', 'utf8')).split('\n').slice(0, 4).join(' ');
+    for (const name of importers) expect(intro, `AGENTS.md's opening names ${name} as an importer`).toContain(`\`${name}\``);
+  });
+
+  it('AGENTS.md keeps the merge-gate refresh narrowed to the next PR, as the maintainer approved on #774', () => {
+    // #774 comment 7793522541: refresh the next PR in the coordinated set when it is up, not every open PR at once.
+    expect(readFileSync('AGENTS.md', 'utf8').replace(/\s+/g, ' ')).toContain(
+      'refresh the next PR in the coordinated set of agent PRs from the target when it is up to merge, not every open PR at once');
   });
 
   it.each([...skillDirs.map(skillFile), WORKFLOW_DOC])('every make target %s names is in the Makefile', (file) => {

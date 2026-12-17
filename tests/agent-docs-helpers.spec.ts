@@ -1,7 +1,7 @@
 /** The agent-docs parsers in tests/agent-docs-helpers.ts catch the mistakes tests/agent-skills.spec.ts relies on them to find. */
 import { describe, expect, it } from 'vitest';
 import {
-  citedSections, frontmatterProblem, listedSkills, listProblems, makefileTargets, makeTargets, namedPaths, rerunProblems,
+  anchors, citedSections, frontmatterProblem, listedSkills, listProblems, makefileTargets, makeTargets, namedPaths, rerunProblems,
   sectionProblems,
 } from './agent-docs-helpers';
 
@@ -58,12 +58,15 @@ describe('the checks catch their mistakes', () => {
   });
 
   it('finds an unmarked flake row, a named row marked Yes, and a missing column', () => {
-    const table = (rows: string): string => `## 2. Match\n\n| Signature | Cause | Re-run candidate | Handling |\n|---|---|---|---|\n${rows}\n## 3. Next\n`;
-    expect(rerunProblems(table('| a | b | **Yes**, after x | c |\n| `packages.microsoft.com` 403 | b | **No** | c |'))).toEqual([]);
-    expect(rerunProblems(table('| a | b | maybe | c |'))).toEqual(['unmarked: a']);
-    expect(rerunProblems(table('| Unit shard cancelled at the 15-minute job limit | b | **Yes** | c |')))
-      .toEqual(['must not be a candidate: Unit shard cancelled at the 15-minute job limit']);
-    expect(rerunProblems('## 2. Match\n| Signature | Cause | Handling |\n|---|---|---|\n| a | b | c |\n## 3.\n')).toEqual(['no "Re-run candidate" column']);
+    const table = (rows: string): string => `## 2. Match\n\n| Id | Signature | Cause | Re-run candidate | Handling |\n|---|---|---|---|---|\n${rows}\n## 3. Next\n`;
+    const named = '| `apt-source` | `packages.microsoft.com` 403 | b | **No** | c |\n| `shard-timeout` | 15-minute job limit | b | **No** | c |';
+    expect(rerunProblems(table(`| \`a\` | a | b | **Yes**, after x | c |\n${named}`))).toEqual([]);
+    expect(rerunProblems(table(`| \`a\` | a | b | maybe | c |\n${named}`))).toEqual(['unmarked: a']);
+    expect(rerunProblems(table(named.replace(/\*\*No\*\* \| c \|$/, '**Yes** | c |'))))
+      .toEqual(['must not be a candidate: shard-timeout']);
+    expect(rerunProblems('## 2. Match\n| Id | Signature | Cause | Handling |\n|---|---|---|---|\n| `a` | a | b | c |\n## 3.\n'))
+      .toEqual(['no "Re-run candidate" column']);
+    expect(rerunProblems('## 2. Match\n| Signature | Re-run candidate |\n|---|---|\n| a | **No** |\n## 3.\n')).toEqual(['no "Id" column first']);
     expect(rerunProblems('## 1. Only\n')).toEqual(['no section 2']);
   });
 
@@ -90,5 +93,64 @@ describe('the checks catch their mistakes', () => {
       'AGENTS.md: no heading or bold label "Fenced label"', 'AGENTS.md: no heading or bold label "mid-line"',
       'NOPE.md: no such file (cited for "X")',
     ]);
+  });
+});
+
+describe('the parsers hold the #778 follow-ups', () => {
+  it('reads a heading in linear time, even one with a long run of inner blanks (#778 N1)', () => {
+    const line = `# a${' '.repeat(2000)}x\n`;
+    const started = performance.now();
+    expect(anchors(line)).toEqual([`a${' '.repeat(2000)}x`]);
+    // Generous: the linear form takes well under a millisecond; the old lazy form took about 5 s here (#778).
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it('keeps a "#" that ends a heading word and drops only a closing sequence (#778 N2)', () => {
+    expect(anchors('## Using C#\n## Closed ##  \n## Hash # inside\n#NoSpace\n## ##\n')).toEqual(['Using C#', 'Closed', 'Hash # inside']);
+  });
+
+  it('reads no citation from inline code, a link title, a URL or an angle-bracket URL (#778 N3)', () => {
+    expect(citedSections('Run `rg docs/TESTING.md "Nope"` here.')).toEqual([]);
+    expect(citedSections('See [a](AGENTS.md "Some title") and [b](../AGENTS.md \'T\').')).toEqual([]);
+    expect(citedSections('[t](https://github.com/o/r/blob/main/docs/TESTING.md), "Clocks"')).toEqual([]);
+    expect(citedSections('<https://example.com/AGENTS.md> "Clocks"')).toEqual([]);
+    expect(citedSections('AGENTS.md `code` "X"')).toEqual([]);
+  });
+
+  it('reads an angle-bracket link target and curly quotes as citations', () => {
+    expect(citedSections('[AGENTS.md](<../AGENTS.md>), "Merge gate"; TESTING.md \u201cClocks\u201d')).toEqual([
+      { file: '../AGENTS.md', section: 'Merge gate' }, { file: 'TESTING.md', section: 'Clocks' },
+    ]);
+    expect(namedPaths('docs/W.md', 'See [x](<../nope file.md>) and [y](<A.md#z>).')).toEqual(['nope file.md', 'docs/A.md']);
+  });
+
+  it('reads every name joined by ", " or " and " (#778 N7)', () => {
+    expect(citedSections('AGENTS.md "A" and "B", "C" or "D"')).toEqual([
+      { file: 'AGENTS.md', section: 'A' }, { file: 'AGENTS.md', section: 'B' }, { file: 'AGENTS.md', section: 'C' },
+    ]);
+  });
+
+  it('leaves the forms its header says it does not read unread (#778 N4)', () => {
+    // These are documented as unchecked; if one becomes checked, update the header comments with it.
+    for (const text of ['AGENTS.md section "X"', 'AGENTS.md\'s "X"', '"X" in AGENTS.md', 'AGENTS.md: "X"', 'AGENTS.md \'X\'',
+      'AGENTS.md laws 2 and 5, "X"', 'docs\\TESTING.md "X"']) {
+      expect(citedSections(text), text).toEqual([]);
+    }
+  });
+
+  it('reads the skill list from a CRLF AGENTS.md (#778 N6)', () => {
+    const agents = '## Skills and runbooks\n- `.claude/skills/a/SKILL.md` - a\n## Next\n';
+    expect(listedSkills(agents.replace(/\n/g, '\r\n'))).toEqual(['a']);
+  });
+
+  it('keys the must-be-No rows on their id, so a reworded row cannot become a candidate (#778 N5)', () => {
+    const table = (rows: string): string => `## 2. Match\n\n| Id | Signature | Cause | Re-run candidate | Handling |\n|---|---|---|---|---|\n${rows}\n## 3. Next\n`;
+    const shard = '| `shard-timeout` | long shard | b | **No** | c |';
+    const apt = (mark: string): string => `| \`apt-source\` | some reworded apt failure | b | ${mark} | c |`;
+    expect(rerunProblems(table(`${apt('**No**')}\n${shard}`))).toEqual([]);
+    expect(rerunProblems(table(`${apt('**Yes**')}\n${shard}`))).toEqual(['must not be a candidate: apt-source']);
+    expect(rerunProblems(table(shard))).toEqual(['missing row: apt-source']);
+    expect(rerunProblems(table(`${apt('**No**')}\n${shard}\n${shard}`))).toEqual(['id twice: shard-timeout']);
+    expect(rerunProblems(table(`${apt('**No**')}\n${shard}\n| | x | b | **Yes** | c |`))).toEqual(['no id: x']);
   });
 });
