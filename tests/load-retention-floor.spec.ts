@@ -125,7 +125,8 @@ describe('the load floor is the registry\'s base, whatever it is (#798)', () => 
         expect(deserialize(serialize({ ...fresh, retentionRatio: below }), derived).retentionRatio).toBe(base);
         expect(importSave(codeAt(fresh, below), derived).retentionRatio).toBe(base);
       }
-      // Between this base and 0.1: kept as saved, so a floor of 0.1 would raise it (base 0.05) or leave it low (base 0.15).
+      // Halfway between this base and 0.1: kept as saved at base 0.05 (a floor of 0.1 would raise it), healed up to the base at
+      // base 0.15 (a floor of 0.1 would leave it low).
       const between = (base + CONTENT.balance.baseRetentionRatio) / 2;
       const expected = Math.max(between, base);
       expect(deserialize(serialize({ ...fresh, retentionRatio: between }), derived).retentionRatio).toBe(expected);
