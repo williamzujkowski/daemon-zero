@@ -274,28 +274,43 @@ it('probes nothing when the log names no version or no repositories, after one w
   expect(backOff(['200'], unlisted)).toEqual({ metadata: 'plugin_portal_probe=no-repositories\n', urls: [], sleeps: ['30'] });
 });
 
-// build-android-release.sh up to Gradle, with expo prebuild and the wrapper as stubs in a scratch copy.
-function gradleArgs(refresh: string | undefined): string {
+// build-android-release.sh with expo prebuild, the wrapper and aapt2 as stubs in a scratch copy. The aapt2 stub
+// reports the version app.json holds, so the run also reaches the APK version check after Gradle (#753).
+const appJson = JSON.parse(readFileSync('app.json', 'utf8')) as { expo: { version: string; android: { versionCode: number } } };
+const BADGING = `package: name='com.daemonzero.app' versionCode='${String(appJson.expo.android.versionCode)}' versionName='${appJson.expo.version}'`;
+const VERSION_CHECKED = `APK version matches app.json: versionCode=${String(appJson.expo.android.versionCode)} versionName=${appJson.expo.version}`;
+
+function releaseBuild(refresh: string | undefined): string[] {
   const script = [
     'set -euo pipefail',
     'dir=$(mktemp -d)',
     "trap 'rm -rf \"$dir\"' EXIT",
-    'mkdir -p "$dir/repo/scripts" "$dir/bin"',
-    'cp scripts/build-android-release.sh "$dir/repo/scripts/"',
+    'mkdir -p "$dir/repo/scripts" "$dir/bin" "$dir/sdk/build-tools/37.0.0"',
+    'cp scripts/build-android-release.sh scripts/android-apk-version.sh "$dir/repo/scripts/"',
+    'cp app.json "$dir/repo/"',
+    `printf '#!/usr/bin/env bash\\necho "%s"\\n' "$BADGING" > "$dir/sdk/build-tools/37.0.0/aapt2"`,
+    'chmod +x "$dir/sdk/build-tools/37.0.0/aapt2"',
     'echo "{}" > "$dir/repo/package.json"',
     ': > "$dir/key.p12"',
     // The prebuild stub generates an android/ project whose gradlew prints its arguments.
-    'printf \'#!/usr/bin/env bash\\nmkdir -p android\\nprintf "#!/usr/bin/env bash\\\\necho \\\\"\\\\$*\\\\"\\\\n" > android/gradlew\\nchmod +x android/gradlew\\n\' > "$dir/bin/pnpm"',
+    'printf \'#!/usr/bin/env bash\\nmkdir -p android/app/build\\nprintf "#!/usr/bin/env bash\\\\necho \\\\"\\\\$*\\\\"\\\\n" > android/gradlew\\nchmod +x android/gradlew\\n\' > "$dir/bin/pnpm"',
     'chmod +x "$dir/bin/pnpm"',
-    'PATH="$dir/bin:$PATH" ANDROID_HOME=/nonexistent DAEMON_ANDROID_KEYSTORE="$dir/key.p12" DAEMON_ANDROID_STORE_PASSWORD=x \\',
+    'PATH="$dir/bin:$PATH" ANDROID_HOME="$dir/sdk" DAEMON_ANDROID_KEYSTORE="$dir/key.p12" DAEMON_ANDROID_STORE_PASSWORD=x \\',
     '  DAEMON_ANDROID_KEY_ALIAS=x DAEMON_ANDROID_KEY_PASSWORD=x DAEMON_ANDROID_EMULATOR_APK_ONLY=1 \\',
-    '  bash "$dir/repo/scripts/build-android-release.sh" | tail -n 1',
+    '  bash "$dir/repo/scripts/build-android-release.sh" | tail -n 2',
   ].join('\n');
-  const env: NodeJS.ProcessEnv = { ...process.env };
+  const env: NodeJS.ProcessEnv = { ...process.env, BADGING };
   delete env.DAEMON_ANDROID_GRADLE_REFRESH;
   delete env.DAEMON_ANDROID_GRADLE_SHA256;
   if (refresh !== undefined) env.DAEMON_ANDROID_GRADLE_REFRESH = refresh;
-  return execFileSync('bash', ['-c', script], { timeout: 10_000, stdio: 'pipe', env }).toString().trim();
+  return execFileSync('bash', ['-c', script], { timeout: 10_000, stdio: 'pipe', env }).toString().trim().split('\n');
+}
+
+/** The arguments the Gradle stub printed, after checking the build went on to pass the APK version check. */
+function gradleArgs(refresh: string | undefined): string {
+  const [args, checked] = releaseBuild(refresh);
+  expect(checked).toBe(VERSION_CHECKED);
+  return args ?? '';
 }
 
 it('passes --refresh-dependencies to Gradle only on the plugin-portal retry', () => {

@@ -14,8 +14,9 @@ qualification is tracked in #6 and is not done by agents.
 The `Android release emulator` leg of `ci` (a required part of `verify`) builds a
 test-signed release APK of the exact head on a hosted x86_64 runner, API 36 emulator, and:
 
-- checks the merged permission list against RELEASE.md, the APK signature and the packaged
-  Hermes bytecode;
+- checks the merged permission list against RELEASE.md, the APK signature, the APK's
+  `versionCode` and `versionName` against `app.json` ("APK version" in the step summary) and
+  the packaged Hermes bytecode;
 - installs without Metro, drives EXECUTE and the Kernel log, exports a save, takes three
   actions, exports again and cold-restarts, checking progress persisted;
 - fails on any crash or ANR of the app (system ANRs of other processes are answered Wait,
@@ -31,7 +32,8 @@ with its SHA-256. Cite the run id and job id when you rely on it.
 | Save import, Phase 5, the ending, cold relaunch of an ending (#467, #442) | a dispatch with `import_and_ending` |
 | Native warnings, PROC/ACK, enlarged text on phones (#610) | a separate dispatch with `warning_remedies` only |
 | Permissions, native libraries, `app.json` blocked permissions | a local release build and `aapt2 dump permissions` (RELEASE.md) |
-| Hardware Back, newer-save screen on Android, `versionCode` | a local emulator run (no automation covers them; TESTING.md "A save from a newer build") |
+| Hardware Back, newer-save screen on Android | a local emulator run (no automation covers them; TESTING.md "A save from a newer build") |
+| `versionCode`, `buildNumber`, `release-versions.json` | follow RELEASE.md "Native version codes (#753)"; `tests/release-versions.spec.ts` checks the ledger, the lane checks the APK; a downgrade needs `adb install -r -d` on an emulator (TESTING.md "A save from a newer build") |
 
 Dispatch, if your token allows it (it may not; then ask the orchestrator or maintainer):
 
