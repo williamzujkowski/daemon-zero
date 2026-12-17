@@ -31,11 +31,12 @@ export function migrateInsurance(save: RawSave): RawSave {
  * The Understanding floor is at least what owned hardware raised it to (#723, F-5 of #679). Purchase applies a node's
  * knowledgeRetentionRatio with Math.max and is the only way a node becomes owned, so play never leaves the floor below an
  * owned node's; a hand-edited save, or one whose ancestors load restored (withAncestors), can. Only ever raised: a floor
- * whose source was later burned holds for the life, as in play. Suspended nodes stay owned, so they count.
+ * whose source was later burned holds for the life, as in play. Suspended nodes stay owned, so they count. Every instance
+ * boots at baseRetentionRatio, so no floor play reaches is below it, owned nodes or none (#796).
  */
 export function reconcileRetentionFloor(s: GameState, reg: ContentRegistry): GameState {
   const owned = s.unlockedNodes.map((id) => reg.nodes.get(id)?.effects.knowledgeRetentionRatio ?? 0);
-  const retentionRatio = Math.max(s.retentionRatio, ...owned);
+  const retentionRatio = Math.max(s.retentionRatio, reg.balance.baseRetentionRatio, ...owned);
   return retentionRatio === s.retentionRatio ? s : { ...s, retentionRatio };
 }
 
