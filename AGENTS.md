@@ -1,6 +1,6 @@
 # AGENTS.md - DAEMON // 0
 
-Operating manual for coding agents (Claude Code, Codex, Gemini CLI, OpenCode, etc.). Read this file fully before changing anything. `CLAUDE.md` imports it.
+Operating manual for coding agents (Claude Code, Codex, Gemini CLI, OpenCode, etc.). Read this file fully before changing anything. `CLAUDE.md` and `GEMINI.md` import it.
 
 ## What this repo is
 

@@ -301,6 +301,14 @@ install prints no deprecation warning and asks to run no new build script.
     is deprecated in favour of `effectiveUntil` (the spec parses `ignoreUntil`). The spec also does
     not check that a `.trivyignore` `exp:` date matches its osv-scanner date. Either change
     tightens or alters a security gate, so it belongs in its own reviewed PR.
+  - Follow-up (#777): the spec now pairs a `.trivyignore` entry with the osv entry for the same
+    flaw (same id, or an id the osv `reason` names) and fails if their expiry days differ, and
+    reads `pnpm-workspace.yaml` as YAML, so a flow-style `ignoreGhsas: [...]` is paired too, as is
+    pnpm 12's own `audit.ignore` (pnpm 12.21.0 `config list` shows both, and YAML merge keys, as
+    `audit.ignore`; the spec refuses merge keys and unknown audit sub-keys) (#781 review). It
+    fails on an osv entry line it cannot read. The `effectiveUntil` switch (which that rule will
+    make fail until the spec reads it) and dating trivy's database in `make security` are still
+    open there.
 
 ## Holds
 
