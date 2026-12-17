@@ -292,9 +292,12 @@ not the current suite size.
       scope is cleared: dummy workers at the parent and a sibling scope survive, and so do foreign caches.
     - E3: offline, a 404 and a non-game 200 change nothing.
   - E5, the import refusal, is a case in `tests/e2e/import-check.e2e.ts`.
-- **Android.** Nothing is automated. To check on an emulator, install an older test APK over a newer one with
-  `adb install -r` (possible while `versionCode` stays 2). Confirm the screen, an unchanged slot and the escape.
-  Record the result as emulator evidence.
+- **Android.** Nothing is automated. Since #753 an older release has a lower `versionCode`, and `adb install -r`
+  refuses it (`INSTALL_FAILED_VERSION_DOWNGRADE`). To check on an emulator, install the older test APK over the
+  newer one with `adb install -r -d`, and record `getprop ro.build.type` and `getprop ro.debuggable` beside the
+  result: `-d` is expected to work on a debuggable emulator image and to be refused on a retail phone, so make no
+  phone claim from it. Two builds that share the pending code still replace each other with plain `-r`. Confirm
+  the screen, an unchanged slot and the escape. Record the result as emulator evidence.
 
 **Another copy has the save (#745).** Spec revision 2, section 8 on #745.
 - **Unit tests** (each on `memoryStorage` and `asyncStorage` unless named).
@@ -2080,7 +2083,9 @@ smoke runs build the exact PR head.
 
 The job uses KVM and a fresh API 36 Google APIs x86_64 AVD under `RUNNER_TEMP`.
 It checks the merged APK permission list against [RELEASE.md](RELEASE.md), the
-APK signature, and packaged Hermes bytecode. It installs that APK without Metro
+APK signature, the APK's `versionCode` and `versionName` against `app.json`
+(`scripts/android-apk-version.sh`, #753; shown as "APK version" in the step
+summary), and packaged Hermes bytecode. It installs that APK without Metro
 and drives the native EXECUTE control and Kernel log. A fresh save export,
 three accepted actions, a second save export and a cold restart establish the
 persisted progress across a real Android process restart. The test verifies
