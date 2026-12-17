@@ -45,9 +45,12 @@ pnpm install --frozen-lockfile       # must pass on the committed lockfile
   `osv-scanner.toml` (`[[IgnoredVulns]]` with `ignoreUntil`), `.trivyignore` (`exp:`) and
   `pnpm-workspace.yaml` (`auditConfig.ignoreGhsas`); each file's header calls them
   "dated, maintainer-approved". `tests/security-exceptions.spec.ts` checks that every pnpm
-  audit ignore has a dated osv entry, that a `.trivyignore` entry for the same flaw as an osv
-  entry (same id, or named in the osv `reason`) has the same expiry day, and fails once one
-  passes its expiry. Adding, extending or widening
+  audit ignore (`auditConfig.ignoreGhsas` or pnpm 12's `audit.ignore`) has a dated osv entry,
+  that a `.trivyignore` entry for the same flaw as an osv entry (same id, or named in the osv
+  `reason`) has the same expiry day, and fails once one passes its expiry. It fails closed on
+  what it cannot read: YAML merge keys, unknown `auditConfig`/`audit` sub-keys or several
+  documents in `pnpm-workspace.yaml`, and any osv entry line other than `id`, `ignoreUntil` and
+  a one-line `reason = "..."` without escapes. Adding, extending or widening
   an exception needs the maintainer's explicit approval, recorded on the issue with the
   reason, the advisory ids and the expiry; an agent never does it on its own authority
   (AGENTS.md: no security tooling change without explicit instruction).

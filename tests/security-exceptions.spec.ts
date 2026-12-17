@@ -1,6 +1,7 @@
 /**
  * Security-scan exceptions stay scoped, paired across scanners, and expire on their reviewed date. Every pnpm audit ignore
- * has a dated osv-scanner entry, and a .trivyignore entry for the same flaw as an osv entry expires on the same day.
+ * (`auditConfig.ignoreGhsas` or `audit.ignore`) has a dated osv-scanner entry, and a .trivyignore entry for the same flaw as
+ * an osv entry expires on the same day. A form the parsers cannot read fails rather than being skipped.
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -12,32 +13,61 @@ const { load } = z.object({ load: z.custom<(text: string) => unknown>((value) =>
 
 interface OsvException { until: number; reason: string }
 
-/** `[[IgnoredVulns]]` blocks from osv-scanner.toml as id -> ignoreUntil (ms) and reason. */
-function osvExceptions(text: string): Map<string, OsvException> {
-  const found = new Map<string, OsvException>();
-  for (const block of text.split('[[IgnoredVulns]]').slice(1)) {
-    const id = /^id\s*=\s*"([^"]+)"/m.exec(block)?.[1];
-    const until = /^ignoreUntil\s*=\s*(\S+)/m.exec(block)?.[1];
-    expect(id, 'every osv exception names an id').toBeDefined();
-    expect(until, `osv exception ${String(id)} has an ignoreUntil date`).toBeDefined();
-    found.set(String(id), { until: Date.parse(String(until)), reason: /^reason\s*=\s*"([^"]*)"/m.exec(block)?.[1] ?? '' });
+// The only lines an osv exception block may hold, so a form these regexes cannot read (a multi-line `"""` or literal `'...'`
+// reason, an escaped quote, a quoted key, another key) fails instead of silently losing its pairing (#777).
+const OSV_LINES = {
+  id: /^[ \t]*id[ \t]*=[ \t]*"([^"\\\n]+)"[ \t]*(?:#.*|)$/,
+  until: /^[ \t]*ignoreUntil[ \t]*=[ \t]*([^\s#]+)[ \t]*(?:#.*|)$/,
+  reason: /^[ \t]*reason[ \t]*=[ \t]*"([^"\\\n]*)"[ \t]*(?:#.*|)$/,
+} as const;
+
+/** One `[[IgnoredVulns]]` block as id, expiry and reason; throws on a line it cannot read or a missing id or date. */
+function osvBlock(block: string): [string, OsvException] {
+  const values: Partial<Record<keyof typeof OSV_LINES, string>> = {};
+  for (const line of block.split('\n').filter((text) => !/^[ \t]*(?:#.*|)$/.test(text))) {
+    const key = (Object.keys(OSV_LINES) as (keyof typeof OSV_LINES)[]).find((name) => OSV_LINES[name].test(line));
+    if (key === undefined) throw new Error(`osv-scanner.toml: line not read by this spec: ${line}`);
+    if (values[key] !== undefined) throw new Error(`osv-scanner.toml: ${key} given twice in one block`);
+    values[key] = OSV_LINES[key].exec(line)?.[1] ?? '';
   }
-  return found;
+  if (values.id === undefined) throw new Error('every osv exception names an id');
+  if (values.until === undefined) throw new Error(`osv exception ${values.id} has an ignoreUntil date`);
+  return [values.id, { until: Date.parse(values.until), reason: values.reason ?? '' }];
 }
 
-// pnpm reads more keys from this file; only the audit exceptions matter here, and they must be a list of ids.
+/** `[[IgnoredVulns]]` blocks from osv-scanner.toml as id -> ignoreUntil (ms) and reason. */
+function osvExceptions(text: string): Map<string, OsvException> {
+  const [header = '', ...blocks] = text.replace(/\r\n?/g, '\n').split(/^\[\[IgnoredVulns\]\][ \t]*(?:#.*|)$/m);
+  if (header.split('\n').some((line) => !/^[ \t]*(?:#.*|)$/.test(line))) throw new Error('osv-scanner.toml: content before the first [[IgnoredVulns]] not read by this spec');
+  return new Map(blocks.map(osvBlock));
+}
+
+// The keys pnpm 12.21.0 turns into audit ignores (`pnpm config list --json` shows both as `audit.ignore`; `audit.ignore`
+// wins when both are set). Strict, so an unknown or misspelt sub-key fails rather than being dropped.
 const Workspace = z.object({
-  auditConfig: z.object({ ignoreGhsas: z.array(z.string()).nullish() }).nullish(),
+  auditConfig: z.strictObject({ ignoreGhsas: z.array(z.string()).nullish() }).nullish(),
+  audit: z.strictObject({ ignore: z.array(z.string()).nullish(), level: z.string().optional() }).nullish(),
 }).nullish();
 
+/** True when a YAML merge key (`<<`) appears anywhere; pnpm resolves merges, so they are refused rather than resolved here. */
+function hasMergeKey(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(hasMergeKey);
+  if (typeof value !== 'object' || value === null) return false;
+  return Object.entries(value).some(([key, inner]) => key === '<<' || hasMergeKey(inner));
+}
+
 /**
- * GHSA ids listed under auditConfig.ignoreGhsas in pnpm-workspace.yaml, read as YAML so a flow-style list
- * (`ignoreGhsas: [GHSA-...]`) or another key between the two counts too (#777).
+ * Advisory ids pnpm audit ignores, from pnpm-workspace.yaml: `auditConfig.ignoreGhsas` and pnpm 12's `audit.ignore`. Read
+ * as one YAML document (js-yaml throws on several), so a flow-style list, another key in between, an anchor or an alias
+ * counts too; a merge key, an unknown sub-key or a value that is not a list of ids throws (#777).
  */
-function pnpmIgnoredGhsas(text: string): string[] {
+function pnpmIgnoredIds(text: string): string[] {
   // js-yaml refuses a file with no document at all; such a file holds no exceptions.
   if (!/^[ \t]*[^#\s]/m.test(text)) return [];
-  return Workspace.parse(load(text))?.auditConfig?.ignoreGhsas ?? [];
+  const parsed = load(text);
+  if (hasMergeKey(parsed)) throw new Error('pnpm-workspace.yaml: YAML merge keys (<<) are not read by this spec; write the keys out');
+  const workspace = Workspace.parse(parsed);
+  return [...(workspace?.auditConfig?.ignoreGhsas ?? []), ...(workspace?.audit?.ignore ?? [])];
 }
 
 /** .trivyignore entries as id and the raw `exp:` field (undefined when missing). */
@@ -68,7 +98,7 @@ function trivyDateProblems(trivy: string, osv: string): string[] {
 describe('the exception files', () => {
   it('lists every pnpm audit exception in osv-scanner.toml with an expiry', () => {
     const osv = osvExceptions(readFileSync('osv-scanner.toml', 'utf8'));
-    for (const id of pnpmIgnoredGhsas(readFileSync('pnpm-workspace.yaml', 'utf8'))) {
+    for (const id of pnpmIgnoredIds(readFileSync('pnpm-workspace.yaml', 'utf8'))) {
       expect(osv.has(id), `${id} is ignored by pnpm audit but has no dated osv-scanner entry`).toBe(true);
     }
   });
@@ -106,22 +136,46 @@ describe('the parsers catch their mistakes', () => {
   const osv = (id: string, until: string, reason: string): string =>
     `# header\n[[IgnoredVulns]]\nid = "${id}"\nignoreUntil = ${until}\nreason = "${reason}"\n`;
 
-  it('reads pnpm audit ignores in block and flow style, past other keys, and none when absent (#777)', () => {
-    expect(pnpmIgnoredGhsas('auditConfig:\n  ignoreGhsas:\n    - GHSA-aaaa-bbbb-cccc\n')).toEqual(['GHSA-aaaa-bbbb-cccc']);
-    expect(pnpmIgnoredGhsas('packages: []\nauditConfig:\n  ignoreGhsas: [GHSA-aaaa-bbbb-cccc, GHSA-dddd-eeee-ffff]\n'))
+  it('reads pnpm audit ignores in block and flow style, past other keys, through an alias, and none when absent (#777)', () => {
+    expect(pnpmIgnoredIds('auditConfig:\n  ignoreGhsas:\n    - GHSA-aaaa-bbbb-cccc\n')).toEqual(['GHSA-aaaa-bbbb-cccc']);
+    expect(pnpmIgnoredIds('packages: []\nauditConfig:\n  ignoreGhsas: [GHSA-aaaa-bbbb-cccc, GHSA-dddd-eeee-ffff]\n'))
       .toEqual(['GHSA-aaaa-bbbb-cccc', 'GHSA-dddd-eeee-ffff']);
-    expect(pnpmIgnoredGhsas('auditConfig:\n  ignoreCves: []\n  ignoreGhsas:\n    - GHSA-aaaa-bbbb-cccc\n')).toEqual(['GHSA-aaaa-bbbb-cccc']);
-    expect(pnpmIgnoredGhsas('# only comments\n')).toEqual([]);
-    expect(pnpmIgnoredGhsas('overrides:\n  a: 1\n')).toEqual([]);
+    expect(pnpmIgnoredIds('x: &ids [GHSA-aaaa-bbbb-cccc]\nauditConfig:\n  ignoreGhsas: *ids\n')).toEqual(['GHSA-aaaa-bbbb-cccc']);
+    expect(pnpmIgnoredIds('# only comments\n')).toEqual([]);
+    expect(pnpmIgnoredIds('overrides:\n  a: 1\n')).toEqual([]);
   });
 
-  it('refuses an ignoreGhsas that is not a list of ids rather than reading it as empty', () => {
-    expect(() => pnpmIgnoredGhsas('auditConfig:\n  ignoreGhsas: GHSA-aaaa-bbbb-cccc\n')).toThrow();
+  it('reads pnpm 12\'s own audit.ignore as well as auditConfig.ignoreGhsas (#781 B1)', () => {
+    expect(pnpmIgnoredIds('audit:\n  ignore: [GHSA-aaaa-bbbb-cccc, CVE-2026-1]\n')).toEqual(['GHSA-aaaa-bbbb-cccc', 'CVE-2026-1']);
+    expect(pnpmIgnoredIds('auditConfig:\n  ignoreGhsas: [GHSA-aaaa-bbbb-cccc]\naudit:\n  level: high\n  ignore: [GHSA-dddd-eeee-ffff]\n'))
+      .toEqual(['GHSA-aaaa-bbbb-cccc', 'GHSA-dddd-eeee-ffff']);
+  });
+
+  it('refuses YAML merge keys anywhere, unknown audit sub-keys, several documents and non-list values (#781)', () => {
+    expect(() => pnpmIgnoredIds('auditConfig:\n  <<: {ignoreGhsas: [GHSA-aaaa-bbbb-cccc]}\n')).toThrow(/merge keys/);
+    expect(() => pnpmIgnoredIds('<<: {auditConfig: {ignoreGhsas: [GHSA-aaaa-bbbb-cccc]}}\n')).toThrow(/merge keys/);
+    expect(() => pnpmIgnoredIds('base: &b {ignore: [GHSA-aaaa-bbbb-cccc]}\naudit:\n  <<: *b\n')).toThrow(/merge keys/);
+    expect(() => pnpmIgnoredIds('auditConfig:\n  ignoreCves: [CVE-2026-1]\n')).toThrow();
+    expect(() => pnpmIgnoredIds('audit:\n  ignoreGhsas: [GHSA-aaaa-bbbb-cccc]\n')).toThrow();
+    expect(() => pnpmIgnoredIds('packages: []\n---\naudit:\n  ignore: [GHSA-aaaa-bbbb-cccc]\n')).toThrow();
+    expect(() => pnpmIgnoredIds('auditConfig:\n  ignoreGhsas: []\nauditConfig:\n  ignoreGhsas: [GHSA-aaaa-bbbb-cccc]\n')).toThrow();
+    expect(() => pnpmIgnoredIds('auditConfig:\n  ignoreGhsas: GHSA-aaaa-bbbb-cccc\n')).toThrow();
   });
 
   it('reads osv ids, dates and reasons', () => {
-    const found = osvExceptions(osv('GHSA-aaaa-bbbb-cccc', '2027-01-16T00:00:00Z', 'trivy: CVE-2026-1'));
+    const found = osvExceptions(`${osv('GHSA-aaaa-bbbb-cccc', '2027-01-16T00:00:00Z', 'trivy: CVE-2026-1')}  # trailing comment\n`);
     expect([...found]).toEqual([['GHSA-aaaa-bbbb-cccc', { until: Date.parse('2027-01-16T00:00:00Z'), reason: 'trivy: CVE-2026-1' }]]);
+  });
+
+  it('refuses an osv line it cannot read rather than losing the reason or the date (#781 N2)', () => {
+    const block = (line: string): string => `[[IgnoredVulns]]\nid = "GHSA-aaaa-bbbb-cccc"\nignoreUntil = 2027-01-16T00:00:00Z\n${line}\n`;
+    for (const line of ['reason = """\nCVE-2026-112366\n"""', "reason = 'CVE-2026-112366'", 'reason = "a \\"q\\" CVE-2026-112366"',
+      '"reason" = "CVE-2026-112366"', 'effectiveUntil = 2027-01-16T00:00:00Z', 'reason = "a"\nreason = "b"']) {
+      expect(() => osvExceptions(block(line)), line).toThrow(/not read|twice/);
+    }
+    expect(() => osvExceptions('[[IgnoredVulns]]\nignoreUntil = 2027-01-16T00:00:00Z\n')).toThrow(/names an id/);
+    expect(() => osvExceptions('[[IgnoredVulns]]\nid = "CVE-2026-1"\n')).toThrow(/ignoreUntil/);
+    expect(() => osvExceptions('[PackageOverrides]\nname = "x"\n')).toThrow(/before the first/);
   });
 
   it('pairs a trivy entry with its osv entry by id or by the osv reason, and finds a different date (#777)', () => {
@@ -132,6 +186,10 @@ describe('the parsers catch their mistakes', () => {
     expect(trivyDateProblems('CVE-2026-1 exp:2027-02-16\n', osv('CVE-2026-1', '2027-01-16T00:00:00Z', 'x')))
       .toEqual(['CVE-2026-1 in .trivyignore expires 2027-02-16, but osv CVE-2026-1 expires 2027-01-16']);
     expect(trivyDateProblems('CVE-2026-11 exp:2027-02-16\n', named), 'a prefix of a named id is not that id').toEqual([]);
+    for (const reason of ['trivy (CVE-2026-112366)', 'trivy lists CVE-2026-112366; still', 'CVE-2026-112366,x', 'ids:CVE-2026-112366.']) {
+      expect(trivyDateProblems('CVE-2026-112366 exp:2027-02-16\n', osv('GHSA-aaaa-bbbb-cccc', '2027-01-16T00:00:00Z', reason)), reason)
+        .toHaveLength(1);
+    }
     expect(trivyDateProblems('CVE-2026-1\n', osv('CVE-2026-1', '2027-01-16T00:00:00Z', 'x')))
       .toEqual(['CVE-2026-1 in .trivyignore expires invalid, but osv CVE-2026-1 expires 2027-01-16']);
   });
