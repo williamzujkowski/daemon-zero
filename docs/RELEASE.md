@@ -19,8 +19,9 @@ The static web export is `dist/`; serve its files from an HTTPS host. There is n
 backend or runtime API configuration. Keep the origin stable to retain browser
 saves. `tests/production-export.spec.ts` freshly exports web and native JavaScript
 and rejects the development hook/drawer markers in every chunk. It also checks that every
-id of the Earned Access pack ships in the web, android and ios exports, and that no chunk
-names the retired preview overlay's sentinel.
+id of the Earned Access pack ships in the web, android and ios exports, that no chunk
+names the retired preview overlay's sentinel, and that no platform carries `package.json`
+(its scripts, dependency pins or `packageManager` pin; `tests/manifest-strings.ts`, #787).
 
 ### One content composition
 
@@ -302,10 +303,13 @@ For each release, following "Native version codes (#753)":
 3. Open the record PR at once: append the release to `release-versions.json` (tag, `version`, code, build number,
    commit, `schemaVersion`) and bump `android.versionCode` and `ios.buildNumber` to the next code. A tester APK
    handed out without a release gets a `burned` entry in the same way.
-A version bump changes `package.json`, `app.json` (`expo.version`) and `src/ui/appVersion.ts` together.
+A version bump changes `package.json`, `app.json` (`expo.version`) and `src/ui/appVersion.ts` together;
+the native `versionCode` and `buildNumber` in `app.json` are separate: they follow "Native version codes (#753)"
+above, not the version bump.
 The Help page reads the constant, not `package.json`, so the web bundle does not carry the manifest's
 scripts and toolchain pins (#784). `tests/release-config.spec.ts` and `tests/no-package-json-in-app.spec.ts`
-fail when the three disagree or when app code imports `package.json`.
+fail when the three disagree or when app code imports `package.json`; the production export spec above is the
+backstop for an import spelled in a way the source scan misses.
 Test-only signing must be called out in the title/notes and published as a
 prerelease. Production signing/store distribution is a later maintainer task.
 Do not publish keystores, credential JSON, passwords or review save databases.

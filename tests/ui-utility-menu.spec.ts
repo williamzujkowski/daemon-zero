@@ -48,7 +48,8 @@ describe('utility menu routes', () => {
     expect(view.find('menu-help-page')).not.toBeNull();
     expect(view.find('menu-help-page')?.textContent).not.toMatch(/suspicion|AEGIS|transcendence/i);
     // The about line is unchanged by moving the version out of package.json (#784).
-    expect(view.find('menu-help-page')?.textContent).toContain(`DAEMON // 0 · ${pkg.version}`);
+    // Pinned whole, as the page's first line, so trailing text after the version fails too (#787).
+    expect(view.find('menu-help-page')?.firstElementChild.textContent).toBe(`DAEMON // 0 · ${pkg.version}`);
     view.click('menu-back');
     expect(view.find('menu-root')).not.toBeNull();
     view.click('menu-close');
