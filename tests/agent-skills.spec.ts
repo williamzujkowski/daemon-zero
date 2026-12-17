@@ -129,6 +129,30 @@ function sectionProblems(from: string, text: string, read: (path: string) => str
   });
 }
 
+/**
+ * The known-flake table of ci-triage section 2 as signature and "Re-run candidate" cell, or a message if the section,
+ * table or column is missing. AGENTS.md allows an empty `ci: re-run` commit only for a row marked as a candidate (#774).
+ */
+function rerunRows(triage: string): { signature: string; candidate: string }[] | string {
+  const section = /^## 2\.[^\n]*\n([\s\S]*?)(?=^## )/m.exec(lf(triage))?.[1];
+  if (section === undefined) return 'no section 2';
+  const rows = section.split('\n').filter((line) => line.startsWith('|')).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  const column = rows[0]?.indexOf('Re-run candidate') ?? -1;
+  if (column < 0) return 'no "Re-run candidate" column';
+  return rows.slice(2).map((cells) => ({ signature: cells[0] ?? '', candidate: cells[column] ?? '' }));
+}
+
+/** Rows not marked **Yes** or **No**, and the rows the maintainer's decision names that are not marked **No**. */
+function rerunProblems(triage: string): string[] {
+  const rows = rerunRows(triage);
+  if (typeof rows === 'string') return [rows];
+  if (rows.length === 0) return ['no rows'];
+  const unmarked = rows.filter((row) => !/^\*\*(?:Yes|No)\*\*/.test(row.candidate)).map((row) => `unmarked: ${row.signature}`);
+  const mustNot = rows.filter((row) => /packages\.microsoft\.com|15-minute job limit/.test(row.signature) && !row.candidate.startsWith('**No**'))
+    .map((row) => `must not be a candidate: ${row.signature}`);
+  return [...unmarked, ...mustNot];
+}
+
 // Every path read below is a skill directory listed from the repository or a path a tracked markdown file names.
 /* eslint-disable security/detect-non-literal-fs-filename */
 /** Make targets named in code (inline spans and fenced blocks, shell comments dropped): each word after `make` until one that is not a target. */
@@ -196,6 +220,11 @@ describe('agent skills', () => {
     expect(lf(readFileSync('AGENTS.md', 'utf8')).match(/^.*current practice.*$/gim) ?? []).toEqual([]);
   });
 
+  it('ci-triage marks every known flake as a re-run candidate or not, and AGENTS.md limits re-runs to candidates', () => {
+    expect(rerunProblems(readFileSync('.claude/skills/ci-triage/SKILL.md', 'utf8'))).toEqual([]);
+    expect(readFileSync('AGENTS.md', 'utf8').replace(/\s+/g, ' ')).toContain('known flake signature that is marked as a re-run candidate');
+  });
+
   it('GEMINI.md imports AGENTS.md, as CLAUDE.md does, so every harness reads the same rules', () => {
     expect(lf(readFileSync('GEMINI.md', 'utf8'))).toMatch(/^@\.\/AGENTS\.md$/m);
     expect(lf(readFileSync('CLAUDE.md', 'utf8'))).toMatch(/^@AGENTS\.md$/m);
@@ -259,6 +288,16 @@ describe('the checks catch their mistakes', () => {
       + '```bash\ncat src/nowhere.ts\n```\n';
     expect(namedPaths('docs/AGENT-WORKFLOW.md', text)).toEqual(['tests/x.spec.ts', 'AGENTS.md']);
     expect(namedPaths('AGENTS.md', 'See `docs/x.md`.\r\n```\r\ncat src/nowhere.ts\r\n```\r\n')).toEqual(['docs/x.md']);
+  });
+
+  it('finds an unmarked flake row, a named row marked Yes, and a missing column', () => {
+    const table = (rows: string): string => `## 2. Match\n\n| Signature | Cause | Re-run candidate | Handling |\n|---|---|---|---|\n${rows}\n## 3. Next\n`;
+    expect(rerunProblems(table('| a | b | **Yes**, after x | c |\n| `packages.microsoft.com` 403 | b | **No** | c |'))).toEqual([]);
+    expect(rerunProblems(table('| a | b | maybe | c |'))).toEqual(['unmarked: a']);
+    expect(rerunProblems(table('| Unit shard cancelled at the 15-minute job limit | b | **Yes** | c |')))
+      .toEqual(['must not be a candidate: Unit shard cancelled at the 15-minute job limit']);
+    expect(rerunProblems('## 2. Match\n| Signature | Cause | Handling |\n|---|---|---|\n| a | b | c |\n## 3.\n')).toEqual(['no "Re-run candidate" column']);
+    expect(rerunProblems('## 1. Only\n')).toEqual(['no section 2']);
   });
 
   it('reads section citations in every written form, across a line break, and not in fenced blocks', () => {
