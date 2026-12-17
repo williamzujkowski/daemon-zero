@@ -36,12 +36,7 @@ overrides:
   terser@>=5 <5.51.3: 5.51.3
   node-forge@>=1 <1.4.4: 1.4.4
 
-# Dated, maintainer-approved audit exceptions (2026-11-17). Each id here is also in
-# osv-scanner.toml with the same expiry; tests/security-exceptions.spec.ts fails once the
-# expiry passes, so an exception cannot outlive its review.
-# GHSA-fc5q-39xc-vjpf: picomatch ReDoS; build/test tooling only. Withdrawn by GitHub on 2026-11-18
-# as not a security issue. Renewed by the maintainer on 2026-12-16 (#770) to 2027-01-16 as a holding
-# action; remove with the osv and trivy entries once trivy is checked clean without them.
-auditConfig:
-  ignoreGhsas:
-    - GHSA-fc5q-39xc-vjpf
+# pnpm audit exceptions, if any, go under `auditConfig.ignoreGhsas`. Each must be dated and
+# maintainer-approved, with a matching osv-scanner.toml entry carrying the expiry
+# (tests/security-exceptions.spec.ts). There are none at present; the picomatch entry
+# (GHSA-fc5q-39xc-vjpf) was removed in #775 (#773).

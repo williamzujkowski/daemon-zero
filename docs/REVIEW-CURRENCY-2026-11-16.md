@@ -269,6 +269,38 @@ install prints no deprecation warning and asks to run no new build script.
   Next step: confirm `make security` (trivy included) passes without the three entries, then
   remove them; revisit by 2027-01-16 at the latest. The withdrawal was found by the #771 reviews
   (7778652100, 7778868343).
+- **E1 removal, 2026-12-17 (#773, #775; maintainer-approved).** The maintainer approved removing
+  the exception (#773 comment 7793522269). #775 removes the GHSA-fc5q-39xc-vjpf entry from
+  `osv-scanner.toml` and from `pnpm-workspace.yaml` `auditConfig.ignoreGhsas`, and the
+  CVE-2026-112366 entry from `.trivyignore`. `osv-scanner.toml` and `.trivyignore` stay as
+  header-only files because `tests/security-exceptions.spec.ts` reads both; with no entries its
+  four checks hold trivially. The `auditConfig` block is dropped, and the spec reads its absence
+  as an empty list. Evidence: with no exception, hosted `make security` on #775 (run 49928056827;
+  #775 comment 7788955761) passed — pnpm audit and osv-scanner clean, trivy 0.76.2 with a fresh
+  database reported 0. A review re-ran trivy 0.76.2 (checksum from `mise.lock`, database updated
+  2026-12-17 01:08 UTC) on the lockfile: 0 vulnerabilities with and without `--include-dev-deps`,
+  with picomatch 2.3.2 and 4.0.7 present as non-dev packages, and a positive control (picomatch
+  2.3.0) reported its known CVEs (#775 comment 7793572556). So trivy's database no longer matches
+  CVE-2026-112366. If a scanner reports it again, CI fails and a new dated exception needs the
+  maintainer's approval with current facts. Corrections from the #771 reviews (7778652100,
+  7778868343, 7788193409, 7788373819), kept here because the removed comments carried them:
+  - The removed comments still stated the 2026-11-17 premise in the present tense ("every
+    version up to 4.0.7 ... is affected", "no patched release"). After the 2026-11-18
+    withdrawal, GitHub no longer treats picomatch as vulnerable, so neither statement held.
+  - The dependency path was incomplete. picomatch 2.3.2 arrives through `jest-util` <-
+    `jest-worker` <- `metro`, `metro-file-map` and `@expo/metro-file-map`. picomatch 4.0.7 arrives
+    directly from `@expo/cli`, `@expo/metro-config`, `vite` and `vitest`, and through
+    `tinyglobby` (with `fdir`) from those and from `@expo/config-plugins`, `@react-native/codegen`,
+    `@typescript-eslint/typescript-estree` and `react-native` (`pnpm-lock.yaml` at `71cee20b`).
+    All of these do file globbing for build, bundling, codegen, lint or test. Whether the web
+    export bundles picomatch was not checked.
+  - The pnpm audit ignore was inert as well as the osv one. `pnpm audit` uses GitHub's advisory
+    data, where the GHSA is withdrawn, so it should no longer report it. The hosted run on the
+    branch confirms or refutes this.
+  - Still open for the next exception, unchanged here: osv-scanner 2.7.1 warns that `ignoreUntil`
+    is deprecated in favour of `effectiveUntil` (the spec parses `ignoreUntil`). The spec also does
+    not check that a `.trivyignore` `exp:` date matches its osv-scanner date. Either change
+    tightens or alters a security gate, so it belongs in its own reviewed PR.
 
 ## Holds
 
