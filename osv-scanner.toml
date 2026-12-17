@@ -1,5 +1,9 @@
 # osv-scanner configuration. Every entry here is a dated, maintainer-approved exception;
 # `ignoreUntil` makes the scan fail again on that date so the exception cannot go stale.
-# tests/security-exceptions.spec.ts reads this file and checks that each entry pairs with the
-# pnpm audit and trivy lists. There are no exceptions at present; the picomatch entry
-# (GHSA-fc5q-39xc-vjpf) was removed in #775 (#773) (docs/REVIEW-CURRENCY-2026-11-16.md, E1).
+# tests/security-exceptions.spec.ts reads this file: every pnpm audit ignore in pnpm-workspace.yaml
+# (`auditConfig.ignoreGhsas` or `audit.ignore`) needs an entry here, and a .trivyignore entry for
+# the same flaw (the same id, or an id this entry's `reason` names) must expire on the same day.
+# Each entry holds only `id`, `ignoreUntil` and a one-line `reason = "..."` without escapes; the
+# spec fails on any other line. There are no exceptions at present; the
+# picomatch entry (GHSA-fc5q-39xc-vjpf) was removed in #775 (#773)
+# (docs/REVIEW-CURRENCY-2026-11-16.md, E1).
