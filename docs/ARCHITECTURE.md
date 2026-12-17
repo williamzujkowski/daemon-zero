@@ -645,8 +645,9 @@ freeze in force holds never crosses a wipe, and `previewWipe` reports it as `fro
   base, the wallet above `offshoreCapitalRetention`; no hardware floor of its own; the card states its figure. Integrity
   16 (#679, `checkDeadDropFloor`): every `ENABLES_DEAD_DROP` node sets `knowledgeRetentionRatio` above
   `baseRetentionRatio`, so in play the dead-drop flag implies the floor. A loaded save keeps it too (#723):
-  `reconcile` restores `retentionRatio` to at least every owned node's `knowledgeRetentionRatio`, after `withAncestors`
-  (`reconcileRetentionFloor`, `saveInsurance.ts`). It only raises the floor, so a floor whose source was burned holds.
+  `reconcile` restores `retentionRatio` to at least `balance.baseRetentionRatio` and every owned node's
+  `knowledgeRetentionRatio`, after `withAncestors` (`reconcileRetentionFloor`, `saveInsurance.ts`; the base since #796,
+  as every instance boots there). It only raises the floor, so a floor whose source was burned holds.
 - **Saves (v23).** `cachedLevels`, `legacy.voluntaryWipes`, `RunKept.levels` and `RunKept.trust`. `MIGRATIONS[22]`
   writes an empty stash, counts the planned wipes among the recorded runs (a floor) and gives every recorded
   carry-over 0 levels and no standing, which is what those wipes did.
