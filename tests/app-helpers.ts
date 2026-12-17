@@ -44,7 +44,19 @@ export function asyncStorage() {
 
 export type TestStorage = ReturnType<typeof memoryStorage> | ReturnType<typeof asyncStorage>;
 
-export function runtimeHarness<S extends TestStorage = ReturnType<typeof memoryStorage>>(active = true, storage: S = memoryStorage() as S) {
+/** A stand-in for the web `storage` event binding (#745): `fire()` is another document changing the save slot. */
+export function fakeSaveChanges() {
+  const listeners = new Set<() => void>();
+  const unsubscribe = vi.fn();
+  const subscribe = vi.fn((listener: () => void) => {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); unsubscribe(); };
+  });
+  return { subscribe, unsubscribe, listeners, fire() { for (const listener of [...listeners]) listener(); } };
+}
+
+export function runtimeHarness<S extends TestStorage = ReturnType<typeof memoryStorage>>(active = true, storage: S = memoryStorage() as S,
+  saveChanges?: (listener: () => void) => () => void) {
   let foreground = active;
   let changed: (next: boolean) => void = () => undefined;
   const unsubscribe = vi.fn();
@@ -54,7 +66,7 @@ export function runtimeHarness<S extends TestStorage = ReturnType<typeof memoryS
   };
   const game = createGameStore();
   const persistence = createPersistence(storage);
-  const runtime = new GameRuntime(game, persistence, lifecycle, systemClock);
+  const runtime = new GameRuntime(game, persistence, lifecycle, systemClock, saveChanges);
   return {
     storage, game, persistence, runtime, lifecycle, unsubscribe,
     activity(next: boolean) { foreground = next; changed(next); },

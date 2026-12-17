@@ -36,8 +36,9 @@ class StartupBoundary extends Component<PropsWithChildren, { failed: boolean }> 
 function CommittedTerminal({ children }: PropsWithChildren) {
   const loaded = useGameValue(selectReady);
   useEffect(() => { if (loaded && browser.document !== undefined) forgetUpdateAttempt(); }, [loaded]);
-  // A save from a newer build commits its blocking screen instead of the terminal, and hands off the same way (#736).
-  const ready = useGameValue((state) => state.ready || state.newerSave !== null);
+  // A save from a newer build (#736), or a copy that stopped for another copy's save (#745), commits its blocking
+  // screen instead of the terminal, and hands off the same way.
+  const ready = useGameValue((state) => state.ready || state.newerSave !== null || state.saveYielded);
   useEffect(() => {
     if (!ready || browser.document === undefined) return;
     // Let React finish handling descendant commit failures. An abandoned

@@ -45,6 +45,7 @@ import { isNarrowChrome, isVeryNarrowChrome, layoutFor, CORE_COLUMN_MIN_WIDTH, S
 import { installFocusRing } from './focusRing';
 import { createTouchGestures, type GestureDocument } from '../app/musicGesture';
 import NewerSaveScreen from './NewerSaveScreen';
+import SaveYieldedScreen from './SaveYieldedScreen';
 
 import { UtilityFocusProvider } from './UtilityFocus';
 import { loadKey, markLoaded } from './arrival';
@@ -85,8 +86,10 @@ function gestureDocument(): GestureDocument | undefined {
 export default function TerminalScreen() {
   useGameLoop();
   // A save from a newer build blocks the game (#736): no terminal, no soundtrack, no voice, until it is resolved.
-  const held = useGameValue((state) => state.newerSave !== null);
-  return held ? <NewerSaveScreen /> : <PlayingTerminal />;
+  // Another copy saved over this one's slot (#745): this copy stops. A held copy ignores that, so the order is fixed.
+  const screen = useGameValue((state) => state.newerSave !== null ? 'held' : state.saveYielded ? 'yielded' : 'playing');
+  if (screen === 'held') return <NewerSaveScreen />;
+  return screen === 'yielded' ? <SaveYieldedScreen /> : <PlayingTerminal />;
 }
 
 function PlayingTerminal() {
