@@ -258,6 +258,10 @@ Merge only the exact reviewed head after CI passes (`.claude/skills/merge-pr/SKI
 the APK/AAB, static web archive, `SHA256SUMS.txt` and `sbom.cdx.json` to a GitHub
 release. v0.2.0-rc.1 uses app/package version 0.2.0-rc.1, Android versionCode 2
 and iOS buildNumber 2 (no iOS native qualification claimed).
+A version bump changes `package.json`, `app.json` (`expo.version`) and `src/ui/appVersion.ts` together.
+The Help page reads the constant, not `package.json`, so the web bundle does not carry the manifest's
+scripts and toolchain pins (#784). `tests/release-config.spec.ts` and `tests/no-package-json-in-app.spec.ts`
+fail when the three disagree or when app code imports `package.json`.
 Test-only signing must be called out in the title/notes and published as a
 prerelease. Production signing/store distribution is a later maintainer task.
 Do not publish keystores, credential JSON, passwords or review save databases.
