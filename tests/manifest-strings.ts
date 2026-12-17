@@ -24,9 +24,17 @@ function pair(key: string, value: string): RegExp {
 const entries = (record: Readonly<Record<string, string>>, kind: string) =>
   Object.entries(record).map(([key, value]): ManifestMarker => ({ label: `${kind} ${key}: ${value}`, pattern: pair(key, value) }));
 
-/** Every script, every dependency and dev dependency at its pinned version, and the packageManager pin. */
+/** Each `tsx scripts/<file>.ts` command on its own (#801): no library carries this repository's script paths, and the
+ *  bare text survives a bundle that spells the manifest as an escaped `JSON.parse("…")` string, where no pair matches. */
+const scriptCommands = (): ManifestMarker[] =>
+  [...new Set(Object.values(pkg.scripts).flatMap((value) => value.match(/\btsx scripts\/[\w.-]+\.ts\b/g) ?? []))]
+    .map((command) => ({ label: `script command ${command}`, pattern: new RegExp(`(?<![\\w.-])${escape(command)}(?![\\w.-])`) }));
+
+/** Every script, every dependency and dev dependency at its pinned version, the packageManager pin, and each script
+ *  command that names a file under scripts/. */
 export const MANIFEST_MARKERS: readonly ManifestMarker[] = [
   ...entries(pkg.scripts, 'script'),
+  ...scriptCommands(),
   ...entries(pkg.dependencies, 'dependency'),
   ...entries(pkg.devDependencies, 'devDependency'),
   { label: `packageManager: ${pkg.packageManager}`, pattern: pair('packageManager', pkg.packageManager) },

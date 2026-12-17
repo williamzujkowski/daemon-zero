@@ -21,7 +21,8 @@ saves. `tests/production-export.spec.ts` freshly exports web and native JavaScri
 and rejects the development hook/drawer markers in every chunk. It also checks that every
 id of the Earned Access pack ships in the web, android and ios exports, that no chunk
 names the retired preview overlay's sentinel, and that no platform carries `package.json`
-(its scripts, dependency pins or `packageManager` pin; `tests/manifest-strings.ts`, #787).
+(its scripts, dependency pins or `packageManager` pin as key-value pairs, and each `tsx scripts/…` command on
+its own, which still shows if a bundler inlines the manifest as an escaped string; `tests/manifest-strings.ts`, #787, #801).
 
 ### One content composition
 
@@ -310,6 +311,8 @@ The Help page reads the constant, not `package.json`, so the web bundle does not
 scripts and toolchain pins (#784). `tests/release-config.spec.ts` and `tests/no-package-json-in-app.spec.ts`
 fail when the three disagree or when app code imports `package.json`; the production export spec above is the
 backstop for an import spelled in a way the source scan misses.
+That backstop reads the JavaScript of `expo export --no-bytecode`; the Hermes `.hbc` bundle that ships in the
+APK/AAB is never scanned, so the manual Hermes bundle inspection in the Android release steps above stays.
 Test-only signing must be called out in the title/notes and published as a
 prerelease. Production signing/store distribution is a later maintainer task.
 Do not publish keystores, credential JSON, passwords or review save databases.
