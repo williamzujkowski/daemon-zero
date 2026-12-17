@@ -51,6 +51,13 @@ scoped to the iteration so they cannot survive a live wipe.
     writes only when it holds `lastKnown`, nothing, or one of this copy's own writes that failed after reaching an
     asynchronous adapter since the last success (such a write may have landed; N9). The job advances
     `lastKnown` itself before it settles, so a write queued behind another compares against that write's text.
+  - Only the `ATTEMPT_LIMIT` (8) most recent unconfirmed attempts are kept, so repeated native failures hold at
+    most 8 saves in memory (#786 N1). A read that finds one of them in the slot makes it `lastKnown`, so the cap
+    drops only attempts no later read has seen. A settled write has either landed or not, so such an attempt
+    cannot appear later; a run of failures after one that landed therefore never stops the copy.
+  - A synchronous write that throws is assumed to have written nothing (`localStorage.setItem` throws before it
+    changes the value). A synchronous adapter that lands a write and then throws would make the copy stop itself
+    (probe P9, #783 review), so a new synchronous adapter must be checked against that first.
   - Anything else stops the copy: `yielded` is set for the life of the page, the `onYield` listeners run once,
     and the write is refused with `SaveYieldedError`. The runtime then cancels its timer, writes nothing on any
     path and calls the store's `yieldSave()` (`saveYielded: true`, `ready: false`; never saved). `TerminalScreen`
