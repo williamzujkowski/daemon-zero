@@ -1,7 +1,4 @@
-# Dated, maintainer-approved exceptions (2026-11-17). Each entry expires (`exp:`), after which
-# trivy reports it again; tests/security-exceptions.spec.ts also fails past the date.
-# picomatch ReDoS (GHSA-fc5q-39xc-vjpf): no patched release; build/test tooling only.
-# The GHSA was withdrawn on 2026-11-18 as not a security issue; CVE-2026-112366 is still listed.
-# Renewed by the maintainer on 2026-12-16 (#770) as a holding action; remove once trivy is checked
-# clean without it; revisit by 2027-01-16.
-CVE-2026-112366 exp:2027-01-16
+# Dated, maintainer-approved exceptions. Each entry expires (`exp:`), after which trivy reports
+# it again; tests/security-exceptions.spec.ts also fails past the date.
+# There are no exceptions at present; the picomatch entry (CVE-2026-112366) was removed in #775 (#773)
+# (docs/REVIEW-CURRENCY-2026-11-16.md, E1).
