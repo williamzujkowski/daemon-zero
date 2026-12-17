@@ -30,19 +30,21 @@ grep -n -E 'FAIL|Error|✗|failed|Timed out|BUILD FAILED' /tmp/<you>-job-<job>.l
 
 ## 2. Match a known signature
 
-Only these are known flakes. Confirm the signature in the log, not by the job name. Record
+Only these are known flakes. Confirm the signature in the log, not by the job name. Only a
+row marked **Yes** in "Re-run candidate" may get an empty `ci: re-run` commit (section 3);
+a **No** row is handled as its last column says. Record
 every occurrence (run id, job id, head SHA, the matching lines) on its tracking issue, so a
 real regression cannot hide behind repeated re-runs. A flake with no open tracking issue
 gets one before it is re-run.
 
-| Signature in the log | Cause | Handling |
-|---|---|---|
-| `apt-get update` 403 / failure from `packages.microsoft.com` before Playwright installs | runner's third-party apt source (#744) | Should no longer happen: `scripts/apt-drop-third-party-ci.sh` drops it in every job that installs. If it does, the guard missed a source: that is a bug, file it with the log. |
-| `playwright install --with-deps` apt download stalls, retried by `scripts/retry-with-timeout.sh` | slow apt mirror (#669) | Already retried once. A failure after the retry is an empty re-run candidate. |
-| `signal-*.audio.ts` / `signal-transitions.audio.ts` ramp or fade length below its floor (`renderMs` below `FADE_OUT_MS - 4*RAMP_STEP_MS`, duck too short) | audio render starvation on a loaded runner, the #244 class (TESTING.md, "Clocks") | Empty re-run candidate if it is the only failure and the PR touched no audio code. #244 is closed and no open issue tracks recurrences yet (one was seen on #751, job 49757611262): open one, or ask the orchestrator to, before the first re-run, and record each occurrence there. |
-| Android: `Could not resolve plugin artifact 'org.gradle.toolchains.foojay-resolver-convention...'`, or `Could not resolve org.gradle.toolchains:foojay-resolver` with an innermost `Received status code 429`/5xx | Maven Central / plugin-portal rate limit behind Gradle's "not found" text (#749) | The lane already probes (`plugin_portal_probe_0=...`) and retries once (`native_build_retry=plugin-portal`). Read the probe lines. A failure after the retry is an empty re-run candidate. |
-| Android journey: a "System UI isn't responding" / "Process system isn't responding" dialog naming a process other than `com.daemonzero.app`, journey timed out at BOOT SEQUENCE, no `am_crash`/`am_anr` for the app | emulator system ANR (#737) | The journey answers Wait up to three times (`system_anrs` in `journey.json`). If it still failed, empty re-run candidate. An ANR or crash **of the app** is a real failure. |
-| Unit shard cancelled at the 15-minute job limit | a shard on a slow runner (#669, #715) | Not a flake to re-run away: check which spec ran long against `tests/shard-measurements.json` and the runtime budget section. |
+| Signature in the log | Cause | Re-run candidate | Handling |
+|---|---|---|---|
+| `apt-get update` 403 / failure from `packages.microsoft.com` before Playwright installs | runner's third-party apt source (#744) | **No** | Should no longer happen: `scripts/apt-drop-third-party-ci.sh` drops it in every job that installs. If it does, the guard missed a source: that is a bug, file it with the log. |
+| `playwright install --with-deps` apt download stalls, retried by `scripts/retry-with-timeout.sh` | slow apt mirror (#669) | **Yes**, after the scripted retry | Already retried once. A failure after the retry is an empty re-run candidate. |
+| `signal-*.audio.ts` / `signal-transitions.audio.ts` ramp or fade length below its floor (`renderMs` below `FADE_OUT_MS - 4*RAMP_STEP_MS`, duck too short) | audio render starvation on a loaded runner, the #244 class (TESTING.md, "Clocks") | **Yes**, if it is the only failure and the PR touched no audio code | Empty re-run candidate if it is the only failure and the PR touched no audio code. #244 is closed and no open issue tracks recurrences yet (one was seen on #751, job 49757611262): open one, or ask the orchestrator to, before the first re-run, and record each occurrence there. |
+| Android: `Could not resolve plugin artifact 'org.gradle.toolchains.foojay-resolver-convention...'`, or `Could not resolve org.gradle.toolchains:foojay-resolver` with an innermost `Received status code 429`/5xx | Maven Central / plugin-portal rate limit behind Gradle's "not found" text (#749) | **Yes**, after the lane's retry | The lane already probes (`plugin_portal_probe_0=...`) and retries once (`native_build_retry=plugin-portal`). Read the probe lines. A failure after the retry is an empty re-run candidate. |
+| Android journey: a "System UI isn't responding" / "Process system isn't responding" dialog naming a process other than `com.daemonzero.app`, journey timed out at BOOT SEQUENCE, no `am_crash`/`am_anr` for the app | emulator system ANR (#737) | **Yes**, after the journey's three Waits; never for an ANR or crash of the app | The journey answers Wait up to three times (`system_anrs` in `journey.json`). If it still failed, empty re-run candidate. An ANR or crash **of the app** is a real failure. |
+| Unit shard cancelled at the 15-minute job limit | a shard on a slow runner (#669, #715) | **No** | Not a flake to re-run away: check which spec ran long against `tests/shard-measurements.json` and the runtime budget section. |
 
 Anything else is a real failure until shown otherwise: reproduce locally with the failing
 spec (`node_modules/.bin/vitest run --coverage.enabled=false <spec>` or
@@ -56,7 +58,8 @@ This is a rule in AGENTS.md ("Git and GitHub workflow"), approved by the maintai
 known flake only, and each use is recorded on that flake's tracking issue. Use it only
 when all of these hold:
 
-- the log matches a known signature above (quote the matching lines);
+- the log matches a known signature above whose "Re-run candidate" is **Yes**, under that
+  row's condition (quote the matching lines);
 - every other job on the head passed;
 - the PR's diff does not touch the failing area (an audio change does not get an audio
   re-run);

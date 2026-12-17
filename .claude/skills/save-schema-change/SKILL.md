@@ -18,15 +18,18 @@ Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to ex
   which in the PR and why the old shape still parses.
 - Adding, retiring, renaming or reordering a shipped exchange id (`tests/fixtures/shipped-exchange-ids.json`):
   the first such change must bump (`tests/exchange-id-ledger.spec.ts`, the deferred fence
-  in `tests/fixtures/exchange-id-fence.json`; DESIGN.md, "Ledger rule (#688)"). Never edit
+  in `tests/fixtures/exchange-id-fence.json`; the Ledger rule (#688) in DESIGN.md, "Open after slice 01"). Never edit
   the fence file. An id that shipped is never reused; prefer a new id to a rename.
 - If the change also alters a reviewed design rule, run `design-change` first.
 
 ## 1. Check the release rules before you start
 
 - **Wait 7 days after the newer-save screen shipped.** The release holding "SAVE FROM A
-  NEWER VERSION" (#746, merged 2026-12-16) must have been on Pages at least 7 days before
+  NEWER VERSION" (#746, merged as `cfc2a8c`) must have been on Pages at least 7 days before
   the first bump after it (#688's deferred bump) lands, so cached pre-fix shells age out.
+  Pages first served it at 2026-12-16T04:46Z (deployment 8589945110), so the wait lapses at
+  2026-12-23T04:46Z; from then on this item no longer applies. Before that, check that no
+  later deploy rolled it back (`make pages-deployment`).
 - **A version that reached Pages and was reverted is burned.** A re-land takes the next
   number, with a migration. Read `git log -p -- src/engine/state.ts` and the issue history
   for burned or reserved numbers before picking yours.
