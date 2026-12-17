@@ -44,8 +44,10 @@ pnpm install --frozen-lockfile       # must pass on the committed lockfile
 - **Audit exceptions are maintainer decisions.** They live in three files that must agree:
   `osv-scanner.toml` (`[[IgnoredVulns]]` with `ignoreUntil`), `.trivyignore` (`exp:`) and
   `pnpm-workspace.yaml` (`auditConfig.ignoreGhsas`); each file's header calls them
-  "dated, maintainer-approved". `tests/security-exceptions.spec.ts` checks that they pair
-  across the scanners and fails once one passes its expiry. Adding, extending or widening
+  "dated, maintainer-approved". `tests/security-exceptions.spec.ts` checks that every pnpm
+  audit ignore has a dated osv entry, that a `.trivyignore` entry for the same flaw as an osv
+  entry (same id, or named in the osv `reason`) has the same expiry day, and fails once one
+  passes its expiry. Adding, extending or widening
   an exception needs the maintainer's explicit approval, recorded on the issue with the
   reason, the advisory ids and the expiry; an agent never does it on its own authority
   (AGENTS.md: no security tooling change without explicit instruction).
