@@ -3,7 +3,7 @@
  * Browser globals are described narrowly so shared native code needs no DOM lib.
  */
 import { AppState, Platform } from 'react-native';
-import type { KeyValueStorage } from './storage';
+import { SAVE_KEY, type KeyValueStorage } from './storage';
 
 export interface Lifecycle {
   current(): boolean;
@@ -53,6 +53,30 @@ export function createNativeLifecycle(source: NativeActivity): Lifecycle {
   };
 }
 
+/** The parts of a `storage` event the prompt looks at. `newValue` is deliberately absent: it is never read. */
+interface StorageChange { key: string | null; storageArea: unknown }
+
+export interface StorageEvents {
+  localStorage: unknown;
+  addEventListener(event: 'storage', listener: (event: StorageChange) => void): void;
+  removeEventListener(event: 'storage', listener: (event: StorageChange) => void): void;
+}
+
+/** Subscribes to changes of the game save, made by another document, as a prompt to re-read the slot (#745). */
+export type SaveChanges = (listener: () => void) => () => void;
+
+/**
+ * Only this origin's localStorage and only the save key: other keys (preferences, other Pages projects) and
+ * `clear()` (key null) are ignored. The event's value may be stale, so the slot is re-read instead.
+ */
+export function createWebSaveChanges(host: StorageEvents): SaveChanges {
+  return (listener) => {
+    const changed = (event: StorageChange) => { if (event.storageArea === host.localStorage && event.key === SAVE_KEY) listener(); };
+    host.addEventListener('storage', changed);
+    return () => { host.removeEventListener('storage', changed); };
+  };
+}
+
 export function createWebStorage(host: Pick<BrowserHost, 'localStorage'>): KeyValueStorage {
   return {
     getItem: (key) => host.localStorage.getItem(key),
@@ -73,8 +97,15 @@ export function createNativeStorage(): KeyValueStorage {
   };
 }
 
-export function getPlatform() {
+export interface PlatformBinding {
+  lifecycle: Lifecycle;
+  storage: KeyValueStorage;
+  /** Absent on native: one process holds the only runtime, so no other copy can write the slot. */
+  saveChanges?: SaveChanges;
+}
+
+export function getPlatform(): PlatformBinding {
   if (Platform.OS !== 'web') return { lifecycle: createNativeLifecycle(AppState), storage: createNativeStorage() };
-  const host = globalThis as unknown as BrowserHost;
-  return { lifecycle: createWebLifecycle(host), storage: createWebStorage(host) };
+  const host = globalThis as unknown as BrowserHost & StorageEvents;
+  return { lifecycle: createWebLifecycle(host), storage: createWebStorage(host), saveChanges: createWebSaveChanges(host) };
 }

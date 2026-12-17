@@ -1,13 +1,15 @@
 /**
  * Encodes app timestamps around engine saves and treats both layers as untrusted.
  * Invalid saves are backed up before replacement; a save from a newer build is held untouched (#736);
- * writes use an ordered queue.
+ * writes go through the slot's compare-and-set, so a running copy never writes over a save it did not write (#745).
  */
 import { z } from 'zod';
 import { CONTENT } from '../content';
 import type { ContentRegistry } from '../content/registry';
 import { createInitialState, deserialize, SaveChannelError, SaveError, SaveVersionError, serialize, type GameState } from '../engine';
-import { createSaveQueue } from './saveQueue';
+import { createSaveSlot } from './saveSlot';
+
+export { SaveYieldedError } from './saveSlot';
 
 export const SAVE_KEY = 'daemon-zero.save.v1';
 export const BACKUP_KEY = 'daemon-zero.save.corrupt-backup';
@@ -97,10 +99,12 @@ function refusalNotice(error: SaveError): string {
 }
 
 export function createPersistence(adapter: KeyValueStorage, content: ContentRegistry = CONTENT) {
-  const write = createSaveQueue((text) => adapter.setItem(SAVE_KEY, text));
+  const slot = createSaveSlot(adapter, SAVE_KEY);
   return {
     async load(): Promise<LoadedSave | NewerSave> {
       const raw = await adapter.getItem(SAVE_KEY);
+      // Every path compares later writes against the text read here: the damaged one writes only the backup key.
+      slot.loaded(raw);
       if (raw === null) return { game: createInitialState(content), savedAtMs: null, paused: false, notice: null };
       try { return decode(raw, content); }
       catch (error) {
@@ -119,8 +123,12 @@ export function createPersistence(adapter: KeyValueStorage, content: ContentRegi
       return adapter.getItem(SAVE_KEY);
     },
     save(game: GameState, savedAtMs: number, paused = false): Promise<void> {
-      return write(JSON.stringify({ version: 2, savedAtMs, paused, game: serialize(game) }));
+      return slot.write(JSON.stringify({ version: 2, savedAtMs, paused, game: serialize(game) }));
     },
+    /** Re-reads the slot after another copy may have written it; stops this copy if it did. */
+    recheck: slot.recheck,
+    yielded: slot.yielded,
+    onYield: slot.onYield,
   };
 }
 

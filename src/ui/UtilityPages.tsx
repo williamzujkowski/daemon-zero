@@ -2,7 +2,7 @@
 import AudioSettings from './AudioSettings';
 import KernelLog from './KernelLog';
 import { TextInput } from 'react-native';
-import { version } from '../../package.json';
+import { APP_VERSION } from './appVersion';
 import { Pressable, Text, View } from './PhaseTheme';
 import { palette, theme } from './theme';
 import type { UtilityMenu } from './useUtilityMenu';
@@ -71,7 +71,7 @@ function SavePage({ menu }: { menu: UtilityMenu }) {
 
 function HelpPage() {
   return <View testID="menu-help-page" style={{ gap: 14 }}>
-    <Text style={theme.text}>DAEMON // 0 · {version}</Text>
+    <Text style={theme.text}>DAEMON // 0 · {APP_VERSION}</Text>
     <Text style={theme.text}>Read available hardware and its requirements, then use its purchase control. New interfaces appear as you discover them.</Text>
     <Text style={theme.text}>Use the game tabs to switch workspaces. Processes manages running hardware when available. The kernel log records events; expand it to read more.</Text>
     <Text style={theme.text}>Text size and reduced motion follow your device settings. Buttons can be reached by keyboard. Back or Escape returns through this menu.</Text>

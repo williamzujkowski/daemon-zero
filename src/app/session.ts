@@ -10,4 +10,5 @@ import { createGameStore } from './store';
 
 export const gameStore = createGameStore();
 const platform = getPlatform();
-export const gameRuntime = new GameRuntime(gameStore, createPersistence(platform.storage), platform.lifecycle, systemClock);
+export const gameRuntime = new GameRuntime(gameStore, createPersistence(platform.storage), platform.lifecycle, systemClock,
+  platform.saveChanges);
