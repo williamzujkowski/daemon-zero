@@ -1,4 +1,5 @@
 # Dated, maintainer-approved exceptions. Each entry expires (`exp:`), after which trivy reports
-# it again; tests/security-exceptions.spec.ts also fails past the date.
+# it again; tests/security-exceptions.spec.ts also fails past the date, and when an entry for the
+# same flaw as an osv-scanner.toml entry (same id, or named in its `reason`) expires on another day.
 # There are no exceptions at present; the picomatch entry (CVE-2026-112366) was removed in #775 (#773)
 # (docs/REVIEW-CURRENCY-2026-11-16.md, E1).
