@@ -19,6 +19,15 @@ updates:
       # Held at 6.0.x until both Expo and typescript-eslint support 7.x.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # These follow the Expo SDK (`npx expo install --check`), not npm `latest` (AGENTS.md; #768
+      # was such a bump). Minor and major updates come with an SDK upgrade; patches still flow.
+      # Maintainer decision on #745 (#788).
+      - dependency-name: react
+        update-types: [version-update:semver-minor, version-update:semver-major]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-minor, version-update:semver-major]
+      - dependency-name: react-native
+        update-types: [version-update:semver-minor, version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
@@ -27,3 +36,10 @@ updates:
     cooldown:
       # github-actions takes only `default-days`; the semver-*-days keys are not supported.
       default-days: 3
+    groups:
+      # Every github/codeql-action step in a workflow must run the same version, so init and
+      # analyze bumped alone each fail CodeQL (#765/#766, combined by hand in #779). One PR (#788).
+      codeql-action:
+        patterns:
+          - github/codeql-action
+          - github/codeql-action/*

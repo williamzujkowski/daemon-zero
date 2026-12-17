@@ -92,6 +92,10 @@ pnpm exec expo export --platform web --clear   # once, if Metro's cache points a
 - Dependabot opens grouped PRs weekly after a 3-day cooldown (`.github/dependabot.yml`).
   Review them like any PR (`review-pr`), with the checks above, in a copy with its own
   `node_modules` (`pnpm install --frozen-lockfile`).
+- It proposes only patch updates of `react`, `react-dom` and `react-native` (they follow the
+  Expo SDK; judge a patch against `npx expo install --check`), and bumps every
+  `github/codeql-action` step in one PR, since init and analyze must match (#788;
+  `tests/dependabot-config.spec.ts`).
 - When `main` moved and the PR is in the set being merged, bring the branch up to date
   through REST, not a local rebase (a merge commit stops Dependabot's own rebases of that
   PR, so do it only when you are about to merge it):
