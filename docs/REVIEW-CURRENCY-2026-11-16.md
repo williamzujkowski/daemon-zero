@@ -269,17 +269,20 @@ install prints no deprecation warning and asks to run no new build script.
   Next step: confirm `make security` (trivy included) passes without the three entries, then
   remove them; revisit by 2027-01-16 at the latest. The withdrawal was found by the #771 reviews
   (7778652100, 7778868343).
-- **E1 proposed removal, 2026-12-16 (#773; awaiting the maintainer's approval).** Branch
-  `chore/remove-picomatch-exception` removes the GHSA-fc5q-39xc-vjpf entry from
+- **E1 removal, 2026-12-17 (#773, #775; maintainer-approved).** The maintainer approved removing
+  the exception (#773 comment 7793522269). #775 removes the GHSA-fc5q-39xc-vjpf entry from
   `osv-scanner.toml` and from `pnpm-workspace.yaml` `auditConfig.ignoreGhsas`, and the
   CVE-2026-112366 entry from `.trivyignore`. `osv-scanner.toml` and `.trivyignore` stay as
   header-only files because `tests/security-exceptions.spec.ts` reads both; with no entries its
   four checks hold trivially. The `auditConfig` block is dropped, and the spec reads its absence
-  as an empty list. The evidence is the hosted `make security` run on that branch, recorded on the
-  draft PR. It answers whether trivy's current database still matches CVE-2026-112366 against
-  picomatch 2.3.2 or 4.0.7: the OSV CVE record has no affected range, so this was unverified.
-  Merge only after the maintainer approves the removal. If trivy still reports the CVE, keep only
-  the `.trivyignore` entry and record why. Corrections from the #771 reviews (7778652100,
+  as an empty list. Evidence: with no exception, hosted `make security` on #775 (run 49928056827;
+  #775 comment 7788955761) passed — pnpm audit and osv-scanner clean, trivy 0.76.2 with a fresh
+  database reported 0. A review re-ran trivy 0.76.2 (checksum from `mise.lock`, database updated
+  2026-12-17 01:08 UTC) on the lockfile: 0 vulnerabilities with and without `--include-dev-deps`,
+  with picomatch 2.3.2 and 4.0.7 present as non-dev packages, and a positive control (picomatch
+  2.3.0) reported its known CVEs (#775 comment 7793572556). So trivy's database no longer matches
+  CVE-2026-112366. If a scanner reports it again, CI fails and a new dated exception needs the
+  maintainer's approval with current facts. Corrections from the #771 reviews (7778652100,
   7778868343, 7788193409, 7788373819), kept here because the removed comments carried them:
   - The removed comments still stated the 2026-11-17 premise in the present tense ("every
     version up to 4.0.7 ... is affected", "no patched release"). After the 2026-11-18

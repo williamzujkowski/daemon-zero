@@ -2,4 +2,4 @@
 # `ignoreUntil` makes the scan fail again on that date so the exception cannot go stale.
 # tests/security-exceptions.spec.ts reads this file and checks that each entry pairs with the
 # pnpm audit and trivy lists. There are no exceptions at present; the picomatch entry
-# (GHSA-fc5q-39xc-vjpf) was removed in #773 (docs/REVIEW-CURRENCY-2026-11-16.md, E1).
+# (GHSA-fc5q-39xc-vjpf) was removed in #775 (#773) (docs/REVIEW-CURRENCY-2026-11-16.md, E1).

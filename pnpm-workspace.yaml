@@ -39,4 +39,4 @@ overrides:
 # pnpm audit exceptions, if any, go under `auditConfig.ignoreGhsas`. Each must be dated and
 # maintainer-approved, with a matching osv-scanner.toml entry carrying the expiry
 # (tests/security-exceptions.spec.ts). There are none at present; the picomatch entry
-# (GHSA-fc5q-39xc-vjpf) was removed in #773.
+# (GHSA-fc5q-39xc-vjpf) was removed in #775 (#773).
