@@ -1,6 +1,13 @@
 /** The app bundle must not carry package.json (#784): Metro ships an imported JSON file whole,
  *  scripts and toolchain pins included, to show one string. The version comes from a constant
- *  that this spec keeps equal to the manifest. */
+ *  that this spec keeps equal to the manifest.
+ *
+ *  The import regex is a fast first check, not an exhaustive one. Metro still bundles the manifest
+ *  for forms it misses: a comment inside `require(`, `require.context`, a concatenated or const
+ *  template-literal specifier, and a re-export through a module under tests/, which is not scanned
+ *  (#799 reviews, #801). The real gate is the export backstop in tests/production-export.spec.ts:
+ *  it looks for every marker in tests/manifest-strings.ts in the web, Android and iOS exports, and a
+ *  planted `require.context` leak showed all 51 markers on each platform in the #799 review. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
