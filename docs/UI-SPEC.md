@@ -238,6 +238,53 @@ In every state:
 **Android.** There is no primary. `tests/ui-newer-save-native.spec.ts` renders the screen with the platform forced
 native.
 
+## Another copy has the save (#745)
+
+The approved design is spec revision 2 (option D) on #745, with design approvals 7795711475 (UI/architecture) and
+7795718207 (saves/behaviour). **The wording below is pending the maintainer's decision (§9 Q1).** It is the
+recommended version: spec §5 with the last sentence below the button removed (W1, because it is false when the
+reload lands on the newer-save screen). The words live in `src/ui/saveYieldedText.ts` only.
+
+**When it shows.** When another tab or window of the game saved over the slot this copy was using, the copy stops
+(ARCHITECTURE.md, `saveSlot.ts`) and `SaveYieldedScreen` (`save-yielded-screen`) replaces the terminal. It is built
+like the newer-save screen: one `main` landmark, a level-1 heading focused on mount (the shared `useInitialFocus`),
+no MENU, no music or voice, no animation, no status line, no escape and no export. A held newer save takes priority;
+the two cannot both happen, because a held copy ignores prompts. If a confirmation dialog was open, it unmounts with
+the terminal and focus ends on the heading.
+
+**Order.**
+1. The level-1 heading "ANOTHER COPY HAS THE SAVE" (`save-yielded-title`).
+2. The body (`save-yielded-body`). Web: "Another tab or window saved after this one. This copy stopped so that it
+   does not write over that save." Android (should never show; one process holds the only runtime): "This copy of
+   DAEMON // 0 has stopped so that it does not write over your save. Close the app and open it again."
+3. **Web only:** `[ RELOAD ]` (`save-yielded-reload`), named "Reload: continue from the latest save". It calls
+   `location.reload()` and writes nothing; the reload's `pagehide` writes nothing either.
+4. **Web only:** the line below the button (`save-yielded-after`): "Reload to continue from that save. Play here
+   since this copy last saved is not kept."
+
+On Android there is no button and Back leaves the app, as on the newer-save screen.
+
+**Layout gates.** `tests/e2e/save-yielded.e2e.ts` (F6) checks these at 390x844 and 360x640, at 100% and 200% text,
+with the same helpers as the newer-save screen (`tests/e2e/blockingScreen.ts`):
+
+| Element | 100% (both sizes) | 390x844, 200% | 360x640, 200% |
+|---|---|---|---|
+| Heading, body, `[ RELOAD ]` | visible | visible | visible |
+| Line below the button | reachable | reachable | reachable |
+
+Measured `[ RELOAD ]` positions (top-bottom in px), production export, headless Chromium 160 (Playwright
+chromium-1259), 2026-12-17:
+
+| Cell | `[ RELOAD ]` | View height |
+|---|---|---|
+| 390x844, 100% | 132-176 | 844 |
+| 390x844, 200% | 352-418 | 844 |
+| 360x640, 100% | 132-176 | 640 |
+| 360x640, 200% | 396-462 | 640 |
+
+The primary is never made reachable. In every cell axe reports no WCAG A/AA or best-practice violations, targets are
+at least 44 px, there is no sideways scroll and the accessible name begins with the visible words.
+
 ## Story acknowledgement (#545)
 
 The phase boundary notice and the committed dilemma's exact outcome copy pause the simulated clock until Continue.

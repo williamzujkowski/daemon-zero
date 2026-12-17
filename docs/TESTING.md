@@ -296,6 +296,32 @@ not the current suite size.
   `adb install -r` (possible while `versionCode` stays 2). Confirm the screen, an unchanged slot and the escape.
   Record the result as emulator evidence.
 
+**Another copy has the save (#745).** Spec revision 2, section 8 on #745.
+- **Unit tests** (each on `memoryStorage` and `asyncStorage` unless named).
+  - `tests/app-save-yield.spec.ts`: U1 (the tick), U2 (hide/pagehide, with the synchronous control case), U3 (resume
+    with no prompt subscribed), U4 a-e (no self-stop: two checkpoints in one task, the escape beside a resume, ten
+    rapid asynchronous writes, a write that lands but rejects, and N9's landed-then-unlanded pair), U5 (an emptied
+    slot), U6 (a compare read that throws), U7 (quota), U9 (#736) and U11 (no save text in the store, a notice, an
+    error, the console or a runtime field).
+  - `tests/app-save-prompt.spec.ts`: U8 a-f, the prompt and the web binding (`createWebSaveChanges`, with an event
+    whose `newValue` getter throws).
+  - `tests/ui-save-yielded.spec.ts` (U12 web, over an open confirmation dialog, through the real `storage` event in
+    happy-dom; and the boot-shell handoff), `tests/ui-save-yielded-native.spec.ts` (U12 forced native) and
+    `tests/ui-save-yielded-audio.spec.ts` (U13: music and voice stop when the copy stops mid-play).
+  - U10: the existing damaged, preview and backup tests run unchanged. `tests/app-runtime.spec.ts` now counts
+    hydration with a spy on `persistence.load()`, because every write also reads the slot first.
+  - **T4 (a page restored from the back/forward cache, or a really frozen tab) is covered by unit tests only** (U3,
+    U8): CDP freezing did not freeze a page in this Playwright Chromium, and bfcache was not active.
+- **Browser tests.** `tests/e2e/save-yielded.e2e.ts` runs two pages in ONE browser context (separate contexts have
+  separate storage), each recording its own writes to the slot in an init script mirrored to `sessionStorage`. F1
+  same build; F2 an older tab against the newer save and a real reload; F3 a page whose `storage` listeners are
+  suppressed and counted, hidden and shown through the `visibilityState` override, so only the compare can stop it;
+  F4 `[ RELOAD ]` (the slot captured by an init script before the app runs, and checked to be one of B's writes);
+  F5 one copy alone through play, pause, hide, three real reloads, another key and `clear()` from a page that is not
+  the game; F6 the screen over an open confirmation (desktop) and the layout gates in four cells (phone). Whether
+  audio stops is U13's, not F1's: the export starts no music without a gesture.
+- **Android.** No multi-instance test: one process, one runtime. U12 covers the native render.
+
 **Voice autoplay and `boot()`.** A voiced feed line plays by itself the first time it is shown
 (#462), in real time, while the page clock is paused. So `boot()` seeds the heard slot
 (`daemon-zero.voice-heard.v1`) with every clip id unless told otherwise: a booted page is a

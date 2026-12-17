@@ -23,6 +23,10 @@ On `main` and deployed to GitHub Pages; not yet in a versioned build (the latest
   "SAVE FROM A NEWER VERSION" and changes nothing. On the web, `[ UPDATE ]` loads the latest version, past the
   offline copy. A confirmed "Start a new run" is the one way past it, and it erases that save. Importing a save
   code from a newer version now says it needs an update.
+- A copy of the game open in another tab or window no longer writes over a newer save made by another copy (#745).
+  Each save first checks that the slot still holds what this copy last read or wrote. If another copy has saved
+  since, this copy stops and shows "ANOTHER COPY HAS THE SAVE" with `[ RELOAD ]`, which continues from that save.
+  Tabs still running a build from before this change are not protected.
 
 ### Changed
 
