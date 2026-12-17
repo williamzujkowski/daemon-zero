@@ -12,10 +12,13 @@ const minified = (value: unknown): string => {
 
 describe('package.json markers (#787)', () => {
   it('covers every script, every pinned dependency and the packageManager pin', () => {
+    const commands = Object.values(pkg.scripts).filter((value) => value.includes('tsx scripts/')).length;
     const count = Object.keys(pkg.scripts).length + Object.keys(pkg.dependencies).length
-      + Object.keys(pkg.devDependencies).length + 2;
+      + Object.keys(pkg.devDependencies).length + 2 + commands;
+    expect(commands).toBeGreaterThan(0);
     expect(MANIFEST_MARKERS).toHaveLength(count);
     expect(MANIFEST_MARKERS.map((marker) => marker.label)).toContain(`dependency react: ${pkg.dependencies.react}`);
+    expect(MANIFEST_MARKERS.map((marker) => marker.label)).toContain('script command tsx scripts/run-sim.ts');
   });
 
   it('finds every marker in the manifest as JSON text and as minified JavaScript', () => {
@@ -28,8 +31,20 @@ describe('package.json markers (#787)', () => {
     expect(manifestStringsIn(`{react:"${pkg.dependencies.react}"}`)).toEqual([`dependency react: ${pkg.dependencies.react}`]);
     expect(manifestStringsIn(`{'react-native': '${pkg.dependencies['react-native']}'}`))
       .toEqual([`dependency react-native: ${pkg.dependencies['react-native']}`]);
-    expect(manifestStringsIn(`{"build:web":${JSON.stringify(pkg.scripts['build:web'])}}`)).toEqual([`script build:web: ${pkg.scripts['build:web']}`]);
+    expect(manifestStringsIn(`{"build:web":${JSON.stringify(pkg.scripts['build:web'])}}`))
+      .toEqual([`script build:web: ${pkg.scripts['build:web']}`, 'script command tsx scripts/prepare-web-offline.ts']);
     expect(manifestStringsIn(`x="${pkg.packageManager}"`)).toEqual([`packageManager value ${pkg.packageManager}`]);
+  });
+
+  // A bundler that inlines JSON as an escaped string breaks every key-value pair; the script commands still show (#801).
+  it('finds the manifest spelled as an escaped JSON.parse string by its script commands', () => {
+    const escaped = `e.exports=JSON.parse(${JSON.stringify(JSON.stringify(pkg))})`;
+    const labels = manifestStringsIn(escaped);
+    const commands = MANIFEST_MARKERS.map((marker) => marker.label).filter((label) => label.startsWith('script command '));
+    expect(commands.length).toBeGreaterThan(0);
+    expect(commands.filter((label) => !labels.includes(label))).toEqual([]);
+    expect(manifestStringsIn('"build:web":"tsx scripts/prepare-web-offline.ts dist"'))
+      .toContain('script command tsx scripts/prepare-web-offline.ts');
   });
 
   it('ignores names, versions and commands that are not manifest pairs', () => {
@@ -39,6 +54,7 @@ describe('package.json markers (#787)', () => {
       '{react:"0.0.1"}',
       'console.log("run expo start to begin")',
       '{name:"react",version:"1.0.0"}',
+      'run tsx scripts/other.ts, npx tsx scripts/run-sim.tsx or xtsx scripts/run-sim.ts',
     ]) expect(manifestStringsIn(text), text).toEqual([]);
   });
 });
