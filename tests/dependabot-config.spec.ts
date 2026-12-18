@@ -79,7 +79,25 @@ describe('npm updates', () => {
 
   it('ignores nothing else beyond the recorded TypeScript hold', () => {
     const names = (ecosystem('npm')?.ignore ?? []).map((rule) => rule['dependency-name'].toLowerCase()).sort();
-    expect(names).toEqual([...EXPO_SDK_PINNED, 'typescript'].sort());
+    expect(names).toEqual([...EXPO_SDK_PINNED, ...EXPO_SDK_PINNED_WEB, 'typescript'].sort());
+  });
+});
+
+// react-native-web follows the Expo SDK too: Dependabot proposed 0.22 against SDK 58's ~0.21.4 (#794). Maintainer
+// decision on #794 (#810): its minor and major updates wait for the SDK 59 migration (#809); patches still flow.
+const EXPO_SDK_PINNED_WEB = ['react-native-web'] as const;
+
+describe('npm updates: react-native-web (#810)', () => {
+  it('ignores minor and major updates of react-native-web and keeps its patches', () => {
+    const ignore = ecosystem('npm')?.ignore ?? [];
+    for (const name of EXPO_SDK_PINNED_WEB) {
+      expect(pkg.dependencies[name], name).toMatch(/^\d+\.\d+\.\d+$/);
+      const rules = ignore.filter((rule) => matches(rule['dependency-name'], name));
+      expect(rules, name).toHaveLength(1);
+      expect(rules[0]?.versions, name).toBeUndefined();
+      expect([...(rules[0]?.['update-types'] ?? [])].sort(), name)
+        .toEqual(['version-update:semver-major', 'version-update:semver-minor']);
+    }
   });
 });
 
