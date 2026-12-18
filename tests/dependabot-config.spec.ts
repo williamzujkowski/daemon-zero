@@ -153,9 +153,13 @@ describe('github-actions updates', () => {
     const sha = 'a'.repeat(40);
     const workflow = (ref: string) => codeqlUses(`steps:\n  - uses: github/codeql-action/init${ref}\n`);
     expect(notCommitPinned(workflow(`@${sha}`))).toEqual([]);
-    for (const ref of ['@v4', '@v4.31.2', '@main', `@${sha.slice(1)}`, `@${sha}a`, `@${'g'.repeat(40)}`, '']) {
+    for (const ref of ['@v4', '@v4.31.2', '@main', `@${sha.slice(1)}`, `@${sha}a`, `@${'g'.repeat(40)}`, `@${sha.toUpperCase()}`, '']) {
       expect(notCommitPinned(workflow(ref)), ref || '(no ref)').toHaveLength(1);
     }
+    // init and analyze on two different full SHAs: each is pinned, but a bump reached only one of them (#806).
+    const split = codeqlUses(`  - uses: github/codeql-action/init@${sha}\n  - uses: github/codeql-action/analyze@${'b'.repeat(40)}\n`);
+    expect(notCommitPinned(split)).toEqual([]);
+    expect(distinctRefs(split)).toHaveLength(2);
     const quotedTag = codeqlUses("      - uses: 'GitHub/CodeQL-Action/analyze@v4' # tag\n");
     expect(quotedTag.map((use) => [use.step, use.ref])).toEqual([['github/codeql-action/analyze', 'v4']]);
     expect(notCommitPinned(quotedTag)).toHaveLength(1);
