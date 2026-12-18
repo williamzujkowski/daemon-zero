@@ -149,6 +149,8 @@ describe('ci, push', () => {
     repo.checkout(s);
     expect(verdict(repo, 'ci', pushEnv(anchor, s), anchor)).toEqual(pass);
     expect(verdict(repo, 'ci', pushEnv('0'.repeat(40), s), anchor)).toEqual(fail('A6'));
+    // #821 CI review N3: the zero check has its own message (without it, the ancestor check still gives A6).
+    expect(run(repo, 'ci', pushEnv('0'.repeat(40), s), anchor).lines[0]).toBe('release ledger (ci): A6: before is all zeros');
     expect(verdict(repo, 'ci', pushEnv(side, s), anchor)).toEqual(fail('A6'));
     expect(verdict(repo, 'ci', { ...pushEnv(anchor, s), GITHUB_SHA: side }, anchor)).toEqual(fail('A6'));
   });
