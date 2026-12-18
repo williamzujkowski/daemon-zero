@@ -1448,7 +1448,10 @@ tests with coverage, balance sim, production web export, dependency audit,
 secret scan, vulnerability scan and SBOM. It also runs `make e2e`
 and `make e2e-pages`; these browser suites are separate from
 `make verify-full`. They run as parallel jobs:
-- `checks`: `make verify` without its unit suite (`make typecheck lint validate sim build-web`), then the two unit specs
+- `checks`: right after installing, "Release ledger is append-only (#820)" (`scripts/verify-release-ledger.ts ci`), which
+  needs this job's full history and fails closed (docs/RELEASE.md, "Native version codes"; locally `make release-ledger`,
+  part of `make verify`, says "not checked locally" without `origin/main` or history); then `make verify` without its unit
+  suite (`make typecheck lint validate sim build-web`), then the two unit specs
   whose time goes to a subprocess, `tests/production-export.spec.ts` (a three-platform Metro export) and
   `tests/audio-assets.spec.ts` (ffmpeg), without coverage (`VITEST_CHECKS_RUN=1 pnpm exec vitest run`; the list is
   `CHECKS_JOB_SPECS` in `tests/shard-balance.mts`), then security scans and SBOM. Until #669 they ran in the unit shards,
