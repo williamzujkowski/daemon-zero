@@ -72,6 +72,13 @@ describe('android_check_apk_version', () => {
     expect(result).toEqual({ status: 0, out: 'APK version matches app.json: versionCode=3 versionName=0.2.0-rc.1\n' });
   });
 
+  // #818 (testing N3): the prefix is `package: ` with its space; a line that starts `package:` without it is not counted.
+  it('counts only package: followed by a space, not a line that starts package: without it', () => {
+    const glued = "package:name='com.other.app' versionCode='2' versionName='9.9.9'";
+    const result = check(badging(packageLine('3', '0.2.0-rc.1'), glued), appJson({ versionCode: 3 }));
+    expect(result).toEqual({ status: 0, out: 'APK version matches app.json: versionCode=3 versionName=0.2.0-rc.1\n' });
+  });
+
   // #803 N2: the fields are matched with their leading space, so a key that only ends in versionCode or versionName
   // (bash `=~` takes the leftmost match) is never read in their place.
   it('reads versionCode and versionName as whole keys, not as the end of a longer key', () => {

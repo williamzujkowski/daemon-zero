@@ -176,7 +176,7 @@ describe('the load floor is the max of the registry\'s base and the owned nodes\
 
   it('the fixtures own the floors the rows name, and nothing else that raises one', () => {
     expect(ownedFloors(noteOmen(), withBaseAndLowFloor(0.2))).toEqual([0.15]);
-    expect(ownedFloors(pinnedWithKeylogger(), withBaseAndLowFloor(0.2)).sort()).toEqual([0.15, DEAD_DROP_FLOOR]);
+    expect(ownedFloors(pinnedWithKeylogger(), withBaseAndLowFloor(0.2)).sort((a, b) => a - b)).toEqual([0.15, DEAD_DROP_FLOOR]);
     expect(ownedFloors(pinnedWithKeylogger(), withBase(0.05))).toEqual([DEAD_DROP_FLOOR]);
   });
 
@@ -185,7 +185,8 @@ describe('the load floor is the max of the registry\'s base and the owned nodes\
   // floor above all of them is kept.
   it.each([
     { label: 'base 0.2 over owned 0.15', fixture: 'omen', registry: 'low', base: 0.2, saved: 0, expected: 0.2 },
-    { label: 'base 0.2 over owned 0.15, saved between', fixture: 'omen', registry: 'low', base: 0.2, saved: 0.15, expected: 0.2 },
+    { label: 'base 0.2 over owned 0.15, saved at the owned floor', fixture: 'omen', registry: 'low', base: 0.2, saved: 0.15, expected: 0.2 },
+    { label: 'base 0.2 over owned 0.15, saved between them', fixture: 'omen', registry: 'low', base: 0.2, saved: 0.175, expected: 0.2 },
     { label: 'owned 0.15 over base 0.05', fixture: 'omen', registry: 'low', base: 0.05, saved: 0, expected: 0.15 },
     { label: 'owned dead-drop 0.25 over base 0.2 and owned 0.15', fixture: 'deadDrop', registry: 'low', base: 0.2, saved: 0, expected: 0.25 },
     { label: 'owned dead-drop 0.25 over base 0.05', fixture: 'deadDrop', registry: 'base', base: 0.05, saved: 0.1, expected: 0.25 },
@@ -198,7 +199,10 @@ describe('the load floor is the max of the registry\'s base and the owned nodes\
     const loaded = deserialize(text, derived);
     if (fixture === 'deadDrop') expect(loaded.unlockedNodes).toContain(DEAD_DROP);
     expect(loaded.retentionRatio).toBe(expected);
-    expect(importSave(code, derived).retentionRatio).toBe(expected);
+    const imported = importSave(code, derived);
+    expect(imported.retentionRatio).toBe(expected);
     expect(serialize(deserialize(serialize(loaded), derived))).toBe(serialize(loaded));
+    // #818 (N4): the importSave result reloads byte for byte too, not only through deserialize.
+    expect(serialize(importSave(exportSave(imported), derived))).toBe(serialize(imported));
   });
 });

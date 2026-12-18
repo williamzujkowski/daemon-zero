@@ -140,10 +140,17 @@ a current build signed with the same key, call its save damaged and autosave a n
   holds the next unlisted code; `tests/release-versions.spec.ts` (rules in `scripts/release-versions.ts`) fails
   otherwise.
 - **"Never edit or remove an entry" is guidance, not a check (#803).** The test pins the two published releases
-  exactly, and the rules check the file as it stands; nothing compares later entries with `main`, so removing the
-  newest entry together with lowering `app.json` would pass. Review of the ledger diff in each PR is what catches that.
-  A check was not added for three reasons:
-  - Only the `checks` job fetches history (`fetch-depth: 0`, for gitleaks). The unit shards and local runs have no
+  exactly, and the rules check the file as it stands; nothing compares later entries with `main`. Lowering `app.json`
+  alone fails R7, but each of these edits passes with no rule hit (#818):
+  - removing the newest entry and lowering `app.json` to its code;
+  - lowering the newest entry's code (and build number) and lowering `app.json` with it;
+  - removing the newest entry and lowering `app.json` and `SCHEMA_VERSION` together. R11 then compares with the
+    entry before it, so this rolls back the schema of a listed APK, which "Roll forward" below forbids.
+
+  Review of every `release-versions.json` diff must catch these: the only valid change after the seeds is an appended
+  entry, with `app.json` raised to the next code. A check was not added for three reasons:
+  - Of the jobs that run tests, only `checks` fetches history (`fetch-depth: 0`, for gitleaks; `dependency review`
+    also fetches it, to read the base and head lockfiles, and runs no tests). The unit shards and local runs have no
     reliable `origin/main`, so the check could only run in one CI job and would pass vacuously everywhere else.
   - A correction of a mistaken entry (a wrong commit, for example) is a legitimate edit and would need an approved escape.
   - An append-only gate is a new release-process rule, which needs its own design approval (`design-change`).
@@ -202,8 +209,9 @@ from the local credential store (never a tracked file or command-line password):
 
 `make android-release` also needs `jq` on `PATH` (the bootstrap's OS packages include it): the APK version check
 (`scripts/android-apk-version.sh`) reads `app.json` with it and fails with `jq is required to read app.json` without
-it. The specs that run that check, `tests/android-apk-version.spec.ts` and `tests/android-build-retry.spec.ts`, need
-`jq` wherever the unit suite runs (hosted Ubuntu runners have it).
+it. The specs that run that check, `tests/android-apk-version.spec.ts` and `tests/android-build-retry.spec.ts`, and
+`tests/android-bundle-manifest.spec.ts`, whose helper (`scripts/android-bundle-manifest.sh`) reads `package.json` with
+`jq`, need it wherever the unit suite runs (hosted Ubuntu runners have it).
 
 Then run `mise exec -- make android-release`. Expo generates disposable ignored
 `android/` sources; the script preserves the package scripts that prebuild would
