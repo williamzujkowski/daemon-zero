@@ -35,13 +35,24 @@ const ecosystem = (name: string) => {
 const matches = (pattern: string, name: string) =>
   new RegExp(`^${pattern.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\/]/g, '\\$&')).join('.*')}$`, 'i').test(name);
 const EXPO_SDK_PINNED = ['react', 'react-dom', 'react-native'] as const;
-// Every `uses:` naming codeql-action, pinned or not, quoted or not, so an unpinned or tag reference is seen too.
-const CODEQL_USE = /uses:\s*['"]?(github\/codeql-action[^\s'"@]*)@?([^\s'"#]*)/gi;
-const codeqlUses = (text: string) => [...text.matchAll(CODEQL_USE)]
-  .map((use) => ({ line: use[0], step: (use[1] ?? '').toLowerCase(), ref: use[2] ?? '' }));
+// Every `uses:` naming the action (or one of its sub-actions), pinned or not, quoted or not, so an unpinned or tag
+// reference is seen too.
+const actionUses = (action: string, text: string) =>
+  [...text.matchAll(new RegExp(`uses:\\s*['"]?(${action.replace(/[.+?^${}()|[\]\\/]/g, '\\$&')}[^\\s'"@]*)@?([^\\s'"#]*)`, 'gi'))]
+    .map((use) => ({ line: use[0], step: (use[1] ?? '').toLowerCase(), ref: use[2] ?? '' }));
+const codeqlUses = (text: string) => actionUses('github/codeql-action', text);
+const miseUses = (text: string) => actionUses('jdx/mise-action', text);
 /** The uses whose ref is not a full 40-hex commit SHA: a tag, a branch, a short or overlong SHA, or no ref (#801). */
 const notCommitPinned = (uses: readonly { line: string; ref: string }[]) =>
   uses.filter((use) => !/^[0-9a-f]{40}$/.test(use.ref)).map((use) => use.line);
+/** The distinct refs the uses name: more than one means a bump reached only some of them (#807). */
+const distinctRefs = (uses: readonly { ref: string }[]) => [...new Set(uses.map((use) => use.ref))].sort();
+const WORKFLOW_DIR = '.github/workflows';
+/** Every use of the action across the repository's workflow files. */
+const workflowUses = (scan: (text: string) => ReturnType<typeof actionUses>) => readdirSync(WORKFLOW_DIR)
+  .filter((name) => /\.ya?ml$/.test(name))
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- names listed from the repository's workflow folder
+  .flatMap((name) => scan(readFileSync(`${WORKFLOW_DIR}/${name}`, 'utf8')).map((use) => ({ ...use, file: name })));
 
 describe('schedule and cooldown', () => {
   // Weekly, and a version update waits 3 days so its lockfile passes pnpm's one-day minimumReleaseAge (the header of
@@ -130,14 +141,11 @@ describe('github-actions updates', () => {
   });
 
   it('pins every CodeQL step the workflows use to one commit', () => {
-    const dir = '.github/workflows';
-    const workflows = readdirSync(dir).filter((name) => /\.ya?ml$/.test(name));
-    expect(workflows).toContain('codeql.yml');
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- names listed from the repository's workflow folder
-    const uses = workflows.flatMap((name) => codeqlUses(readFileSync(`${dir}/${name}`, 'utf8')));
+    const uses = workflowUses(codeqlUses);
+    expect(uses.map((use) => use.file)).toContain('codeql.yml');
     expect(uses.map((use) => use.step).sort()).toEqual([...CODEQL_STEPS].sort());
     expect(notCommitPinned(uses)).toEqual([]);
-    expect(new Set(uses.map((use) => use.ref)).size).toBe(1);
+    expect(distinctRefs(uses)).toHaveLength(1);
   });
 
   // The per-use check above must catch one shared tag too: the one-commit Set check alone would pass it (#801).
@@ -151,5 +159,31 @@ describe('github-actions updates', () => {
     const quotedTag = codeqlUses("      - uses: 'GitHub/CodeQL-Action/analyze@v4' # tag\n");
     expect(quotedTag.map((use) => [use.step, use.ref])).toEqual([['github/codeql-action/analyze', 'v4']]);
     expect(notCommitPinned(quotedTag)).toHaveLength(1);
+  });
+});
+
+describe('jdx/mise-action pins (#807)', () => {
+  // Every job that installs the mise toolchain must run the same reviewed action commit: a Dependabot bump that
+  // reached only some uses (or a hand edit back to an older SHA) would run two versions of the installer.
+  it('pins every mise-action use in the workflows to one full commit SHA', () => {
+    const uses = workflowUses(miseUses);
+    expect(uses.map((use) => use.file)).toContain('ci.yml');
+    expect(new Set(uses.map((use) => use.step))).toEqual(new Set(['jdx/mise-action']));
+    expect(notCommitPinned(uses)).toEqual([]);
+    expect(distinctRefs(uses), uses.map((use) => `${use.file}: ${use.line}`).join('\n')).toHaveLength(1);
+  });
+
+  it('rejects a tag pin, a short SHA and uses split across two commits', () => {
+    const [sha, other] = ['a'.repeat(40), 'b'.repeat(40)];
+    const workflow = (...refs: string[]) => miseUses(refs.map((ref) => `      - uses: jdx/mise-action${ref}\n`).join(''));
+    expect(notCommitPinned(workflow(`@${sha}`, `@${sha}`))).toEqual([]);
+    expect(distinctRefs(workflow(`@${sha}`, `@${sha}`))).toEqual([sha]);
+    for (const ref of ['@v5', '@v5.6.1', `@${sha.slice(0, 7)}`, `@${sha.slice(1)}`, '']) {
+      expect(notCommitPinned(workflow(`@${sha}`, ref)), ref || '(no ref)').toHaveLength(1);
+    }
+    expect(distinctRefs(workflow(`@${sha}`, `@${other}`, `@${sha}`))).toEqual([sha, other]);
+    const quoted = miseUses("        uses: 'JDX/Mise-Action@v5' # tag\n");
+    expect(quoted.map((use) => [use.step, use.ref])).toEqual([['jdx/mise-action', 'v5']]);
+    expect(miseUses('      - uses: actions/checkout@v6\n')).toEqual([]);
   });
 });
