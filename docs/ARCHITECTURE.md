@@ -144,7 +144,10 @@ player's confirmation. The rules are the maintainer decision on #736, spec revis
        inline scripts and other raw-text elements, in other tags and between tags is never read. Values are read
        double-quoted, single-quoted or unquoted, with optional space around `=` (#747). A value it cannot read
        is skipped. A tag, comment or raw-text element that never closes, an inline script whose text opens
-       `<!--`, or a `<plaintext>` tag stops the reading. Fewer references can only read as "newest" or
+       `<!--`, or a `<plaintext>` tag stops the reading. So does anything else it does not model (#762): a read
+       `src` or `href` that holds `&` (character references are not decoded), an `<svg>` or `<math>` tag
+       (foreign content, such as CDATA), and a `<base>` tag (the browser would resolve later references against
+       it, the reader against the scope). Fewer references can only read as "newest" or
        "unreachable", never as a new build. `<template>` content is not modelled: the reader would read a script
        inside a template, which the running document's `querySelectorAll` does not see, so such a shell would read
        as a new build. The export has no templates.
