@@ -52,8 +52,9 @@ describe('checkReleaseVersions', () => {
     expect(rules(baseApp(3, 3), baseLedger())).toEqual(['R2']);
   });
 
-  it('R3: a short commit', () => {
+  it('R3: a short commit, or a full one in uppercase hex (#803 N3)', () => {
     expect(rules(baseApp(), withEntry(0, { commit: '866d280' }))).toEqual(['R3']);
+    expect(rules(baseApp(), withEntry(0, { commit: '866D280022C4C525D7380E5E742A903B79174E08' }))).toEqual(['R3']);
   });
 
   describe('R4: a code outside [1, 2100000000] or not an integer', () => {

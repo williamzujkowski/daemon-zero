@@ -139,6 +139,14 @@ a current build signed with the same key, call its save damaged and autosave a n
 - **A listed code is burned:** never reuse it or go below it, and never edit or remove an entry. `app.json` always
   holds the next unlisted code; `tests/release-versions.spec.ts` (rules in `scripts/release-versions.ts`) fails
   otherwise.
+- **"Never edit or remove an entry" is guidance, not a check (#803).** The test pins the two published releases
+  exactly, and the rules check the file as it stands; nothing compares later entries with `main`, so removing the
+  newest entry together with lowering `app.json` would pass. Review of the ledger diff in each PR is what catches that.
+  A check was not added for three reasons:
+  - Only the `checks` job fetches history (`fetch-depth: 0`, for gitleaks). The unit shards and local runs have no
+    reliable `origin/main`, so the check could only run in one CI job and would pass vacuously everywhere else.
+  - A correction of a mistaken entry (a wrong commit, for example) is a legitimate edit and would need an approved escape.
+  - An append-only gate is a new release-process rule, which needs its own design approval (`design-change`).
 - **After a release or tester APK, a record PR** appends its entry and bumps `app.json` to the next code. Build no
   other persistent-key APK until it merges. Two local builds between releases share the pending code; that is
   fine only while neither leaves the build machine.
@@ -191,6 +199,11 @@ from the local credential store (never a tracked file or command-line password):
 - `DAEMON_ANDROID_KEYSTORE`: absolute path to a keystore outside the repository.
 - `DAEMON_ANDROID_STORE_PASSWORD` and `DAEMON_ANDROID_KEY_PASSWORD`.
 - `DAEMON_ANDROID_KEY_ALIAS`.
+
+`make android-release` also needs `jq` on `PATH` (the bootstrap's OS packages include it): the APK version check
+(`scripts/android-apk-version.sh`) reads `app.json` with it and fails with `jq is required to read app.json` without
+it. The specs that run that check, `tests/android-apk-version.spec.ts` and `tests/android-build-retry.spec.ts`, need
+`jq` wherever the unit suite runs (hosted Ubuntu runners have it).
 
 Then run `mise exec -- make android-release`. Expo generates disposable ignored
 `android/` sources; the script preserves the package scripts that prebuild would
