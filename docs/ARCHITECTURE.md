@@ -143,14 +143,15 @@ player's confirmation. The rules are the maintainer decision on #736, spec revis
        read the way the HTML tokenizer sees tags (`src/app/shellReferences.ts`, #757). Text in comments, in
        inline scripts and other raw-text elements, in other tags and between tags is never read. Values are read
        double-quoted, single-quoted or unquoted, with optional space around `=` (#747). A value it cannot read
-       is skipped. A tag, comment or raw-text element that never closes, an inline script whose text opens
-       `<!--`, or a `<plaintext>` tag stops the reading. So does anything else it does not model (#762): a read
-       `src` or `href` that holds `&` (character references are not decoded), an `<svg>` or `<math>` tag
-       (foreign content, such as CDATA), and a `<base>` tag (the browser would resolve later references against
-       it, the reader against the scope). Fewer references can only read as "newest" or
-       "unreachable", never as a new build. `<template>` content is not modelled: the reader would read a script
-       inside a template, which the running document's `querySelectorAll` does not see, so such a shell would read
-       as a new build. The export has no templates.
+       is skipped, and so is a read `src` or `href` that holds `&`, because character references are not
+       decoded (#827). A tag, comment or raw-text element that never closes, an inline script whose text opens
+       `<!--`, or a `<plaintext>` start tag stops the reading. So do these other cases it does not model (#762,
+       #827): an `<svg>` or `<math>` start tag (foreign content, such as CDATA) and a `<template>` start tag
+       (its content is not in the running document's `querySelectorAll`). Fewer references can only read as
+       "newest" or "unreachable", never as a new build. A `<base>` start tag anywhere in the shell makes it
+       unreadable: the reader keeps nothing it read, and the probe is "unreachable". The running document
+       resolves every reference against its base, wherever the tag sits, while the reader resolves against the
+       scope. Past a stop the rest is not modelled, so any `<base` start-tag text there counts too.
      Anything else is "unreachable", and nothing is cleared.
   2. **Compare.** A newer build exists only if the usable shell names a hashed file that the running document's
      `script[src]` and `link[href]` do not. Both sides are resolved to absolute URLs. No cache is read for this
