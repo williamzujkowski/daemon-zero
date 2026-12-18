@@ -118,11 +118,26 @@ describe('the CI lane checks the bundle it extracted from the APK', () => {
     expect(lines.filter((each) => each.includes('android_check_bundle_manifest'))).toHaveLength(1);
   });
 
-  // Runs the lane's own lines (from `bundle_status=0` to the exit) on a bundle, with the evidence and summary in dir.
+  // The lane's own lines from `bundle_status=0` through the exit line the test above pins, found by content rather than
+  // a fixed length, so a line added to the block is run too and cannot push the exit out of the slice (#806).
+  function laneBlock(lines: readonly string[]) {
+    const start = lines.indexOf('bundle_status=0');
+    const end = lines.indexOf('if (( bundle_status != 0 )); then exit 1; fi');
+    expect(start, 'bundle_status=0').toBeGreaterThanOrEqual(0);
+    expect(end, 'the exit line follows bundle_status=0').toBeGreaterThan(start);
+    return lines.slice(start, end + 1).join('\n');
+  }
+
+  it('slices the block from bundle_status=0 through the exit, whatever its length', () => {
+    const exit = 'if (( bundle_status != 0 )); then exit 1; fi';
+    expect(laneBlock(['x', 'bundle_status=0', 'a', 'b', 'c', 'd', 'e', exit, 'y'])).toBe(['bundle_status=0', 'a', 'b', 'c', 'd', 'e', exit].join('\n'));
+    expect(() => laneBlock(['bundle_status=0', 'a'])).toThrow();
+    expect(() => laneBlock([exit, 'bundle_status=0'])).toThrow();
+  });
+
+  // Runs the lane's block on a bundle, with the evidence and summary in dir.
   function lane(bundle: Uint8Array, name: string) {
-    const lines = readFileSync('scripts/android-release-ci.sh', 'utf8').split('\n');
-    const start = lines.findIndex((each) => each === 'bundle_status=0');
-    const block = lines.slice(start, start + 5).join('\n');
+    const block = laneBlock(readFileSync('scripts/android-release-ci.sh', 'utf8').split('\n'));
     const scratch = join(dir, name);
     const summary = join(scratch, 'summary.md');
     mkdirSync(join(scratch, 'evidence'), { recursive: true });
