@@ -143,7 +143,17 @@ a current build signed with the same key, call its save damaged and autosave a n
   #800 (`7f40fdc6`) must stay in it, identical and in the same order. New entries go only at the end. The check compares
   against every recorded version along the PR's base branch (on a push, along `main`), so a rollback stays red on every
   later run until a PR puts the entry back where it was. `burned` entries are no exception. Identity is the parsed JSON
-  value: whitespace and key order inside an entry carry no meaning; any changed, added or removed key does. Rules A1-A7
+  value: whitespace and key order inside an entry carry no meaning; any changed, added or removed key does.
+  After the seeds, a valid change to the ledger files is one of two kinds: an entry appended at the end of
+  `release-versions.json` (with `app.json` raised to the next code), or a correction record appended to
+  `release-versions-corrections.json` (below). R1-R11 check the file as it stands and miss each of these edits, which
+  the check fails as A2 (an entry recorded on `main` is missing or changed; #818, #819 review 7848956699):
+  - removing the newest entry and lowering `app.json` to its code;
+  - lowering the newest entry's code (and build number) and lowering `app.json` with it;
+  - removing the newest entry and lowering `app.json` and `SCHEMA_VERSION` together (R11 then compares with the
+    entry before it, so this would roll back the schema of a listed APK, which "Roll forward" below forbids);
+  - lowering the newest entry's `schemaVersion` together with `SCHEMA_VERSION`;
+  - removing a middle entry. Rules A1-A7
   are in `scripts/release-ledger-append.ts` and `scripts/release-ledger-repo.ts`; spec revision 2 on #820
   (7847210921) as amended by revisions 3 (7847384704) and 4 (7847483184), design-approved in 7847525610 and
   7847553524; maintainer decisions in 7847999134.
@@ -267,8 +277,9 @@ from the local credential store (never a tracked file or command-line password):
 
 `make android-release` also needs `jq` on `PATH` (the bootstrap's OS packages include it): the APK version check
 (`scripts/android-apk-version.sh`) reads `app.json` with it and fails with `jq is required to read app.json` without
-it. The specs that run that check, `tests/android-apk-version.spec.ts` and `tests/android-build-retry.spec.ts`, need
-`jq` wherever the unit suite runs (hosted Ubuntu runners have it).
+it. The specs that run that check, `tests/android-apk-version.spec.ts` and `tests/android-build-retry.spec.ts`, and
+`tests/android-bundle-manifest.spec.ts`, whose helper (`scripts/android-bundle-manifest.sh`) reads `package.json` with
+`jq`, need it wherever the unit suite runs (hosted Ubuntu runners have it).
 
 Then run `mise exec -- make android-release`. Expo generates disposable ignored
 `android/` sources; the script preserves the package scripts that prebuild would
