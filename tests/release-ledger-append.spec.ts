@@ -81,6 +81,15 @@ describe('the #817 N1 rollbacks pass R1-R11 and fail here', () => {
 
 describe('every recorded version binds (sticky)', () => {
   const bypass = version('b'.repeat(40), without(5));
+
+  // #821 release review 7850748991 B1: a reorder on main records both orders, so no forward PR is green again.
+  it('A3: once a reorder is recorded, restoring the original order stays red, and so does keeping it', () => {
+    const ledger = baseLedger();
+    const swapped = [ledger[0], ledger[1], ledger[3], ledger[2]];
+    const reordered = [version('b'.repeat(40), swapped), anchorB];
+    expect(rules(baseLedger(), [], reordered)).toEqual(['A3']);
+    expect(rules(swapped, [], reordered)).toEqual(['A3']);
+  });
   it('A2 while the bypass stands; [] once the entry is back', () => {
     expect(rules(without(5), [], [bypass, anchorB])).toEqual(['A2']);
     expect(rules(baseLedger(), [], [bypass, anchorB])).toEqual([]);
@@ -202,6 +211,11 @@ describe('corrections (E3)', () => {
       const p = version('f'.repeat(40), ledger, [r1, r2]);
       expect(rules(ledger, [r1, r2], [p, anchorB])).toEqual([]);
       expect(rules(ledger, [r2, r1], [p, anchorB])).toEqual(['A4']);
+      // #821 release review 7850748991 B1: once a bypass X has recorded the swap, swapping the records back stays A4,
+      // and so does keeping it: both orders are recorded.
+      const x = version('e'.repeat(40), ledger, [r2, r1]);
+      expect(rules(ledger, [r1, r2], [x, p, anchorB])).toEqual(['A4']);
+      expect(rules(ledger, [r2, r1], [x, p, anchorB])).toEqual(['A4']);
     });
 
     // A bypass put a record lowering code 5 on main, without changing the ledger.
