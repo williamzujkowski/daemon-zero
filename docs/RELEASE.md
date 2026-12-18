@@ -18,11 +18,17 @@ mise exec -- make build-web
 The static web export is `dist/`; serve its files from an HTTPS host. There is no
 backend or runtime API configuration. Keep the origin stable to retain browser
 saves. `tests/production-export.spec.ts` freshly exports web and native JavaScript
-and rejects the development hook/drawer markers in every chunk. It also checks that every
-id of the Earned Access pack ships in the web, android and ios exports, that no chunk
-names the retired preview overlay's sentinel, and that no platform carries `package.json`
+(`expo export --platform all --no-bytecode`) and rejects the development hook/drawer markers in every chunk. It also
+checks that every id of the Earned Access pack ships in the web, android and ios exports, that no chunk
+names the retired preview overlay's sentinel, and that no file of that export carries `package.json`
 (its scripts, dependency pins or `packageManager` pin as key-value pairs, and each `tsx scripts/…` command on
 its own, which still shows if a bundler inlines the manifest as an escaped string; `tests/manifest-strings.ts`, #787, #801).
+The `package.json` check reads every text file the export emits, whatever its name or folder: the JavaScript chunks,
+`index.html`, `metadata.json`, `manifest.webmanifest` and anything else copied from `public/` to the export root, so
+a manifest copied into `public/` fails it too (#806). A file that holds a NUL byte or is not valid UTF-8 (the images
+and audio) is skipped as binary, and the spec fails if a `.js`, `.json`, `.html`, `.css`, `.map`, `.txt` or
+`.webmanifest` file is read as binary. It does not read the offline files `make build-web` adds after the export
+(`scripts/prepare-web-offline.ts`), nor the Hermes bytecode of the native builds (see "Local Android release").
 
 ### One content composition
 
@@ -194,7 +200,15 @@ Install the APK with `adb install -r <apk>`. Verify a cold launch with no Metro
 connection, manual input, a purchase, background/foreground and force-stop/
 relaunch. Inspect the packaged manifest for no INTERNET permission, disabled
 backup and no debuggable flag, and compare its permissions with the table below. Check APK signatures with SDK `apksigner verify`.
-Inspect the APK/AAB embedded JS/Hermes bundle for forbidden development markers.
+Inspect the APK/AAB embedded JS/Hermes bundle for forbidden development markers, and check it for `package.json`
+strings (#806): extract it with `unzip -p <apk-or-aab> assets/index.android.bundle > /tmp/index.android.bundle` (in
+an AAB the path is `base/assets/index.android.bundle`), then run
+`bash -c 'source scripts/android-bundle-manifest.sh; android_check_bundle_manifest /tmp/index.android.bundle package.json'`.
+It greps the bytes, unbounded, for the `packageManager` value (`pnpm@<version>`, read from `package.json`) and each
+`tsx scripts/<file>.ts` command the scripts run, and fails listing any it finds. The markers are unbounded on purpose:
+Hermes packs overlapping strings into one table, so in a planted leak compiled with `hermesc` the bounded markers of
+`tests/manifest-strings.ts` matched only 2 of 62, while the packageManager value and every command still matched.
+The CI lane runs the same check on its APK.
 The APK and AAB must come from the same source, version and signing configuration.
 
 A local test key is not a production upload key. Do not submit its artifacts to a
@@ -311,8 +325,10 @@ The Help page reads the constant, not `package.json`, so the web bundle does not
 scripts and toolchain pins (#784). `tests/release-config.spec.ts` and `tests/no-package-json-in-app.spec.ts`
 fail when the three disagree or when app code imports `package.json`; the production export spec above is the
 backstop for an import spelled in a way the source scan misses.
-That backstop reads the JavaScript of `expo export --no-bytecode`; the Hermes `.hbc` bundle that ships in the
-APK/AAB is never scanned, so the manual Hermes bundle inspection in the Android release steps above stays.
+That backstop reads every text file of `expo export --no-bytecode`; the Hermes `.hbc` bundle that ships in the
+APK/AAB is checked for `package.json` only by its unbounded markers (`scripts/android-bundle-manifest.sh`, run by the
+CI lane on its APK and by hand in the Android release steps above), and the manual inspection for development
+markers stays.
 Test-only signing must be called out in the title/notes and published as a
 prerelease. Production signing/store distribution is a later maintainer task.
 Do not publish keystores, credential JSON, passwords or review save databases.
