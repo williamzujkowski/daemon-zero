@@ -199,7 +199,9 @@ a current build signed with the same key, call its save damaged and autosave a n
   entry, so it fails A2 unless each such entry gets its own `replace` record.
 - **Where it runs.** The check runs in the `checks` job (step "Release ledger is append-only (#820)") and fails closed
   when it cannot read history. `make release-ledger` (part of `make verify`) says "not checked locally" when it has no
-  `origin/main`, no history or a partial clone.
+  `origin/main`, no history or a partial clone. Locally, A7 lists untracked files too, but not an untracked symlink
+  named `node_modules` (a copy linked to a shared install), which `.gitignore`'s `node_modules/` does not match
+  (#821 release review 7850293910 N5); `ci` lists no untracked files.
 - **Anchor move** (`LEDGER_ANCHOR` in `scripts/release-ledger-repo.ts`), only for a history no forward PR can satisfy:
   two entries or two correction records reordered, a `kind` flipped on a code, a value raised or lowered that a
   correction cannot map back, or a rebase-merged intermediate.

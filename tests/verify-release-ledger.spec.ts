@@ -6,7 +6,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- Fixture paths under mkdtemp and the repository's own files. */
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { CORRECTIONS_FILE, LEDGER_FILE } from '../scripts/release-ledger-append';
@@ -289,6 +289,23 @@ describe('local', () => {
     const report = run(repo, 'local', {}, anchor);
     expect(report.rules).toEqual(['A7']);
     expect(report.lines).toEqual(expect.arrayContaining([expect.stringContaining('src/x.ts'), expect.stringContaining('src/y.ts')]));
+  });
+
+  // #821 release review N5: `.gitignore`'s `node_modules/` matches no symlink, and review copies link the shared install.
+  it('A7: an untracked node_modules symlink does not count; a node_modules file or another symlink does', () => {
+    const { repo, anchor } = anchored();
+    const ignoring = repo.commit({ '.gitignore': 'node_modules/\n' }, [anchor]);
+    repo.checkout(ignoring).originMain(ignoring);
+    writeFileSync(join(repo.root, LEDGER_FILE), text(withEntry(0, seed1Fixed())));
+    writeFileSync(join(repo.root, CORRECTIONS_FILE), text([replace(baseLedger()[0] as Record<string, unknown>, seed1Fixed())]));
+    symlinkSync(tempDir(), join(repo.root, 'node_modules'));
+    expect(verdict(repo, 'local', {}, anchor)).toEqual(pass);
+    symlinkSync(tempDir(), join(repo.root, 'other'));
+    expect(verdict(repo, 'local', {}, anchor)).toEqual(fail('A7'));
+    rmSync(join(repo.root, 'other'));
+    rmSync(join(repo.root, 'node_modules'));
+    writeFileSync(join(repo.root, 'node_modules'), 'n\n');
+    expect(verdict(repo, 'local', {}, anchor)).toEqual(fail('A7'));
   });
 });
 

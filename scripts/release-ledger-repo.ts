@@ -5,7 +5,7 @@
  */
 /* eslint-disable security/detect-non-literal-fs-filename -- The paths are the checkout root and its two ledger files. */
 import { spawnSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   CORRECTIONS_FILE, LEDGER_FILE, checkLedgerAppend, type LedgerFiles, type LedgerRuleId, type RecordedVersion,
@@ -163,10 +163,24 @@ function lines(git: Git, ...args: string[]): string[] {
   return run.out.split('\n').filter((line) => line !== '');
 }
 
+/**
+ * Local only: an untracked symlink named node_modules is a copy linked to a shared install, not a change. `.gitignore`'s
+ * `node_modules/` matches only a directory, so git lists the link (#821 release review N5). Any other path still counts.
+ */
+function linkedInstall(root: string, path: string): boolean {
+  if (path.split('/').at(-1) !== 'node_modules') return false;
+  try {
+    return lstatSync(join(root, path)).isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
+
 /** A7's path set: ci compares P with HEAD; local compares P with the working tree, untracked unignored files included. */
-function changedPaths(git: Git, p: string, mode: LedgerMode): string[] {
+function changedPaths(git: Git, root: string, p: string, mode: LedgerMode): string[] {
   if (mode === 'ci') return lines(git, 'diff', '--name-only', '--no-renames', p, 'HEAD');
-  return [...lines(git, 'diff', '--name-only', '--no-renames', p), ...lines(git, 'ls-files', '--others', '--exclude-standard')];
+  const untracked = lines(git, 'ls-files', '--others', '--exclude-standard').filter((path) => !linkedInstall(root, path));
+  return [...lines(git, 'diff', '--name-only', '--no-renames', p), ...untracked];
 }
 
 function check(options: LedgerRepoOptions): LedgerReport {
@@ -183,7 +197,7 @@ function check(options: LedgerRepoOptions): LedgerReport {
     ? { ledger: readAt(git, 'HEAD', LEDGER_FILE, mode), corrections: readAt(git, 'HEAD', CORRECTIONS_FILE, mode) }
     : { ledger: readWorkingTree(root, LEDGER_FILE), corrections: readWorkingTree(root, CORRECTIONS_FILE) };
   const result = checkLedgerAppend({
-    head, versions, changedPaths: changedPaths(git, base.p, mode), ...(base.prNumber === undefined ? {} : { prNumber: base.prNumber }),
+    head, versions, changedPaths: changedPaths(git, root, base.p, mode), ...(base.prNumber === undefined ? {} : { prNumber: base.prNumber }),
   });
   const verdict = result.rules.length === 0 ? 'pass' : 'fail';
   return {
