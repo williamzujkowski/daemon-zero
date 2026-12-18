@@ -20,7 +20,7 @@ export interface AppendInput {
   /** Paths changed from P to H; when given, A7 applies. */
   changedPaths?: readonly string[];
   /** Tests only: today's entry schema grown by an optional field (spec revision 4 §1). */
-  entrySchema?: z.ZodType<LedgerEntry, unknown>;
+  entrySchema?: z.ZodType<LedgerEntry>;
 }
 export interface AppendResult { rules: LedgerRuleId[]; findings: LedgerFinding[]; lines: string[] }
 
@@ -30,7 +30,7 @@ export const CORRECTIONS_FILE = 'release-versions-corrections.json';
 export const CORRECTION_SCOPE: readonly string[] = [LEDGER_FILE, CORRECTIONS_FILE, 'app.json'];
 
 type Json = Record<string, unknown>;
-type EntrySchema = z.ZodType<LedgerEntry, unknown>;
+type EntrySchema = z.ZodType<LedgerEntry>;
 
 /**
  * Identity is deep equality of JSON.parse values: object key order ignored, array order kept. Two values are identical

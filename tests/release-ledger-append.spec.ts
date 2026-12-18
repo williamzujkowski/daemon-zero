@@ -113,8 +113,7 @@ describe('every recorded version binds (sticky)', () => {
   it('the anchor version lacking an optional field that later entries carry still parses (format only grows)', () => {
     const grown = z.preprocess((value) => {
       if (value === null || typeof value !== 'object') return value;
-      const { note: _note, ...rest } = value as Entry;
-      return rest;
+      return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'note'));
     }, LedgerEntrySchema);
     const later = version('e'.repeat(40), [...baseLedger(), burned(6, 46, { note: 'optional' })]);
     const result = checkLedgerAppend({ head: head([...baseLedger(), burned(6, 46, { note: 'optional' })]), versions: [later, anchorB], entrySchema: grown });
