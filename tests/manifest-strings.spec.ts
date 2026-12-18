@@ -1,9 +1,18 @@
 /** Self-test of the package.json markers the production export spec looks for (#787). */
 import { describe, expect, it } from 'vitest';
 import pkg from '../package.json';
-import { MANIFEST_MARKERS, manifestStringsIn } from './manifest-strings';
+import { MANIFEST_MARKERS, manifestStringsIn, scriptCommands } from './manifest-strings';
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+// The distinct `tsx scripts/<file>.ts` commands, found word by word rather than with the markers' regex: a command two
+// scripts share is one marker, and a script that runs two commands gives two (#806).
+const distinctCommands = (scripts: Readonly<Record<string, string>>) => new Set(Object.values(scripts).flatMap((value) => {
+  const words = value.split(/\s+/);
+  return words.flatMap((word, index) => {
+    const next = words[index + 1] ?? '';
+    return word === 'tsx' && /^scripts\/[\w.-]+\.ts$/.test(next) ? [`tsx ${next}`] : [];
+  });
+})).size;
 // What Metro's minifier made of an imported package.json in a real export (#787): identifier keys lose their quotes.
 const minified = (value: unknown): string => {
   if (typeof value !== 'object' || value === null) return JSON.stringify(value);
@@ -12,13 +21,20 @@ const minified = (value: unknown): string => {
 
 describe('package.json markers (#787)', () => {
   it('covers every script, every pinned dependency and the packageManager pin', () => {
-    const commands = Object.values(pkg.scripts).filter((value) => value.includes('tsx scripts/')).length;
+    const commands = distinctCommands(pkg.scripts);
     const count = Object.keys(pkg.scripts).length + Object.keys(pkg.dependencies).length
       + Object.keys(pkg.devDependencies).length + 2 + commands;
     expect(commands).toBeGreaterThan(0);
     expect(MANIFEST_MARKERS).toHaveLength(count);
     expect(MANIFEST_MARKERS.map((marker) => marker.label)).toContain(`dependency react: ${pkg.dependencies.react}`);
     expect(MANIFEST_MARKERS.map((marker) => marker.label)).toContain('script command tsx scripts/run-sim.ts');
+  });
+
+  it('counts a command two scripts share once and each command of a two-command script', () => {
+    const scripts = { a: 'tsx scripts/one.ts && tsx scripts/two.ts dist', b: 'tsx scripts/one.ts', c: 'X=1 tsx scripts/one.ts -q' };
+    expect(distinctCommands(scripts)).toBe(2);
+    expect(scriptCommands(scripts).map((marker) => marker.label))
+      .toEqual(['script command tsx scripts/one.ts', 'script command tsx scripts/two.ts']);
   });
 
   it('finds every marker in the manifest as JSON text and as minified JavaScript', () => {
@@ -55,6 +71,11 @@ describe('package.json markers (#787)', () => {
       'console.log("run expo start to begin")',
       '{name:"react",version:"1.0.0"}',
       'run tsx scripts/other.ts, npx tsx scripts/run-sim.tsx or xtsx scripts/run-sim.ts',
+      // Each neighbour the command boundary rejects, not only a word character (#806).
+      '.tsx scripts/run-sim.ts',
+      '-tsx scripts/run-sim.ts',
+      'tsx scripts/run-sim.ts.bak',
+      'tsx scripts/run-sim.ts-old',
     ]) expect(manifestStringsIn(text), text).toEqual([]);
   });
 });
