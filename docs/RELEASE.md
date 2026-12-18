@@ -23,12 +23,15 @@ checks that every id of the Earned Access pack ships in the web, android and ios
 names the retired preview overlay's sentinel, and that no file of that export carries `package.json`
 (its scripts, dependency pins or `packageManager` pin as key-value pairs, and each `tsx scripts/…` command on
 its own, which still shows if a bundler inlines the manifest as an escaped string; `tests/manifest-strings.ts`, #787, #801).
-The `package.json` check reads every text file the export emits, whatever its name or folder: the JavaScript chunks,
+The `package.json` check reads every file the export emits, whatever its name or folder: the JavaScript chunks,
 `index.html`, `metadata.json`, `manifest.webmanifest` and anything else copied from `public/` to the export root, so
-a manifest copied into `public/` fails it too (#806). A file that holds a NUL byte or is not valid UTF-8 (the images
-and audio) is skipped as binary, and the spec fails if a `.js`, `.json`, `.html`, `.css`, `.map`, `.txt` or
-`.webmanifest` file is read as binary. It does not read the offline files `make build-web` adds after the export
-(`scripts/prepare-web-offline.ts`), nor the Hermes bytecode of the native builds (see "Local Android release").
+a manifest copied into `public/` fails it too (#806). Text files are read as UTF-8. A file that holds a NUL byte or is
+not valid UTF-8 (the images and audio) counts as binary and is read byte for byte as Latin-1, so an ASCII marker in it
+still matches (a copy with one stray byte fails too); the spec also fails if a `.js`, `.json`, `.html`, `.css`, `.map`,
+`.txt` or `.webmanifest` file is ever classed as binary. Known limits: a copy that was encoded first is not detected,
+because its bytes no longer hold the markers: compressed (`.gz`, `.br`, `.zst`), base64 or UTF-16. Nor does the check
+read the offline files `make build-web` adds after the export (`scripts/prepare-web-offline.ts`), or the Hermes
+bytecode of the native builds (see "Local Android release").
 
 ### One content composition
 
@@ -208,7 +211,11 @@ It greps the bytes, unbounded, for the `packageManager` value (`pnpm@<version>`,
 `tsx scripts/<file>.ts` command the scripts run, and fails listing any it finds. The markers are unbounded on purpose:
 Hermes packs overlapping strings into one table, so in a planted leak compiled with `hermesc` the bounded markers of
 `tests/manifest-strings.ts` matched only 2 of 62, while the packageManager value and every command still matched.
-The CI lane runs the same check on its APK.
+The CI lane runs the same check on its APK and prints the result to the job log and the step summary. Known limit:
+Hermes stores a string that holds any non-ASCII character as UTF-16, and the markers are matched as ASCII bytes only,
+so a manifest inlined as one escaped string (the #801 `JSON.parse("…")` shape) after `package.json` gained a non-ASCII
+character would pass. That is not reachable today: `package.json` is ASCII, and Metro emits it as an object literal,
+whose `packageManager` value and commands stay separate ASCII strings.
 The APK and AAB must come from the same source, version and signing configuration.
 
 A local test key is not a production upload key. Do not submit its artifacts to a
@@ -325,7 +332,7 @@ The Help page reads the constant, not `package.json`, so the web bundle does not
 scripts and toolchain pins (#784). `tests/release-config.spec.ts` and `tests/no-package-json-in-app.spec.ts`
 fail when the three disagree or when app code imports `package.json`; the production export spec above is the
 backstop for an import spelled in a way the source scan misses.
-That backstop reads every text file of `expo export --no-bytecode`; the Hermes `.hbc` bundle that ships in the
+That backstop reads every file of `expo export --no-bytecode`; the Hermes `.hbc` bundle that ships in the
 APK/AAB is checked for `package.json` only by its unbounded markers (`scripts/android-bundle-manifest.sh`, run by the
 CI lane on its APK and by hand in the Android release steps above), and the manual inspection for development
 markers stays.

@@ -2087,7 +2087,8 @@ It checks the merged APK permission list against [RELEASE.md](RELEASE.md), the
 APK signature, the APK's `versionCode` and `versionName` against `app.json`
 (`scripts/android-apk-version.sh`, #753; shown as "APK version" in the step
 summary), and packaged Hermes bytecode, which must not carry the `packageManager` value or any
-`tsx scripts/…` command from `package.json` (`scripts/android-bundle-manifest.sh`, #806). It installs that APK without Metro
+`tsx scripts/…` command from `package.json` (`scripts/android-bundle-manifest.sh`, #806; its result is printed
+to the job log and shown as "Hermes bundle: package.json markers" in the step summary). It installs that APK without Metro
 and drives the native EXECUTE control and Kernel log. A fresh save export,
 three accepted actions, a second save export and a cold restart establish the
 persisted progress across a real Android process restart. The test verifies
