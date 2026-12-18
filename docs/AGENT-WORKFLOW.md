@@ -96,6 +96,11 @@ into that directory, and every other agent's runs break when it is deleted.
   `node_modules/.bin/tsc`, `node_modules/.bin/eslint`, with their caches under `/tmp`:
   vitest `--no-cache --fsModuleCache=false` (or `--fsModuleCachePath=/tmp/<you>-vitest`;
   `--no-cache` alone still writes `node_modules/.vitest-cache` through the link).
+- **Some specs run pnpm themselves.** `tests/release-permissions.spec.ts` runs
+  `scripts/android-permissions.sh`, which calls `pnpm exec expo-modules-autolinking` with
+  whichever pnpm is on PATH. In a linked copy that rewrites the shared top-level links, `.bin` shims and
+  `.modules.yaml` to point into the copy (#818). Do not run that spec, `make test` or
+  `make verify` in a linked copy: give the copy a real install, or leave the spec to hosted CI.
 - **If the shared links look wrong** (`ls -l node_modules/.bin/vitest` points into a
   `/tmp` copy or a worktree), stop and report it to whoever owns the install. Do not
   repair it from your copy.

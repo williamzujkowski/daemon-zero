@@ -37,7 +37,7 @@ DAEMON // 0 is a single-player incremental survival game for Android, iOS and we
 
 ```bash
 make setup         # pnpm install --frozen-lockfile
-make verify        # typecheck + lint + content validation + tests (coverage) + balance sim
+make verify        # typecheck + lint + content validation + release ledger + tests (coverage) + balance sim
 make security      # pnpm audit + gitleaks + osv-scanner + trivy   (needs mise tools)
 make sbom          # CycloneDX SBOM -> sbom.cdx.json
 make verify-full   # verify + security + sbom (what CI runs)

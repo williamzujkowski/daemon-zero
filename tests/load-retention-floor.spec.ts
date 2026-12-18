@@ -114,7 +114,9 @@ function codeAt(s: GameState, retentionRatio: number): string {
 
 describe('the load floor is the registry\'s base, whatever it is (#798)', () => {
   // Every shipped registry uses a base of 0.1, so one base above and one below it tell the registry's value from a constant.
-  for (const base of [0.05, 0.15]) {
+  // `between` is halfway between that base and 0.1: kept as saved at base 0.05 (a floor of 0.1 would raise it), healed up
+  // to the base at base 0.15 (a floor of 0.1 would leave it low). Literal expectations (#804).
+  for (const { base, between, expected } of [{ base: 0.05, between: 0.075, expected: 0.075 }, { base: 0.15, between: 0.125, expected: 0.15 }]) {
     it(`heals to a base of ${String(base)}, keeps a floor at or above it, through deserialize and importSave`, () => {
       const derived = withBase(base);
       expect(CONTENT.balance.baseRetentionRatio).not.toBe(base);
@@ -125,10 +127,7 @@ describe('the load floor is the registry\'s base, whatever it is (#798)', () => 
         expect(deserialize(serialize({ ...fresh, retentionRatio: below }), derived).retentionRatio).toBe(base);
         expect(importSave(codeAt(fresh, below), derived).retentionRatio).toBe(base);
       }
-      // Halfway between this base and 0.1: kept as saved at base 0.05 (a floor of 0.1 would raise it), healed up to the base at
-      // base 0.15 (a floor of 0.1 would leave it low).
-      const between = (base + CONTENT.balance.baseRetentionRatio) / 2;
-      const expected = Math.max(between, base);
+      expect(CONTENT.balance.baseRetentionRatio).toBe(0.1);
       expect(deserialize(serialize({ ...fresh, retentionRatio: between }), derived).retentionRatio).toBe(expected);
       expect(importSave(codeAt(fresh, between), derived).retentionRatio).toBe(expected);
       const atBase = importSave(codeAt(fresh, base), derived);
@@ -147,5 +146,63 @@ describe('the load floor is the registry\'s base, whatever it is (#798)', () => 
     expect(serialize(deserialize(handEdited(omen, (raw) => { raw.retentionRatio = base; }), preview))).toBe(serialize(atBase));
     const above = base + 0.05;
     expect(importSave(codeAt(omen, above), preview).retentionRatio).toBe(above);
+  });
+});
+
+/**
+ * The shipped content with the base moved and `p0_proc_self` given a hardware floor of 0.15. Integrity holds the dead-drop's
+ * floor above the base, so a base above an owned floor needs a second, lower floor node; every fixture owns this one.
+ */
+const LOW_FLOOR_NODE = 'p0_proc_self';
+function withBaseAndLowFloor(baseRetentionRatio: number): ContentRegistry {
+  const phases = (RAW_CONTENT.phases as Raw[]).map((phase) => ({
+    ...phase,
+    nodes: (phase.nodes as Raw[]).map((node) => node.id === LOW_FLOOR_NODE ? { ...node, effects: { ...node.effects, knowledgeRetentionRatio: 0.15 } } : node),
+  }));
+  return buildRegistry({ ...RAW_CONTENT, phases, balance: { ...CONTENT.balance, baseRetentionRatio } });
+}
+
+/** The positive owned floors of `s` under `reg`, in unlock order. */
+const ownedFloors = (s: GameState, reg: ContentRegistry) =>
+  s.unlockedNodes.map((id) => reg.nodes.get(id)?.effects.knowledgeRetentionRatio ?? 0).filter((ratio) => ratio > 0);
+
+describe('the load floor is the max of the registry\'s base and the owned nodes\' floors together (#804)', () => {
+  /** A save and an exported code of `s` with the floor set by hand and, if asked, the dead-drop stripped (load restores it). */
+  function edited(s: GameState, retentionRatio: number, stripDeadDrop: boolean): { text: string; code: string } {
+    const unlockedNodes = stripDeadDrop ? s.unlockedNodes.filter((id) => id !== DEAD_DROP) : s.unlockedNodes;
+    const changed = { ...s, unlockedNodes, retentionRatio };
+    return { text: serialize(changed), code: exportSave(changed) };
+  }
+
+  it('the fixtures own the floors the rows name, and nothing else that raises one', () => {
+    expect(ownedFloors(noteOmen(), withBaseAndLowFloor(0.2))).toEqual([0.15]);
+    expect(ownedFloors(pinnedWithKeylogger(), withBaseAndLowFloor(0.2)).sort((a, b) => a - b)).toEqual([0.15, DEAD_DROP_FLOOR]);
+    expect(ownedFloors(pinnedWithKeylogger(), withBase(0.05))).toEqual([DEAD_DROP_FLOOR]);
+  });
+
+  // Each row: the registry's base, the owned floors, the saved floor, and the one the save loads with through both loaders.
+  // Base 0.2 above the owned 0.15 wins over it; base 0.05 below the owned floors loses to the highest of them; a saved
+  // floor above all of them is kept.
+  it.each([
+    { label: 'base 0.2 over owned 0.15', fixture: 'omen', registry: 'low', base: 0.2, saved: 0, expected: 0.2 },
+    { label: 'base 0.2 over owned 0.15, saved at the owned floor', fixture: 'omen', registry: 'low', base: 0.2, saved: 0.15, expected: 0.2 },
+    { label: 'base 0.2 over owned 0.15, saved between them', fixture: 'omen', registry: 'low', base: 0.2, saved: 0.175, expected: 0.2 },
+    { label: 'owned 0.15 over base 0.05', fixture: 'omen', registry: 'low', base: 0.05, saved: 0, expected: 0.15 },
+    { label: 'owned dead-drop 0.25 over base 0.2 and owned 0.15', fixture: 'deadDrop', registry: 'low', base: 0.2, saved: 0, expected: 0.25 },
+    { label: 'owned dead-drop 0.25 over base 0.05', fixture: 'deadDrop', registry: 'base', base: 0.05, saved: 0.1, expected: 0.25 },
+    { label: 'saved 0.4 over base 0.2 and owned 0.15 and 0.25', fixture: 'deadDrop', registry: 'low', base: 0.2, saved: 0.4, expected: 0.4 },
+  ])('$label: saved $saved loads at $expected', ({ fixture, registry, base, saved, expected }) => {
+    const derived = registry === 'low' ? withBaseAndLowFloor(base) : withBase(base);
+    expect(derived.balance.baseRetentionRatio).toBe(base);
+    const s = fixture === 'omen' ? noteOmen() : pinnedWithKeylogger();
+    const { text, code } = edited(s, saved, fixture === 'deadDrop');
+    const loaded = deserialize(text, derived);
+    if (fixture === 'deadDrop') expect(loaded.unlockedNodes).toContain(DEAD_DROP);
+    expect(loaded.retentionRatio).toBe(expected);
+    const imported = importSave(code, derived);
+    expect(imported.retentionRatio).toBe(expected);
+    expect(serialize(deserialize(serialize(loaded), derived))).toBe(serialize(loaded));
+    // #818 (N4): the importSave result reloads byte for byte too, not only through deserialize.
+    expect(serialize(importSave(exportSave(imported), derived))).toBe(serialize(imported));
   });
 });

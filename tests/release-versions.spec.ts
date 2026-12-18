@@ -52,8 +52,18 @@ describe('checkReleaseVersions', () => {
     expect(rules(baseApp(3, 3), baseLedger())).toEqual(['R2']);
   });
 
-  it('R3: a short commit', () => {
+  it('R3: a short commit, or a full one in uppercase hex (#803 N3)', () => {
     expect(rules(baseApp(), withEntry(0, { commit: '866d280' }))).toEqual(['R3']);
+    expect(rules(baseApp(), withEntry(0, { commit: '866D280022C4C525D7380E5E742A903B79174E08' }))).toEqual(['R3']);
+  });
+
+  // #818 (testing N2): 41 characters whose first or last 40 are a valid commit, so each anchor is pinned on its own.
+  const valid = '866d280022c4c525d7380e5e742a903b79174e08';
+  it.each([
+    ['a character before the 40 hex (the ^ anchor)', `x${valid}`],
+    ['a character after the 40 hex (the $ anchor)', `${valid}x`],
+  ])('R3: a commit with %s', (_label, commit) => {
+    expect(rules(baseApp(), withEntry(0, { commit }))).toEqual(['R3']);
   });
 
   describe('R4: a code outside [1, 2100000000] or not an integer', () => {

@@ -1448,7 +1448,10 @@ tests with coverage, balance sim, production web export, dependency audit,
 secret scan, vulnerability scan and SBOM. It also runs `make e2e`
 and `make e2e-pages`; these browser suites are separate from
 `make verify-full`. They run as parallel jobs:
-- `checks`: `make verify` without its unit suite (`make typecheck lint validate sim build-web`), then the two unit specs
+- `checks`: right after installing, "Release ledger is append-only (#820)" (`scripts/verify-release-ledger.ts ci`), which
+  needs this job's full history and fails closed (docs/RELEASE.md, "Native version codes"; locally `make release-ledger`,
+  part of `make verify`, says "not checked locally" without `origin/main` or history); then `make verify` without its unit
+  suite (`make typecheck lint validate sim build-web`), then the two unit specs
   whose time goes to a subprocess, `tests/production-export.spec.ts` (a three-platform Metro export) and
   `tests/audio-assets.spec.ts` (ffmpeg), without coverage (`VITEST_CHECKS_RUN=1 pnpm exec vitest run`; the list is
   `CHECKS_JOB_SPECS` in `tests/shard-balance.mts`), then security scans and SBOM. Until #669 they ran in the unit shards,
@@ -2086,7 +2089,9 @@ The job uses KVM and a fresh API 36 Google APIs x86_64 AVD under `RUNNER_TEMP`.
 It checks the merged APK permission list against [RELEASE.md](RELEASE.md), the
 APK signature, the APK's `versionCode` and `versionName` against `app.json`
 (`scripts/android-apk-version.sh`, #753; shown as "APK version" in the step
-summary), and packaged Hermes bytecode. It installs that APK without Metro
+summary), and packaged Hermes bytecode, which must not carry the `packageManager` value or any
+`tsx scripts/…` command from `package.json` (`scripts/android-bundle-manifest.sh`, #806; its result is printed
+to the job log and shown as "Hermes bundle: package.json markers" in the step summary). It installs that APK without Metro
 and drives the native EXECUTE control and Kernel log. A fresh save export,
 three accepted actions, a second save export and a cold restart establish the
 persisted progress across a real Android process restart. The test verifies
