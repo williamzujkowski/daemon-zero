@@ -1,7 +1,8 @@
 /**
  * Reads every file an `expo export` emitted, for the production export spec: the text ones whatever their extension
- * (JavaScript chunks, index.html, metadata.json, the web manifest and anything copied from public/), and the names of
- * the binary ones. A package.json copied into public/ ships as plain JSON at the export root, not in a chunk (#806).
+ * (JavaScript chunks, index.html, metadata.json, the web manifest and anything copied from public/), and the binary
+ * ones as Latin-1, so an ASCII marker in a file with one stray byte is still seen. A package.json copied into public/
+ * ships as plain JSON at the export root, not in a chunk (#806).
  */
 import { openAsBlob } from 'node:fs';
 import { opendir } from 'node:fs/promises';
@@ -20,7 +21,8 @@ export interface ExportFile {
 
 export interface ExportContents {
   readonly text: readonly ExportFile[];
-  readonly binary: readonly string[];
+  /** Files that hold a NUL byte or invalid UTF-8, decoded byte for byte as Latin-1 (the manifest markers are ASCII). */
+  readonly binary: readonly ExportFile[];
 }
 
 const UTF8 = new TextDecoder('utf-8', { fatal: true });
@@ -37,21 +39,22 @@ export function asText(bytes: Uint8Array): string | undefined {
 
 const platformOf = (path: string) => EXPORT_PLATFORMS.find((platform) => path.split('/').slice(0, -1).includes(platform));
 
-/** Every file under the export folder, split into text files (with their content) and binary file paths. */
+/** Every file under the export folder, split into text files and binary files, each with its content. */
 export async function readExport(output: string): Promise<ExportContents> {
   const text: ExportFile[] = [];
-  const binary: string[] = [];
+  const binary: ExportFile[] = [];
   for await (const entry of await opendir(output, { recursive: true })) {
     if (!entry.isFile()) continue;
     const path = relative(output, join(entry.parentPath, entry.name)).split(sep).join('/');
-    const content = asText(new Uint8Array(await (await openAsBlob(join(entry.parentPath, entry.name))).arrayBuffer()));
-    if (content === undefined) binary.push(path);
+    const bytes = new Uint8Array(await (await openAsBlob(join(entry.parentPath, entry.name))).arrayBuffer());
+    const content = asText(bytes);
+    if (content === undefined) binary.push({ path, platform: platformOf(path), text: Buffer.from(bytes).toString('latin1') });
     else text.push({ path, platform: platformOf(path), text: content });
   }
   return { text, binary };
 }
 
-/** The text files that carry package.json, each with how many distinct manifest markers it holds; empty when clean. */
+/** The files that carry package.json, each with how many distinct manifest markers it holds; empty when clean. */
 export function manifestLeaks(files: readonly ExportFile[]): Record<string, number> {
   return Object.fromEntries(files.map((file) => [file.path, manifestStringsIn(file.text).length] as const)
     .filter(([, count]) => count > 0));

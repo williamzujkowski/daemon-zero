@@ -1,7 +1,8 @@
 /**
- * Exports the actual production web and native JavaScript and inspects every emitted JavaScript chunk.
+ * Exports the actual production web and native JavaScript, inspects every emitted JavaScript chunk for the development
+ * and Earned Access markers, and checks every emitted file, text or binary, for package.json.
  * A stale dist folder cannot make a development-hook leak pass this gate, and since the release (#233)
- * every platform must carry the Earned Access route (T5, #205), and no emitted text file may carry package.json
+ * every platform must carry the Earned Access route (T5, #205), and no emitted file may carry package.json
  * (#784, #787, #806).
  */
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -26,7 +27,7 @@ const outputs: string[] = [];
 const chunks: string[] = [];
 const byPlatform = new Map<string, string[]>();
 const textFiles: ExportFile[] = [];
-const binaryFiles: string[] = [];
+const binaryFiles: ExportFile[] = [];
 
 async function exportBuild(args: string[]) {
   const output = await mkdtemp(join(tmpdir(), 'daemon-zero-export-'));
@@ -37,7 +38,7 @@ async function exportBuild(args: string[]) {
   return { output, run };
 }
 
-/** The JavaScript chunks, per platform folder, for the marker checks; every text file is kept for the manifest check. */
+/** The JavaScript chunks, per platform folder, for the marker checks; every file is kept for the manifest check. */
 function keepChunks(files: readonly ExportFile[]) {
   for (const file of files) {
     if (!file.path.endsWith('.js')) continue;
@@ -85,11 +86,12 @@ it('ships the Earned Access route in every production web/native export, and no 
 
 // The backstop behind tests/no-package-json-in-app.spec.ts (#787): however package.json reached the bundle, Metro
 // ships it whole, so its scripts, dependency pins and packageManager pin would show up here on every platform. It reads
-// every text file of the export, not only chunks: a copy in public/ ships verbatim at the export root (#806).
-it('never ships package.json in any text file of the production web/native exports', () => {
+// every file of the export, not only chunks: a copy in public/ ships verbatim at the export root (#806). Binary files
+// are read as Latin-1 too, so a copy with one stray byte or NUL is not skipped for being "binary".
+it('never ships package.json in any file of the production web/native exports', () => {
   const scanned = textFiles.map((file) => file.path);
   expect(scanned).toEqual(expect.arrayContaining(['index.html', 'metadata.json']));
-  // Only images, audio and fonts may be skipped as binary; a script or document read as binary would go unscanned.
-  expect(binaryFiles.filter((path) => /\.(?:js|json|html?|css|map|txt|webmanifest)$/i.test(path))).toEqual([]);
-  expect(manifestLeaks(textFiles)).toEqual({});
+  // Only images, audio and fonts may be binary; a script or document read as binary would be checked only byte for byte.
+  expect(binaryFiles.map((file) => file.path).filter((path) => /\.(?:js|json|html?|css|map|txt|webmanifest)$/i.test(path))).toEqual([]);
+  expect(manifestLeaks([...textFiles, ...binaryFiles])).toEqual({});
 });

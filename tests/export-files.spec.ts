@@ -26,6 +26,9 @@ beforeAll(async () => {
     'assets/0123abcd': manifest,
     'assets/clean.txt': 'tsx scripts/ is not a command on its own',
     'assets/audio.mp3': new Uint8Array([0x49, 0x44, 0x33, 0x04, 0x00, 0x00, 0x7b]),
+    // A copy with one stray Latin-1 byte, or a NUL, is "binary" but still carries every ASCII marker (#806 review).
+    'pkg-latin1': Buffer.concat([Buffer.from(manifest), Buffer.from([0xe9])]),
+    'assets/pkg.svg': Buffer.concat([Buffer.from(manifest), Buffer.from([0x00])]),
   };
   for (const [path, content] of Object.entries(files)) {
     await mkdir(join(output, path, '..'), { recursive: true });
@@ -42,19 +45,22 @@ describe('readExport', () => {
       '_expo/static/js/android/index-1.js', '_expo/static/js/web/index-0.js', '_expo/static/js/web/index-0.js.map',
       'assets/0123abcd', 'assets/clean.txt', 'index.html', 'styles/app.css', 'version.json',
     ]);
-    expect(binary).toEqual(['assets/audio.mp3']);
+    expect(binary.map((file) => file.path).sort()).toEqual(['assets/audio.mp3', 'assets/pkg.svg', 'pkg-latin1']);
+    expect(binary.find((file) => file.path === 'pkg-latin1')?.text.endsWith('}\né')).toBe(true);
     const platforms = Object.fromEntries(text.map((file) => [file.path, file.platform]));
     expect(platforms['_expo/static/js/android/index-1.js']).toBe('android');
     expect(platforms['_expo/static/js/web/index-0.js']).toBe('web');
     expect(platforms['version.json']).toBeUndefined();
   });
 
-  it('reports each text file that carries package.json, with every marker in a verbatim copy', async () => {
-    const leaks = manifestLeaks((await readExport(output)).text);
+  it('reports each file, text or binary, that carries package.json, with every marker in a verbatim copy', async () => {
+    const { text, binary } = await readExport(output);
+    const leaks = manifestLeaks([...text, ...binary]);
     expect(Object.keys(leaks).sort()).toEqual([
-      '_expo/static/js/web/index-0.js.map', 'assets/0123abcd', 'index.html', 'styles/app.css', 'version.json',
+      '_expo/static/js/web/index-0.js.map', 'assets/0123abcd', 'assets/pkg.svg', 'index.html', 'pkg-latin1',
+      'styles/app.css', 'version.json',
     ]);
-    expect(leaks['version.json']).toBe(MANIFEST_MARKERS.length);
+    for (const path of ['version.json', 'pkg-latin1', 'assets/pkg.svg']) expect(leaks[path], path).toBe(MANIFEST_MARKERS.length);
   });
 });
 
