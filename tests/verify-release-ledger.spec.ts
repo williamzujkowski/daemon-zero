@@ -29,8 +29,10 @@ const BEFORE = REAL_IS_REPO ? realState() : [];
 
 afterAll(removeTempDirs);
 
+// The checker's own environment has no GIT_NO_LAZY_FETCH: the checker must set it itself (mutation 18).
+const checkerEnv = (env: Env) => scrubbedEnv({ GIT_NO_LAZY_FETCH: undefined, ...env });
 const run = (repo: Repo | string, mode: LedgerMode, env: Env, anchor: string) =>
-  checkLedgerRepo({ mode, root: typeof repo === 'string' ? repo : repo.root, env: scrubbedEnv(env), anchor });
+  checkLedgerRepo({ mode, root: typeof repo === 'string' ? repo : repo.root, env: checkerEnv(env), anchor });
 const verdict = (...args: Parameters<typeof run>) => {
   const report = run(...args);
   return { verdict: report.verdict, rules: report.rules };
@@ -298,7 +300,7 @@ describe('clones without full history', () => {
 describe('the CLI (subprocess)', () => {
   const tsx = join(REAL_ROOT, 'node_modules', '.bin', 'tsx');
   const cli = (cwd: string, args: string[], env: Env) =>
-    spawnSync(tsx, [join(REAL_ROOT, 'scripts', 'verify-release-ledger.ts'), ...args], { cwd, env: scrubbedEnv(env) as NodeJS.ProcessEnv, encoding: 'utf8' });
+    spawnSync(tsx, [join(REAL_ROOT, 'scripts', 'verify-release-ledger.ts'), ...args], { cwd, env: checkerEnv(env) as NodeJS.ProcessEnv, encoding: 'utf8' });
 
   it('exits 1 on an unknown mode and on ci with a missing variable', () => {
     const dir = tempDir();
