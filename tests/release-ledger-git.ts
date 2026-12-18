@@ -40,7 +40,9 @@ export function removeTempDirs(): void {
   for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
 }
 
-export type Files = Record<string, string | null>;
+/** A file's content, null to remove the path, or a symlink to `target` (mode 120000). */
+export type Files = Record<string, string | null | { symlink: string }>;
+export const symlink = (target: string) => ({ symlink: target });
 
 export class Repo {
   constructor(readonly root: string) {}
@@ -59,8 +61,9 @@ export class Repo {
         git(this.root, ['update-index', '--force-remove', path], { env });
         continue;
       }
-      const blob = git(this.root, ['hash-object', '-w', '--stdin'], { input: content });
-      git(this.root, ['update-index', '--add', '--cacheinfo', `100644,${blob},${path}`], { env });
+      const link = typeof content === 'object';
+      const blob = git(this.root, ['hash-object', '-w', '--stdin'], { input: link ? content.symlink : content });
+      git(this.root, ['update-index', '--add', '--cacheinfo', `${link ? '120000' : '100644'},${blob},${path}`], { env });
     }
     const tree = git(this.root, ['write-tree'], { env });
     return git(this.root, ['commit-tree', tree, ...parents.flatMap((parent) => ['-p', parent]), '-m', 'fixture']);
