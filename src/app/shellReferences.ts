@@ -9,11 +9,17 @@ const WANTED = new Map([['script', 'src'], ['link', 'href']]);
 /** Elements whose contents are text up to their own end tag (raw text and RCDATA; noscript as with scripting on). */
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript']);
 /**
- * Start tags the reader does not model, so they stop it (#762): `plaintext` makes the rest text, `svg` and `math` open
- * foreign content (CDATA, and `style` or `title` that are not raw text), and `base` resolves later URLs against
- * another address than the scope.
+ * Start tags the reader does not model, so they stop it (#762, #827): `plaintext` makes the rest text, `svg` and `math`
+ * open foreign content (CDATA, and `style` or `title` that are not raw text), `template` holds content the running
+ * document's `querySelectorAll` does not see, and `base` is read below.
  */
-const STOP_TAGS = new Set(['plaintext', 'svg', 'math', 'base']);
+const STOP_TAGS = new Set(['plaintext', 'svg', 'math', 'template', 'base']);
+/**
+ * A `<base>` start tag. The running document resolves every reference against its base, wherever the tag sits, and
+ * the reader resolves against the scope, so any read reference could pass for a new build (#827). Past a stop the
+ * rest is not modelled, so a match anywhere there counts, even in text: that only makes the shell unreadable.
+ */
+const BASE_START = /<base[\t\n\f\r />]/gi;
 /** An end tag of any raw-text element; the reader takes the first one whose name is the open element's. */
 const RAW_END = /<\/(script|style|textarea|title|xmp|iframe|noembed|noframes|noscript)(?=[\t\n\f\r />])/gi;
 const LETTER = /^[a-z]$/i;
@@ -115,24 +121,28 @@ function afterMarkup(html: string, open: number, found: string[]): number | null
   if (tag === null || STOP_TAGS.has(tag.name)) return null;
   const wanted = WANTED.get(tag.name);
   const value = wanted === undefined ? undefined : tag.attributes.get(wanted);
-  // Character references are not decoded, so a value holding one may name another file than the browser loads.
-  if (typeof value === 'string' && value.includes('&')) return null;
-  if (typeof value === 'string') found.push(value);
+  // Character references are not decoded, so a value holding one may name another file than the browser loads. A
+  // reference changes only the value, never where the tag ends, so only that value is dropped (#827).
+  if (typeof value === 'string' && !value.includes('&')) found.push(value);
   return rawTextEnd(html, tag.end, tag.name);
 }
 
 /**
- * The shell's `script[src]` and `link[href]` values in document order. Anything it does not model stops the reading,
- * which only ever drops references: fewer references can read as "newest" or "unreachable", never as a new build.
+ * The shell's `script[src]` and `link[href]` values in document order, or null when a `<base>` tag makes it
+ * unreadable. Anything else it does not model stops the reading, which only ever drops references: fewer references
+ * can read as "newest" or "unreachable", never as a new build.
  */
-export function shellReferences(html: string): string[] {
+export function shellReferences(html: string): string[] | null {
   const found: string[] = [];
   let at = 0;
   for (;;) {
     const open = html.indexOf('<', at);
     if (open < 0) return found;
     const next = afterMarkup(html, open, found);
-    if (next === null) return found;
+    if (next === null) {
+      BASE_START.lastIndex = open;
+      return BASE_START.test(html) ? null : found;
+    }
     at = next;
   }
 }
