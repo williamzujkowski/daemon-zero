@@ -42,7 +42,7 @@ describe('ending claims (#466)', () => {
 
   it('proves a claim from the gates of the node that ends the run, and never from traits', () => {
     // The proof engine is a prerequisite of the planetary protocol, so the covenant's claim stands on the node alone.
-    expect(ending(structuredClone(RAW_CONTENT) as Json, 'VERIFIED_COVENANT').requirements.nodes).toBeUndefined();
+    expect(ending(structuredClone(RAW_CONTENT), 'VERIFIED_COVENANT').requirements.nodes).toBeUndefined();
     expect(corrupt((raw) => { ending(raw, 'SOVEREIGN_SUBSTRATE').claims = { forbidsTraits: ['EMPATHETIC'] }; }))
       .toThrow(/SOVEREIGN_SUBSTRATE: its claim \(forbidsTraits cannot be proven from a node's gates\)/);
   });
