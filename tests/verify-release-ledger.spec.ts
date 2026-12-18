@@ -13,7 +13,7 @@ import { CORRECTIONS_FILE, LEDGER_FILE } from '../scripts/release-ledger-append'
 import { LEDGER_ANCHOR, checkLedgerRepo, type LedgerMode } from '../scripts/release-ledger-repo';
 import { baseLedger, burned, replace, seed1Fixed, text, withEntry, without } from './release-ledger-fixtures';
 import {
-  Repo, anchored, git, ledgerFile, prEnv, pullRequest, pushEnv, removeTempDirs, scrubbedEnv, tempDir, type Env, type Files,
+  Repo, anchored, clone, git, ledgerFile, prEnv, pullRequest, pushEnv, removeTempDirs, scrubbedEnv, servedSource as source, tempDir, type Env, type Files,
 } from './release-ledger-git';
 
 const REAL_ROOT = resolve(__dirname, '..');
@@ -22,7 +22,8 @@ const REAL_IS_REPO = real(['rev-parse', '--is-inside-work-tree']).status === 0;
 /** What the fixture code could write, read from the real root: HEAD, its ref, the refs fixtures name, index, config. */
 const realState = () => [
   real(['rev-parse', 'HEAD']).stdout, real(['symbolic-ref', '-q', 'HEAD']).stdout,
-  ...['refs/heads/main', 'refs/remotes/origin/main'].map((ref) => real(['rev-parse', '-q', '--verify', ref]).stdout),
+  // refs/replace/<LEDGER_ANCHOR> too: the CLI case writes it, and in the real repo it would redirect every local check.
+  ...['refs/heads/main', 'refs/remotes/origin/main', `refs/replace/${LEDGER_ANCHOR}`].map((ref) => real(['rev-parse', '-q', '--verify', ref]).stdout),
   real(['ls-files', '-s']).stdout, readFileSync(resolve(REAL_ROOT, real(['rev-parse', '--git-path', 'config']).stdout.trim())),
 ];
 const BEFORE = REAL_IS_REPO ? realState() : [];
@@ -92,6 +93,30 @@ describe('ci: sticky against every recorded version', () => {
     const x = repo.commit(ledgerFile(without(5)), [anchor]);
     return { repo, anchor, x };
   };
+
+  // #821 release review N4: stickiness on an intermediate version, not only on the anchor's entries.
+  it('A2: an entry appended after the anchor (R), dropped by a bypass X, then an unrelated push Y', () => {
+    const { repo, anchor } = anchored();
+    const r = repo.commit(ledgerFile([...baseLedger(), burned(6, 46)]), [anchor]);
+    const x = repo.commit(ledgerFile(baseLedger()), [r]);
+    const y = repo.commit({ 'x.txt': 'y\n' }, [x]);
+    repo.checkout(y);
+    expect(verdict(repo, 'ci', pushEnv(x, y), anchor)).toEqual(fail('A2'));
+  });
+
+  // #821 release review N1: a changed entry is recorded in both forms, so restoring the original stays red; a replace
+  // record from the changed value back to the original is the in-band repair.
+  it('A2: a bypass X changes entry 5; a PR restoring the original stays red, a replace record back passes', () => {
+    const { repo, anchor } = anchored();
+    const changed = burned(5, 46, { reason: 'changed by a bypass' });
+    const x = repo.commit(ledgerFile(withEntry(3, changed)), [anchor]);
+    const restore = pullRequest(repo, x, ledgerFile(baseLedger()));
+    const restored = run(repo, 'ci', prEnv(x, restore.head, restore.merge), anchor);
+    expect(restored.rules).toEqual(['A2']);
+    expect(restored.lines).toContainEqual(expect.stringMatching(new RegExp(`^A2: ${x}: entry 3, versionCode 5`)));
+    const corrected = pullRequest(repo, x, { ...ledgerFile(baseLedger()), ...corrections([replace(changed, burned(5, 46))]) });
+    expect(verdict(repo, 'ci', prEnv(x, corrected.head, corrected.merge), anchor)).toEqual(pass);
+  });
 
   it('A2: a bypass X, then an unrelated push Y (before = X)', () => {
     const { repo, anchor, x } = bypassed();
@@ -266,26 +291,17 @@ describe('local', () => {
 });
 
 describe('clones without full history', () => {
-  /** A source repository anchor (B) → R (B + 6) → Y (unrelated), served over file:// with filters allowed. */
-  const source = () => {
-    const { repo, anchor } = anchored();
-    const r = repo.commit(ledgerFile([...baseLedger(), burned(6, 46)]), [anchor]);
-    const y = repo.commit({ 'x.txt': 'y\n' }, [r]);
-    repo.onMain(y);
-    git(repo.root, ['config', 'uploadpack.allowFilter', 'true']);
-    git(repo.root, ['config', 'uploadpack.allowAnySHA1InWant', 'true']);
-    return { repo, anchor, r, y };
-  };
-  // The clone's own checkout fetches HEAD's blobs, so only that call may lazy-fetch; every later call may not.
-  const clone = (src: Repo, flags: string[]) => {
-    const dir = join(tempDir(), 'clone');
-    git(tempDir(), ['clone', '-q', ...flags, `file://${src.root}`, dir], { env: scrubbedEnv({ GIT_NO_LAZY_FETCH: undefined }) });
-    return new Repo(dir);
-  };
-
   it('partial clone: local skips with cause 6, ci is A1', () => {
     const { repo, anchor, r, y } = source();
     const partial = clone(repo, ['--filter=blob:none']);
+    expect(run(partial, 'local', {}, anchor).lines[0]).toContain('(cause 6: history objects missing (partial clone)');
+    expect(verdict(partial, 'ci', pushEnv(r, y), anchor)).toEqual(fail('A1'));
+  });
+
+  // #821 CI review N2: a treeless clone fails already at `git log`, which is cause 6 too, not a plain A1 in local.
+  it('treeless partial clone: local skips with cause 6, ci is A1', () => {
+    const { repo, anchor, r, y } = source();
+    const partial = clone(repo, ['--filter=tree:0']);
     expect(run(partial, 'local', {}, anchor).lines[0]).toContain('(cause 6: history objects missing (partial clone)');
     expect(verdict(partial, 'ci', pushEnv(r, y), anchor)).toEqual(fail('A1'));
   });

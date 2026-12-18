@@ -120,6 +120,8 @@ function localBase(git: Git, env: LedgerRepoOptions['env']): Base {
 function history(git: Git, p: string, anchor: string, mode: LedgerMode): string[] {
   if (!commitExists(git, anchor)) throw cause(mode, 'A6', `cause 5: anchor object missing (shallow checkout?): ${anchor}`);
   const log = git('log', '--first-parent', '--format=%H', p, '--', ...FILES);
+  // A treeless partial clone already lacks the trees `log` compares: cause 6 like a missing blob (#821 CI N2).
+  if (!log.ok && partialClone(git)) throw cause(mode, 'A1', `cause 6: history objects missing (partial clone) before ${p}`);
   if (!log.ok) throw new Stop('fail', 'A1', `git log from ${p} failed`);
   const commits = log.out.split('\n').filter((line) => line !== '');
   const at = commits.indexOf(anchor);

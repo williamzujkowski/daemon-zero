@@ -194,6 +194,16 @@ describe('corrections (E3)', () => {
       expect(rules(ledger, [r2, r1], [p, anchorB])).toEqual(['A4']);
     });
 
+    // #821 release review N3: A4 keeps the old records' relative order, not only their presence.
+    it('A4: two old records swapped', () => {
+      const r1 = fix();
+      const r2 = replace(SEED_2, { ...SEED_2, commit: 'd'.repeat(40) });
+      const ledger = fixed().map((entry, at) => (at === 1 ? r2.to : entry));
+      const p = version('f'.repeat(40), ledger, [r1, r2]);
+      expect(rules(ledger, [r1, r2], [p, anchorB])).toEqual([]);
+      expect(rules(ledger, [r2, r1], [p, anchorB])).toEqual(['A4']);
+    });
+
     // A bypass put a record lowering code 5 on main, without changing the ledger.
     const v = replace(burned(5, 46), burned(4, 46));
     const voidHistory = [version('f'.repeat(40), baseLedger(), [v]), anchorB];

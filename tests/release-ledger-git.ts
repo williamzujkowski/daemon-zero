@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CORRECTIONS_FILE, LEDGER_FILE } from '../scripts/release-ledger-append';
-import { baseLedger, text } from './release-ledger-fixtures';
+import { baseLedger, burned, text } from './release-ledger-fixtures';
 
 export type Env = Record<string, string | undefined>;
 const SCRUBBED = /^(GIT_|GITHUB_|LEDGER_)|^(RELEASE_LEDGER_BASE|CI)$/;
@@ -113,3 +113,21 @@ export const prEnv = (base: string, head: string, merge: string, number = '42'):
 });
 
 export const pushEnv = (before: string, head: string): Env => ({ LEDGER_EVENT: 'push', GITHUB_SHA: head, LEDGER_PUSH_BEFORE: before });
+
+/** A source repository anchor (B) → R (B + 6) → Y (unrelated), on main, served over file:// with filters allowed. */
+export function servedSource(): { repo: Repo; anchor: string; r: string; y: string } {
+  const { repo, anchor } = anchored();
+  const r = repo.commit(ledgerFile([...baseLedger(), burned(6, 46)]), [anchor]);
+  const y = repo.commit({ 'x.txt': 'y\n' }, [r]);
+  repo.onMain(y);
+  git(repo.root, ['config', 'uploadpack.allowFilter', 'true']);
+  git(repo.root, ['config', 'uploadpack.allowAnySHA1InWant', 'true']);
+  return { repo, anchor, r, y };
+}
+
+/** A clone of `src` with `flags`. Its own checkout fetches HEAD's objects, so only this call may lazy-fetch. */
+export function clone(src: Repo, flags: readonly string[]): Repo {
+  const dir = join(tempDir(), 'clone');
+  git(tempDir(), ['clone', '-q', ...flags, `file://${src.root}`, dir], { env: scrubbedEnv({ GIT_NO_LAZY_FETCH: undefined }) });
+  return new Repo(dir);
+}
