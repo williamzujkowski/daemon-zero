@@ -6,6 +6,7 @@ source scripts/android-ci-timing.sh
 source scripts/android-build-retry.sh
 source scripts/android-gradle-cache.sh
 source scripts/android-apk-version.sh
+source scripts/android-bundle-manifest.sh
 : "${RUNNER_TEMP:?Run on a fresh hosted runner}"
 : "${ANDROID_HOME:?Runner Android SDK location is required}"
 : "${ANDROID_EVIDENCE_DIR:?Evidence directory is required}"
@@ -238,6 +239,8 @@ grep -Fxq lib/x86_64/libhermesvm.so "$scratch/apk-entries.txt"
 unzip -p "$apk" assets/index.android.bundle > "$scratch/index.android.bundle"
 python3 -c 'import sys; assert open(sys.argv[1], "rb").read(8).hex() == "c61fbc03c103191f", "Expected Hermes bytecode"' "$scratch/index.android.bundle"
 printf '%s\n' 'Hermes bytecode and x86_64 native library present' > "$ANDROID_EVIDENCE_DIR/bundled-js.txt"
+# The shipped bytecode must not carry package.json (#806): unbounded markers, since Hermes packs overlapping strings.
+android_check_bundle_manifest "$scratch/index.android.bundle" package.json >> "$ANDROID_EVIDENCE_DIR/bundled-js.txt"
 
 android_timing apk_checks "$phase_started"
 phase_started=$(android_clock_ms)
