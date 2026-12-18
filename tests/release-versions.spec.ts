@@ -62,6 +62,8 @@ describe('checkReleaseVersions', () => {
   it.each([
     ['a character before the 40 hex (the ^ anchor)', `x${valid}`],
     ['a character after the 40 hex (the $ anchor)', `${valid}x`],
+    // #819 review 7848956699 N3: 41 hex characters, which pins the {40} bound itself.
+    ['41 hex characters (the {40} bound)', 'a'.repeat(41)],
   ])('R3: a commit with %s', (_label, commit) => {
     expect(rules(baseApp(), withEntry(0, { commit }))).toEqual(['R3']);
   });

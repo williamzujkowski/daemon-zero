@@ -6,14 +6,14 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- Fixture paths under mkdtemp and the repository's own files. */
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { CORRECTIONS_FILE, LEDGER_FILE } from '../scripts/release-ledger-append';
 import { LEDGER_ANCHOR, checkLedgerRepo, type LedgerMode } from '../scripts/release-ledger-repo';
 import { baseLedger, burned, replace, seed1Fixed, text, withEntry, without } from './release-ledger-fixtures';
 import {
-  Repo, anchored, clone, git, ledgerFile, prEnv, pullRequest, pushEnv, removeTempDirs, scrubbedEnv, servedSource as source, tempDir, type Env, type Files,
+  Repo, anchored, clone, git, ledgerFile, prEnv, pullRequest, pushEnv, removeTempDirs, scrubbedEnv, servedSource as source, symlink, tempDir, type Env, type Files,
 } from './release-ledger-git';
 
 const REAL_ROOT = resolve(__dirname, '..');
@@ -68,6 +68,15 @@ describe('ci, pull_request', () => {
     expect(verdict(repo, 'ci', { ...prEnv(anchor, head, merge), GITHUB_SHA: head }, anchor)).toEqual(fail('A6'));
     expect(verdict(repo, 'ci', { ...prEnv(anchor, head, merge), LEDGER_EVENT: 'workflow_dispatch' }, anchor)).toEqual(fail('A6'));
     expect(verdict(repo, 'ci', { ...prEnv(anchor, head, merge), LEDGER_PR_NUMBER: undefined }, anchor)).toEqual(fail('A6'));
+  });
+
+  // #825 reviews (7855048459 N1, 7855084732 N2): the local node_modules exemption never applies in ci.
+  it('A7: a committed node_modules symlink beside a new correction record', () => {
+    const { repo, anchor } = anchored();
+    const r = replace(baseLedger()[0] as Record<string, unknown>, seed1Fixed());
+    const files = { ...ledgerFile(withEntry(0, seed1Fixed())), ...corrections([r]), node_modules: symlink(tempDir()) };
+    const { head, merge } = pullRequest(repo, anchor, files);
+    expect(verdict(repo, 'ci', prEnv(anchor, head, merge), anchor)).toEqual(fail('A7'));
   });
 
   it('A1: a base SHA not in the repository fails closed', () => {
@@ -149,6 +158,8 @@ describe('ci, push', () => {
     repo.checkout(s);
     expect(verdict(repo, 'ci', pushEnv(anchor, s), anchor)).toEqual(pass);
     expect(verdict(repo, 'ci', pushEnv('0'.repeat(40), s), anchor)).toEqual(fail('A6'));
+    // #821 CI review N3: the zero check has its own message (without it, the ancestor check still gives A6).
+    expect(run(repo, 'ci', pushEnv('0'.repeat(40), s), anchor).lines[0]).toBe('release ledger (ci): A6: before is all zeros');
     expect(verdict(repo, 'ci', pushEnv(side, s), anchor)).toEqual(fail('A6'));
     expect(verdict(repo, 'ci', { ...pushEnv(anchor, s), GITHUB_SHA: side }, anchor)).toEqual(fail('A6'));
   });
@@ -287,6 +298,32 @@ describe('local', () => {
     const report = run(repo, 'local', {}, anchor);
     expect(report.rules).toEqual(['A7']);
     expect(report.lines).toEqual(expect.arrayContaining([expect.stringContaining('src/x.ts'), expect.stringContaining('src/y.ts')]));
+  });
+
+  // #821 release review N5: `.gitignore`'s `node_modules/` matches no symlink, and review copies link the shared install.
+  it('A7: an untracked node_modules symlink does not count; a staged one, a node_modules file or another name does', () => {
+    const { repo, anchor } = anchored();
+    const ignoring = repo.commit({ '.gitignore': 'node_modules/\n' }, [anchor]);
+    repo.checkout(ignoring).originMain(ignoring);
+    writeFileSync(join(repo.root, LEDGER_FILE), text(withEntry(0, seed1Fixed())));
+    writeFileSync(join(repo.root, CORRECTIONS_FILE), text([replace(baseLedger()[0] as Record<string, unknown>, seed1Fixed())]));
+    symlinkSync(tempDir(), join(repo.root, 'node_modules'));
+    expect(verdict(repo, 'local', {}, anchor)).toEqual(pass);
+    // #825 reviews: only the untracked list is filtered, and only a path named exactly node_modules.
+    git(repo.root, ['add', 'node_modules']);
+    expect(verdict(repo, 'local', {}, anchor)).toEqual(fail('A7'));
+    git(repo.root, ['rm', '-q', '--cached', 'node_modules']);
+    mkdirSync(join(repo.root, 'pkg'));
+    symlinkSync(tempDir(), join(repo.root, 'pkg', 'node_modules'));
+    expect(verdict(repo, 'local', {}, anchor), 'pkg/node_modules').toEqual(pass);
+    for (const name of ['other', 'node_modules.bak', 'my_node_modules']) {
+      symlinkSync(tempDir(), join(repo.root, name));
+      expect(verdict(repo, 'local', {}, anchor), name).toEqual(fail('A7'));
+      rmSync(join(repo.root, name));
+    }
+    rmSync(join(repo.root, 'node_modules'));
+    writeFileSync(join(repo.root, 'node_modules'), 'n\n');
+    expect(verdict(repo, 'local', {}, anchor)).toEqual(fail('A7'));
   });
 });
 
