@@ -28,6 +28,10 @@ updates:
         update-types: [version-update:semver-minor, version-update:semver-major]
       - dependency-name: react-native
         update-types: [version-update:semver-minor, version-update:semver-major]
+      # Also follows the Expo SDK (SDK 58 pins ~0.21.4). 0.22 comes with the planned SDK 59
+      # migration (#809); patches and security updates still flow. Maintainer decision on #794 (#810).
+      - dependency-name: react-native-web
+        update-types: [version-update:semver-minor, version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
