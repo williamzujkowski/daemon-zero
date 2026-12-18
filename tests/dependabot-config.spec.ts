@@ -49,11 +49,16 @@ const usesValues = (node: unknown, seen = new Set<object>()): string[] => {
     [...(key.toLowerCase() === 'uses' && typeof value === 'string' ? [value] : []), ...usesValues(value, seen)]);
 };
 // Every use naming the action (or one of its sub-actions), pinned or not, so an unpinned or tag reference is seen too.
+// A value that names the action anywhere but is not exactly `owner/repo[/path]@<ref>` (a space before the @, a line
+// break, a prefix) is kept with an empty ref, so the pin check fails on it instead of skipping it (#816 reviews).
 const actionUses = (action: string, text: string) => {
-  const use = new RegExp(`^(${action.replace(/[.+?^${}()|[\]\\/]/g, '\\$&')}[^\\s@]*)(?:@(.*))?$`, 'is');
+  const escaped = action.replace(/[.+?^${}()|[\]\\/]/g, '\\$&');
+  const use = new RegExp(`^(${escaped}[^\\s@]*)(?:@([^\\s@]*))?$`, 'i');
   return usesValues(load(text)).flatMap((value) => {
-    const found = use.exec(value.trim());
-    return found ? [{ line: `uses: ${value.trim()}`, step: (found[1] ?? '').toLowerCase(), ref: found[2] ?? '' }] : [];
+    const trimmed = value.trim();
+    if (!trimmed.toLowerCase().includes(action.toLowerCase())) return [];
+    const found = use.exec(trimmed);
+    return [{ line: `uses: ${trimmed}`, step: (found?.[1] ?? trimmed).toLowerCase(), ref: found?.[2] ?? '' }];
   });
 };
 const codeqlUses = (text: string) => actionUses('github/codeql-action', text);
@@ -69,7 +74,7 @@ const otherSteps = (uses: readonly { line: string; step: string }[], steps: read
 /** Every use of the action in any YAML file under .github: the workflows and any composite action (#806). */
 const githubUses = (scan: (text: string) => ReturnType<typeof actionUses>, root = '.github') =>
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- the repository's .github folder or a fixture
-  readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) => /\.ya?ml$/.test(name)).sort()
+  readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) => /\.ya?ml$/i.test(name)).sort()
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- names listed from that folder
     .flatMap((name) => scan(readFileSync(join(root, name), 'utf8')).map((use) => ({ ...use, file: name })));
 
@@ -112,8 +117,9 @@ describe('npm updates', () => {
     expect(names).toEqual([...EXPO_SDK_PINNED, 'typescript'].sort());
   });
 
-  // The reviewed hold is major-only (AGENTS.md: 7.x waits for Expo and typescript-eslint); widening it to minor updates,
-  // or giving it a `versions` list that also blocks security updates, is a policy change and fails here (#813).
+  // The reviewed rule ignores major updates only: it keeps 7.x out (AGENTS.md: 7.x waits for Expo and typescript-eslint)
+  // but does not hold TypeScript at 6.0.x, since a 6.x minor would still be proposed (#816 review N4). Widening it to
+  // minor updates, or a `versions` list that also blocks security updates, is a policy change and fails here (#813).
   it('holds TypeScript back from major updates only', () => {
     const rules = (ecosystem('npm')?.ignore ?? []).filter((rule) => matches(rule['dependency-name'], 'typescript'));
     expect(pkg.devDependencies.typescript).toMatch(/^\d+\.\d+\.\d+$/);
@@ -231,6 +237,26 @@ describe('uses read as YAML (#806, #807)', () => {
     expect(tag(text)).toEqual(Array.from({ length: count }, () => ['jdx/mise-action', 'v5']));
   });
 
+  // A value that names the action but is not exactly `owner/repo[/path]@<ref>` is reported, not skipped, so it fails
+  // the pin check: main's text match read `jdx/mise-action @v5` as an unpinned use (#816 reviews).
+  it.each([
+    ['a space before the @', '      - uses: jdx/mise-action @v5\n'],
+    ['a quoted value with a space before the @', '      - uses: "jdx/mise-action @v5"\n'],
+    ['a full SHA after a space', `      - uses: jdx/mise-action @${'a'.repeat(40)}\n`],
+    ['the action and the ref on separate lines', '      - uses: |-\n          jdx/mise-action\n          @v5\n'],
+    ['a prefix before the action', '      - uses: docker://jdx/mise-action@v5\n'],
+    ['two @ signs', `      - uses: jdx/mise-action@v5@${'a'.repeat(40)}\n`],
+  ])('fails the pin check for %s rather than skipping it', (_name, text) => {
+    const uses = miseUses(text);
+    expect(uses).toHaveLength(1);
+    expect(notCommitPinned(uses)).toEqual([`uses: ${(load(text) as { uses: string }[])[0]?.uses.trim() ?? ''}`]);
+  });
+
+  it('reports a malformed CodeQL step the same way', () => {
+    const uses = codeqlUses(`      - uses: github/codeql-action/init @${'a'.repeat(40)}\n`);
+    expect(notCommitPinned(uses)).toHaveLength(1);
+  });
+
   it('skips a commented-out use and text that is not a uses key', () => {
     expect(miseUses('      # - uses: jdx/mise-action@v5\n      - run: echo uses jdx/mise-action@v5\n')).toEqual([]);
   });
@@ -248,10 +274,12 @@ describe('uses read as YAML (#806, #807)', () => {
     writeFileSync(join(root, 'actions', 'setup', 'action.yml'), 'runs:\n  steps:\n    - uses: jdx/mise-action@v5\n');
     writeFileSync(join(root, 'workflows', 'ci.yaml'), `jobs:\n  a:\n    steps:\n      - uses: jdx/mise-action@${'a'.repeat(40)}\n`);
     writeFileSync(join(root, 'workflows', 'notes.md'), 'uses: jdx/mise-action@v5\n');
+    writeFileSync(join(root, 'workflows', 'extra.YML'), 'jobs:\n  b:\n    steps:\n      - uses: jdx/mise-action@v6\n');
     const uses = githubUses(miseUses, root);
-    expect(uses.map((use) => [use.file, use.ref]))
-      .toEqual([[join('actions', 'setup', 'action.yml'), 'v5'], [join('workflows', 'ci.yaml'), 'a'.repeat(40)]]);
-    expect(notCommitPinned(uses)).toEqual(['uses: jdx/mise-action@v5']);
+    expect(uses.map((use) => [use.file, use.ref])).toEqual([
+      [join('actions', 'setup', 'action.yml'), 'v5'], [join('workflows', 'ci.yaml'), 'a'.repeat(40)], [join('workflows', 'extra.YML'), 'v6'],
+    ]);
+    expect(notCommitPinned(uses)).toEqual(['uses: jdx/mise-action@v5', 'uses: jdx/mise-action@v6']);
   });
   /* eslint-enable security/detect-non-literal-fs-filename */
 });
