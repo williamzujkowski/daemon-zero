@@ -23,8 +23,10 @@ const BurnedEntry = z.object({
   kind: z.literal('burned'), ...shared,
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), reason: z.string().trim().min(1),
 }).strict();
-const LedgerSchema = z.array(z.discriminatedUnion('kind', [ReleaseEntry, BurnedEntry]));
-export type LedgerEntry = z.infer<typeof LedgerSchema>[number];
+/** One ledger entry. Exported for the append-only check (#820), which parses every recorded version with it. */
+export const LedgerEntrySchema = z.discriminatedUnion('kind', [ReleaseEntry, BurnedEntry]);
+export const LedgerSchema = z.array(LedgerEntrySchema);
+export type LedgerEntry = z.infer<typeof LedgerEntrySchema>;
 
 // Expo falls back to versionCode 1 when the field is missing (`getVersionCode`), so presence is a rule.
 const AppSchema = z.object({

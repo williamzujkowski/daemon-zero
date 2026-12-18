@@ -18,11 +18,20 @@ mise exec -- make build-web
 The static web export is `dist/`; serve its files from an HTTPS host. There is no
 backend or runtime API configuration. Keep the origin stable to retain browser
 saves. `tests/production-export.spec.ts` freshly exports web and native JavaScript
-and rejects the development hook/drawer markers in every chunk. It also checks that every
-id of the Earned Access pack ships in the web, android and ios exports, that no chunk
-names the retired preview overlay's sentinel, and that no platform carries `package.json`
+(`expo export --platform all --no-bytecode`) and rejects the development hook/drawer markers in every chunk. It also
+checks that every id of the Earned Access pack ships in the web, android and ios exports, that no chunk
+names the retired preview overlay's sentinel, and that no file of that export carries `package.json`
 (its scripts, dependency pins or `packageManager` pin as key-value pairs, and each `tsx scripts/…` command on
 its own, which still shows if a bundler inlines the manifest as an escaped string; `tests/manifest-strings.ts`, #787, #801).
+The `package.json` check reads every file the export emits, whatever its name or folder: the JavaScript chunks,
+`index.html`, `metadata.json`, `manifest.webmanifest` and anything else copied from `public/` to the export root, so
+a manifest copied into `public/` fails it too (#806). Text files are read as UTF-8. A file that holds a NUL byte or is
+not valid UTF-8 (the images and audio) counts as binary and is read byte for byte as Latin-1, so an ASCII marker in it
+still matches (a copy with one stray byte fails too); the spec also fails if a `.js`, `.json`, `.html`, `.css`, `.map`,
+`.txt` or `.webmanifest` file is ever classed as binary. Known limits: a copy that was encoded first is not detected,
+because its bytes no longer hold the markers: compressed (`.gz`, `.br`, `.zst`), base64 or UTF-16. Nor does the check
+read the offline files `make build-web` adds after the export (`scripts/prepare-web-offline.ts`), or the Hermes
+bytecode of the native builds (see "Local Android release").
 
 ### One content composition
 
@@ -130,6 +139,105 @@ a current build signed with the same key, call its save damaged and autosave a n
 - **A listed code is burned:** never reuse it or go below it, and never edit or remove an entry. `app.json` always
   holds the next unlisted code; `tests/release-versions.spec.ts` (rules in `scripts/release-versions.ts`) fails
   otherwise.
+- **The ledger is append-only, and CI checks it (#820).** Every entry `release-versions.json` has held on `main` since
+  #800 (`7f40fdc6`) must stay in it, identical and in the same order. New entries go only at the end. The check compares
+  against every recorded version along the PR's base branch (on a push, along `main`), so a rollback stays red on every
+  later run until it is repaired (see "Repairing a red ledger step" below). `burned` entries are no exception. Identity is the parsed JSON
+  value: whitespace and key order inside an entry carry no meaning; any changed, added or removed key does.
+  After the seeds, a valid change to the ledger files is one of two kinds: an entry appended at the end of
+  `release-versions.json` (with `app.json` raised to the next code), or a correction record appended to
+  `release-versions-corrections.json` (below). R1-R11 check the file as it stands and miss each of these edits, which
+  the check fails as A2 (an entry recorded on `main` is missing or changed; #818, #819 review 7848956699):
+  - removing the newest entry and lowering `app.json` to its code;
+  - lowering the newest entry's code (and build number) and lowering `app.json` with it;
+  - removing the newest entry and lowering `app.json` and `SCHEMA_VERSION` together (R11 then compares with the
+    entry before it, so this would roll back the schema of a listed APK, which "Roll forward" below forbids);
+  - lowering the newest entry's `schemaVersion` together with `SCHEMA_VERSION`;
+  - removing a middle entry.
+
+  Rules A1-A7 are in `scripts/release-ledger-append.ts` and `scripts/release-ledger-repo.ts`; spec revision 2 on #820
+  (7847210921) as amended by revisions 3 (7847384704) and 4 (7847483184), design-approved in 7847525610 and
+  7847553524; maintainer decisions in 7847999134.
+- **Repairing a red ledger step.** What repairs it depends on what the edit that reached `main` did (#821 release
+  review 7850293910 N1):
+  - **An entry or correction record was removed:** a forward PR puts it back where it was. No decision is needed.
+  - **An entry was changed** (a field value, a lowered code or `schemaVersion`, a flipped `kind`): the changed form is
+    now a recorded version too, so the check requires both the original and the changed entry. Putting the original
+    back stays red (A2). The repair is a `replace` record from the changed value back to the original, which needs a
+    maintainer decision under "Who decides". Where that record would lower `versionCode` or `schemaVersion` or change
+    `kind`, no record can do it, and the repair is an anchor move (below), also maintainer-decided.
+  - **Entries or correction records were reordered:** both orders are now recorded, so restoring the original order
+    stays red (A3 for entries, A4 for records), and so does keeping the new one. No forward PR can satisfy both; the
+    repair is an anchor move (below), which needs a maintainer decision (#821 release review 7850748991 B1).
+- **Merge any PR touching `release-versions.json` or `release-versions-corrections.json` by squash only.** A rebase
+  merge records each PR commit on `main`, and a wrong intermediate entry would then have to stay forever.
+  Rebase merging was turned off in the repository settings on **[DATE PENDING: the maintainer turns off "Allow rebase
+  merging" himself (decision 7847999134, Q5 (i)); until this placeholder is replaced, rebase merging is still enabled
+  and only this written rule applies]**.
+- **Corrections.** A mistaken entry is corrected only by an appended `replace` record in
+  `release-versions-corrections.json`, naming the entry exactly before and after, the issue and the maintainer's
+  decision comment:
+  `{"op":"replace","from":{…},"to":{…},"issue":<n>,"decision":"<comment id>","date":"YYYY-MM-DD","reason":"…"}`.
+  A correction can never remove or reorder entries, lower `versionCode` or `schemaVersion`, or change `kind`. A PR
+  adding one changes nothing but the two ledger files and `app.json`. A record that breaks these rules and reached
+  `main` without review is kept but void: it is never applied. Records are never removed or edited; a wrong record is
+  fixed by appending another. A record that reached `main` without review is checked for its form only (void or not);
+  the new-record rules (decision reuse, A7 scope and the effect rule) apply when a record is added, not on later runs,
+  so they are not sticky across a bypass. Such a record still cannot remove, reorder, lower or re-`kind` an entry.
+- **Who decides.** On this repository the maintainer and the agents post as the same account, so the login proves
+  nothing. Agents post only through the Claude app, so their comments show `performed_via_github_app: claude`. A
+  comment the maintainer types himself shows `null`. The cited decision comment must also be **unedited** (`updated_at`
+  equals `created_at`), because an edit keeps the `null`. A typo is fixed by posting a new comment. **The decision
+  comment (for a correction or an anchor move) is posted by the maintainer directly, outside Claude, names the exact
+  correction (op, the entry's code, and the field with its before and after values) and is never edited; both
+  reviewers fetch it through REST and quote `performed_via_github_app` (`null`), `created_at` and `updated_at`. An agent
+  merges such a PR only after a relayed maintainer instruction naming the PR number and head SHA** (decision
+  7847999134, Q4 (d) and (b)). This holds only while no agent has a personal token. Merges show no such field, so who
+  merged cannot be checked.
+- **The ledger's format only grows.** Entries and correction records may gain optional fields only. Any other format
+  change is a gate change and needs an anchor move. Adding an optional field to an entry already recorded changes that
+  entry, so it fails A2 unless each such entry gets its own `replace` record.
+- **Where it runs.** The check runs in the `checks` job (step "Release ledger is append-only (#820)") and fails closed
+  when it cannot read history. `make release-ledger` (part of `make verify`) says "not checked locally" when it has no
+  `origin/main`, no history or a partial clone.
+- **Anchor move** (`LEDGER_ANCHOR` in `scripts/release-ledger-repo.ts`), only for a history no forward PR can satisfy:
+  two entries reordered, a `kind` flipped on a code, a value raised or lowered that a correction cannot map back, or a
+  rebase-merged intermediate.
+  A removed entry or record that can be put back, or a changed entry that a valid `replace` record can map back, is
+  never a reason: repair it that way. All of these must hold:
+  1. No forward PR could satisfy the rule.
+  2. No code is un-burned: every `versionCode` of every recorded version from the old anchor to the new one, with the
+     valid (non-void) corrections applied, stays listed in the new anchor's ledger. Command (a) lists raw codes, so a
+     code a valid correction raised shows up there and is named as exempt in the decision. A `kind` may differ only
+     where the named wedging commit forces it, and a lower `schemaVersion` only for an intermediate value no APK
+     carried, said explicitly in the decision.
+  3. A maintainer decision, under "Who decides", names the wedging commit, the new anchor and every exception under 2.
+  4. The new anchor is a first-parent commit of `main` after the wedging commit.
+  5. One labelled gate-change commit changes `LEDGER_ANCHOR` and its pin in `tests/verify-release-ledger.spec.ts`,
+     with two reviews.
+
+  The PR record contains (a) the list of codes, run in a checkout of `main` with full history; it prints the codes
+  missing from the new anchor and must print `[]` (an unparseable version is named on stderr):
+  ```sh
+  OLD=<old>; NEW=<new>
+  ALL=$(for c in $(git rev-list --first-parent "$OLD^..$NEW" -- release-versions.json); do
+    git show "$c:release-versions.json" | jq -c '[.[].versionCode]' || echo "$c unparseable" >&2
+  done | jq -s -c 'add | unique')
+  echo "every code recorded since $OLD: $ALL"
+  git show "$NEW:release-versions.json" | jq -c --argjson all "$ALL" '$all - [.[].versionCode]'   # must be []
+  ```
+  and (b) the old-anchor run, from a clean worktree checked out at `<new>` that has its own install (it runs `tsx` only;
+  no package manager); say which install was used:
+  ```sh
+  RELEASE_LEDGER_BASE=<new> node_modules/.bin/tsx -e "
+  import('./scripts/release-ledger-repo.ts').then(({ checkLedgerRepo }) => {
+    const r = checkLedgerRepo({ mode: 'local', root: process.cwd(), env: process.env, anchor: '<old>' });
+    console.log(r.lines.join('\n'));   // the last line is the verdict
+  });"
+  ```
+  Its quoted output must show the version list down to `<old>` and `verdict: pass` or `verdict: fail` with failures
+  only from the named wedging commit. `verdict: skip` (partial clone, missing anchor object, root mismatch) is not
+  evidence. An anchor move cannot roll the ledger back in the same PR, because P's own version still binds.
 - **After a release or tester APK, a record PR** appends its entry and bumps `app.json` to the next code. Build no
   other persistent-key APK until it merges. Two local builds between releases share the pending code; that is
   fine only while neither leaves the build machine.
@@ -183,6 +291,12 @@ from the local credential store (never a tracked file or command-line password):
 - `DAEMON_ANDROID_STORE_PASSWORD` and `DAEMON_ANDROID_KEY_PASSWORD`.
 - `DAEMON_ANDROID_KEY_ALIAS`.
 
+`make android-release` also needs `jq` on `PATH` (the bootstrap's OS packages include it): the APK version check
+(`scripts/android-apk-version.sh`) reads `app.json` with it and fails with `jq is required to read app.json` without
+it. The specs that run that check, `tests/android-apk-version.spec.ts` and `tests/android-build-retry.spec.ts`, and
+`tests/android-bundle-manifest.spec.ts`, whose helper (`scripts/android-bundle-manifest.sh`) reads `package.json` with
+`jq`, need it wherever the unit suite runs (hosted Ubuntu runners have it).
+
 Then run `mise exec -- make android-release`. Expo generates disposable ignored
 `android/` sources; the script preserves the package scripts that prebuild would
 otherwise rewrite. Gradle builds both `android/app/build/outputs/bundle/release/app-release.aab`
@@ -194,7 +308,19 @@ Install the APK with `adb install -r <apk>`. Verify a cold launch with no Metro
 connection, manual input, a purchase, background/foreground and force-stop/
 relaunch. Inspect the packaged manifest for no INTERNET permission, disabled
 backup and no debuggable flag, and compare its permissions with the table below. Check APK signatures with SDK `apksigner verify`.
-Inspect the APK/AAB embedded JS/Hermes bundle for forbidden development markers.
+Inspect the APK/AAB embedded JS/Hermes bundle for forbidden development markers, and check it for `package.json`
+strings (#806): extract it with `unzip -p <apk-or-aab> assets/index.android.bundle > /tmp/index.android.bundle` (in
+an AAB the path is `base/assets/index.android.bundle`), then run
+`bash -c 'source scripts/android-bundle-manifest.sh; android_check_bundle_manifest /tmp/index.android.bundle package.json'`.
+It greps the bytes, unbounded, for the `packageManager` value (`pnpm@<version>`, read from `package.json`) and each
+`tsx scripts/<file>.ts` command the scripts run, and fails listing any it finds. The markers are unbounded on purpose:
+Hermes packs overlapping strings into one table, so in a planted leak compiled with `hermesc` the bounded markers of
+`tests/manifest-strings.ts` matched only 2 of 62, while the packageManager value and every command still matched.
+The CI lane runs the same check on its APK and prints the result to the job log and the step summary. Known limit:
+Hermes stores a string that holds any non-ASCII character as UTF-16, and the markers are matched as ASCII bytes only,
+so a manifest inlined as one escaped string (the #801 `JSON.parse("…")` shape) after `package.json` gained a non-ASCII
+character would pass. That is not reachable today: `package.json` is ASCII, and Metro emits it as an object literal,
+whose `packageManager` value and commands stay separate ASCII strings.
 The APK and AAB must come from the same source, version and signing configuration.
 
 A local test key is not a production upload key. Do not submit its artifacts to a
@@ -311,8 +437,10 @@ The Help page reads the constant, not `package.json`, so the web bundle does not
 scripts and toolchain pins (#784). `tests/release-config.spec.ts` and `tests/no-package-json-in-app.spec.ts`
 fail when the three disagree or when app code imports `package.json`; the production export spec above is the
 backstop for an import spelled in a way the source scan misses.
-That backstop reads the JavaScript of `expo export --no-bytecode`; the Hermes `.hbc` bundle that ships in the
-APK/AAB is never scanned, so the manual Hermes bundle inspection in the Android release steps above stays.
+That backstop reads every file of `expo export --no-bytecode`; the Hermes `.hbc` bundle that ships in the
+APK/AAB is checked for `package.json` only by its unbounded markers (`scripts/android-bundle-manifest.sh`, run by the
+CI lane on its APK and by hand in the Android release steps above), and the manual inspection for development
+markers stays.
 Test-only signing must be called out in the title/notes and published as a
 prerelease. Production signing/store distribution is a later maintainer task.
 Do not publish keystores, credential JSON, passwords or review save databases.

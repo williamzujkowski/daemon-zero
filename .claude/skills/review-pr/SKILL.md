@@ -70,6 +70,22 @@ gh api $R/tarball/<head-sha> > ../<you>-pr<n>.tar.gz && tar xzf ../<you>-pr<n>.t
    migration for any `GameState` change, zero-cost dilemma choice, new `TickSystem`s.
 7. Read the head's hosted CI (`gh api $R/commits/<head-sha>/check-runs`). A green run is
    evidence for that head only. Say which checks you rely on and their run ids.
+8. **Release ledger (#820, RELEASE.md "Native version codes").** For any diff to
+   `release-versions.json` or `release-versions-corrections.json`, quote the lines of the
+   `checks` job's "Release ledger is append-only (#820)" step (P, anchor, versions, verdict).
+   For a PR that adds a correction record, fetch the cited `decision` comment through REST
+   (`gh api $R/issues/comments/<id>`) and quote: `user.login`, `author_association` and
+   `performed_via_github_app` (must be `null`: posted by the maintainer directly);
+   `created_at` and `updated_at` (must be equal: never edited); that it is on the cited
+   `issue`, which is not the PR; that it was created before the PR's first commit adding the
+   record; and that it names this correction (op, the entry's code, the field with its before
+   and after values). The PR changes only the two ledger files and `app.json` (A7).
+   A diff to `scripts/release-ledger-append.ts`, `scripts/release-ledger-repo.ts`,
+   `scripts/verify-release-ledger.ts`, their specs, the `ci.yml` step, the entry or corrections
+   schema, or `LEDGER_ANCHOR` is a **gate change**. It gets "never weaken a gate" scrutiny and a
+   separate labelled commit. A change to `LEDGER_ANCHOR` follows RELEASE.md's anchor-move
+   procedure: both reviewers check its conditions and quote the old-anchor run and the list of
+   codes (#820).
 
 ## 5. Post one record
 

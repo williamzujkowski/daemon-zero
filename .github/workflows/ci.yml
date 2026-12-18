@@ -51,6 +51,17 @@ jobs:
       - name: Install dependencies
         run: make setup
 
+      # release-versions.json only gains entries (#820): every entry it has held on the base's first-parent history since
+      # #800 must stay, identical and in order. Needs this job's full history; fails closed, never skips (docs/RELEASE.md).
+      - name: Release ledger is append-only (#820)
+        env:
+          LEDGER_EVENT: ${{ github.event_name }}
+          LEDGER_PR_BASE: ${{ github.event.pull_request.base.sha }}
+          LEDGER_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          LEDGER_PR_NUMBER: ${{ github.event.pull_request.number }}
+          LEDGER_PUSH_BEFORE: ${{ github.event.before }}
+        run: pnpm exec tsx scripts/verify-release-ledger.ts ci
+
       # `make verify` without its unit suite, which the unit and unit-coverage jobs run sharded and gate on merged coverage,
       # apart from the two subprocess specs in the next step.
       - name: Typecheck, lint, content, balance, web export
