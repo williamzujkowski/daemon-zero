@@ -57,6 +57,15 @@ describe('checkReleaseVersions', () => {
     expect(rules(baseApp(), withEntry(0, { commit: '866D280022C4C525D7380E5E742A903B79174E08' }))).toEqual(['R3']);
   });
 
+  // #818 (testing N2): 41 characters whose first or last 40 are a valid commit, so each anchor is pinned on its own.
+  const valid = '866d280022c4c525d7380e5e742a903b79174e08';
+  it.each([
+    ['a character before the 40 hex (the ^ anchor)', `x${valid}`],
+    ['a character after the 40 hex (the $ anchor)', `${valid}x`],
+  ])('R3: a commit with %s', (_label, commit) => {
+    expect(rules(baseApp(), withEntry(0, { commit }))).toEqual(['R3']);
+  });
+
   describe('R4: a code outside [1, 2100000000] or not an integer', () => {
     it.each([0, 2.5, MAX_VERSION_CODE + 1])('in a ledger entry: %s', (code) => {
       expect(rules(baseApp(), withEntry(1, { versionCode: code }))).toEqual(['R4']);
