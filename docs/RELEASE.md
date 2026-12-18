@@ -160,13 +160,15 @@ a current build signed with the same key, call its save damaged and autosave a n
   7847553524; maintainer decisions in 7847999134.
 - **Repairing a red ledger step.** What repairs it depends on what the edit that reached `main` did (#821 release
   review 7850293910 N1):
-  - **An entry or correction record was removed or reordered:** a forward PR puts it back where it was. No decision
-    is needed.
+  - **An entry or correction record was removed:** a forward PR puts it back where it was. No decision is needed.
   - **An entry was changed** (a field value, a lowered code or `schemaVersion`, a flipped `kind`): the changed form is
     now a recorded version too, so the check requires both the original and the changed entry. Putting the original
     back stays red (A2). The repair is a `replace` record from the changed value back to the original, which needs a
     maintainer decision under "Who decides". Where that record would lower `versionCode` or `schemaVersion` or change
     `kind`, no record can do it, and the repair is an anchor move (below), also maintainer-decided.
+  - **Entries or correction records were reordered:** both orders are now recorded, so restoring the original order
+    stays red (A3 for entries, A4 for records), and so does keeping the new one. No forward PR can satisfy both; the
+    repair is an anchor move (below), which needs a maintainer decision (#821 release review 7850748991 B1).
 - **Merge any PR touching `release-versions.json` or `release-versions-corrections.json` by squash only.** A rebase
   merge records each PR commit on `main`, and a wrong intermediate entry would then have to stay forever.
   Rebase merging was turned off in the repository settings on **[DATE PENDING: the maintainer turns off "Allow rebase
