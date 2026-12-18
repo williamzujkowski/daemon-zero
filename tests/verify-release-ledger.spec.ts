@@ -5,6 +5,7 @@
  */
 /* eslint-disable security/detect-non-literal-fs-filename -- Fixture paths under mkdtemp and the repository's own files. */
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -324,6 +325,40 @@ describe('the CLI (subprocess)', () => {
       `release ledger (ci, push): P = ${LEDGER_ANCHOR}, anchor = ${LEDGER_ANCHOR}`,
       `version ${LEDGER_ANCHOR}: checked`, 'verdict: pass', '',
     ].join('\n'));
+  });
+});
+
+describe('T3 structure', () => {
+  const workflow = createRequire(__filename)('js-yaml').load(readFileSync(join(REAL_ROOT, '.github/workflows/ci.yml'), 'utf8')) as {
+    jobs: Record<string, { steps: { name?: string; run?: string; if?: string; env?: Record<string, string>; with?: Record<string, unknown>; 'continue-on-error'?: unknown }[] }>;
+  };
+  const steps = workflow.jobs.checks?.steps ?? [];
+
+  it('checks fetches full history and runs the ledger step right after make setup, unconditionally', () => {
+    expect(steps.find((step) => step.name === 'Checkout')?.with?.['fetch-depth']).toBe(0);
+    const setup = steps.findIndex((step) => step.run === 'make setup');
+    const ledger = steps.findIndex((step) => step.name === 'Release ledger is append-only (#820)');
+    expect(setup).toBeGreaterThan(0);
+    expect(ledger).toBe(setup + 1);
+    const step = steps[ledger];
+    expect(step?.run).toBe('pnpm exec tsx scripts/verify-release-ledger.ts ci');
+    expect(step?.env).toEqual({
+      LEDGER_EVENT: '${{ github.event_name }}',
+      LEDGER_PR_BASE: '${{ github.event.pull_request.base.sha }}',
+      LEDGER_PR_HEAD: '${{ github.event.pull_request.head.sha }}',
+      LEDGER_PR_NUMBER: '${{ github.event.pull_request.number }}',
+      LEDGER_PUSH_BEFORE: '${{ github.event.before }}',
+    });
+    expect(step).not.toHaveProperty('if');
+    expect(step).not.toHaveProperty('continue-on-error');
+  });
+
+  it('make verify lists release-ledger; the anchor is #800 and the CLI passes none', () => {
+    expect(readFileSync(join(REAL_ROOT, 'Makefile'), 'utf8')).toMatch(/^verify: .*\brelease-ledger\b/m);
+    expect(LEDGER_ANCHOR).toBe('7f40fdc6d1e812be31e4ea86f7a671400cbb457d');
+    const cli = readFileSync(join(REAL_ROOT, 'scripts/verify-release-ledger.ts'), 'utf8');
+    expect(cli).toContain('checkLedgerRepo({ mode, root, env: process.env })');
+    expect(cli).not.toMatch(/anchor\s*[:=]|ANCHOR|process\.argv\[3\]/);
   });
 });
 

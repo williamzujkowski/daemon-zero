@@ -3,7 +3,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help setup typecheck lint validate test sim sim-report sim-insurance sim-reading sim-notes-decoder sim-notes-phase4 sim-parity verify audit secrets sca security sbom verify-full clean dev web android build-web e2e e2e-atlas e2e-atlas-aria e2e-live e2e-live-pages e2e-audio build-pages e2e-pages e2e-remote pages-deployment android-release
+.PHONY: help setup typecheck lint validate release-ledger test sim sim-report sim-insurance sim-reading sim-notes-decoder sim-notes-phase4 sim-parity verify audit secrets sca security sbom verify-full clean dev web android build-web e2e e2e-atlas e2e-atlas-aria e2e-live e2e-live-pages e2e-audio build-pages e2e-pages e2e-remote pages-deployment android-release
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -19,6 +19,10 @@ lint: ## ESLint, including architecture and size rules (zero warnings allowed)
 
 validate: ## Schema and integrity validation of all game content
 	pnpm validate:content
+
+# Says "not checked locally" (exit 0) without origin/main or full history; hosted CI's `checks` job always checks (#820).
+release-ledger: ## release-versions.json only gains entries, against origin/main's recorded versions (#820)
+	pnpm exec tsx scripts/verify-release-ledger.ts local
 
 test: ## Unit tests with coverage thresholds
 	pnpm test
@@ -53,8 +57,8 @@ sim-notes-phase4: ## Phase 4 lead rows for docs/BALANCE.md: each lineage with no
 sim-parity: ## GREEDY at deal salt forced even and odd, legacy, campaign and the original game, for docs/BALANCE.md (report only, #654)
 	pnpm sim:parity
 
-verify: typecheck lint validate test sim build-web ## The gate every change must pass
-	@echo "[PASS] verify: typecheck, lint, content, tests, balance, web export"
+verify: typecheck lint validate release-ledger test sim build-web ## The gate every change must pass
+	@echo "[PASS] verify: typecheck, lint, content, release ledger, tests, balance, web export"
 
 audit: ## Known-vulnerability audit of dependencies (fails on high or critical)
 	pnpm audit --audit-level=high
