@@ -65,6 +65,21 @@ describe('android_check_apk_version', () => {
     expect(check(badging(text.trimEnd()), appJson({ versionCode: 3 })).out).toContain('versionCode mismatch');
   });
 
+  // #803 N1: only a line that starts with `package: ` counts; one that merely contains it is not a second package line.
+  it('counts only a line that starts with package:, not one that contains it', () => {
+    const contains = "xpackage: name='com.other.app' versionCode='3' versionName='0.2.0-rc.1'";
+    const result = check(badging(packageLine('3', '0.2.0-rc.1'), contains), appJson({ versionCode: 3 }));
+    expect(result).toEqual({ status: 0, out: 'APK version matches app.json: versionCode=3 versionName=0.2.0-rc.1\n' });
+  });
+
+  // #803 N2: the fields are matched with their leading space, so a key that only ends in versionCode or versionName
+  // (bash `=~` takes the leftmost match) is never read in their place.
+  it('reads versionCode and versionName as whole keys, not as the end of a longer key', () => {
+    const line = packageLine('3', '0.2.0-rc.1').replace(" versionCode=", " xversionCode='2' xversionName='9.9.9' versionCode=");
+    const result = check(badging(line), appJson({ versionCode: 3 }));
+    expect(result).toEqual({ status: 0, out: 'APK version matches app.json: versionCode=3 versionName=0.2.0-rc.1\n' });
+  });
+
   it.each([
     ['no package: line', badging()],
     ['two package: lines', badging(packageLine('3', '0.2.0-rc.1'), packageLine('3', '0.2.0-rc.1'))],
