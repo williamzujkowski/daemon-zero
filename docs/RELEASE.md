@@ -201,8 +201,8 @@ a current build signed with the same key, call its save damaged and autosave a n
   when it cannot read history. `make release-ledger` (part of `make verify`) says "not checked locally" when it has no
   `origin/main`, no history or a partial clone.
 - **Anchor move** (`LEDGER_ANCHOR` in `scripts/release-ledger-repo.ts`), only for a history no forward PR can satisfy:
-  two entries reordered, a `kind` flipped on a code, a value raised or lowered that a correction cannot map back, or a
-  rebase-merged intermediate.
+  two entries or two correction records reordered, a `kind` flipped on a code, a value raised or lowered that a
+  correction cannot map back, or a rebase-merged intermediate.
   A removed entry or record that can be put back, or a changed entry that a valid `replace` record can map back, is
   never a reason: repair it that way. All of these must hold:
   1. No forward PR could satisfy the rule.
