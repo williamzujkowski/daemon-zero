@@ -19,6 +19,8 @@ describe('shellReferences', () => {
       '<title><script src="no.js"></TITLE ><style></title><script src="no.js"></style><textarea><link href="no.js"></textarea>' +
       '<noscript><script src="no.js"></script></noscript><script>var s = "<script src=no.js>";</script/>' +
       '</ <script src="no.js"></ x href="no.js"></1 src=no.js>' +
+      // `</script` ends a script only before a space, `/` or `>`; `<!x` opens a bogus comment that runs to `>` (#762).
+      '<script>var t = "</scripts><script src=no.js>";</script><!x <script src="no.js">' +
       'src="no.js" 1 < 2 <script src="5.js"></script>';
     expect(shellReferences(html)).toEqual(['2.js', '3.js', '4.js', '5.js']);
   });
@@ -40,6 +42,12 @@ describe('shellReferences', () => {
     ['a raw-text element that never closes', '<script src="a.js"></script><style><script src="b.js"></script>'],
     ['a script whose text opens an HTML comment', '<script src="a.js"></script><script><!-- </script><script src="b.js"></script>'],
     ['plaintext', '<script src="a.js"></script><plaintext><script src="b.js"></script>'],
+    // Not modelled (#762): character references in a read value, foreign content, and a base URL other than the scope.
+    ['a character reference in a script src', '<script src="a.js"></script><script src="b&amp;c.js"></script><script src="d.js"></script>'],
+    ['a character reference in a link href', '<script src="a.js"></script><link href=b&#46;css><script src="d.js"></script>'],
+    ['svg', '<script src="a.js"></script><svg><![CDATA[ > <script src="b.js"></script> ]]></svg>'],
+    ['math', '<script src="a.js"></script><MATH><script src="b.js"></script></MATH>'],
+    ['a base tag', '<script src="a.js"></script><base href="/elsewhere/"><script src="b.js"></script>'],
   ])('stops at %s, keeping only what came before', (_name, html) => {
     expect(shellReferences(html)).toEqual(['a.js']);
   });

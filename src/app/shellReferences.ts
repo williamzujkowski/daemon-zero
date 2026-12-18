@@ -8,6 +8,12 @@
 const WANTED = new Map([['script', 'src'], ['link', 'href']]);
 /** Elements whose contents are text up to their own end tag (raw text and RCDATA; noscript as with scripting on). */
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript']);
+/**
+ * Start tags the reader does not model, so they stop it (#762): `plaintext` makes the rest text, `svg` and `math` open
+ * foreign content (CDATA, and `style` or `title` that are not raw text), and `base` resolves later URLs against
+ * another address than the scope.
+ */
+const STOP_TAGS = new Set(['plaintext', 'svg', 'math', 'base']);
 /** An end tag of any raw-text element; the reader takes the first one whose name is the open element's. */
 const RAW_END = /<\/(script|style|textarea|title|xmp|iframe|noembed|noframes|noscript)(?=[\t\n\f\r />])/gi;
 const LETTER = /^[a-z]$/i;
@@ -106,9 +112,11 @@ function afterMarkup(html: string, open: number, found: string[]): number | null
   }
   if (!LETTER.test(second)) return open + 1;
   const tag = readTag(html, open + 1);
-  if (tag === null || tag.name === 'plaintext') return null;
+  if (tag === null || STOP_TAGS.has(tag.name)) return null;
   const wanted = WANTED.get(tag.name);
   const value = wanted === undefined ? undefined : tag.attributes.get(wanted);
+  // Character references are not decoded, so a value holding one may name another file than the browser loads.
+  if (typeof value === 'string' && value.includes('&')) return null;
   if (typeof value === 'string') found.push(value);
   return rawTextEnd(html, tag.end, tag.name);
 }
