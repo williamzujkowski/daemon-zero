@@ -65,7 +65,15 @@ describe('the #817 N1 rollbacks pass R1-R11 and fail here', () => {
     expect(rules(without(5))).toEqual(['A2']);
   });
 
-  it('A2: a middle entry removed, or one removed and one appended', () => {
+  // #819 release review 7848956699 N2: two more edits that R1-R11 pass.
+  it('the newest entry\'s schemaVersion lowered together with SCHEMA_VERSION', () => {
+    const lowered = withEntry(3, burned(5, 45));
+    expect(checkReleaseVersions(app(6), lowered, 45)).toEqual([]);
+    expect(rules(lowered)).toEqual(['A2']);
+  });
+
+  it('A2: a middle entry removed (R1-R11 pass it), or one removed and one appended', () => {
+    expect(checkReleaseVersions(app(6), without(3), 46)).toEqual([]);
     expect(rules(without(3))).toEqual(['A2']);
     expect(rules([...without(3), burned(6, 46)])).toEqual(['A2']);
   });
