@@ -139,14 +139,79 @@ a current build signed with the same key, call its save damaged and autosave a n
 - **A listed code is burned:** never reuse it or go below it, and never edit or remove an entry. `app.json` always
   holds the next unlisted code; `tests/release-versions.spec.ts` (rules in `scripts/release-versions.ts`) fails
   otherwise.
-- **"Never edit or remove an entry" is guidance, not a check (#803).** The test pins the two published releases
-  exactly, and the rules check the file as it stands; nothing compares later entries with `main`, so removing the
-  newest entry together with lowering `app.json` would pass. Review of the ledger diff in each PR is what catches that.
-  A check was not added for three reasons:
-  - Only the `checks` job fetches history (`fetch-depth: 0`, for gitleaks). The unit shards and local runs have no
-    reliable `origin/main`, so the check could only run in one CI job and would pass vacuously everywhere else.
-  - A correction of a mistaken entry (a wrong commit, for example) is a legitimate edit and would need an approved escape.
-  - An append-only gate is a new release-process rule, which needs its own design approval (`design-change`).
+- **The ledger is append-only, and CI checks it (#820).** Every entry `release-versions.json` has held on `main` since
+  #800 (`7f40fdc6`) must stay in it, identical and in the same order. New entries go only at the end. The check compares
+  against every recorded version along the PR's base branch (on a push, along `main`), so a rollback stays red on every
+  later run until a PR puts the entry back where it was. `burned` entries are no exception. Identity is the parsed JSON
+  value: whitespace and key order inside an entry carry no meaning; any changed, added or removed key does. Rules A1-A7
+  are in `scripts/release-ledger-append.ts` and `scripts/release-ledger-repo.ts`; spec revision 2 on #820
+  (7847210921) as amended by revisions 3 (7847384704) and 4 (7847483184), design-approved in 7847525610 and
+  7847553524; maintainer decisions in 7847999134.
+- **Merge any PR touching `release-versions.json` or `release-versions-corrections.json` by squash only.** A rebase
+  merge records each PR commit on `main`, and a wrong intermediate entry would then have to stay forever.
+  Rebase merging was turned off in the repository settings on **[DATE PENDING: the maintainer turns off "Allow rebase
+  merging" himself (decision 7847999134, Q5 (i)); until this placeholder is replaced, rebase merging is still enabled
+  and only this written rule applies]**.
+- **Corrections.** A mistaken entry is corrected only by an appended `replace` record in
+  `release-versions-corrections.json`, naming the entry exactly before and after, the issue and the maintainer's
+  decision comment:
+  `{"op":"replace","from":{…},"to":{…},"issue":<n>,"decision":"<comment id>","date":"YYYY-MM-DD","reason":"…"}`.
+  A correction can never remove or reorder entries, lower `versionCode` or `schemaVersion`, or change `kind`. A PR
+  adding one changes nothing but the two ledger files and `app.json`. A record that breaks these rules and reached
+  `main` without review is kept but void: it is never applied. Records are never removed or edited; a wrong record is
+  fixed by appending another.
+- **Who decides.** On this repository the maintainer and the agents post as the same account, so the login proves
+  nothing. Agents post only through the Claude app, so their comments show `performed_via_github_app: claude`. A
+  comment the maintainer types himself shows `null`. The cited decision comment must also be **unedited** (`updated_at`
+  equals `created_at`), because an edit keeps the `null`. A typo is fixed by posting a new comment. **The decision
+  comment (for a correction or an anchor move) is posted by the maintainer directly, outside Claude, names the exact
+  correction (op, the entry's code, and the field with its before and after values) and is never edited; both
+  reviewers fetch it through REST and quote `performed_via_github_app` (`null`), `created_at` and `updated_at`. An agent
+  merges such a PR only after a relayed maintainer instruction naming the PR number and head SHA** (decision
+  7847999134, Q4 (d) and (b)). This holds only while no agent has a personal token. Merges show no such field, so who
+  merged cannot be checked.
+- **The ledger's format only grows.** Entries and correction records may gain optional fields only. Any other format
+  change is a gate change and needs an anchor move. Adding an optional field to an entry already recorded changes that
+  entry, so it fails A2 unless each such entry gets its own `replace` record.
+- **Where it runs.** The check runs in the `checks` job (step "Release ledger is append-only (#820)") and fails closed
+  when it cannot read history. `make release-ledger` (part of `make verify`) says "not checked locally" when it has no
+  `origin/main`, no history or a partial clone.
+- **Anchor move** (`LEDGER_ANCHOR` in `scripts/release-ledger-repo.ts`), only for a history no forward PR can satisfy:
+  two entries reordered, a `kind` flipped on a code, a value raised that must be lower, or a rebase-merged intermediate.
+  A lost entry or record that can be put back is never a reason: put it back. All of these must hold:
+  1. No forward PR could satisfy the rule.
+  2. No code is un-burned: every `versionCode` of every recorded version from the old anchor to the new one, with the
+     valid (non-void) corrections applied, stays listed in the new anchor's ledger. Command (a) lists raw codes, so a
+     code a valid correction raised shows up there and is named as exempt in the decision. A `kind` may differ only
+     where the named wedging commit forces it, and a lower `schemaVersion` only for an intermediate value no APK
+     carried, said explicitly in the decision.
+  3. A maintainer decision, under "Who decides", names the wedging commit, the new anchor and every exception under 2.
+  4. The new anchor is a first-parent commit of `main` after the wedging commit.
+  5. One labelled gate-change commit changes `LEDGER_ANCHOR` and its pin in `tests/verify-release-ledger.spec.ts`,
+     with two reviews.
+
+  The PR record contains (a) the list of codes, run in a checkout of `main` with full history; it prints the codes
+  missing from the new anchor and must print `[]` (an unparseable version is named on stderr):
+  ```sh
+  OLD=<old>; NEW=<new>
+  ALL=$(for c in $(git rev-list --first-parent "$OLD^..$NEW" -- release-versions.json); do
+    git show "$c:release-versions.json" | jq -c '[.[].versionCode]' || echo "$c unparseable" >&2
+  done | jq -s -c 'add | unique')
+  echo "every code recorded since $OLD: $ALL"
+  git show "$NEW:release-versions.json" | jq -c --argjson all "$ALL" '$all - [.[].versionCode]'   # must be []
+  ```
+  and (b) the old-anchor run, from a clean worktree checked out at `<new>` that has its own install (it runs `tsx` only;
+  no package manager); say which install was used:
+  ```sh
+  RELEASE_LEDGER_BASE=<new> node_modules/.bin/tsx -e "
+  import('./scripts/release-ledger-repo.ts').then(({ checkLedgerRepo }) => {
+    const r = checkLedgerRepo({ mode: 'local', root: process.cwd(), env: process.env, anchor: '<old>' });
+    console.log(r.lines.join('\n'));   // the last line is the verdict
+  });"
+  ```
+  Its quoted output must show the version list down to `<old>` and `verdict: pass` or `verdict: fail` with failures
+  only from the named wedging commit. `verdict: skip` (partial clone, missing anchor object, root mismatch) is not
+  evidence. An anchor move cannot roll the ledger back in the same PR, because P's own version still binds.
 - **After a release or tester APK, a record PR** appends its entry and bumps `app.json` to the next code. Build no
   other persistent-key APK until it merges. Two local builds between releases share the pending code; that is
   fine only while neither leaves the build machine.

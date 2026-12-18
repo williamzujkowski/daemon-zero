@@ -39,6 +39,16 @@ gh api "$R/issues/<n>/comments?per_page=100" --jq '.[] | "\(.id) \(.created_at) 
       (`gh api -X PUT $R/pulls/<n>/update-branch -f expected_head_sha=<head>`), wait for
       current-head CI and the reviewers' re-confirmation, and start again.
 - [ ] The PR body has the verification evidence and its checklist is honest.
+- [ ] **Release ledger (#820).** If the PR touches `release-versions.json` or
+      `release-versions-corrections.json`, it will be **squash-merged** (never rebase: a
+      rebase merge records each PR commit on `main`, and a wrong intermediate entry would
+      have to stay forever), and both review records quote the ledger step's lines. If it
+      adds a correction record (or moves `LEDGER_ANCHOR`), both reviewers quoted the decision
+      comment as `review-pr` step 4.8 says (`performed_via_github_app` `null`, `updated_at`
+      equal to `created_at`), **and** a relayed maintainer instruction names this PR number
+      and head SHA. "Allow rebase merging" turned off in the repository settings on:
+      **[DATE PENDING: the maintainer turns it off himself (#820, decision 7847999134 Q5)]**.
+      Until then it is still enabled, so the method is checked here.
 
 If any box is empty, do not merge. Go to step 5.
 
@@ -50,14 +60,24 @@ gh api -X PUT $R/pulls/<n>/merge -f merge_method=squash -f sha=<reviewed-head-sh
 ```
 
 `sha` makes GitHub refuse the merge if the head moved after your check. Do not retry with
-a new SHA without re-running step 2.
+a new SHA without re-running step 2. `merge_method` is always `squash`, and must be for a PR
+touching either ledger file.
+
+A diff to `scripts/release-ledger-append.ts`, `scripts/release-ledger-repo.ts`,
+`scripts/verify-release-ledger.ts`, their specs, the `ci.yml` step, the entry or corrections
+schema, or `LEDGER_ANCHOR` is a **gate change**. It gets "never weaken a gate" scrutiny and a
+separate labelled commit. A change to `LEDGER_ANCHOR` follows RELEASE.md's anchor-move
+procedure: both reviewers check its conditions and quote the old-anchor run and the list of
+codes (#820).
 
 ## 4. After the merge
 
 1. Watch `main`'s runs for the merge commit:
    `gh api "$R/actions/runs?branch=main&head_sha=<merge-sha>" --jq '.workflow_runs[] | "\(.name) \(.status) \(.conclusion) \(.id)"'`
    Both `ci` and `codeql` should succeed. A red `main` comes before any next merge
-   (`ci-triage`).
+   (`ci-triage`). A red "Release ledger is append-only (#820)" step on `main` is repaired
+   first, by a PR that puts the lost entry or record back where it was, before any other
+   merge; it keeps every later run red (and Pages undeployed) until then.
 2. Confirm Pages deployed the merge commit: `make pages-deployment` (prints the commit the
    newest `github-pages` deployment serves beside `origin/main`; fetch first), or
    `make e2e-remote` for a read-only smoke of the live site (TESTING.md, "Published

@@ -53,6 +53,12 @@ spec (`node_modules/.bin/vitest run --coverage.enabled=false <spec>` or
 `bash scripts/e2e-lock.sh pnpm exec playwright test --config tests/e2e/config.ts <spec>`),
 fix it with a regression test, or record why it is unrelated with evidence from `main`.
 
+A red **"Release ledger is append-only (#820)"** step in `checks` is always a real failure,
+never a `ci: re-run` candidate: it reads only git, and its lines name P, the anchor, each
+recorded version and the rule (A1-A7, RELEASE.md "Native version codes"). It is sticky: a
+rollback that reached `main` keeps every later push and PR red until a PR puts the lost
+entry or record back where it was. Reproduce it with `make release-ledger` after a fetch.
+
 ## 3. When an empty re-run commit is acceptable
 
 This is a rule in AGENTS.md ("Git and GitHub workflow"), approved by the maintainer on
