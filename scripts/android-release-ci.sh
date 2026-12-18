@@ -240,7 +240,12 @@ unzip -p "$apk" assets/index.android.bundle > "$scratch/index.android.bundle"
 python3 -c 'import sys; assert open(sys.argv[1], "rb").read(8).hex() == "c61fbc03c103191f", "Expected Hermes bytecode"' "$scratch/index.android.bundle"
 printf '%s\n' 'Hermes bytecode and x86_64 native library present' > "$ANDROID_EVIDENCE_DIR/bundled-js.txt"
 # The shipped bytecode must not carry package.json (#806): unbounded markers, since Hermes packs overlapping strings.
-android_check_bundle_manifest "$scratch/index.android.bundle" package.json >> "$ANDROID_EVIDENCE_DIR/bundled-js.txt"
+# The result goes to the job log and the step summary as well as the evidence, which is kept for a day only.
+bundle_status=0
+bundle_result="$(android_check_bundle_manifest "$scratch/index.android.bundle" package.json 2>&1)" || bundle_status=$?
+printf '%s\n' "$bundle_result" | tee -a "$ANDROID_EVIDENCE_DIR/bundled-js.txt"
+printf '### Hermes bundle: package.json markers\n\n```text\n%s\n```\n' "$bundle_result" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+if (( bundle_status != 0 )); then exit 1; fi
 
 android_timing apk_checks "$phase_started"
 phase_started=$(android_clock_ms)

@@ -3,7 +3,7 @@
  * strings packed into neighbours the way Hermes packs its string table, and the CI lane is pinned to call it.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -107,8 +107,47 @@ describe('the CI lane checks the bundle it extracted from the APK', () => {
     const sourced = at('source scripts/android-bundle-manifest.sh');
     const extracted = at('unzip -p "$apk" assets/index.android.bundle > "$scratch/index.android.bundle"');
     const magic = lines.findIndex((each) => each.includes('"Expected Hermes bytecode"'));
-    const checked = at('android_check_bundle_manifest "$scratch/index.android.bundle" package.json >> "$ANDROID_EVIDENCE_DIR/bundled-js.txt"');
-    expect([sourced, extracted, magic, checked]).toEqual([sourced, extracted, magic, checked].sort((a, b) => a - b));
+    const checked = at('bundle_result="$(android_check_bundle_manifest "$scratch/index.android.bundle" package.json 2>&1)" || bundle_status=$?');
+    // Pass or fail, the line reaches the job log (tee), the evidence file and the step summary before the lane fails.
+    const logged = at('printf \'%s\\n\' "$bundle_result" | tee -a "$ANDROID_EVIDENCE_DIR/bundled-js.txt"');
+    const summary = lines.findIndex((each) => each.includes('"$bundle_result" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"'));
+    const failed = at('if (( bundle_status != 0 )); then exit 1; fi');
+    const order = [sourced, extracted, magic, checked, logged, summary, failed];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(summary).toBeGreaterThan(0);
     expect(lines.filter((each) => each.includes('android_check_bundle_manifest'))).toHaveLength(1);
+  });
+
+  // Runs the lane's own lines (from `bundle_status=0` to the exit) on a bundle, with the evidence and summary in dir.
+  function lane(bundle: Uint8Array, name: string) {
+    const lines = readFileSync('scripts/android-release-ci.sh', 'utf8').split('\n');
+    const start = lines.findIndex((each) => each === 'bundle_status=0');
+    const block = lines.slice(start, start + 5).join('\n');
+    const scratch = join(dir, name);
+    const summary = join(scratch, 'summary.md');
+    mkdirSync(join(scratch, 'evidence'), { recursive: true });
+    writeFileSync(join(scratch, 'index.android.bundle'), bundle);
+    const script = `set -euo pipefail; source ${HELPER}; scratch=${scratch}; ANDROID_EVIDENCE_DIR=${scratch}/evidence
+      GITHUB_STEP_SUMMARY=${summary}\n${block}\necho after-check`;
+    const result = spawnSync(BASH, ['-c', script], { encoding: 'utf8', timeout: 10_000, env: { NODE_ENV: 'test', PATH: process.env.PATH ?? '' } });
+    return { ...result, evidence: readFileSync(join(scratch, 'evidence', 'bundled-js.txt'), 'utf8'), summary: readFileSync(summary, 'utf8') };
+  }
+
+  it('prints a passing result to the job log, the evidence file and the step summary, and carries on', () => {
+    const result = lane(hbc('Help\0EXECUTE'), 'lane-pass');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/^No package\.json marker in .* \(\d+ markers checked\)\nafter-check\n$/);
+    expect(result.evidence).toContain('No package.json marker');
+    expect(result.summary).toContain('### Hermes bundle: package.json markers');
+    expect(result.summary).toContain('No package.json marker');
+  });
+
+  it('prints a failing result to the job log, the evidence file and the step summary, then exits 1', () => {
+    const result = lane(hbc(`x${pkg.packageManager}`), 'lane-fail');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(`carries package.json strings:\n${pkg.packageManager}`);
+    expect(result.stdout).not.toContain('after-check');
+    expect(result.evidence).toContain(pkg.packageManager);
+    expect(result.summary).toContain(pkg.packageManager);
   });
 });
