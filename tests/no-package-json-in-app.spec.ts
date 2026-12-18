@@ -7,7 +7,8 @@
  *  template-literal specifier, and a re-export through a module under tests/, which is not scanned
  *  (#799 reviews, #801). The real gate is the export backstop in tests/production-export.spec.ts:
  *  it looks for every marker in tests/manifest-strings.ts in the web, Android and iOS exports, and a
- *  planted `require.context` leak showed all 51 markers on each platform in the #799 review. */
+ *  planted `require.context` leak showed every marker on each platform in the #799 review (all 51 the
+ *  list held then; it has grown since, and tests/manifest-strings.spec.ts pins the current count). */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
