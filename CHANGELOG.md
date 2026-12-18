@@ -38,7 +38,7 @@ On `main` and deployed to GitHub Pages; not yet in a versioned build (the latest
   that the APK carries the code `app.json` holds (RELEASE.md, "Native version codes (#753)").
 - `release-versions.json` is now append-only, and CI checks it (#820): every entry it has held on `main` since #800
   must stay, identical and in order, with new entries only at the end, so a rolled-back code stays red until it is
-  put back. Mistakes are corrected only by appended records in `release-versions-corrections.json` that cite a
+  repaired (a removed entry put back; a changed one by a maintainer-decided correction or anchor move). Mistakes are corrected only by appended records in `release-versions-corrections.json` that cite a
   maintainer decision and can never lower a code or `schemaVersion`. PRs touching either file are squash-merged only.
 - One content composition: the route is an add-only content pack in `src/content/data/`; the
   preview build, `make build-preview`, `make e2e-preview` and the preview save keys are removed

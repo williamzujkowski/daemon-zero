@@ -142,7 +142,7 @@ a current build signed with the same key, call its save damaged and autosave a n
 - **The ledger is append-only, and CI checks it (#820).** Every entry `release-versions.json` has held on `main` since
   #800 (`7f40fdc6`) must stay in it, identical and in the same order. New entries go only at the end. The check compares
   against every recorded version along the PR's base branch (on a push, along `main`), so a rollback stays red on every
-  later run until a PR puts the entry back where it was. `burned` entries are no exception. Identity is the parsed JSON
+  later run until it is repaired (see "Repairing a red ledger step" below). `burned` entries are no exception. Identity is the parsed JSON
   value: whitespace and key order inside an entry carry no meaning; any changed, added or removed key does.
   After the seeds, a valid change to the ledger files is one of two kinds: an entry appended at the end of
   `release-versions.json` (with `app.json` raised to the next code), or a correction record appended to
@@ -153,10 +153,20 @@ a current build signed with the same key, call its save damaged and autosave a n
   - removing the newest entry and lowering `app.json` and `SCHEMA_VERSION` together (R11 then compares with the
     entry before it, so this would roll back the schema of a listed APK, which "Roll forward" below forbids);
   - lowering the newest entry's `schemaVersion` together with `SCHEMA_VERSION`;
-  - removing a middle entry. Rules A1-A7
-  are in `scripts/release-ledger-append.ts` and `scripts/release-ledger-repo.ts`; spec revision 2 on #820
+  - removing a middle entry.
+
+  Rules A1-A7 are in `scripts/release-ledger-append.ts` and `scripts/release-ledger-repo.ts`; spec revision 2 on #820
   (7847210921) as amended by revisions 3 (7847384704) and 4 (7847483184), design-approved in 7847525610 and
   7847553524; maintainer decisions in 7847999134.
+- **Repairing a red ledger step.** What repairs it depends on what the edit that reached `main` did (#821 release
+  review 7850293910 N1):
+  - **An entry or correction record was removed or reordered:** a forward PR puts it back where it was. No decision
+    is needed.
+  - **An entry was changed** (a field value, a lowered code or `schemaVersion`, a flipped `kind`): the changed form is
+    now a recorded version too, so the check requires both the original and the changed entry. Putting the original
+    back stays red (A2). The repair is a `replace` record from the changed value back to the original, which needs a
+    maintainer decision under "Who decides". Where that record would lower `versionCode` or `schemaVersion` or change
+    `kind`, no record can do it, and the repair is an anchor move (below), also maintainer-decided.
 - **Merge any PR touching `release-versions.json` or `release-versions-corrections.json` by squash only.** A rebase
   merge records each PR commit on `main`, and a wrong intermediate entry would then have to stay forever.
   Rebase merging was turned off in the repository settings on **[DATE PENDING: the maintainer turns off "Allow rebase
@@ -169,7 +179,9 @@ a current build signed with the same key, call its save damaged and autosave a n
   A correction can never remove or reorder entries, lower `versionCode` or `schemaVersion`, or change `kind`. A PR
   adding one changes nothing but the two ledger files and `app.json`. A record that breaks these rules and reached
   `main` without review is kept but void: it is never applied. Records are never removed or edited; a wrong record is
-  fixed by appending another.
+  fixed by appending another. A record that reached `main` without review is checked for its form only (void or not);
+  the new-record rules (decision reuse, A7 scope and the effect rule) apply when a record is added, not on later runs,
+  so they are not sticky across a bypass. Such a record still cannot remove, reorder, lower or re-`kind` an entry.
 - **Who decides.** On this repository the maintainer and the agents post as the same account, so the login proves
   nothing. Agents post only through the Claude app, so their comments show `performed_via_github_app: claude`. A
   comment the maintainer types himself shows `null`. The cited decision comment must also be **unedited** (`updated_at`
@@ -187,8 +199,10 @@ a current build signed with the same key, call its save damaged and autosave a n
   when it cannot read history. `make release-ledger` (part of `make verify`) says "not checked locally" when it has no
   `origin/main`, no history or a partial clone.
 - **Anchor move** (`LEDGER_ANCHOR` in `scripts/release-ledger-repo.ts`), only for a history no forward PR can satisfy:
-  two entries reordered, a `kind` flipped on a code, a value raised that must be lower, or a rebase-merged intermediate.
-  A lost entry or record that can be put back is never a reason: put it back. All of these must hold:
+  two entries reordered, a `kind` flipped on a code, a value raised or lowered that a correction cannot map back, or a
+  rebase-merged intermediate.
+  A removed entry or record that can be put back, or a changed entry that a valid `replace` record can map back, is
+  never a reason: repair it that way. All of these must hold:
   1. No forward PR could satisfy the rule.
   2. No code is un-burned: every `versionCode` of every recorded version from the old anchor to the new one, with the
      valid (non-void) corrections applied, stays listed in the new anchor's ledger. Command (a) lists raw codes, so a

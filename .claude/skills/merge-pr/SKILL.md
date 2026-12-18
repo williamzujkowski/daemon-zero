@@ -76,8 +76,11 @@ codes (#820).
    `gh api "$R/actions/runs?branch=main&head_sha=<merge-sha>" --jq '.workflow_runs[] | "\(.name) \(.status) \(.conclusion) \(.id)"'`
    Both `ci` and `codeql` should succeed. A red `main` comes before any next merge
    (`ci-triage`). A red "Release ledger is append-only (#820)" step on `main` is repaired
-   first, by a PR that puts the lost entry or record back where it was, before any other
-   merge; it keeps every later run red (and Pages undeployed) until then.
+   first, before any other merge; it keeps every later run red (and Pages undeployed) until
+   then. A removed or reordered entry or record: a forward PR puts it back where it was. A
+   changed entry: putting the original back stays red (both forms are recorded), so the
+   repair is a `replace` record or, where that would lower a value or change `kind`, an
+   anchor move, both maintainer-decided (RELEASE.md, "Repairing a red ledger step").
 2. Confirm Pages deployed the merge commit: `make pages-deployment` (prints the commit the
    newest `github-pages` deployment serves beside `origin/main`; fetch first), or
    `make e2e-remote` for a read-only smoke of the live site (TESTING.md, "Published
