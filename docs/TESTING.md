@@ -2252,8 +2252,11 @@ anyway.
   After a successful build the lane removes Gradle's `modules-2.lock` and `gc.properties`
   and any other version's zip, so a save holds downloads only.
 - **Tests:** `tests/android-gradle-cache.spec.ts` checks the helper with a stub `curl`, and that
-  `android-release-ci.sh` seeds the wrapper zip before the first build and trims once, unconditionally, after the build,
-  its retry and the exit on failure (#752 N3).
+  `android-release-ci.sh` seeds the wrapper zip before the first build and trims once after the build, its retry and the
+  exit on failure (#752 N3). It also reads the script's blocks up to the trim: no `if`, loop, `case`, group, subshell or
+  function body (at any indentation) encloses the trim, and the only `exit` or `return` outside a function before it are
+  the options check, the two signal traps and the exit on a failed build (#759). That is a reading of the script's
+  structure, not a run of it: under `set -e` any failing command before the trim still ends the lane there, as intended.
   `tests/ci-spec-split.spec.ts` ("the download caches") reads every workflow in `.github/workflows` (#752 N4)
   and requires each `actions/cache/save` step to have a condition this spec can evaluate
   (`a == 'x' && b != 'y'`, nothing else). That condition must be true only for a push to
