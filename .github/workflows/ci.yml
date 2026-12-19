@@ -34,9 +34,13 @@ jobs:
 
       # Also installs ffmpeg and ffprobe (conda-forge, pinned in mise.toml and mise.lock). The
       # action caches the mise data directory under a key that hashes mise.toml and mise.lock, so
-      # a run with an unchanged toolchain restores them instead of downloading anything.
+      # a run with an unchanged toolchain restores them instead of downloading anything. Every run
+      # restores it; only a push to main saves it (#833, maintainer decision 7868492994), as with
+      # the other download caches. tests/ci-spec-split.spec.ts holds every mise-action step to that.
       - name: Install pinned toolchain (mise.toml)
         uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          cache_save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }} # restore anywhere, save only on main (#833)
 
       # tests/audio-assets.spec.ts measures the committed audio with ffmpeg and ffprobe, and fails
       # rather than skips when CI is set and they are missing. This fails earlier, and also if a
@@ -106,6 +110,8 @@ jobs:
 
       - name: Install pinned toolchain (mise.toml)
         uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          cache_save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }} # restore anywhere, save only on main (#833)
 
       - name: Install dependencies
         run: make setup
@@ -144,6 +150,8 @@ jobs:
 
       - name: Install pinned toolchain (mise.toml)
         uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          cache_save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }} # restore anywhere, save only on main (#833)
 
       - name: Install dependencies
         run: make setup
@@ -186,6 +194,8 @@ jobs:
 
       - name: Install pinned toolchain (mise.toml)
         uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          cache_save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }} # restore anywhere, save only on main (#833)
 
       - name: Install dependencies
         run: make setup
@@ -243,6 +253,8 @@ jobs:
 
       - name: Install pinned toolchain (mise.toml)
         uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          cache_save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }} # restore anywhere, save only on main (#833)
 
       - name: Install dependencies
         run: make setup

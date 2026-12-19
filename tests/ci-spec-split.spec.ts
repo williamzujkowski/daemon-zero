@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { cacheVariables, STEP_ACTIONS, unreadCaches, workflowSteps } from './ci-step-actions';
+import { cacheVariables, evaluate, NOT_MAIN_EVENTS, NOT_MAIN_REFS, onlyOnPushToMain, STEP_ACTIONS, unreadCaches, workflowSteps } from './ci-step-actions';
 import { CHECKS_JOB_SPECS, HEAVY_SPEC_SEC, PARALLEL_WORKER_SPECS, specSelection, UNIT_SHARD_COUNT } from './shard-balance.mjs';
 
 // The package's own bin entry; its exports map does not expose it to resolve().
@@ -228,21 +228,8 @@ describe('the CI spec split', () => {
 const WORKFLOWS: Record<string, () => string> = Object.fromEntries(readdirSync('.github/workflows').filter((name) => /\.ya?ml$/.test(name))
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- a file the repository's own workflow directory lists
   .map((name) => [`./.github/workflows/${name}`, () => readFileSync(`.github/workflows/${name}`, 'utf8')]));
-
-/**
- * A step `if` written as `a == 'x' && b != 'y'`, evaluated on the given contexts. Anything else (`||`, `!`, a function,
- * a context not given) is refused, so a condition cannot widen the save rule in a form this spec does not read.
- */
-function evaluate(condition: string | undefined, contexts: Record<string, string>): boolean {
-  expect(condition, 'a save step needs an if').toBeDefined();
-  return (condition ?? '').split(' && ').every((term) => {
-    const parts = /^([\w.-]+) (==|!=) '([^']*)'$/.exec(term.trim());
-    expect(parts, `unreadable term: ${term}`).not.toBeNull();
-    const [, name = '', op = '', literal = ''] = parts ?? [];
-    expect(Object.keys(contexts), `unknown context: ${name}`).toContain(name);
-    return (contexts[name] === literal) === (op === '==');
-  });
-}
+// The one cache_save every jdx/mise-action step sets (#833). In a called workflow the event and ref are the caller's.
+const MAIN_ONLY = "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}";
 
 describe('the download caches', () => {
   it('reads the save condition as Actions would, and refuses a widened one (the mutation check)', () => {
@@ -255,6 +242,13 @@ describe('the download caches', () => {
     expect(() => evaluate(`${rule} || github.event_name == 'pull_request'`, main)).toThrow();
     expect(() => evaluate("always() && github.ref == 'refs/heads/main'", main)).toThrow();
     expect(() => evaluate(undefined, main)).toThrow();
+    // The whole check, as both an actions/cache/save if and a jdx/mise-action cache_save are held to it (#833).
+    const hit = { 'steps.gradle-restore.outputs.cache-hit': 'false' };
+    expect(onlyOnPushToMain(rule, hit)).toBe(true);
+    expect(onlyOnPushToMain(rule.replace("github.event_name == 'push' && ", ''), hit)).toBe(false);
+    expect(onlyOnPushToMain(rule.replace(" && github.ref == 'refs/heads/main'", ''), hit)).toBe(false);
+    expect(onlyOnPushToMain("github.event_name != 'pull_request' && github.ref == 'refs/heads/main'")).toBe(false);
+    expect(() => onlyOnPushToMain(rule)).toThrow('unknown context');
   });
 
   it('saves a cache only on a push to main, after the step it serves, under the key and paths it restored', () => {
@@ -270,10 +264,10 @@ describe('the download caches', () => {
       const hit = `steps.${restore?.id ?? ''}.outputs.cache-hit`;
       const pushed = { 'github.event_name': 'push', 'github.ref': 'refs/heads/main', [hit]: 'false' };
       expect(evaluate(save.if, pushed)).toBe(true);
-      for (const event of ['pull_request', 'pull_request_target', 'workflow_dispatch', 'merge_group']) {
-        expect(evaluate(save.if, { ...pushed, 'github.event_name': event }), event).toBe(false);
-      }
-      for (const ref of ['refs/heads/feature', 'refs/pull/1/merge', 'refs/tags/v1']) expect(evaluate(save.if, { ...pushed, 'github.ref': ref }), ref).toBe(false);
+      // The same events, refs and reading as a jdx/mise-action cache_save (#833).
+      for (const event of NOT_MAIN_EVENTS) expect(evaluate(save.if, { ...pushed, 'github.event_name': event }), event).toBe(false);
+      for (const ref of NOT_MAIN_REFS) expect(evaluate(save.if, { ...pushed, 'github.ref': ref }), ref).toBe(false);
+      expect(onlyOnPushToMain(save.if, { [hit]: 'false' })).toBe(true);
       expect(evaluate(save.if, { ...pushed, [hit]: 'true' }), 'an exact hit is not saved again').toBe(false);
       expect(save.with?.key).toBe(`\${{ steps.${restore?.id ?? ''}.outputs.cache-primary-key }}`);
       // After the step that fills it: no status function in its if, so it runs only when that step succeeded.
@@ -317,9 +311,10 @@ describe('the download caches', () => {
     expect(unreadCaches(step("        uses: actions/setup-node@v6\n        with:\n          cache: pnpm\n"))).toEqual(['./x.yml: s (actions/setup-node@v6)']);
     expect(unreadCaches(step('        uses: ./.github/actions/setup\n'))).toEqual(['./x.yml: s (./.github/actions/setup)']);
     expect(unreadCaches(step('        uses: docker://alpine:3\n'))).toEqual(['./x.yml: s (docker://alpine:3)']);
-    expect(unreadCaches(step(`        uses: ${mise}\n        with:\n          cache_tasks: true\n`))).toEqual(['./x.yml: s sets cache_tasks']);
+    expect(unreadCaches(step(`        uses: ${mise}\n        with:\n          cache_tasks: true\n`))).toEqual(['./x.yml: s sets cache_tasks', './x.yml: s does not set cache_save']);
     expect(unreadCaches(step(`        uses: ${init}\n        with:\n          dependency-caching: true\n`))).toEqual(['./x.yml: s sets dependency-caching']);
-    expect(unreadCaches(step(`        uses: ${mise.toUpperCase().replace(/@.*$/, '')}@${mise.replace(/^.*@/, '')}\n        with:\n          install: true\n`))).toEqual([]);
+    expect(unreadCaches(step(`        uses: ${mise.toUpperCase().replace(/@.*$/, '')}@${mise.replace(/^.*@/, '')}\n        with:\n          install: true\n`
+      + `          cache_save: ${MAIN_ONLY}\n`))).toEqual([]);
     // A bump, or a tag in place of the commit, is not the commit that was read (#835 N2).
     expect(unreadCaches(step('        uses: jdx/mise-action@v5\n'))).toEqual([`./x.yml: s (jdx/mise-action@v5) is not at ${mise.replace(/^.*@/, '')}`]);
     expect(unreadCaches(step(`        uses: actions/checkout@${'0'.repeat(40)}\n`))).toHaveLength(1);
@@ -332,6 +327,36 @@ describe('the download caches', () => {
     expect(cacheVariables(step('        run: echo "codeql_action_dependency_caching=true" >> "$GITHUB_ENV"\n')))
       .toEqual(['./x.yml: .jobs.a.steps[0].run codeql_action_dependency_caching']);
     expect(cacheVariables(step('        env:\n          ANDROID_GRADLE_CACHE: x\n        run: echo "$ANDROID_GRADLE_CACHE"\n'))).toEqual([]);
+  });
+
+  it('has every jdx/mise-action step save its cache only on a push to main, and refuses any other cache_save (#833)', () => {
+    // The maintainer's decision on #833 (comment 7868492994): pull requests restore the tool cache, only main saves it.
+    const mises = Object.entries(WORKFLOWS).flatMap(([file, read]) => workflowSteps(read()).map(({ step: each }) => ({ file, each })))
+      .filter(({ each }) => each.uses?.toLowerCase().startsWith('jdx/mise-action@') === true);
+    expect(mises).toHaveLength(9);
+    for (const { file, each } of mises) expect(each.with?.cache_save, `${file}: ${each.name ?? ''}`).toBe(MAIN_ONLY);
+    const step = (body: string) => ({ './x.yml': `jobs:\n  a:\n    steps:\n      - name: s\n        uses: jdx/mise-action@${STEP_ACTIONS['jdx/mise-action']?.sha ?? ''}\n${body}` });
+    const saving = (value: string) => step(`        with:\n          cache_save: ${value}\n`);
+    expect(unreadCaches(saving(MAIN_ONLY))).toEqual([]);
+    expect(unreadCaches(saving("${{github.ref == 'refs/heads/main' && github.event_name == 'push'}}"))).toEqual([]);
+    // Left out, the action's default ("true") saves in every ref.
+    expect(unreadCaches(step(''))).toEqual(['./x.yml: s does not set cache_save']);
+    expect(unreadCaches(step('        with:\n          install: true\n'))).toEqual(['./x.yml: s does not set cache_save']);
+    // Each of these saves on a pull request or some other run, or cannot be read; each is refused (the mutation check).
+    const refused = ['true', "'true'", 'false', "'${{ true }}'", "${{ github.ref == 'refs/heads/main' }}", "${{ github.event_name == 'push' }}",
+      "${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}",
+      `\${{ ${['pull_request', 'pull_request_target', 'workflow_dispatch', 'merge_group', 'schedule', 'workflow_run', 'workflow_call']
+        .map((event) => `github.event_name != '${event}'`).join(' && ')} && github.ref == 'refs/heads/main' }}`,
+      "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'pull_request' }}",
+      "${{ github.event_name == 'push' && !startsWith(github.ref, 'refs/pull/') }}",
+      "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'x' }}",
+      "${{ github.event_name == 'push' }} && ${{ github.ref == 'refs/heads/main' }}", `x${MAIN_ONLY}`, `${MAIN_ONLY} || true`];
+    for (const value of refused) {
+      expect(unreadCaches(saving(value)), value).toEqual([expect.stringMatching(/^\.\/x\.yml: s sets cache_save to .+, not true only on a push to main$/)]);
+    }
+    // Only cache_save is allowed, and only that way: another cache input, or the same input under another case, still fails.
+    expect(unreadCaches(step(`        with:\n          cache_save: ${MAIN_ONLY}\n          cache_save_post: true\n`))).toEqual(['./x.yml: s sets cache_save_post']);
+    expect(unreadCaches(step(`        with:\n          CACHE_SAVE: ${MAIN_ONLY}\n`))).toEqual(['./x.yml: s sets CACHE_SAVE', './x.yml: s does not set cache_save']);
   });
 
   it('reads every workflow, and allows the combined action only for the Playwright browser download it already held', () => {

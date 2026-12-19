@@ -27,16 +27,17 @@ const CODEQL = '536ab0cf61cdc964bbc218ac93b5274e7c297b2c';
  * - `none`: no cache of its own.
  * - `rule`: actions/cache itself, held to the tests of the download caches.
  * - `built-in`: a cache inside the action, on by default. jdx/mise-action (v5.6.1, ea69a564) restores and saves its tool
- *   cache in every ref, pull requests included (`cache` and `cache_save` default to "true"). Whether it should save only on
- *   main, like the Playwright caches, is a maintainer decision (#833) this spec does not make; it only keeps the setting
- *   from changing unseen. github/codeql-action/init (v4.39.7, 536ab0cf) saves its TRAP cache only when analysing the
- *   default branch, and its dependency cache is off in an advanced workflow unless `dependency-caching` or the
- *   CODEQL_ACTION_DEPENDENCY_CACHING variable is set.
+ *   cache in every ref unless told otherwise (`cache` and `cache_save` default to "true"; `cache_save` false skips the
+ *   tool, binary and task cache saves, src/index.ts:125, :843 and :1762, and leaves the restores). By the maintainer's
+ *   decision on #833 (comment 7868492994) it saves only on a push to main: `saveOnlyOnMain` names that input, which every
+ *   step must set to a condition true only then. github/codeql-action/init (v4.39.7, 536ab0cf) saves its TRAP cache only
+ *   when analysing the default branch, and its dependency cache is off in an advanced workflow unless
+ *   `dependency-caching` or the CODEQL_ACTION_DEPENDENCY_CACHING variable is set.
  * A step at another commit fails until its caching is read again there and the commit below is moved (the
  * dependency-update skill). A local composite action (`uses: ./...` on a step) is not listed, so it fails: this spec cannot
  * read what it caches.
  */
-export const STEP_ACTIONS: Readonly<Record<string, { kind: Kind; sha: string }>> = {
+export const STEP_ACTIONS: Readonly<Record<string, { kind: Kind; sha: string; saveOnlyOnMain?: string }>> = {
   'actions/checkout': { kind: 'none', sha: '3d3c42e5aac5ba805825da76410c181273ba90b1' },
   'actions/upload-artifact': { kind: 'none', sha: 'cf430e030ddbb5b0abf93d22962f4752f3646cd9' },
   'actions/download-artifact': { kind: 'none', sha: '9000827ccba6bdab643e8b6fd33ac0654aef8333' },
@@ -46,14 +47,56 @@ export const STEP_ACTIONS: Readonly<Record<string, { kind: Kind; sha: string }>>
   'github/codeql-action/analyze': { kind: 'none', sha: CODEQL },
   'actions/cache': { kind: 'rule', sha: CACHE }, 'actions/cache/restore': { kind: 'rule', sha: CACHE },
   'actions/cache/save': { kind: 'rule', sha: CACHE },
-  'jdx/mise-action': { kind: 'built-in', sha: 'ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd' },
+  'jdx/mise-action': { kind: 'built-in', sha: 'ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd', saveOnlyOnMain: 'cache_save' },
   'github/codeql-action/init': { kind: 'built-in', sha: CODEQL },
 };
 
 /**
+ * A condition written as `a == 'x' && b != 'y'`, evaluated on the given contexts (#669). Anything else (`||`, `!`, a
+ * function, a context not given) throws, so a condition cannot widen a save rule in a form this spec does not read.
+ */
+export function evaluate(condition: string | undefined, contexts: Record<string, string>): boolean {
+  if (condition === undefined) throw new Error('a save step needs an if');
+  return condition.split(' && ').every((term) => {
+    const parts = /^([\w.-]+) (==|!=) '([^']*)'$/.exec(term.trim());
+    if (parts === null) throw new Error(`unreadable term: ${term}`);
+    const [, name = '', op = '', literal = ''] = parts;
+    if (!Object.hasOwn(contexts, name)) throw new Error(`unknown context: ${name}`);
+    return (contexts[name] === literal) === (op === '==');
+  });
+}
+
+/** The runs a cache save must not happen in: every other event on main, and a push to any other ref. The last of each is
+ * a name no workflow uses, so a condition that only lists the events it refuses cannot pass. */
+export const NOT_MAIN_EVENTS = ['pull_request', 'pull_request_target', 'workflow_dispatch', 'merge_group', 'schedule', 'workflow_run', 'workflow_call', 'x-unlisted-event'] as const;
+export const NOT_MAIN_REFS = ['refs/heads/feature', 'refs/pull/1/merge', 'refs/tags/v1', 'refs/heads/x-unlisted'] as const;
+
+/** Whether a condition holds for a push to main and for no other run in NOT_MAIN_EVENTS or NOT_MAIN_REFS (`extra` adds
+ * contexts that hold on that push, such as a restore's cache-hit). Throws where `evaluate` does. */
+export function onlyOnPushToMain(condition: string | undefined, extra: Record<string, string> = {}): boolean {
+  const pushed = { 'github.event_name': 'push', 'github.ref': 'refs/heads/main', ...extra };
+  return evaluate(condition, pushed) && NOT_MAIN_EVENTS.every((event) => !evaluate(condition, { ...pushed, 'github.event_name': event }))
+    && NOT_MAIN_REFS.every((ref) => !evaluate(condition, { ...pushed, 'github.ref': ref }));
+}
+
+/** A `saveOnlyOnMain` input as a step sets it (#833): one `${{ ... }}` expression that `onlyOnPushToMain` accepts. */
+function mainOnlyInput(label: string, input: string, value: string | number | boolean | undefined): string[] {
+  if (value === undefined) return [`${label} does not set ${input}`];
+  const inner = typeof value === 'string' ? /^\$\{\{\s*([^{}]+?)\s*\}\}$/.exec(value)?.[1] : undefined;
+  try {
+    if (inner !== undefined && onlyOnPushToMain(inner)) return [];
+  } catch {
+    // An unreadable condition is refused below, like one that saves elsewhere.
+  }
+  return [`${label} sets ${input} to ${String(value)}, not true only on a push to main`];
+}
+
+/**
  * The steps that run an action this spec has not classified or at a commit other than the one it was classified at, and
- * the steps that set a cache input on an action with a built-in cache (#759). Each is `<file>: <step name> (<uses>)`,
- * `<file>: <step name> (<uses>) is not at <sha>` or `<file>: <step name> sets <input>`.
+ * the steps that set a cache input on an action with a built-in cache (#759), other than its `saveOnlyOnMain` input set
+ * as #833 requires. Each is `<file>: <step name> (<uses>)`, `<file>: <step name> (<uses>) is not at <sha>`,
+ * `<file>: <step name> sets <input>`, or for the `saveOnlyOnMain` input `<file>: <step name> does not set <input>` or
+ * `<file>: <step name> sets <input> to <value>, not true only on a push to main`.
  */
 export function unreadCaches(workflows: Record<string, string>): string[] {
   return Object.entries(workflows).flatMap(([file, text]) => workflowSteps(text).flatMap(({ step: each }) => {
@@ -63,7 +106,9 @@ export function unreadCaches(workflows: Record<string, string>): string[] {
     if (known === undefined) return [`${file}: ${each.name ?? ''} (${each.uses})`];
     if (each.uses.slice(each.uses.indexOf('@') + 1) !== known.sha) return [`${file}: ${each.name ?? ''} (${each.uses}) is not at ${known.sha}`];
     if (known.kind !== 'built-in') return [];
-    return Object.keys(each.with ?? {}).filter((key) => /cach/i.test(key)).map((key) => `${file}: ${each.name ?? ''} sets ${key}`);
+    const label = `${file}: ${each.name ?? ''}`;
+    const set = Object.keys(each.with ?? {}).filter((key) => /cach/i.test(key) && key !== known.saveOnlyOnMain).map((key) => `${label} sets ${key}`);
+    return known.saveOnlyOnMain === undefined ? set : [...set, ...mainOnlyInput(label, known.saveOnlyOnMain, each.with?.[known.saveOnlyOnMain])];
   }));
 }
 
