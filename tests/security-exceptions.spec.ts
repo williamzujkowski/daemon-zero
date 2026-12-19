@@ -17,9 +17,23 @@ interface OsvException { until: number; reason: string }
 // reason, an escaped quote, a quoted key, another key) fails instead of silently losing its pairing (#777).
 const OSV_LINES = {
   id: /^[ \t]*id[ \t]*=[ \t]*"([^"\\\n]+)"[ \t]*(?:#.*|)$/,
+  // The value is checked by tomlDate below (#782 N6): a quoted string is not a TOML date.
   until: /^[ \t]*ignoreUntil[ \t]*=[ \t]*([^\s#]+)[ \t]*(?:#.*|)$/,
   reason: /^[ \t]*reason[ \t]*=[ \t]*"([^"\\\n]*)"[ \t]*(?:#.*|)$/,
 } as const;
+
+/**
+ * A TOML local date (`2027-01-16`) or date-time with `T` (`2027-01-16T00:00:00Z`, an offset or none, fractional seconds
+ * allowed), which osv-scanner reads as a date. Checked in parts, as one regex it nests optional groups.
+ */
+function tomlDate(value: string): boolean {
+  const [date = '', time, ...rest] = value.split(/[Tt]/);
+  if (rest.length > 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  if (time === undefined) return true;
+  const zone = /(?:[Zz]|[+-]\d{2}:\d{2})$/.exec(time)?.[0] ?? '';
+  const [clock = '', fraction, ...more] = time.slice(0, time.length - zone.length).split('.');
+  return more.length === 0 && /^\d{2}:\d{2}:\d{2}$/.test(clock) && (fraction === undefined || /^\d+$/.test(fraction));
+}
 
 /** One `[[IgnoredVulns]]` block as id, expiry and reason; throws on a line it cannot read or a missing id or date. */
 function osvBlock(block: string): [string, OsvException] {
@@ -29,24 +43,36 @@ function osvBlock(block: string): [string, OsvException] {
     if (key === undefined) throw new Error(`osv-scanner.toml: line not read by this spec: ${line}`);
     if (values[key] !== undefined) throw new Error(`osv-scanner.toml: ${key} given twice in one block`);
     values[key] = OSV_LINES[key].exec(line)?.[1] ?? '';
+    if (key === 'until' && !tomlDate(values[key])) throw new Error(`osv-scanner.toml: line not read by this spec: ${line}`);
   }
   if (values.id === undefined) throw new Error('every osv exception names an id');
   if (values.until === undefined) throw new Error(`osv exception ${values.id} has an ignoreUntil date`);
   return [values.id, { until: Date.parse(values.until), reason: values.reason ?? '' }];
 }
 
-/** `[[IgnoredVulns]]` blocks from osv-scanner.toml as id -> ignoreUntil (ms) and reason. */
+/**
+ * `[[IgnoredVulns]]` blocks from osv-scanner.toml as id -> ignoreUntil (ms) and reason. Two blocks with one id throw: a map
+ * would keep only the last, hiding the first block's date and the count the limit below sees (#782 N5).
+ */
 function osvExceptions(text: string): Map<string, OsvException> {
   const [header = '', ...blocks] = text.replace(/\r\n?/g, '\n').split(/^\[\[IgnoredVulns\]\][ \t]*(?:#.*|)$/m);
   if (header.split('\n').some((line) => !/^[ \t]*(?:#.*|)$/.test(line))) throw new Error('osv-scanner.toml: content before the first [[IgnoredVulns]] not read by this spec');
-  return new Map(blocks.map(osvBlock));
+  const entries = blocks.map(osvBlock);
+  const ids = entries.map(([id]) => id);
+  const twice = ids.find((id, at) => ids.indexOf(id) !== at);
+  if (twice !== undefined) throw new Error(`osv-scanner.toml: ${twice} has more than one [[IgnoredVulns]] block`);
+  return new Map(entries);
 }
 
 // The keys pnpm 12.21.0 turns into audit ignores (`pnpm config list --json` shows both as `audit.ignore`; `audit.ignore`
-// wins when both are set). Strict, so an unknown or misspelt sub-key fails rather than being dropped.
+// wins when both are set). Strict, so an unknown or misspelt sub-key fails rather than being dropped. A level is one pnpm
+// 12.21.0 accepts (it refuses any other); the Makefile's `--audit-level=high` overrides `audit.level` and `auditLevel`
+// either way, checked with a real `pnpm audit` on a scratch project for #782 N8.
+const AuditLevel = z.enum(['info', 'low', 'moderate', 'high', 'critical']);
 const Workspace = z.object({
   auditConfig: z.strictObject({ ignoreGhsas: z.array(z.string()).nullish() }).nullish(),
-  audit: z.strictObject({ ignore: z.array(z.string()).nullish(), level: z.string().optional() }).nullish(),
+  audit: z.strictObject({ ignore: z.array(z.string()).nullish(), level: AuditLevel.optional() }).nullish(),
+  auditLevel: AuditLevel.optional(),
 }).nullish();
 
 /** True when a YAML merge key (`<<`) appears anywhere; pnpm resolves merges, so they are refused rather than resolved here. */
@@ -162,6 +188,17 @@ describe('the parsers catch their mistakes', () => {
     expect(() => pnpmIgnoredIds('auditConfig:\n  ignoreGhsas: GHSA-aaaa-bbbb-cccc\n')).toThrow();
   });
 
+  it('refuses a merge key inside a list, and an audit level pnpm does not accept (#782 N7, N8)', () => {
+    expect(() => pnpmIgnoredIds('x:\n  - <<: {a: 1}\naudit:\n  ignore: [GHSA-aaaa-bbbb-cccc]\n')).toThrow(/merge keys/);
+    expect(() => pnpmIgnoredIds('audit:\n  ignore:\n    - [{<<: {a: 1}}]\n')).toThrow(/merge keys/);
+    for (const level of ['info', 'low', 'moderate', 'high', 'critical']) {
+      expect(pnpmIgnoredIds(`audit:\n  level: ${level}\nauditLevel: ${level}\n`), level).toEqual([]);
+    }
+    for (const text of ['audit:\n  level: severe\n', 'audit:\n  level: High\n', 'auditLevel: none\n', 'auditLevel: 7\n']) {
+      expect(() => pnpmIgnoredIds(text), text).toThrow();
+    }
+  });
+
   it('reads osv ids, dates and reasons', () => {
     const found = osvExceptions(`${osv('GHSA-aaaa-bbbb-cccc', '2027-01-16T00:00:00Z', 'trivy: CVE-2026-1')}  # trailing comment\n`);
     expect([...found]).toEqual([['GHSA-aaaa-bbbb-cccc', { until: Date.parse('2027-01-16T00:00:00Z'), reason: 'trivy: CVE-2026-1' }]]);
@@ -176,6 +213,24 @@ describe('the parsers catch their mistakes', () => {
     expect(() => osvExceptions('[[IgnoredVulns]]\nignoreUntil = 2027-01-16T00:00:00Z\n')).toThrow(/names an id/);
     expect(() => osvExceptions('[[IgnoredVulns]]\nid = "CVE-2026-1"\n')).toThrow(/ignoreUntil/);
     expect(() => osvExceptions('[PackageOverrides]\nname = "x"\n')).toThrow(/before the first/);
+  });
+
+  it('refuses a second block for one id, and a date that is not an unquoted TOML date (#782 N5, N6, N7)', () => {
+    const one = osv('GHSA-aaaa-bbbb-cccc', '2027-01-16T00:00:00Z', 'x');
+    expect(() => osvExceptions(`${one}${one.replace('# header\n', '').replace('2027-01-16', '2020-01-01')}`)).toThrow(/more than one/);
+    expect(osvExceptions(`${one}${osv('CVE-2026-1', '2027-01-16', 'y').replace('# header\n', '')}`).size).toBe(2);
+    for (const until of ['2027-01-16', '2027-01-16T00:00:00Z', '2027-01-16T00:00:00+05:45', '2027-01-16T00:00:00.5z', '2027-01-16T00:00:00']) {
+      expect(osvExceptions(osv('CVE-2026-1', until, 'x')).get('CVE-2026-1')?.until, until).toSatisfy(Number.isFinite);
+    }
+    for (const until of ['"2027-01-16"', "'2027-01-16'", '2027-1-16', '20270116', 'tomorrow', '2027-01-16T00:00Z', '2027-01-16x',
+      '2027-01-16T00:00:00ZZ', '2027-01-16T00:00:00.', '2027-01-16T00:00:00.1.2', '2027-01-16T00:00:00T1', '2027-01-16T00:00:00+0545']) {
+      expect(() => osvExceptions(osv('CVE-2026-1', until, 'x')), until).toThrow(/not read/);
+    }
+  });
+
+  it('reads a CRLF file as it reads the same file with LF line ends (#782 N7)', () => {
+    const text = `${osv('GHSA-aaaa-bbbb-cccc', '2027-01-16T00:00:00Z', 'trivy: CVE-2026-1')}  # c\n`;
+    expect([...osvExceptions(text.replace(/\n/g, '\r\n'))]).toEqual([...osvExceptions(text)]);
   });
 
   it('pairs a trivy entry with its osv entry by id or by the osv reason, and finds a different date (#777)', () => {

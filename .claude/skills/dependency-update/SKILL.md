@@ -48,9 +48,12 @@ pnpm install --frozen-lockfile       # must pass on the committed lockfile
   audit ignore (`auditConfig.ignoreGhsas` or pnpm 12's `audit.ignore`) has a dated osv entry,
   that a `.trivyignore` entry for the same flaw as an osv entry (same id, or named in the osv
   `reason`) has the same expiry day, and fails once one passes its expiry. It fails closed on
-  what it cannot read: YAML merge keys, unknown `auditConfig`/`audit` sub-keys or several
-  documents in `pnpm-workspace.yaml`, and any osv entry line other than `id`, `ignoreUntil` and
-  a one-line `reason = "..."` without escapes. Adding, extending or widening
+  what it cannot read: YAML merge keys (in lists too), unknown `auditConfig`/`audit` sub-keys,
+  an audit level pnpm does not accept or several documents in `pnpm-workspace.yaml`; any osv
+  entry line other than `id`, an unquoted TOML date `ignoreUntil` and a one-line
+  `reason = "..."` without escapes; and two osv blocks with one id (#782). The Makefile's
+  `--audit-level=high` overrides `audit.level` and `auditLevel` (checked with pnpm 12.21.0 on
+  #782). Adding, extending or widening
   an exception needs the maintainer's explicit approval, recorded on the issue with the
   reason, the advisory ids and the expiry; an agent never does it on its own authority
   (AGENTS.md: no security tooling change without explicit instruction).
@@ -62,6 +65,9 @@ pnpm install --frozen-lockfile       # must pass on the committed lockfile
   with its advisory ids and reason in the comment beside it.
 - GitHub Actions are pinned by full commit SHA with the tag in a comment; check the SHA
   against the tag with `git ls-remote https://github.com/<owner>/<action>`.
+- A new action, or a bump that adds or turns on a cache in one, is read first: `STEP_ACTIONS` in
+  `tests/ci-spec-split.spec.ts` lists what each step action caches (TESTING.md, "Gradle download
+  cache"; #759), and an unlisted action fails it.
 
 ## 3. Review the lockfile diff
 

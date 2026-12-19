@@ -81,6 +81,27 @@ it('trims Gradle\'s lock and clean-up files and any other version\'s zip before 
   expect(trimmed.files).toEqual([`${CACHED} ${short(BODY)}`, `./.gradle/caches/modules-2/files-2.1/g/a/a.jar ${short('jar\n')}`]);
 });
 
+/**
+ * The release lane read as blocks, up to `line` (#759, from the #758 gate-integrity review): the blocks still open there
+ * (`if`/`while`/`until`/`for`/`case`/`select`, a `{` or `(` line, a function body), counted at any indentation, and every
+ * `exit` or `return` outside a function body before it. A structural reading, not an execution: it shows that nothing
+ * encloses the line and no exit but the listed ones comes first, not that every command before it succeeds.
+ */
+function blocksBefore(lines: readonly string[], line: number): { open: string[]; exits: string[] } {
+  const open: string[] = [];
+  const exits: string[] = [];
+  for (const raw of lines.slice(0, line)) {
+    const text = raw.trim();
+    if (text.startsWith('#')) continue;
+    if (!open.includes('function') && /(^|[\s;&|{('"])(exit|return)(\s|;|$)/.test(text)) exits.push(raw);
+    const opener = /^(if|while|until|for|case|select)\s/.exec(text)?.[1] ?? (/^[\w-]+\(\)\s*\{\s*$/.test(text) ? 'function' : null)
+      ?? (text === '{' || text === '(' ? text : null);
+    if (opener !== null && !/;\s*(?:fi|done|esac)$/.test(text.replace(/\s+#.*$/, ''))) open.push(opener);
+    if (/^(fi|done|esac)\b|^[})]/.test(text)) expect(open.pop(), `a close with nothing open: ${raw}`).toBeDefined();
+  }
+  return { open, exits };
+}
+
 // The release lane's calls (#752 N3): the helpers above are tested, so this pins that the lane still calls them, where.
 it('seeds the wrapper zip before the first build and trims only after the build, its retry and the exit on failure', () => {
   const lines = readFileSync('scripts/android-release-ci.sh', 'utf8').split('\n');
@@ -103,4 +124,33 @@ it('seeds the wrapper zip before the first build and trims only after the build,
   for (const name of ['android_gradle_seed_wrapper', 'android_gradle_cache_trim']) {
     expect(lines.filter((each) => each.includes(name)), name).toHaveLength(1);
   }
+  // Inside no block, and after no exit but the argument check, the signal traps and the build's own failure (#759).
+  expect(blocksBefore(lines, trim)).toEqual({ open: [], exits: LANE_EXITS });
+});
+
+// The exits outside a function before the trim: the conflicting-options check, the signal traps, the failed build.
+const LANE_EXITS = ['  exit 2', "trap 'exit 130' INT", "trap 'exit 143' TERM", 'if (( build_status != 0 )); then exit "$build_status"; fi'];
+
+it('finds a block around the trim, or an exit before it, in the review\'s counterexamples (the mutation check)', () => {
+  const lines = readFileSync('scripts/android-release-ci.sh', 'utf8').split('\n');
+  const trim = lines.indexOf('android_gradle_cache_trim "$DAEMON_ANDROID_GRADLE_VERSION"');
+  const insert = (at: number, ...added: string[]) => [...lines.slice(0, at), ...added, ...lines.slice(at)];
+  const around = (opening: string, closing: string) => [...lines.slice(0, trim), opening, lines[trim] ?? '', closing, ...lines.slice(trim + 1)];
+  const cases = {
+    'exit 0 before the trim': insert(trim, 'exit 0'),
+    'exit 0 near the top': insert(20, 'exit 0'),
+    'an indented exit in a top-level if': insert(trim, 'if true; then', '  exit 0', 'fi'),
+    'return at the top level': insert(trim, 'return 0 2>/dev/null || :'),
+    'an unindented if false block': around('if false; then', 'fi'),
+    'an indented if false block': around('  if false; then', '  fi'),
+    'a while loop that never runs': around('while false; do', 'done'),
+    'a group': around('{', '} || :'),
+    'a function never called': around('never() {', '}'),
+  };
+  for (const [name, mutated] of Object.entries(cases)) {
+    const at = mutated.indexOf('android_gradle_cache_trim "$DAEMON_ANDROID_GRADLE_VERSION"');
+    expect(blocksBefore(mutated, at), name).not.toEqual({ open: [], exits: LANE_EXITS });
+  }
+  // A one-line if, like the exit on failure, opens and closes on its line.
+  expect(blocksBefore(insert(trim, 'if [[ -n "${X:-}" ]]; then echo x; fi'), trim + 1)).toEqual({ open: [], exits: LANE_EXITS });
 });
