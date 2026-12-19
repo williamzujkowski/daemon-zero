@@ -54,6 +54,9 @@ describe('shellReferences', () => {
     // Character references are not decoded (#762); a reference changes only the value, never where the tag ends (#827).
     ['a character reference in a script src', '<script src="a.js"></script><script src="b&amp;c.js"></script><script src="d.js"></script>'],
     ['a character reference in a link href', '<script src="a.js"></script><link href=b&#46;css><script src="d.js"></script>'],
+    // The dropped script's text is still raw text: a tag written there is not loaded by the browser (#828 review).
+    ['a character reference in a script src, skipping its text', '<script src="a.js"></script><script src="b&amp;c.js">' +
+      '<script src="no.js"></script><script src="d.js"></script>'],
   ])('drops only %s and reads on', (_name, html) => {
     expect(shellReferences(html)).toEqual(['a.js', 'd.js']);
   });
@@ -77,6 +80,9 @@ describe('shellReferences', () => {
     ['in a comment', '<script src="a.js"></script><!-- <base href="/x/"> -->'],
     ['in inline script text', '<script src="a.js"></script><script>var b = "<base href=/x/>";</script>'],
     ['as an end tag or a longer name', '<script src="a.js"></script></base><basefont><bases href=/x/>'],
+    // Past a stop only a <base start tag counts, and only from the stop on (#828 review).
+    ['as a longer name after a stop', '<script src="a.js"></script><svg></svg><basefont>'],
+    ['in a comment before a stop', '<!-- <base> --><script src="a.js"></script><svg>'],
   ])('reads a base tag %s as not a base tag', (_name, html) => {
     expect(shellReferences(html)).toEqual(['a.js']);
   });

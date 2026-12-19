@@ -271,8 +271,8 @@ not the current suite size.
   - `tests/app-web-update.spec.ts` covers the update helper with injected browser objects.
   - `tests/app-shell-references.spec.ts` covers the probe's tag reader (#757): only `script[src]` and
     `link[href]` in real tags count, never text in comments, inline scripts or other raw-text elements; it
-    stops at the cases it does not model, and reads nothing from a shell with a `<base>` tag. It also reads `tests/fixtures/web-shell.html`, a saved copy of the
-    published shell.
+    stops at the cases it does not model, and reads nothing from a shell with a `<base>` tag. It also reads
+    `tests/fixtures/web-shell.html`, a saved copy of the published shell.
   - `tests/ui-newer-save.spec.ts` and `tests/ui-newer-save-native.spec.ts` render the screen on the web and with
     the platform forced to Android. The Android render also models hardware Back (#747): with no handler on the
     screen it reaches `BackHandler.exitApp` and writes nothing, and with the confirmation open it is the Modal's
