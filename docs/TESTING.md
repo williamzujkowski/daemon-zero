@@ -620,7 +620,10 @@ need not deliver every 100 ms callback: `m7.e2e.ts` covers its two spans (716 s 
 `liveCatchUpThresholdSec`. On the paused clock each jump fires the game's interval
 once, with exactly the jump as elapsed time, so the engine still runs every 0.1 s tick
 live; a jump over the threshold would run dormant and the drift assertion fails
-(#829: the test went from about 38 s to about 11 s locally). Each case gets independent storage and
+(#829: the test went from about 38 s to about 11 s locally). Its Phase 5 case waits
+46.1 s after each purchase the same way; a dilemma raised mid-jump pauses the engine
+at that tick, as it does mid-`runFor`, and an uncommitted diagnostic found every save
+identical by both methods (#831: desktop from about 27.5 s to about 10 s locally). Each case gets independent storage and
 fails on browser console warnings, errors or page errors. Trace artifacts are
 retained on failure in ignored `test-results/`.
 

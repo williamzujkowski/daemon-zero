@@ -112,8 +112,9 @@ test('Phase 5 purchases, all four decisions and its ending survive production re
   for (const node of phase.nodes.filter((entry) => entry.effects.unlocksPhase === undefined)) {
     await press(page, 'node-' + node.id + '-unlock');
     await expect(page.getByTestId('node-' + node.id)).toHaveCount(0);
+    // Live jumps as in the cohort test (#831): a dilemma raised mid-jump pauses the engine there, as it does mid-runFor.
     if (!node.effects.triggersVictory) for (let i = 0; i < 2; i++) {
-      await page.clock.runFor(46100);
+      await liveFor(page, 46100);
       if (await page.getByTestId('dilemma-modal').count()) {
         await openChoices(page);
         // The first answer on screen: under campaign rules (#233) a scene may offer a choice only in some histories.
