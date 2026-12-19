@@ -196,6 +196,30 @@ describe('reloadToUpdate', () => {
     nothingCleared(t);
   });
 
+  it.each([
+    ['after the entry script', `<script src="/daemon-zero/${OLD_JS}" defer></script><base href="/elsewhere/">`],
+    ['before the entry script', `<base href="/elsewhere/"><script src="/daemon-zero/${OLD_JS}" defer></script>`],
+    ['after another stop', `<script src="/daemon-zero/${OLD_JS}" defer></script><svg></svg><base href="/elsewhere/">`],
+  ])('reads a same-build shell with a <base href> %s as unreachable, and clears nothing (#827)', async (_name, tags) => {
+    // The running document resolves every script and link against its base, wherever the <base> sits; the reader
+    // resolves against the scope, so a read reference would be missing from the running set: a false new build.
+    const page = '<!doctype html><html><head><script data-daemon-offline>/* register */</script>' + tags + '</head><body></body></html>';
+    const t = environment({ fetched: response(page), running: [ORIGIN + '/elsewhere/daemon-zero/' + OLD_JS] });
+    expect(await reloadToUpdate(t.env, HELD)).toBe('unreachable');
+    nothingCleared(t);
+  });
+
+  it('reads past a link whose href holds "&", so a same-build shell still reads as the newest (#827)', async () => {
+    const page = '<!doctype html><html><head><script data-daemon-offline>/* register */</script>' +
+      '<link rel="stylesheet" href="https://fonts.example/css2?family=X&amp;display=swap">' +
+      `<script src="/daemon-zero/${OLD_JS}" defer></script></head><body></body></html>`;
+    const same = environment({ fetched: response(page) });
+    expect(await reloadToUpdate(same.env, HELD)).toBe('newest');
+    nothingCleared(same);
+    const different = environment({ fetched: response(page.replace(OLD_JS, NEW_JS)) });
+    expect(await reloadToUpdate(different.env, HELD)).toBe('reloading');
+  });
+
   it('works at the origin root', async () => {
     const t = environment({ baseURI: ORIGIN + '/', scopes: [ORIGIN + '/', ORIGIN + '/other/'], fetched: response(shell(['/' + NEW_JS])),
       cacheKeys: [prefix(ORIGIN + '/') + 'v1', prefix(ORIGIN + '/other/') + 'v1', 'another-web-app'] });

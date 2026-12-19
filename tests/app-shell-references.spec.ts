@@ -42,13 +42,48 @@ describe('shellReferences', () => {
     ['a raw-text element that never closes', '<script src="a.js"></script><style><script src="b.js"></script>'],
     ['a script whose text opens an HTML comment', '<script src="a.js"></script><script><!-- </script><script src="b.js"></script>'],
     ['plaintext', '<script src="a.js"></script><plaintext><script src="b.js"></script>'],
-    // Not modelled (#762): character references in a read value, foreign content, and a base URL other than the scope.
-    ['a character reference in a script src', '<script src="a.js"></script><script src="b&amp;c.js"></script><script src="d.js"></script>'],
-    ['a character reference in a link href', '<script src="a.js"></script><link href=b&#46;css><script src="d.js"></script>'],
+    // Not modelled (#762, #827): foreign content and template content.
     ['svg', '<script src="a.js"></script><svg><![CDATA[ > <script src="b.js"></script> ]]></svg>'],
     ['math', '<script src="a.js"></script><MATH><script src="b.js"></script></MATH>'],
-    ['a base tag', '<script src="a.js"></script><base href="/elsewhere/"><script src="b.js"></script>'],
+    ['template', '<script src="a.js"></script><Template><script src="t.js"></script></template><script src="b.js"></script>'],
   ])('stops at %s, keeping only what came before', (_name, html) => {
+    expect(shellReferences(html)).toEqual(['a.js']);
+  });
+
+  it.each([
+    // Character references are not decoded (#762); a reference changes only the value, never where the tag ends (#827).
+    ['a character reference in a script src', '<script src="a.js"></script><script src="b&amp;c.js"></script><script src="d.js"></script>'],
+    ['a character reference in a link href', '<script src="a.js"></script><link href=b&#46;css><script src="d.js"></script>'],
+    // The dropped script's text is still raw text: a tag written there is not loaded by the browser (#828 review).
+    ['a character reference in a script src, skipping its text', '<script src="a.js"></script><script src="b&amp;c.js">' +
+      '<script src="no.js"></script><script src="d.js"></script>'],
+  ])('drops only %s and reads on', (_name, html) => {
+    expect(shellReferences(html)).toEqual(['a.js', 'd.js']);
+  });
+
+  it.each([
+    // The running document resolves every reference against its base wherever the <base> sits (#827).
+    ['a base tag before the references', '<base href="/elsewhere/"><script src="a.js"></script>'],
+    ['a base tag after the references', '<script src="a.js"></script><BASE\thref=/elsewhere/>'],
+    ['a base tag without href', '<script src="a.js"></script><base target="_blank">'],
+    ['a self-closing base tag', '<script src="a.js"></script><base/>'],
+    // After any other stop the rest is not modelled, so a <base> anywhere in it, even in text, is taken as real.
+    ['a base tag after foreign content', '<script src="a.js"></script><svg></svg><base href="/elsewhere/">'],
+    ['a base tag after a template', '<script src="a.js"></script><template></template><base href="/elsewhere/">'],
+    ['a base tag after an inline script that opens a comment', '<script src="a.js"></script><script><!-- </script><base href=/x/>'],
+    ['base text after foreign content', '<script src="a.js"></script><math><!-- <base href=/x/> -->'],
+  ])('reads nothing from a shell with %s', (_name, html) => {
+    expect(shellReferences(html)).toBeNull();
+  });
+
+  it.each([
+    ['in a comment', '<script src="a.js"></script><!-- <base href="/x/"> -->'],
+    ['in inline script text', '<script src="a.js"></script><script>var b = "<base href=/x/>";</script>'],
+    ['as an end tag or a longer name', '<script src="a.js"></script></base><basefont><bases href=/x/>'],
+    // Past a stop only a <base start tag counts, and only from the stop on (#828 review).
+    ['as a longer name after a stop', '<script src="a.js"></script><svg></svg><basefont>'],
+    ['in a comment before a stop', '<!-- <base> --><script src="a.js"></script><svg>'],
+  ])('reads a base tag %s as not a base tag', (_name, html) => {
     expect(shellReferences(html)).toEqual(['a.js']);
   });
 
