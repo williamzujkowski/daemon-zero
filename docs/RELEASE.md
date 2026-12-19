@@ -114,23 +114,35 @@ raises the cost of a careless rollback, so follow these rules:
   does not close** the case of an older tab that is still running: a tab started on a build before #745
   is unprotected however long the wait (maintainer decision on #783, comment 7799076946).
 - **Before #688's bump lands, check every deploy in the wait, not only the current one (#786).**
-  `make pages-deployment` shows only the commit Pages serves now, so it cannot see a rollback that was later undone. List
-  every `github-pages` deployment created since #783 merged (2026-12-17T08:08:08Z) and compare each deployed commit
-  with `c704e22`. That covers every deployment that could serve after 2026-12-17T08:20:52Z: the one before #783's
-  (8623577165, `3360ee6`) went inactive when #783's replaced it.
+  `make pages-deployment` shows only the commit Pages serves now, so it cannot see a rollback that was later undone.
+  List every `github-pages` deployment created since #783 merged (2026-12-17T08:08:08Z). That covers every deployment
+  that could serve after 2026-12-17T08:20:52Z: the one before #783's (8623577165, `3360ee6`) went inactive when
+  #783's replaced it. For each deployed commit, check two things. The compare status says whether `c704e22` is an
+  ancestor. That alone misses a rollback by revert on `main` (the method above), whose commits stay descendants, so
+  the check also reads two files at that commit and requires the code a revert would remove: #783's refusal to write
+  over a save this copy did not write (`throw new SaveYieldedError` in `src/app/saveSlot.ts`) and #746's hold of a
+  newer save (`instanceof SaveVersionError` in `src/app/storage.ts`). A clean revert of either release removes its
+  marker. `tests/release-wait-record.spec.ts` fails if today's files lose a marker, so the check is updated with them.
 
   ```bash
-  gh api --paginate 'repos/williamzujkowski/daemon-zero/deployments?environment=github-pages&per_page=100' \
+  repo=repos/williamzujkowski/daemon-zero
+  gh api --paginate "$repo/deployments?environment=github-pages&per_page=100" \
     --jq '.[] | select(.created_at >= "2026-12-17T08:08:08Z") | "\(.id) \(.sha)"' |
   while read -r id sha; do
-    printf '%s %s %s\n' "$id" "${sha:0:7}" "$(gh api "repos/williamzujkowski/daemon-zero/compare/c704e22...$sha" --jq '.status')"
+    status=$(gh api "$repo/compare/c704e22...$sha" --jq '.status')
+    kept=yes
+    for guard in 'src/app/saveSlot.ts:throw new SaveYieldedError' 'src/app/storage.ts:instanceof SaveVersionError'; do
+      gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/${guard%%:*}?ref=$sha" | grep -qF "${guard#*:}" ||
+        kept="no (${guard%%:*})"
+    done
+    printf '%s %s %s %s\n' "$id" "${sha:0:7}" "$status" "$kept"
   done
   ```
 
-  Every line must end in `ahead` or `identical`: that commit contains `c704e22`, and so #746's `cfc2a8c`, which
-  `c704e22` contains. Any other line (`behind`, `diverged`, an error, or no line for a deployment you expected) stops
-  the bump. Report it to the maintainer, who decides whether the wait starts again. Run on 2026-12-19: 29
-  deployments, 28 `ahead` and 1 `identical` (8626054792 itself).
+  Every line must end in `ahead yes` or `identical yes`. Anything else stops the bump: `behind` or `diverged`, a
+  `no (...)` guard, an error, or no line for a deployment you expected. Report it to the maintainer, who decides
+  whether the wait starts again. The markers catch a revert, not every edit that weakens the guards; a change to
+  `saveSlot.ts` or the hold in `storage.ts` during the wait also goes to the maintainer.
 - **These rules apply to Android releases too.** Android has no `[ UPDATE ]`, and an APK install replaces the
   running app, so the version-code rules in "Native version codes (#753)" below are what stop an older APK
   replacing a newer build.

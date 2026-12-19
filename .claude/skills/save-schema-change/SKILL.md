@@ -35,20 +35,28 @@ Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to ex
   The wait narrows, but does not close, the case of an older tab still running.
 - **Before it lands, check that no deploy in the wait rolled either release back.**
   `make pages-deployment` shows only the commit served now, so also list every `github-pages`
-  deployment created since #783 merged and compare each deployed commit with `c704e22`
-  (RELEASE.md, "Saves from a newer build (#736)", says why this start covers the wait):
+  deployment created since #783 merged and check each deployed commit: `c704e22` is an
+  ancestor, and the code a revert would remove is still there
+  (RELEASE.md, "Saves from a newer build (#736)", says why this start covers the wait and
+  what the markers are):
 
   ```bash
-  gh api --paginate 'repos/williamzujkowski/daemon-zero/deployments?environment=github-pages&per_page=100' \
+  repo=repos/williamzujkowski/daemon-zero
+  gh api --paginate "$repo/deployments?environment=github-pages&per_page=100" \
     --jq '.[] | select(.created_at >= "2026-12-17T08:08:08Z") | "\(.id) \(.sha)"' |
   while read -r id sha; do
-    printf '%s %s %s\n' "$id" "${sha:0:7}" "$(gh api "repos/williamzujkowski/daemon-zero/compare/c704e22...$sha" --jq '.status')"
+    status=$(gh api "$repo/compare/c704e22...$sha" --jq '.status')
+    kept=yes
+    for guard in 'src/app/saveSlot.ts:throw new SaveYieldedError' 'src/app/storage.ts:instanceof SaveVersionError'; do
+      gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/${guard%%:*}?ref=$sha" | grep -qF "${guard#*:}" ||
+        kept="no (${guard%%:*})"
+    done
+    printf '%s %s %s %s\n' "$id" "${sha:0:7}" "$status" "$kept"
   done
   ```
 
-  Every line must end in `ahead` or `identical` (the commit contains `c704e22`, and so
-  `cfc2a8c`). Anything else stops the bump: report it to the maintainer, who decides whether
-  the wait starts again.
+  Every line must end in `ahead yes` or `identical yes`. Anything else stops the bump: report
+  it to the maintainer, who decides whether the wait starts again.
 - **A version that reached Pages and was reverted is burned.** A re-land takes the next
   number, with a migration. Read `git log -p -- src/engine/state.ts` and the issue history
   for burned or reserved numbers before picking yours.
