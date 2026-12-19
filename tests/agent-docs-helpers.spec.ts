@@ -212,3 +212,19 @@ describe('the parsers hold the #782 follow-ups', () => {
     expect(rerunProblems(table(named.replace('`apt-source`', 'apt-source')))).toEqual(['no id: a', 'missing row: apt-source']);
   });
 });
+
+describe('the parsers hold the #835 follow-ups', () => {
+  it('matches a heading holding a `.md` path in code to the citation that names it (#835 N1)', () => {
+    // Citation prose unwraps a code span that is just a `.md` path, so the heading's backticks must go before comparing.
+    const files: Record<string, string> = { 'AGENTS.md': '# T\n## `docs/A.md` notes\n**See `docs/B.md`.** x\n' };
+    const read = (path: string): string | null => files[path] ?? null;
+    expect(sectionProblems('W.md', 'AGENTS.md, "`docs/A.md` notes" and "See `docs/B.md`"', read)).toEqual([]);
+    expect(sectionProblems('W.md', 'AGENTS.md, "docs/A.md notes"', read)).toEqual([]);
+    expect(sectionProblems('W.md', 'AGENTS.md, "`docs/C.md` notes"', read)).toEqual(['AGENTS.md: no heading or bold label "docs/C.md notes"']);
+  });
+
+  it('reads a raw U+0002 in a document as text, not as a code-span mark (#835 N4)', () => {
+    expect(citedSections('AGENTS.md "a \u0002%zz\u0002 b"')).toEqual([{ file: 'AGENTS.md', section: 'a \ufffd%zz\ufffd b' }]);
+    expect(citedSections('AGENTS.md "x \u0002" and "`y`"')).toEqual([{ file: 'AGENTS.md', section: 'x \ufffd' }, { file: 'AGENTS.md', section: '`y`' }]);
+  });
+});
