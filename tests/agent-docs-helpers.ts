@@ -62,12 +62,60 @@ const ROOT_FILES = new Set(['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'Makefile', '
 
 const FENCED = /^```[\s\S]*?^```/gm;
 
+export interface Link { start: number; end: number; target: string }
+
 /**
- * Markdown link targets: `[t](target)`, `[t](<target with spaces>)` and either with a title, title and `#fragment` dropped.
- * Fragment-only links give an empty target.
+ * `text.indexOf(char, from)` for a caller whose `from` never decreases: the last position found is reused until a call
+ * passes it, and a miss stays a miss, so all the calls together scan the text about once (#782 N1). -1 when there is none.
  */
+function forwardFinder(text: string, char: string): (from: number) => number {
+  let asked = -1;
+  let found = -1;
+  return (from) => {
+    if (asked === -1 || from < asked || (found !== -1 && found < from)) found = text.indexOf(char, from);
+    asked = from;
+    return found;
+  };
+}
+
+/**
+ * Markdown links as `](` up to a `)`: the target is `<...>` (no `>` or line break inside) when a `)` follows its `>`,
+ * else the run of characters before the first blank or `)`; anything after the target (a title) is dropped. This reads
+ * what the regex `/\]\((?:<([^>\n]*)>|([^)\s]*))[^)]*\)/g` read, in linear time: that regex was cubic on a run of `](`
+ * with no `)` (#782 N1). Each finder below is asked with positions that never decrease.
+ */
+export function links(prose: string): Link[] {
+  const found: Link[] = [];
+  const close = forwardFinder(prose, ')');
+  const gt = forwardFinder(prose, '>');
+  const newline = forwardFinder(prose, '\n');
+  const closeAfterGt = forwardFinder(prose, ')');
+  for (let at = prose.indexOf(']('); at !== -1; at = prose.indexOf('](', at)) {
+    const from = at + 2;
+    const end = close(from);
+    // No `)` after this start means none after any later one either.
+    if (end === -1) break;
+    let link: Link | null = null;
+    if (prose[from] === '<') {
+      const angle = gt(from + 1);
+      const line = newline(from + 1);
+      const after = angle !== -1 && (line === -1 || angle < line) ? closeAfterGt(angle + 1) : -1;
+      if (after !== -1) link = { start: at, end: after + 1, target: prose.slice(from + 1, angle) };
+    }
+    if (link === null) {
+      let stop = from;
+      while (stop < end && !/\s/.test(prose[stop] ?? '')) stop += 1;
+      link = { start: at, end: end + 1, target: prose.slice(from, stop) };
+    }
+    found.push(link);
+    at = link.end;
+  }
+  return found;
+}
+
+/** Markdown link targets, `#fragment` dropped. Fragment-only links give an empty target. */
 function linkTargets(prose: string): string[] {
-  return [...prose.matchAll(/\]\((?:<([^>\n]*)>|([^)\s]*))[^)]*\)/g)].map((found) => (found[1] ?? found[2] ?? '').replace(/#.*$/, ''));
+  return links(prose).map((link) => link.target.replace(/#.*$/, ''));
 }
 
 /**
@@ -106,17 +154,37 @@ export function anchors(text: string): string[] {
   return [...heads, ...labels];
 }
 
+// Marks an inline code span in citation prose. A span is kept whole but URI-encoded between two of these, so a `"` or a
+// `.md` inside it starts or ends no citation, and a quoted name holding code reads back as written (#782 N2).
+const CODE_MARK = '\u0002';
+
 /**
  * The prose citations are read from: fenced blocks dropped; link titles dropped and `<target>` unwrapped; inline code
- * replaced by a neutral word unless the span is just a `.md` path (`` `docs/A.md` "B" `` cites); curly double quotes
+ * marked and encoded (above) unless the span is just a `.md` path (`` `docs/A.md` "B" `` cites); curly double quotes
  * read as straight ones; every run of white space, line breaks included, read as one space.
  */
 function citationProse(text: string): string {
-  return lf(text).replace(FENCED, '')
-    .replace(/\]\((?:<([^>\n]*)>|([^)\s]*))[^)]*\)/g, (_link, angled?: string, plain?: string) => `](${angled ?? plain ?? ''})`)
-    .replace(/`([^`\n]+)`/g, (_span, code: string) => (/^[\w./-]+\.md$/.test(code) ? code : 'CODE'))
+  const prose = lf(text).replace(FENCED, '');
+  let unwrapped = '';
+  let from = 0;
+  for (const link of links(prose)) {
+    unwrapped += `${prose.slice(from, link.start)}](${link.target})`;
+    from = link.end;
+  }
+  return (unwrapped + prose.slice(from))
+    .replace(/`([^`\n]+)`/g, (_span, code: string) => (/^[\w./-]+\.md$/.test(code) ? code : `${CODE_MARK}${encodeURIComponent(code)}${CODE_MARK}`))
     .replace(/[\u201c\u201d]/g, '"')
     .replace(/\s+/g, ' ');
+}
+
+/** A quoted name from citation prose as written, its code spans back in backticks. */
+function decodeName(name: string): string {
+  return name.replace(new RegExp(`${CODE_MARK}([^${CODE_MARK}]*)${CODE_MARK}`, 'g'), (_span, code: string) => `\`${decodeURIComponent(code)}\``);
+}
+
+/** What a section name and an anchor are compared as: a `.md` path's backticks dropped, quotes straightened, blanks folded. */
+function sectionKey(text: string): string {
+  return text.replace(/`([\w./-]+\.md)`/g, '$1').replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -126,8 +194,9 @@ function citationProse(text: string): string {
  * read as a citation. A `.md` name inside a URL is not a repository file and starts no citation.
  *
  * Not read, so not checked (#778 N4): `AGENTS.md section "X"`, `AGENTS.md's "X"`, `AGENTS.md: "X"`, `"X" in AGENTS.md`,
- * single quotes, a citation interrupted by other words (`AGENTS.md laws 2 and 5, "X"`, `the "X" paragraph`), and
- * backslash paths (`docs\TESTING.md`). Write citations in the read form so they are checked.
+ * single quotes, a citation interrupted by other words (`AGENTS.md laws 2 and 5, "X"`, `the "X" paragraph`),
+ * backslash paths (`docs\TESTING.md`), and (#782 N5) a bold file name (`**AGENTS.md**, "X"`) and a file name after a word
+ * and a colon (`see:AGENTS.md, "X"`, read as part of a URL). Write citations in the read form so they are checked.
  */
 export function citedSections(text: string): { file: string; section: string }[] {
   const prose = citationProse(text);
@@ -137,7 +206,7 @@ export function citedSections(text: string): { file: string; section: string }[]
     const between = /, | and /y;
     quoted.lastIndex = head.index + head[0].length;
     for (let name = quoted.exec(prose); name !== null; name = quoted.exec(prose)) {
-      found.push({ file: head[1] ?? '', section: name[1] ?? '' });
+      found.push({ file: head[1] ?? '', section: decodeName(name[1] ?? '') });
       between.lastIndex = quoted.lastIndex;
       if (between.exec(prose) === null) break;
       quoted.lastIndex = between.lastIndex;
@@ -160,12 +229,16 @@ export function sectionProblems(from: string, text: string, read: (path: string)
   return citedSections(text).flatMap(({ file, section }) => {
     const path = citedFile(from, file, (candidate) => read(candidate) !== null);
     if (path === null) return [`${file}: no such file (cited for "${section}")`];
-    const found = anchors(read(path) ?? '').some((anchor) => anchor === section || anchor.startsWith(`${section} (`));
+    const key = sectionKey(section);
+    const found = anchors(read(path) ?? '').map(sectionKey).some((anchor) => anchor === key || anchor.startsWith(`${key} (`));
     return found ? [] : [`${path}: no heading or bold label "${section}"`];
   });
 }
 
-/** The rows the maintainer's decision on #774 (comment 7793522541) names as never re-run candidates, by their stable id. */
+/**
+ * The rows marked never re-run candidates, by their stable id. The maintainer's decision on #774 (comment 7793522541)
+ * limited re-runs to marked rows; #776 applied it and marked these two **No** (#774 comment 7793663448).
+ */
 export const NEVER_RERUN_IDS = ['apt-source', 'shard-timeout'] as const;
 
 interface FlakeRow { id: string; signature: string; candidate: string }

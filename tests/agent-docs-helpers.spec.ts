@@ -1,8 +1,8 @@
 /** The agent-docs parsers in tests/agent-docs-helpers.ts catch the mistakes tests/agent-skills.spec.ts relies on them to find. */
 import { describe, expect, it } from 'vitest';
 import {
-  anchors, citedSections, frontmatterProblem, listedSkills, listProblems, makefileTargets, makeTargets, namedPaths, rerunProblems,
-  sectionProblems,
+  anchors, citedSections, frontmatterProblem, links, listedSkills, listProblems, makefileTargets, makeTargets, namedPaths,
+  rerunProblems, sectionProblems,
 } from './agent-docs-helpers';
 
 describe('the checks catch their mistakes', () => {
@@ -133,7 +133,7 @@ describe('the parsers hold the #778 follow-ups', () => {
   it('leaves the forms its header says it does not read unread (#778 N4)', () => {
     // These are documented as unchecked; if one becomes checked, update the header comments with it.
     for (const text of ['AGENTS.md section "X"', 'AGENTS.md\'s "X"', '"X" in AGENTS.md', 'AGENTS.md: "X"', 'AGENTS.md \'X\'',
-      'AGENTS.md laws 2 and 5, "X"', 'docs\\TESTING.md "X"']) {
+      'AGENTS.md laws 2 and 5, "X"', 'docs\\TESTING.md "X"', '**AGENTS.md**, "X"', 'see:AGENTS.md, "X"']) {
       expect(citedSections(text), text).toEqual([]);
     }
   });
@@ -152,5 +152,63 @@ describe('the parsers hold the #778 follow-ups', () => {
     expect(rerunProblems(table(shard))).toEqual(['missing row: apt-source']);
     expect(rerunProblems(table(`${apt('**No**')}\n${shard}\n${shard}`))).toEqual(['id twice: shard-timeout']);
     expect(rerunProblems(table(`${apt('**No**')}\n${shard}\n| | x | b | **Yes** | c |`))).toEqual(['no id: x']);
+  });
+});
+
+describe('the parsers hold the #782 follow-ups', () => {
+  // The regex links() replaced, kept as the oracle for what a link is.
+  const LINK = /\]\((?:<([^>\n]*)>|([^)\s]*))[^)]*\)/g;
+  const oracle = (text: string) => [...text.matchAll(LINK)]
+    .map((found) => ({ start: found.index, end: found.index + found[0].length, target: found[1] ?? found[2] ?? '' }));
+
+  it('reads the same links as the regex it replaced, on every short mix of the characters that matter (#782 N1)', () => {
+    const alphabet = ['](', ')', '<', '>', ' ', '\n', 'a', '#', '\t', ']', '('];
+    // A fixed linear congruential sequence, so a failure names an input that reproduces.
+    let seed = 7;
+    const pick = (): string => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return alphabet[seed % alphabet.length] ?? '';
+    };
+    for (let round = 0; round < 20_000; round += 1) {
+      const text = Array.from({ length: 1 + (round % 14) }, pick).join('');
+      expect(links(text), JSON.stringify(text)).toEqual(oracle(text));
+    }
+    for (const text of ['[a](b) [c](<d e> "t") [f](<g)h>) [i](<j\nk>) l', '](<a)](<b)](<c)>', '](x](y)z)']) {
+      expect(links(text), text).toEqual(oracle(text));
+    }
+  });
+
+  it('reads a long run of link openers without a close in linear time (#782 N1)', () => {
+    // The review's inputs: about 8 s and 17 s each through the regex on Node 26 (review 7796312434). Then two that would
+    // make a scanner quadratic if it searched again from each start: a `>` only at the end, and a line break after each `<`.
+    for (const text of [']('.repeat(2000), '](<'.repeat(2000), `${'](<)'.repeat(20_000)}>`, '](<\n'.repeat(20_000)]) {
+      const started = performance.now();
+      expect(namedPaths('docs/W.md', text)).toEqual(text.includes(')') ? ['docs/<'] : []);
+      expect(citedSections(`${text} AGENTS.md "X"`)).toEqual([{ file: 'AGENTS.md', section: 'X' }]);
+      // Generous: the scanner takes well under a millisecond here.
+      expect(performance.now() - started, JSON.stringify(text.slice(0, 6))).toBeLessThan(1000);
+    }
+  });
+
+  it('matches a cited name holding inline code to a heading holding the same code (#782 N2)', () => {
+    const files: Record<string, string> = { 'AGENTS.md': '# T\n## The `make verify` gate\n## Content (`src/content/`)\n**The `x` label.** y\n' };
+    const read = (path: string): string | null => files[path] ?? null;
+    expect(sectionProblems('W.md', 'AGENTS.md, "The `make verify` gate", "Content", "The `x` label"', read)).toEqual([]);
+    expect(sectionProblems('W.md', 'AGENTS.md, "Content (`src/content/`)"', read)).toEqual([]);
+    expect(sectionProblems('W.md', 'AGENTS.md, "The `make` gate", "The `y` label"', read)).toEqual([
+      'AGENTS.md: no heading or bold label "The `make` gate"', 'AGENTS.md: no heading or bold label "The `y` label"',
+    ]);
+    expect(citedSections('AGENTS.md "The `a\"b` gate" and "`docs/A.md` notes"')).toEqual([
+      { file: 'AGENTS.md', section: 'The `a"b` gate' }, { file: 'AGENTS.md', section: 'docs/A.md notes' },
+    ]);
+  });
+
+  it('reads an id only from a lower-case id in backticks (#782 N3)', () => {
+    const table = (rows: string): string => `## 2. Match\n\n| Id | Signature | Cause | Re-run candidate | Handling |\n|---|---|---|---|---|\n${rows}\n## 3. Next\n`;
+    const named = '| `apt-source` | a | b | **No** | c |\n| `shard-timeout` | s | b | **No** | c |';
+    expect(rerunProblems(table(`| apt-stall | x | b | **Yes** | c |\n${named}`))).toEqual(['no id: x']);
+    expect(rerunProblems(table(`| \`Apt-Stall\` | x | b | **Yes** | c |\n${named}`))).toEqual(['no id: x']);
+    expect(rerunProblems(table(`| \`apt stall\` | x | b | **Yes** | c |\n${named}`))).toEqual(['no id: x']);
+    expect(rerunProblems(table(named.replace('`apt-source`', 'apt-source')))).toEqual(['no id: a', 'missing row: apt-source']);
   });
 });

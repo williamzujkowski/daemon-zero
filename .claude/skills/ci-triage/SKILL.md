@@ -33,8 +33,8 @@ grep -n -E 'FAIL|Error|✗|failed|Timed out|BUILD FAILED' /tmp/<you>-job-<job>.l
 Only these are known flakes. Confirm the signature in the log, not by the job name. Only a
 row marked **Yes** in "Re-run candidate" may get an empty `ci: re-run` commit (section 3);
 a **No** row is handled as its last column says. The ids are stable:
-`tests/agent-skills.spec.ts` keeps `apt-source` and `shard-timeout` marked **No**, as the
-maintainer decided on #774, however the rows are reworded. Record
+`tests/agent-skills.spec.ts` keeps `apt-source` and `shard-timeout` marked **No**, as applied
+in #776 under the maintainer's decision on #774, however the rows are reworded. Record
 every occurrence (run id, job id, head SHA, the matching lines) on its tracking issue, so a
 real regression cannot hide behind repeated re-runs. A flake with no open tracking issue
 gets one before it is re-run.
