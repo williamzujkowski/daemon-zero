@@ -30,9 +30,10 @@ const OSV_LINES = {
  */
 function tomlDate(value: string): boolean {
   const [date = '', time, ...rest] = value.split(/[Tt]/);
-  const [year = 0, month = 0, day = 0] = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.split('-').map(Number) : [];
+  // The day read back as written: a day past the month's end, or month 13, moves the date and so reads back differently.
+  const [year = NaN, month = NaN, day = NaN] = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.split('-').map(Number) : [];
   const real = new Date(Date.UTC(year, month - 1, day));
-  if (rest.length > 0 || real.getUTCFullYear() !== year || real.getUTCMonth() !== month - 1 || real.getUTCDate() !== day) return false;
+  if (rest.length > 0 || Number.isNaN(real.getTime()) || real.toISOString().slice(0, 10) !== date) return false;
   if (time === undefined) return true;
   const zone = /(?:[Zz]|[+-]([01]\d|2[0-3]):[0-5]\d)$/.exec(time)?.[0] ?? '';
   const [clock = '', fraction, ...more] = time.slice(0, time.length - zone.length).split('.');
