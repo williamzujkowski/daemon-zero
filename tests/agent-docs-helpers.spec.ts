@@ -181,7 +181,10 @@ describe('the parsers hold the #782 follow-ups', () => {
   it('reads a long run of link openers without a close in linear time (#782 N1)', () => {
     // The review's inputs: about 8 s and 17 s each through the regex on Node 26 (review 7796312434). Then two that would
     // make a scanner quadratic if it searched again from each start: a `>` only at the end, and a line break after each `<`.
-    for (const text of [']('.repeat(2000), '](<'.repeat(2000), `${'](<)'.repeat(20_000)}>`, '](<\n'.repeat(20_000)]) {
+    // The last has a long tail after the `>` with no `)`: a scanner that looked for the `)` after a `>` with the same finder
+    // as the first `)` would scan that tail once per start (#836 N-A).
+    for (const text of [']('.repeat(2000), '](<'.repeat(2000), `${'](<)'.repeat(20_000)}>`, '](<\n'.repeat(20_000),
+      `${'](<)'.repeat(20_000)}>${'a'.repeat(4_000_000)}`]) {
       const started = performance.now();
       expect(namedPaths('docs/W.md', text)).toEqual(text.includes(')') ? ['docs/<'] : []);
       expect(citedSections(`${text} AGENTS.md "X"`)).toEqual([{ file: 'AGENTS.md', section: 'X' }]);
