@@ -254,7 +254,9 @@ describe('the download caches', () => {
     const not = (name: string, list: readonly string[]) => list.map((each) => `${name} != '${each}'`).join(' && ');
     for (const condition of [`github.event_name == 'push' && ${not('github.ref', ['refs/pull/1/merge'])}`,
       `github.event_name == 'push' && ${not('github.ref', NOT_MAIN_REFS)}`, `github.event_name == 'push' && ${not('github.ref', [...NOT_MAIN_REFS, 'refs/heads/x-unlisted'])}`,
-      `${not('github.event_name', [...NOT_MAIN_EVENTS, 'x-unlisted-event'])} && github.ref == 'refs/heads/main'`]) expect(onlyOnPushToMain(condition), condition).toBe(false);
+      `${not('github.event_name', [...NOT_MAIN_EVENTS, 'x-unlisted-event'])} && github.ref == 'refs/heads/main'`,
+      // A condition that names short made-up events: the one tried must be one it cannot name, not a fixed one.
+      `${not('github.event_name', [...NOT_MAIN_EVENTS, ...Array.from({ length: 9 }, (_, at) => `x-${'z'.repeat(at)}`)])} && github.ref == 'refs/heads/main'`]) expect(onlyOnPushToMain(condition), condition).toBe(false);
   });
 
   it('saves a cache only on a push to main, after the step it serves, under the key and paths it restored', () => {
