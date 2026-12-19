@@ -21,11 +21,13 @@ const ROLLBACK_COMPARE = 'compare/c704e22...';
 const HISTORY_746 = ['2026-12-16T04:46Z', '2026-12-23T04:46Z'];
 // A month name, in full or abbreviated (with or without a full stop), that cannot run on into a longer word.
 const MONTH = String.raw`(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)(?![a-z])\.?`;
+// A day of the month, as a number or an ordinal ("23rd", #844).
+const DAY = String.raw`\d{1,2}(?:st|nd|rd|th)?`;
 // A date with an optional time to the minute or second, or a day and a month in words either way round.
 const DATES = [
   /\b\d{4}-\d{2}-\d{2}(?:T\d\d:\d\d:\d\dZ|T\d\d:\d\dZ)?/g,
-  new RegExp(String.raw`\b\d{1,2} ${MONTH}`, 'g'),
-  new RegExp(String.raw`\b${MONTH} \d{1,2}\b`, 'g'),
+  new RegExp(String.raw`\b${DAY}(?: of)? ${MONTH}`, 'g'),
+  new RegExp(String.raw`\b${MONTH} ${DAY}\b`, 'g'),
 ];
 /**
  * Code each deployed commit must still hold, so a revert on `main` (RELEASE.md's rollback method) is caught although
@@ -365,5 +367,11 @@ describe('the wait-record reader catches the mistakes it guards against', () => 
     expect(strayDates('on December 23, or Dec 23, or Dec. 23, or 23 Dec, or Sept 3', [], 'f'))
       .toEqual(['f: 23 Dec', 'f: December 23', 'f: Dec 23', 'f: Dec. 23', 'f: Sept 3']);
     expect(strayDates('2 Decisions, March 2026 builds, Mayday 3, a 4/4 shard, #783 Junk 5', [], 'f')).toEqual([]);
+  });
+
+  it('refuses an ordinal date either way round, and leaves ordinals that are not dates (#844)', () => {
+    expect(strayDates('on Dec. 23rd, or 23rd December, or 1st Jan, or May 2nd, or 4th of July', [], 'f'))
+      .toEqual(['f: 23rd December', 'f: 1st Jan', 'f: 4th of July', 'f: Dec. 23rd', 'f: May 2nd']);
+    expect(strayDates('the 3rd Decision, 2nd Mayday, March 4thly, a 4/4 shard', [], 'f')).toEqual([]);
   });
 });
