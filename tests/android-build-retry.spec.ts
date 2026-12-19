@@ -200,6 +200,22 @@ it('needs the classpath-resolution heading above the module entry', () => {
     "A problem occurred evaluating settings 'root'."))).toBe(false);
 });
 
+// Pins from the #758 gate-integrity review (7769525819) that no fixture held (#759).
+it('reads the classpath heading only inside the error block, and the status line to its end, in either request form', () => {
+  const heading = "Could not resolve all artifacts for configuration 'classpath'.";
+  // The heading printed earlier in the log, outside "What went wrong", does not stand in for the one the block lacks.
+  const moved = moduleReplaced(heading, "A problem occurred evaluating settings 'root'.").replace('FAILURE: Build failed', `${heading}\n\nFAILURE: Build failed`);
+  expect(moved).toContain(`${heading}\n\nFAILURE`);
+  expect(matches(moved)).toBe(false);
+  // Gradle prints `Could not HEAD` for a HEAD request; the same 429 or 5xx after it is the same transient failure.
+  expect(matches(moduleReplaced("> Could not GET 'http", "> Could not HEAD 'http"))).toBe(true);
+  expect(matches(moduleReplaced("> Could not GET 'http", "> Could not PUT 'http"))).toBe(false);
+  // The line ends after "from server" or its reason: more text glued on is another message.
+  expect(matches(moduleReplaced(MODULE_429, 'Received status code 503 from server'))).toBe(true);
+  expect(matches(moduleReplaced(MODULE_429, 'Received status code 503 from serverless-proxy'))).toBe(false);
+  expect(matches(moduleReplaced(MODULE_429, 'Received status code 503 from server.'))).toBe(false);
+});
+
 it('probes the module POM at the portal alone for the module form', () => {
   const module = 'org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom';
   const result = backOff(['429', '429', '200'], moduleLog);
