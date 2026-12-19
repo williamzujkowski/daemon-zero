@@ -72,15 +72,36 @@ interface WaitRecord { served: string; deployment: string; earliest: string }
 interface RollbackCheck { command: string; since: string }
 
 /**
- * The text a reader sees: HTML comments (closed or running to the end) are not rendered, so they cannot hold the record.
- * `<!--` or `-->` inside an inline code span or a fenced block is shown as code, so code is kept as it is.
+ * Code a reader sees as written (#844). A fence: three or more backticks (with no backtick after them on the line) or
+ * tildes, up to a line of at least as many of the same character, or the end of the file. An indented block: lines
+ * indented four spaces or a tab, after a blank line or at the start. An inline span: a whole run of backticks up to
+ * the next run of the same length within the paragraph. Each part is anchored, so the scan stays linear. A limit: indent
+ * is counted from the margin, so a list item's indented paragraph reads as code, which keeps its comments visible.
  */
-const visible = (text: string): string =>
-  text.replace(/(`+)[\s\S]*?(?<!`)\1(?!`)|<!--[\s\S]*?(?:-->|$)/g, (found: string, ticks: string | undefined) => (ticks === undefined ? '' : found));
+const FENCE = String.raw`^ {0,3}((\`|~)\2{2,})(?:(?<=\`)[^\`\n]*|(?<=~).*)$(?:[\s\S]*?\n {0,3}\1\2*[ \t]*$|[\s\S]*)`;
+const INDENTED = String.raw`(?:(?<![\s\S])|(?<=\n[ \t]*\n))(?: {4}|\t).*(?:\n(?: {4}|\t|[ \t]*$).*)*`;
+const SPAN = String.raw`(?<!\`)(\`+)(?!\`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!\`)\3(?!\`)`;
+// An HTML comment, closed or running to the end of the file.
+const COMMENT = String.raw`<!--[\s\S]*?(?:-->|(?![\s\S]))`;
+const CODE_OR_COMMENT = new RegExp([FENCE, INDENTED, SPAN, COMMENT].join('|'), 'gm');
+
+/**
+ * The text a reader sees: HTML comments are not rendered, so they cannot hold the record. `<!--` or `-->` inside code
+ * is shown as code, so code is kept as it is. A comment that starts first hides any code inside it.
+ */
+const visible = (text: string): string => text.replace(CODE_OR_COMMENT, (found) => (found.startsWith('<!--') ? '' : found));
+
+/** The fence open after `line`: it opens on a run of backticks or tildes and closes on a run at least as long of the same. */
+function fenceAfter(open: string, line: string): string {
+  const run = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+  if (run === undefined) return open;
+  if (open === '') return run;
+  return run.startsWith(open) ? '' : open;
+}
 
 /**
  * Whitespace-collapsed visible text from a heading line that starts with `heading` up to the next heading of that level or
- * higher. A `#` line inside a fenced block is code, not a heading, so it does not end the section.
+ * higher. A `#` line inside a fenced block (backticks or tildes) is code, not a heading, so it does not end the section.
  */
 function section(text: string, heading: string, file: string): string {
   const lines = visible(text).replace(/\r\n?/g, '\n').split('\n');
@@ -88,11 +109,11 @@ function section(text: string, heading: string, file: string): string {
   if (start < 0) throw new Error(`${file}: no heading starting "${heading}"`);
   const level = /^#+/.exec(heading)?.[0].length ?? 0;
   const rest = lines.slice(start + 1);
-  let fenced = false;
+  let fence = '';
   const end = rest.findIndex((line) => {
-    if (/^\s*```/.test(line)) fenced = !fenced;
+    fence = fenceAfter(fence, line);
     const marks = /^(#+) /.exec(line)?.[1];
-    return !fenced && marks !== undefined && marks.length <= level;
+    return fence === '' && marks !== undefined && marks.length <= level;
   });
   return [lines[start], ...(end < 0 ? rest : rest.slice(0, end))].join(' ').replace(/\s+/g, ' ');
 }
@@ -248,6 +269,26 @@ describe('the wait-record reader catches the mistakes it guards against', () => 
     expect(section('## S\na ` b <!-- 2026-12-23 --> c', '## S', 'f')).toBe('## S a ` b c');
   });
 
+  it.each([
+    ['a stray tick does not pair across a blank line', 'a ` stray\n\nUse `<!--` it lapses on 2026-12-20 then `-->` here.', ['f: 2026-12-20']],
+    ['a comment after a stray tick and a blank line is hidden', 'a ` stray\n\n<!-- 2026-12-21 -->', []],
+    ['a tilde fence is code', '~~~\n<!-- 2026-12-22 -->\n~~~', ['f: 2026-12-22']],
+    ['a shorter fence does not close a longer one', '````md\n```\n<!-- 2026-12-23 -->\n````', ['f: 2026-12-23']],
+    ['an indented block after a blank line is code', 'text\n\n    <!-- 2026-12-24 -->\n', ['f: 2026-12-24']],
+    ['an indented line that continues a paragraph is not code', 'text\n    <!-- 2026-12-25 -->', []],
+    ['a fence holding a blank line is code', '```bash\none\n\n<!-- 2026-12-26 -->\n```', ['f: 2026-12-26']],
+    ['a fence inside a comment stays hidden', '<!--\n```\n2026-12-27\n```\n-->', []],
+  ])('reads code blocks and paragraphs as Markdown does: %s (#844)', (_label, body, expected) => {
+    expect(strayDates(section(`## S\n${body}`, '## S', 'f'), [], 'f')).toEqual(expected);
+  });
+
+  it('strips comments in time linear in a long run of backticks (#844)', () => {
+    // The old reader took about 4 s on 2000 unclosed backticks, eightfold more per doubling; a linear one about 1 ms.
+    const started = performance.now();
+    expect(section(`## S\nx ${'`'.repeat(4000)} <!-- y --> a`, '## S', 'f')).toMatch(/^## S x `{4000} a$/);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
   it('tells 7 days from 6 days, and from 7 days and a second', () => {
     const read = (earliest: string): boolean => lapsesAfterSevenDays(must(waitRecord(stated('2026-12-17T08:20:52Z', earliest), 'f')));
     expect([read('2026-12-24T08:20:52Z'), read('2026-12-23T08:20:52Z'), read('2026-12-24T08:20:53Z')]).toEqual([true, false, false]);
@@ -257,6 +298,7 @@ describe('the wait-record reader catches the mistakes it guards against', () => 
     const text = '## A\none\n### B\ntwo\n  ```bash\n# comment\n  ```\n## C\nthree';
     expect([section(text, '## A', 'f'), section(text, '### B', 'f')]).toEqual(['## A one ### B two ```bash # comment ```', '### B two ```bash # comment ```']);
     expect(() => section(text, '## D', 'f')).toThrow(/^f: no heading/);
+    expect(section('## A\n~~~\n# x\n```\n## y\n~~~\none\n## B', '## A', 'f')).toBe('## A ~~~ # x ``` ## y ~~~ one');
   });
 
   it('reads the rollback check and its start, and refuses a missing, doubled, partial or unbounded one', () => {
