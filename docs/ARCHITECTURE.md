@@ -55,6 +55,13 @@ scoped to the iteration so they cannot survive a live wipe.
     most 8 saves in memory (#786 N1). A read that finds one of them in the slot makes it `lastKnown`, so the cap
     drops only attempts no later read has seen. A settled write has either landed or not, so such an attempt
     cannot appear later; a run of failures after one that landed therefore never stops the copy.
+  - Assumption (#786): an asynchronous write never lands after its rejection is reported. The cap, the clearing
+    of attempts on every success and the adoption of a found attempt all rest on it. Today's native adapter
+    (`createNativeStorage` in `platform.ts`) only awaits AsyncStorage's `setItem`, with no timeout, retry or
+    cancellation of its own, so it holds as long as AsyncStorage settles after its write. An adapter that
+    rejects early (a timeout) while the underlying write may still land would break it: that write could appear
+    after its attempt was cleared or dropped, and the copy would stop itself. Re-check this whenever the native
+    adapter changes (a timeout, retries, another storage module or a major AsyncStorage update).
   - A synchronous write that throws is assumed to have written nothing (`localStorage.setItem` throws before it
     changes the value). A synchronous adapter that lands a write and then throws would make the copy stop itself
     (probe P9, #783 review), so a new synchronous adapter must be checked against that first.
