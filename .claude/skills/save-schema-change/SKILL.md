@@ -31,9 +31,24 @@ Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to ex
   earlier wait of 7 days after #746 (`cfc2a8c`, first served 2026-12-16T04:46Z, deployment
   8589945110, lapsing 2026-12-23T04:46Z). #783 (`c704e22`) was first served at
   2026-12-17T08:20:52Z (deployment 8626054792), so the wait lapses no earlier than
-  2026-12-24T08:20:52Z, as RELEASE.md, "Saves from a newer build (#736)", records. Before it
-  lands, check that no later deploy rolled either release back (`make pages-deployment`).
+  2026-12-24T08:20:52Z, as RELEASE.md, "Saves from a newer build (#736)", records.
   The wait narrows, but does not close, the case of an older tab still running.
+- **Before it lands, check that no deploy in the wait rolled either release back.**
+  `make pages-deployment` shows only the commit served now, so also list every `github-pages`
+  deployment created since #783 merged and compare each deployed commit with `c704e22`
+  (RELEASE.md, "Saves from a newer build (#736)", says why this start covers the wait):
+
+  ```bash
+  gh api --paginate 'repos/williamzujkowski/daemon-zero/deployments?environment=github-pages&per_page=100' \
+    --jq '.[] | select(.created_at >= "2026-12-17T08:08:08Z") | "\(.id) \(.sha)"' |
+  while read -r id sha; do
+    printf '%s %s %s\n' "$id" "${sha:0:7}" "$(gh api "repos/williamzujkowski/daemon-zero/compare/c704e22...$sha" --jq '.status')"
+  done
+  ```
+
+  Every line must end in `ahead` or `identical` (the commit contains `c704e22`, and so
+  `cfc2a8c`). Anything else stops the bump: report it to the maintainer, who decides whether
+  the wait starts again.
 - **A version that reached Pages and was reverted is burned.** A re-land takes the next
   number, with a migration. Read `git log -p -- src/engine/state.ts` and the issue history
   for burned or reserved numbers before picking yours.

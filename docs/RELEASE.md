@@ -113,6 +113,24 @@ raises the cost of a careless rollback, so follow these rules:
   2026-12-16T04:46Z (lapsing 2026-12-23T04:46Z). The wait lets cached pre-fix shells age out. It **narrows but
   does not close** the case of an older tab that is still running: a tab started on a build before #745
   is unprotected however long the wait (maintainer decision on #783, comment 7799076946).
+- **Before #688's bump lands, check every deploy in the wait, not only the current one (#786).**
+  `make pages-deployment` shows only the commit Pages serves now, so it cannot see a rollback that was later undone. List
+  every `github-pages` deployment created since #783 merged (2026-12-17T08:08:08Z) and compare each deployed commit
+  with `c704e22`. That covers every deployment that could serve after 2026-12-17T08:20:52Z: the one before #783's
+  (8623577165, `3360ee6`) went inactive when #783's replaced it.
+
+  ```bash
+  gh api --paginate 'repos/williamzujkowski/daemon-zero/deployments?environment=github-pages&per_page=100' \
+    --jq '.[] | select(.created_at >= "2026-12-17T08:08:08Z") | "\(.id) \(.sha)"' |
+  while read -r id sha; do
+    printf '%s %s %s\n' "$id" "${sha:0:7}" "$(gh api "repos/williamzujkowski/daemon-zero/compare/c704e22...$sha" --jq '.status')"
+  done
+  ```
+
+  Every line must end in `ahead` or `identical`: that commit contains `c704e22`, and so #746's `cfc2a8c`, which
+  `c704e22` contains. Any other line (`behind`, `diverged`, an error, or no line for a deployment you expected) stops
+  the bump. Report it to the maintainer, who decides whether the wait starts again. Run on 2026-12-19: 29
+  deployments, 28 `ahead` and 1 `identical` (8626054792 itself).
 - **These rules apply to Android releases too.** Android has no `[ UPDATE ]`, and an APK install replaces the
   running app, so the version-code rules in "Native version codes (#753)" below are what stop an older APK
   replacing a newer build.
