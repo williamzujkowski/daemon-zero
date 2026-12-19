@@ -1164,9 +1164,11 @@ run (#198). The measurement-function tests in the same file always run.
 ffmpeg and ffprobe are pinned in `mise.toml` (`conda:ffmpeg`, 9.0.2, conda-forge's GPL build;
 `mise.lock` records it and every dependency by URL and SHA-256), so `mise install` puts them on
 `PATH` locally and in CI alike. In CI, `jdx/mise-action` installs and caches them with the rest
-of the toolchain under a key that hashes `mise.toml` and `mise.lock`; a run with an unchanged
-toolchain restores them rather than downloading (every run restores; only a push to `main` saves,
-#833), and no step installs ffmpeg from apt (a slow
+of the toolchain under a key that hashes `mise.toml` and `mise.lock` and names a 30-day period; a
+run with an unchanged toolchain restores them rather than downloading (every run restores; only a
+push to `main` saves, #833). There is no fallback key, so a pull request that changes the toolchain,
+and any run early in a new 30-day period before `main` has saved, downloads the tools on every run
+until a push to `main` saves them. No step installs ffmpeg from apt (a slow
 Ubuntu mirror once took that step to 16 minutes). A step before `make setup` fails the job if
 the `ffmpeg` or `ffprobe` on `PATH` is not the one `mise which` names. An ffmpeg version change
 can move a measured number: when the pin moves, run `CI=1 pnpm exec vitest run
@@ -2256,7 +2258,8 @@ anyway.
   `android-release-ci.sh` seeds the wrapper zip before the first build and trims once after the build, its retry and the
   exit on failure (#752 N3). It also reads the script's blocks up to the trim: no `if`, loop (`until` and `select`
   included), `case`, function body, or group or subshell whose `{` or `(` ends its line (`false && {` included, #835) encloses
-  the trim, at any indentation, and the only `exit`, `return` or `exec <command>` outside a function before it are the
+  the trim, at any indentation, and the only `exit`, `return` or `exec <command>` (not an `exec 3>&1` that only moves file
+  descriptors, #837) outside a function before it are the
   options check, the two signal traps and the exit on a failed build (#759). That is a reading of the script's
   structure, not a run of it: a group opened and closed inside one line is not read as one, and under `set -e` any
   failing command before the trim still ends the lane there, as intended.
@@ -2277,11 +2280,13 @@ anyway.
   (`CODEQL_ACTION_*CACH*`, `MISE_*CACHE*`, `INPUT_*CACH*`; #835). Two actions have one: `jdx/mise-action` would restore
   and save its tool cache in every ref, pull requests included (its defaults), and `github/codeql-action/init` saves its
   TRAP cache only on the default branch. By the maintainer's decision on #833 (comment 7868492994) the mise cache follows
-  the download-cache rule: every `jdx/mise-action` step must set `cache_save` to one `${{ ... }}` expression that the
-  same evaluator as an `actions/cache/save` `if` reads as true for a push to `main` and false for every other event
-  (`NOT_MAIN_EVENTS`) and ref (`NOT_MAIN_REFS`, each list ending in a name no workflow uses). The steps use
-  `${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}`; in the two called workflows the event and ref
-  are the caller's. Restores are unchanged (`cache` stays on), so pull requests and scheduled runs restore `main`'s
+  the download-cache rule: every `jdx/mise-action` step must set `cache_save` to exactly
+  `${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}`; an equivalent form, such as the same terms in
+  the other order, fails on a real step. In the two called workflows the event and ref are the caller's. Behind that
+  exact text, the reader of any `cache_save` takes one `${{ ... }}` expression with no brace inside it, which the same
+  evaluator as an `actions/cache/save` `if` must read as true for a push to `main` and false for every other event
+  (`NOT_MAIN_EVENTS`) and ref (`NOT_MAIN_REFS`), and for an event and a ref longer than the condition, which it cannot
+  name: a list of refused events or refs never passes (#838). Restores are unchanged (`cache` stays on), so pull requests and scheduled runs restore `main`'s
   entry. A missing `cache_save`, `true`, `false`, a condition true on any other event or ref, one this reader cannot
   parse, or any other cache input (`cache_save_post`, `CACHE_SAVE`) fails the spec. With `cache_save` false the action
   skips its tool, binary and task cache saves (`src/index.ts` at the pinned commit, lines 125, 843 and 1762).
