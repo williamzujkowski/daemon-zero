@@ -1,7 +1,8 @@
 /**
  * The record of when #688's deferred `SCHEMA_VERSION` bump may land (#786): docs/RELEASE.md and the save-schema-change
  * skill each state once when the #745 release (#783, `c704e22`) first reached Pages, from which deployment, and the
- * earliest time the bump may land (exactly 7 days later), and give the same rollback check to run first. Reads files only.
+ * earliest time the bump may land (exactly 7 days later), and give the same rollback check and the same listing of
+ * commits that touched the guard files (#842) to run first. Reads files only.
  * The stray-date rule fails on any new dated note in those sections; retire or revise this spec when #688 lands.
  */
 import { readFileSync } from 'node:fs';
@@ -48,6 +49,18 @@ const COMMAND_PARTS = [
 ];
 // The pass rule with its closing full stop, then at once the sentence that stops the bump, so no ending can be added.
 const PASS_RULE = 'Every line must end in `ahead yes` or `identical yes`. Anything else stops the bump';
+/**
+ * The listing of commits on `main` that touched a guard file since `c704e22` (#842): each file's whole history on
+ * every page, bounded by ancestry rather than by date, dropping only commits `c704e22` holds, so an error is printed.
+ */
+const LISTING_ID = 'commits?sha=main&path=';
+const LISTING_PARTS = [
+  `for path in ${GUARDS.map(([path]) => path).join(' ')}; do`,
+  `gh api --paginate "$repo/${LISTING_ID}$path&per_page=100"`,
+  `while read -r sha subject; do status=$(gh api "$repo/${ROLLBACK_COMPARE}$sha" --jq '.status')` +
+    ` case $status in behind | identical) ;; *) printf '%s %s %s %s\\n' "$path" "\${sha:0:7}" "$status" "$subject" ;; esac done`,
+];
+const LISTING_RULE = 'Whoever lands #688 lists each line in the #688 PR. A commit not already reviewed as preserving the guards goes to the maintainer';
 
 interface WaitRecord { served: string; deployment: string; earliest: string }
 interface RollbackCheck { command: string; since: string }
@@ -111,11 +124,17 @@ function fencedCommand(text: string, file: string, what: string, id: string, par
 
 /** The fenced rollback check (the one that compares deployments with the release commit), or why there is not exactly one. */
 function rollbackCheck(text: string, file: string): RollbackCheck | string {
-  const found = fencedCommand(text, file, 'rollback check', ROLLBACK_COMPARE, COMMAND_PARTS);
+  const found = fencedCommand(text, file, 'rollback check', ROLLBACK_COMPARE, COMMAND_PARTS, LISTING_ID);
   if (typeof found === 'string') return found;
   const { command } = found;
   const since = new RegExp(String.raw`select\(\.created_at >= "(${ISO})"\)`).exec(command)?.[1];
   return since === undefined ? `${file}: the rollback check does not select deployments by a start time` : { command, since };
+}
+
+/** The fenced listing of guard-file commits since the release commit, or why there is not exactly one complete one. */
+function guardFileListing(text: string, file: string): string {
+  const found = fencedCommand(text, file, 'guard-file listing', LISTING_ID, LISTING_PARTS);
+  return typeof found === 'string' ? `problem: ${found}` : found.command;
 }
 
 /** Dates in `text` other than the record's, the rollback start and the #746 history (each of those stated once). */
@@ -162,6 +181,16 @@ describe('#688 wait record (#786)', () => {
     expect(text, file).toContain(PASS_RULE);
   });
 
+  it('both give the same full guard-file listing (#842)', () => {
+    const [inRelease, inSkill] = [guardFileListing(releaseSection, RELEASE_DOC), guardFileListing(skillSection, SKILL)];
+    expect(inRelease).not.toMatch(/^problem: /);
+    expect(inSkill).toBe(inRelease);
+  });
+
+  it.each(sections)('%s says the #688 PR lists each guard-file commit, and who decides', (file, text) => {
+    expect(text, file).toContain(LISTING_RULE);
+  });
+
   it.each(sections)('%s states no other date in the section', (file, text) => {
     const { served, earliest } = must(waitRecord(text, file));
     expect(strayDates(text, [served, earliest, must(rollbackCheck(text, file)).since], file)).toEqual([]);
@@ -178,6 +207,7 @@ describe('the wait-record reader catches the mistakes it guards against', () => 
     `#783 (${RELEASE_COMMIT}) was first served at ${served} (deployment ${id}), so the wait lapses no earlier than ${earliest}.`;
   const command = (since: string, parts = COMMAND_PARTS): string =>
     `\`\`\`bash ${parts.join(' ')} --jq 'select(.created_at >= "${since}")' gh api ${ROLLBACK_COMPARE}$sha \`\`\``;
+  const listing = (parts = LISTING_PARTS): string => `\`\`\`bash ${LISTING_ID} ${parts.join(' ')} \`\`\``;
 
   it('reads a well-formed record', () => {
     expect(waitRecord(stated('2026-12-17T08:20:52Z', '2026-12-24T08:20:52Z'), 'f'))
@@ -220,7 +250,7 @@ describe('the wait-record reader catches the mistakes it guards against', () => 
   });
 
   it('reads the rollback check and its start, and refuses a missing, doubled, partial or unbounded one', () => {
-    expect(rollbackCheck(`text ${command('2026-12-17T08:08:08Z')}`, 'f')).toMatchObject({ since: '2026-12-17T08:08:08Z' });
+    expect(rollbackCheck(`text ${command('2026-12-17T08:08:08Z')} text ${listing()}`, 'f')).toMatchObject({ since: '2026-12-17T08:08:08Z' });
     expect(rollbackCheck('```bash make pages-deployment ```', 'f')).toMatch(/^f: .*found 0/);
     expect(rollbackCheck(`${command('2026-12-17T08:08:08Z')} ${command('2026-12-18T08:08:08Z')}`, 'f')).toMatch(/found 2/);
     for (const part of COMMAND_PARTS) {
@@ -234,6 +264,18 @@ describe('the wait-record reader catches the mistakes it guards against', () => 
     expect(rollbackCheck(neutered('|| kept="no', '|| kept="yes'), 'f')).toMatch(/lacks/);
     expect(rollbackCheck(neutered('" || kept=', '" && kept='), 'f')).toMatch(/lacks/);
     expect(rollbackCheck(neutered('})" done printf', '})" done kept=yes printf'), 'f')).toMatch(/lacks/);
+  });
+
+  it('reads the guard-file listing, and refuses a missing, doubled or partial one', () => {
+    expect(guardFileListing(`${command('2026-12-17T08:08:08Z')} ${listing()}`, 'f')).toContain(LISTING_PARTS[1]);
+    expect(guardFileListing(command('2026-12-17T08:08:08Z'), 'f')).toMatch(/^problem: f: .*found 0/);
+    expect(guardFileListing(`${listing()} ${listing()}`, 'f')).toMatch(/found 2/);
+    for (const part of LISTING_PARTS) {
+      expect(guardFileListing(listing(LISTING_PARTS.filter((each) => each !== part)), 'f')).toContain(part);
+    }
+    const narrowed = (from: string, to: string): string => guardFileListing(listing().replace(from, to), 'f');
+    expect([narrowed(' --paginate', ''), narrowed('identical)', 'identical | diverged)'), narrowed(' src/app/storage.ts;', ';')])
+      .toEqual([expect.stringMatching(/lacks/), expect.stringMatching(/lacks/), expect.stringMatching(/lacks/)]);
   });
 
   it('refuses a pass rule with an extra allowed ending, or a sentence between it and the stop', () => {
