@@ -207,6 +207,8 @@ it('reads the classpath heading only inside the error block, and the status line
   const moved = moduleReplaced(heading, "A problem occurred evaluating settings 'root'.").replace('FAILURE: Build failed', `${heading}\n\nFAILURE: Build failed`);
   expect(moved).toContain(`${heading}\n\nFAILURE`);
   expect(matches(moved)).toBe(false);
+  // The heading starts its line (#835 N5): the same words after other text are another message.
+  expect(matches(moduleReplaced(heading, `Caused by: ${heading}`))).toBe(false);
   // Gradle prints `Could not HEAD` for a HEAD request; the same 429 or 5xx after it is the same transient failure.
   expect(matches(moduleReplaced("> Could not GET 'http", "> Could not HEAD 'http"))).toBe(true);
   expect(matches(moduleReplaced("> Could not GET 'http", "> Could not PUT 'http"))).toBe(false);
