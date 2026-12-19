@@ -17,10 +17,23 @@ interface OsvException { until: number; reason: string }
 // reason, an escaped quote, a quoted key, another key) fails instead of silently losing its pairing (#777).
 const OSV_LINES = {
   id: /^[ \t]*id[ \t]*=[ \t]*"([^"\\\n]+)"[ \t]*(?:#.*|)$/,
-  // An unquoted TOML local date or offset date-time, which osv-scanner reads as a date (#782 N6): a quoted string fails.
-  until: /^[ \t]*ignoreUntil[ \t]*=[ \t]*(\d{4}-\d{2}-\d{2}(?:[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})?)?)[ \t]*(?:#.*|)$/,
+  // The value is checked by tomlDate below (#782 N6): a quoted string is not a TOML date.
+  until: /^[ \t]*ignoreUntil[ \t]*=[ \t]*([^\s#]+)[ \t]*(?:#.*|)$/,
   reason: /^[ \t]*reason[ \t]*=[ \t]*"([^"\\\n]*)"[ \t]*(?:#.*|)$/,
 } as const;
+
+/**
+ * A TOML local date (`2027-01-16`) or date-time with `T` (`2027-01-16T00:00:00Z`, an offset or none, fractional seconds
+ * allowed), which osv-scanner reads as a date. Checked in parts, as one regex it nests optional groups.
+ */
+function tomlDate(value: string): boolean {
+  const [date = '', time, ...rest] = value.split(/[Tt]/);
+  if (rest.length > 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  if (time === undefined) return true;
+  const zone = /(?:[Zz]|[+-]\d{2}:\d{2})$/.exec(time)?.[0] ?? '';
+  const [clock = '', fraction, ...more] = time.slice(0, time.length - zone.length).split('.');
+  return more.length === 0 && /^\d{2}:\d{2}:\d{2}$/.test(clock) && (fraction === undefined || /^\d+$/.test(fraction));
+}
 
 /** One `[[IgnoredVulns]]` block as id, expiry and reason; throws on a line it cannot read or a missing id or date. */
 function osvBlock(block: string): [string, OsvException] {
@@ -30,6 +43,7 @@ function osvBlock(block: string): [string, OsvException] {
     if (key === undefined) throw new Error(`osv-scanner.toml: line not read by this spec: ${line}`);
     if (values[key] !== undefined) throw new Error(`osv-scanner.toml: ${key} given twice in one block`);
     values[key] = OSV_LINES[key].exec(line)?.[1] ?? '';
+    if (key === 'until' && !tomlDate(values[key])) throw new Error(`osv-scanner.toml: line not read by this spec: ${line}`);
   }
   if (values.id === undefined) throw new Error('every osv exception names an id');
   if (values.until === undefined) throw new Error(`osv exception ${values.id} has an ignoreUntil date`);
@@ -205,10 +219,11 @@ describe('the parsers catch their mistakes', () => {
     const one = osv('GHSA-aaaa-bbbb-cccc', '2027-01-16T00:00:00Z', 'x');
     expect(() => osvExceptions(`${one}${one.replace('# header\n', '').replace('2027-01-16', '2020-01-01')}`)).toThrow(/more than one/);
     expect(osvExceptions(`${one}${osv('CVE-2026-1', '2027-01-16', 'y').replace('# header\n', '')}`).size).toBe(2);
-    for (const until of ['2027-01-16', '2027-01-16T00:00:00Z', '2027-01-16 00:00:00+05:45', '2027-01-16T00:00:00.5z']) {
+    for (const until of ['2027-01-16', '2027-01-16T00:00:00Z', '2027-01-16T00:00:00+05:45', '2027-01-16T00:00:00.5z', '2027-01-16T00:00:00']) {
       expect(osvExceptions(osv('CVE-2026-1', until, 'x')).get('CVE-2026-1')?.until, until).toSatisfy(Number.isFinite);
     }
-    for (const until of ['"2027-01-16"', "'2027-01-16'", '2027-1-16', '20270116', 'tomorrow', '2027-01-16T00:00Z', '2027-01-16x']) {
+    for (const until of ['"2027-01-16"', "'2027-01-16'", '2027-1-16', '20270116', 'tomorrow', '2027-01-16T00:00Z', '2027-01-16x',
+      '2027-01-16T00:00:00ZZ', '2027-01-16T00:00:00.', '2027-01-16T00:00:00.1.2', '2027-01-16T00:00:00T1', '2027-01-16T00:00:00+0545']) {
       expect(() => osvExceptions(osv('CVE-2026-1', until, 'x')), until).toThrow(/not read/);
     }
   });

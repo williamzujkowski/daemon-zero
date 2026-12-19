@@ -96,7 +96,7 @@ function blocksBefore(lines: readonly string[], line: number): { open: string[];
     if (!open.includes('function') && /(^|[\s;&|{('"])(exit|return)(\s|;|$)/.test(text)) exits.push(raw);
     const opener = /^(if|while|until|for|case|select)\s/.exec(text)?.[1] ?? (/^[\w-]+\(\)\s*\{\s*$/.test(text) ? 'function' : null)
       ?? (text === '{' || text === '(' ? text : null);
-    if (opener !== null && !/;\s*(fi|done|esac)\s*(#.*)?$/.test(text)) open.push(opener);
+    if (opener !== null && !/;\s*(?:fi|done|esac)$/.test(text.replace(/\s+#.*$/, ''))) open.push(opener);
     if (/^(fi|done|esac)\b|^[})]/.test(text)) expect(open.pop(), `a close with nothing open: ${raw}`).toBeDefined();
   }
   return { open, exits };

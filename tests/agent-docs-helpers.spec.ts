@@ -198,7 +198,7 @@ describe('the parsers hold the #782 follow-ups', () => {
     expect(sectionProblems('W.md', 'AGENTS.md, "The `make` gate", "The `y` label"', read)).toEqual([
       'AGENTS.md: no heading or bold label "The `make` gate"', 'AGENTS.md: no heading or bold label "The `y` label"',
     ]);
-    expect(citedSections('AGENTS.md "The `a\"b` gate" and "`docs/A.md` notes"')).toEqual([
+    expect(citedSections('AGENTS.md "The `a"b` gate" and "`docs/A.md` notes"')).toEqual([
       { file: 'AGENTS.md', section: 'The `a"b` gate' }, { file: 'AGENTS.md', section: 'docs/A.md notes' },
     ]);
   });
