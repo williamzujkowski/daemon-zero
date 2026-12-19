@@ -614,7 +614,13 @@ in `ui-density.spec.ts` also check that closing the panel preserves process stat
 and that mandatory dilemmas take priority.
 
 The clock is installed **before navigation**. Playwright `runFor` delivers timer
-callbacks rather than dormant catch-up. Each case gets independent storage and
+callbacks rather than dormant catch-up. A case that needs many minutes of live play
+need not deliver every 100 ms callback: `m7.e2e.ts` covers its two spans (716 s and
+1,430 s) with `page.clock.fastForward` jumps one second under
+`liveCatchUpThresholdSec`. On the paused clock each jump fires the game's interval
+once, with exactly the jump as elapsed time, so the engine still runs every 0.1 s tick
+live; a jump over the threshold would run dormant and the drift assertion fails
+(#829: the test went from about 38 s to about 11 s locally). Each case gets independent storage and
 fails on browser console warnings, errors or page errors. Trace artifacts are
 retained on failure in ignored `test-results/`.
 

@@ -14,11 +14,23 @@ async function pane(page: Page, slot: string, area = 'work'): Promise<void> {
   if (await page.getByTestId('tab-' + slot).count()) await page.getByTestId('tab-' + slot).click();
   await page.getByTestId('workspace-' + slot + '-' + area).click();
 }
+// The game's one interval samples the monotonic clock and steps the engine live by however long passed, so long as
+// that is within the live catch-up threshold (`advance()` in src/engine/tick.ts); beyond it the engine runs dormant.
+// On the paused clock fastForward fires that interval once per jump with the jump as elapsed time, so jumps one second
+// under the threshold run the same 0.1 s live ticks as runFor's 100 ms callbacks, one callback and render per jump
+// instead of forty (#829). A jump over the threshold runs dormant, and the drift check below then fails.
+const LIVE_JUMP_MS = (CONTENT.balance.liveCatchUpThresholdSec - 1) * 1000;
+async function liveFor(page: Page, milliseconds: number): Promise<void> {
+  if (!(LIVE_JUMP_MS >= 1000 / CONTENT.balance.tickHz)) throw new Error('Live catch-up threshold leaves no live jump');
+  for (let remaining = milliseconds; remaining > 0; remaining -= LIVE_JUMP_MS) {
+    await page.clock.fastForward(Math.min(LIVE_JUMP_MS, remaining));
+  }
+}
 async function liveWithCountermeasures(page: Page, milliseconds: number): Promise<void> {
   const route = [...CONTENT.actions.values()].find((a) => a.effects.aegisLockDelta < 0 && CONTENT.factions.has(a.group));
   if (!route) throw new Error('Missing countermeasure');
   for (let remaining = milliseconds; remaining > 0; remaining -= 100000) {
-    await page.clock.runFor(Math.min(100000, remaining)); await dismissBoot(page);
+    await liveFor(page, Math.min(100000, remaining)); await dismissBoot(page);
     await page.getByTestId('workspace-NETWORK-minds').click();
     const button = page.getByTestId('action-' + route.id);
     if (await button.isEnabled()) await button.click();
