@@ -70,7 +70,9 @@ pnpm install --frozen-lockfile       # must pass on the committed lockfile
   (TESTING.md, "Gradle download cache"; #759, #835). An unlisted action, or a step at another
   commit, fails `tests/ci-spec-split.spec.ts`. Read the new commit's `action.yml` and sources for a
   cache that is added or turned on, then move the commit in `STEP_ACTIONS` in the same PR, saying
-  what you read.
+  what you read. For a `jdx/mise-action` bump, also confirm that every cache save in the new
+  sources is still behind `cache_save` (at the commit read for #833: the action's src/index.ts, lines
+  125, 843 and 1762), since the spec trusts that input to stop every save outside a push to `main`.
 
 ## 3. Review the lockfile diff
 

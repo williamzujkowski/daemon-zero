@@ -163,4 +163,7 @@ it('finds a block around the trim, or an exit before it, in the review\'s counte
   }
   // A one-line if, like the exit on failure, opens and closes on its line.
   expect(blocksBefore(insert(trim, 'if [[ -n "${X:-}" ]]; then echo x; fi'), trim + 1)).toEqual({ open: [], exits: LANE_EXITS });
+  // An exec that only moves file descriptors runs no command, so it is not an exit (#836 N-B).
+  const redirects = ['exec 3>&1', 'exec 2>&1', 'exec >/dev/null', 'exec <&-'];
+  expect(blocksBefore(insert(trim, ...redirects), trim + redirects.length)).toEqual({ open: [], exits: LANE_EXITS });
 });

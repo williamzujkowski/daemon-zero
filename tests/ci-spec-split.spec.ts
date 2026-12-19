@@ -249,6 +249,14 @@ describe('the download caches', () => {
     expect(onlyOnPushToMain(rule.replace(" && github.ref == 'refs/heads/main'", ''), hit)).toBe(false);
     expect(onlyOnPushToMain("github.event_name != 'pull_request' && github.ref == 'refs/heads/main'")).toBe(false);
     expect(() => onlyOnPushToMain(rule)).toThrow('unknown context');
+    // The ref leg, and lists of refusals that name every listed event or ref, the old fixed unlisted names included
+    // (#838 N1): a list cannot name every event or ref, so each is refused.
+    const not = (name: string, list: readonly string[]) => list.map((each) => `${name} != '${each}'`).join(' && ');
+    for (const condition of [`github.event_name == 'push' && ${not('github.ref', ['refs/pull/1/merge'])}`,
+      `github.event_name == 'push' && ${not('github.ref', NOT_MAIN_REFS)}`, `github.event_name == 'push' && ${not('github.ref', [...NOT_MAIN_REFS, 'refs/heads/x-unlisted'])}`,
+      `${not('github.event_name', [...NOT_MAIN_EVENTS, 'x-unlisted-event'])} && github.ref == 'refs/heads/main'`,
+      // A condition that names short made-up events: the one tried must be one it cannot name, not a fixed one.
+      `${not('github.event_name', [...NOT_MAIN_EVENTS, ...Array.from({ length: 9 }, (_, at) => `x-${'z'.repeat(at)}`)])} && github.ref == 'refs/heads/main'`]) expect(onlyOnPushToMain(condition), condition).toBe(false);
   });
 
   it('saves a cache only on a push to main, after the step it serves, under the key and paths it restored', () => {
@@ -327,6 +335,10 @@ describe('the download caches', () => {
     expect(cacheVariables(step('        run: echo "codeql_action_dependency_caching=true" >> "$GITHUB_ENV"\n')))
       .toEqual(['./x.yml: .jobs.a.steps[0].run codeql_action_dependency_caching']);
     expect(cacheVariables(step('        env:\n          ANDROID_GRADLE_CACHE: x\n        run: echo "$ANDROID_GRADLE_CACHE"\n'))).toEqual([]);
+    // A hyphenated input name as its INPUT_ variable (#836 N1b), and a word boundary at each end of the name (#836 N1d).
+    expect(cacheVariables(step('        env:\n          INPUT_DEPENDENCY-CACHING: true\n        run: echo INPUT_A-CACHE- >> "$GITHUB_ENV"\n')))
+      .toEqual(['./x.yml: .jobs.a.steps[0].env INPUT_DEPENDENCY-CACHING', './x.yml: .jobs.a.steps[0].run INPUT_A-CACHE']);
+    expect(cacheVariables(step('        env:\n          PROMISE_CACHE: x\n        run: echo "$XINPUT_CACHE"\n'))).toEqual([]);
   });
 
   it('has every jdx/mise-action step save its cache only on a push to main, and refuses any other cache_save (#833)', () => {
@@ -350,7 +362,9 @@ describe('the download caches', () => {
       "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'pull_request' }}",
       "${{ github.event_name == 'push' && !startsWith(github.ref, 'refs/pull/') }}",
       "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'x' }}",
-      "${{ github.event_name == 'push' }} && ${{ github.ref == 'refs/heads/main' }}", `x${MAIN_ONLY}`, `${MAIN_ONLY} || true`];
+      "${{ github.event_name == 'push' }} && ${{ github.ref == 'refs/heads/main' }}", `x${MAIN_ONLY}`, `${MAIN_ONLY} || true`,
+      // A brace inside a literal, which the evaluator alone would read (#838 N2).
+      "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref != '}}' }}"];
     for (const value of refused) {
       expect(unreadCaches(saving(value)), value).toEqual([expect.stringMatching(/^\.\/x\.yml: s sets cache_save to .+, not true only on a push to main$/)]);
     }
