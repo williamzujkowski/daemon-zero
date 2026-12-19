@@ -24,15 +24,20 @@ const OSV_LINES = {
 
 /**
  * A TOML local date (`2027-01-16`) or date-time with `T` (`2027-01-16T00:00:00Z`, an offset or none, fractional seconds
- * allowed), which osv-scanner reads as a date. Checked in parts, as one regex it nests optional groups.
+ * allowed), which osv-scanner reads as a date. Checked in parts, as one regex it nests optional groups. The day must
+ * exist and the clock and offset be in range (#835 N3): Date.parse moves 2027-02-30 to March, while osv-scanner refuses
+ * it. A leap second (`:60`), which TOML allows, is refused here as Date.parse cannot read it.
  */
 function tomlDate(value: string): boolean {
   const [date = '', time, ...rest] = value.split(/[Tt]/);
-  if (rest.length > 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  // The day read back as written: a day past the month's end, or month 13, moves the date and so reads back differently.
+  const [year = NaN, month = NaN, day = NaN] = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.split('-').map(Number) : [];
+  const real = new Date(Date.UTC(year, month - 1, day));
+  if (rest.length > 0 || Number.isNaN(real.getTime()) || real.toISOString().slice(0, 10) !== date) return false;
   if (time === undefined) return true;
-  const zone = /(?:[Zz]|[+-]\d{2}:\d{2})$/.exec(time)?.[0] ?? '';
+  const zone = /(?:[Zz]|[+-]([01]\d|2[0-3]):[0-5]\d)$/.exec(time)?.[0] ?? '';
   const [clock = '', fraction, ...more] = time.slice(0, time.length - zone.length).split('.');
-  return more.length === 0 && /^\d{2}:\d{2}:\d{2}$/.test(clock) && (fraction === undefined || /^\d+$/.test(fraction));
+  return more.length === 0 && /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(clock) && (fraction === undefined || /^\d+$/.test(fraction));
 }
 
 /** One `[[IgnoredVulns]]` block as id, expiry and reason; throws on a line it cannot read or a missing id or date. */
@@ -224,6 +229,17 @@ describe('the parsers catch their mistakes', () => {
     }
     for (const until of ['"2027-01-16"', "'2027-01-16'", '2027-1-16', '20270116', 'tomorrow', '2027-01-16T00:00Z', '2027-01-16x',
       '2027-01-16T00:00:00ZZ', '2027-01-16T00:00:00.', '2027-01-16T00:00:00.1.2', '2027-01-16T00:00:00T1', '2027-01-16T00:00:00+0545']) {
+      expect(() => osvExceptions(osv('CVE-2026-1', until, 'x')), until).toThrow(/not read/);
+    }
+  });
+
+  it('refuses a calendar day or clock time that does not exist (#835 N3)', () => {
+    for (const until of ['2028-02-29', '2000-02-29', '2027-12-31T23:59:59-12:00', '2027-04-30T00:00:00+23:59']) {
+      expect(osvExceptions(osv('CVE-2026-1', until, 'x')).get('CVE-2026-1')?.until, until).toSatisfy(Number.isFinite);
+    }
+    // Date.parse would read 2027-02-30 as 2027-03-02; osv-scanner's TOML parser refuses it. A leap second (:60) is refused too.
+    for (const until of ['2027-02-29', '1900-02-29', '2027-02-30', '2027-04-31', '2027-13-01', '2027-00-10', '2027-01-00',
+      '2027-01-16T24:00:00Z', '2027-01-16T23:60:00Z', '2027-01-16T23:59:60Z', '2027-01-16T00:00:00+24:00', '2027-01-16T00:00:00-05:60']) {
       expect(() => osvExceptions(osv('CVE-2026-1', until, 'x')), until).toThrow(/not read/);
     }
   });

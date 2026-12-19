@@ -155,16 +155,18 @@ export function anchors(text: string): string[] {
 }
 
 // Marks an inline code span in citation prose. A span is kept whole but URI-encoded between two of these, so a `"` or a
-// `.md` inside it starts or ends no citation, and a quoted name holding code reads back as written (#782 N2).
+// `.md` inside it starts or ends no citation, and a quoted name holding code reads back as written (#782 N2). A raw one in
+// the document is read as U+FFFD first, so only a mark this reader wrote is ever decoded (#835 N4).
 const CODE_MARK = '\u0002';
 
 /**
  * The prose citations are read from: fenced blocks dropped; link titles dropped and `<target>` unwrapped; inline code
- * marked and encoded (above) unless the span is just a `.md` path (`` `docs/A.md` "B" `` cites); curly double quotes
+ * marked and encoded (above) unless the span is just a `.md` path (`` `docs/A.md` "B" `` cites); a raw U+0002 read as
+ * U+FFFD; curly double quotes
  * read as straight ones; every run of white space, line breaks included, read as one space.
  */
 function citationProse(text: string): string {
-  const prose = lf(text).replace(FENCED, '');
+  const prose = lf(text).replaceAll(CODE_MARK, '\ufffd').replace(FENCED, '');
   let unwrapped = '';
   let from = 0;
   for (const link of links(prose)) {

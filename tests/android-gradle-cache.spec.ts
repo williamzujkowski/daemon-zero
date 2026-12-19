@@ -83,9 +83,10 @@ it('trims Gradle\'s lock and clean-up files and any other version\'s zip before 
 
 /**
  * The release lane read as blocks, up to `line` (#759, from the #758 gate-integrity review): the blocks still open there
- * (`if`/`while`/`until`/`for`/`case`/`select`, a `{` or `(` line, a function body), counted at any indentation, and every
- * `exit` or `return` outside a function body before it. A structural reading, not an execution: it shows that nothing
- * encloses the line and no exit but the listed ones comes first, not that every command before it succeeds.
+ * (`if`/`while`/`until`/`for`/`case`/`select`, a function body, and a `{` or `(` group that ends its line, as in
+ * `false && {` (#835 N2)), counted at any indentation, and every `exit`, `return` or `exec <command>` outside a function
+ * body before it. A structural reading, not an execution: it shows that nothing encloses the line and no exit but the
+ * listed ones comes first, not that every command before it succeeds.
  */
 function blocksBefore(lines: readonly string[], line: number): { open: string[]; exits: string[] } {
   const open: string[] = [];
@@ -93,9 +94,11 @@ function blocksBefore(lines: readonly string[], line: number): { open: string[];
   for (const raw of lines.slice(0, line)) {
     const text = raw.trim();
     if (text.startsWith('#')) continue;
-    if (!open.includes('function') && /(^|[\s;&|{('"])(exit|return)(\s|;|$)/.test(text)) exits.push(raw);
+    const exiting = /(^|[\s;&|{('"])(exit|return)(\s|;|$)/.test(text) || /(?:^|[;&|{(]\s*|\b(?:then|do|else)\s+)exec\s+[^\s\d<>&]/.test(text);
+    if (!open.includes('function') && exiting) exits.push(raw);
+    const code = text.replace(/\s+#.*$/, '');
     const opener = /^(if|while|until|for|case|select)\s/.exec(text)?.[1] ?? (/^[\w-]+\(\)\s*\{\s*$/.test(text) ? 'function' : null)
-      ?? (text === '{' || text === '(' ? text : null);
+      ?? /(?:^|[\s;&|])([{(])$/.exec(code)?.[1] ?? null;
     if (opener !== null && !/;\s*(?:fi|done|esac)$/.test(text.replace(/\s+#.*$/, ''))) open.push(opener);
     if (/^(fi|done|esac)\b|^[})]/.test(text)) expect(open.pop(), `a close with nothing open: ${raw}`).toBeDefined();
   }
@@ -146,6 +149,13 @@ it('finds a block around the trim, or an exit before it, in the review\'s counte
     'a while loop that never runs': around('while false; do', 'done'),
     'a group': around('{', '} || :'),
     'a function never called': around('never() {', '}'),
+    // The #834 testing review's cases (#835 N2, N3): a group opened at the end of a line, exec, until and select.
+    'a group opened after &&': around('false && {', '}'),
+    'a subshell opened after ||': around('true || (  # never', ')'),
+    'exec before the trim': insert(trim, 'exec true'),
+    'exec after a semicolon': insert(trim, ': ; exec -a lane true'),
+    'an until loop that never runs': around('until true; do', 'done'),
+    'a select menu': around('select choice in a b; do', 'done'),
   };
   for (const [name, mutated] of Object.entries(cases)) {
     const at = mutated.indexOf('android_gradle_cache_trim "$DAEMON_ANDROID_GRADLE_VERSION"');

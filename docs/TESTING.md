@@ -2253,10 +2253,12 @@ anyway.
   and any other version's zip, so a save holds downloads only.
 - **Tests:** `tests/android-gradle-cache.spec.ts` checks the helper with a stub `curl`, and that
   `android-release-ci.sh` seeds the wrapper zip before the first build and trims once after the build, its retry and the
-  exit on failure (#752 N3). It also reads the script's blocks up to the trim: no `if`, loop, `case`, group, subshell or
-  function body (at any indentation) encloses the trim, and the only `exit` or `return` outside a function before it are
-  the options check, the two signal traps and the exit on a failed build (#759). That is a reading of the script's
-  structure, not a run of it: under `set -e` any failing command before the trim still ends the lane there, as intended.
+  exit on failure (#752 N3). It also reads the script's blocks up to the trim: no `if`, loop (`until` and `select`
+  included), `case`, function body, or group or subshell whose `{` or `(` ends its line (`false && {` included, #835) encloses
+  the trim, at any indentation, and the only `exit`, `return` or `exec <command>` outside a function before it are the
+  options check, the two signal traps and the exit on a failed build (#759). That is a reading of the script's
+  structure, not a run of it: a group opened and closed inside one line is not read as one, and under `set -e` any
+  failing command before the trim still ends the lane there, as intended.
   `tests/ci-spec-split.spec.ts` ("the download caches") reads every workflow in `.github/workflows` (#752 N4)
   and requires each `actions/cache/save` step to have a condition this spec can evaluate
   (`a == 'x' && b != 'y'`, nothing else). That condition must be true only for a push to
@@ -2266,11 +2268,14 @@ anyway.
   combined action or loosening the ref test each fail it. The combined `actions/cache` saves in
   whatever ref ran it, so the spec allows it only for the two Playwright browser steps in `ci.yml`
   that predate the rule (above); a new combined cache step in any workflow fails it. Every action a step runs must also be one
-  the spec lists with what it caches, read from its `action.yml` at the pinned SHA (#759): a `setup-*` action's built-in
-  cache or a local composite action would save outside this rule, so a new action, a step `uses: ./...` or a cache input on
-  an action with a built-in cache fails it. Two have one: `jdx/mise-action` restores and saves its tool cache in every ref,
-  pull requests included (its defaults; whether it should save only on `main` is a maintainer decision, recorded on #759),
-  and `github/codeql-action/init` saves its TRAP cache only on the default branch.
+  the spec lists with what it caches (`STEP_ACTIONS` in `tests/ci-step-actions.ts`), read from its `action.yml` at the
+  commit listed beside it (#759): a `setup-*` action's built-in cache or a local composite action would save outside this
+  rule, so a new action, a step `uses: ./...` or a cache input on an action with a built-in cache fails it. A step at
+  another commit than the listed one fails too (#835), so a bump is read again before the spec moves its commit. So does a
+  variable that turns a built-in cache on, set in any `env:` block or named in a `run`
+  (`CODEQL_ACTION_*CACH*`, `MISE_*CACHE*`, `INPUT_*CACH*`; #835). Two actions have one: `jdx/mise-action` restores and saves
+  its tool cache in every ref, pull requests included (its defaults; whether it should save only on `main` is a maintainer
+  decision, open on #833), and `github/codeql-action/init` saves its TRAP cache only on the default branch.
 - **Recovery from a bad cache (#752 N2):** a cache entry that breaks the build (a partial
   extraction, or a bad artifact in `modules-2`) keeps failing pull request runs until the ISO week
   ends: the restore key falls back to the newest entry of the week, and `main` saves nothing while it

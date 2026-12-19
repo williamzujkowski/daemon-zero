@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { cacheVariables, STEP_ACTIONS, unreadCaches, workflowSteps } from './ci-step-actions';
 import { CHECKS_JOB_SPECS, HEAVY_SPEC_SEC, PARALLEL_WORKER_SPECS, specSelection, UNIT_SHARD_COUNT } from './shard-balance.mjs';
 
 // The package's own bin entry; its exports map does not expose it to resolve().
@@ -222,51 +223,11 @@ describe('the CI spec split', () => {
 });
 
 // The download caches (#669, maintainer decision 7762570939): any run may restore one, only a push to main may write one.
-const CacheStep = z.looseObject({
-  id: z.string().optional(), name: z.string().optional(), if: z.string().optional(), uses: z.string().optional(), run: z.string().optional(),
-  with: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
-});
-const workflowSteps = (text: string) => Object.entries(z.object({ jobs: z.record(z.string(), z.looseObject({ steps: z.array(CacheStep).optional() })) })
-  .parse(load(text)).jobs).flatMap(([name, entry]) => (entry.steps ?? []).map((each) => ({ job: name, step: each })));
 // Every workflow in the repository, not only ci.yml and the ones it calls (#752 N4): a scheduled or manual workflow that
 // saves a cache is held to the same rule.
 const WORKFLOWS: Record<string, () => string> = Object.fromEntries(readdirSync('.github/workflows').filter((name) => /\.ya?ml$/.test(name))
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- a file the repository's own workflow directory lists
   .map((name) => [`./.github/workflows/${name}`, () => readFileSync(`.github/workflows/${name}`, 'utf8')]));
-
-/**
- * Every action a workflow step may run (#759), by `uses` without its ref, and what it caches:
- * - `none`: no cache of its own.
- * - `rule`: actions/cache itself, held to the tests in this block.
- * - `built-in`: a cache inside the action, on by default. jdx/mise-action (v5.6.1, ea69a564) restores and saves its tool
- *   cache in every ref, pull requests included (`cache` and `cache_save` default to "true"). Whether it should save only on
- *   main, like the Playwright caches below, is a maintainer decision this spec does not make; it only keeps the setting
- *   from changing unseen. github/codeql-action/init (v4.39.7, 536ab0cf) saves its TRAP cache only when analysing the
- *   default branch, and its dependency cache is off in an advanced workflow unless `dependency-caching` is set.
- * A local composite action (`uses: ./...` on a step) is not listed, so it fails: this spec cannot read what it caches.
- */
-const STEP_ACTIONS: Readonly<Record<string, 'none' | 'rule' | 'built-in'>> = {
-  'actions/checkout': 'none', 'actions/upload-artifact': 'none', 'actions/download-artifact': 'none',
-  'actions/upload-pages-artifact': 'none', 'actions/deploy-pages': 'none', 'actions/dependency-review-action': 'none',
-  'github/codeql-action/analyze': 'none',
-  'actions/cache': 'rule', 'actions/cache/restore': 'rule', 'actions/cache/save': 'rule',
-  'jdx/mise-action': 'built-in', 'github/codeql-action/init': 'built-in',
-};
-
-/**
- * The steps that run an action this spec has not classified, and the steps that set a cache input on an action with a
- * built-in cache (#759). Each is `<file>: <step name> (<uses>)` or `<file>: <step name> sets <input>`.
- */
-function unreadCaches(workflows: Record<string, string>): string[] {
-  return Object.entries(workflows).flatMap(([file, text]) => workflowSteps(text).flatMap(({ step: each }) => {
-    if (each.uses === undefined) return [];
-    const action = each.uses.replace(/@.*$/, '').toLowerCase();
-    const kind = Object.hasOwn(STEP_ACTIONS, action) ? STEP_ACTIONS[action] : undefined;
-    if (kind === undefined) return [`${file}: ${each.name ?? ''} (${each.uses})`];
-    if (kind !== 'built-in') return [];
-    return Object.keys(each.with ?? {}).filter((key) => /cach/i.test(key)).map((key) => `${file}: ${each.name ?? ''} sets ${key}`);
-  }));
-}
 
 /**
  * A step `if` written as `a == 'x' && b != 'y'`, evaluated on the given contexts. Anything else (`||`, `!`, a function,
@@ -347,16 +308,30 @@ describe('the download caches', () => {
   it('runs only actions whose caches it has read: no new setup-* cache, local composite action or cache input (#759)', () => {
     const texts = Object.fromEntries(Object.entries(WORKFLOWS).map(([file, read]) => [file, read()]));
     expect(unreadCaches(texts)).toEqual([]);
+    expect(cacheVariables(texts)).toEqual([]);
     expect(Object.values(texts).join('\n')).toContain('jdx/mise-action@');
     // The #758 reviews' cases, each in a workflow of its own (the mutation check).
     const step = (body: string) => ({ './x.yml': `jobs:\n  a:\n    steps:\n      - name: s\n${body}` });
+    const mise = `jdx/mise-action@${STEP_ACTIONS['jdx/mise-action']?.sha ?? ''}`;
+    const init = `github/codeql-action/init@${STEP_ACTIONS['github/codeql-action/init']?.sha ?? ''}`;
     expect(unreadCaches(step("        uses: actions/setup-node@v6\n        with:\n          cache: pnpm\n"))).toEqual(['./x.yml: s (actions/setup-node@v6)']);
     expect(unreadCaches(step('        uses: ./.github/actions/setup\n'))).toEqual(['./x.yml: s (./.github/actions/setup)']);
     expect(unreadCaches(step('        uses: docker://alpine:3\n'))).toEqual(['./x.yml: s (docker://alpine:3)']);
-    expect(unreadCaches(step('        uses: jdx/mise-action@v5\n        with:\n          cache_tasks: true\n'))).toEqual(['./x.yml: s sets cache_tasks']);
-    expect(unreadCaches(step('        uses: github/codeql-action/init@v4\n        with:\n          dependency-caching: true\n')))
-      .toEqual(['./x.yml: s sets dependency-caching']);
-    expect(unreadCaches(step('        uses: JDX/Mise-Action@v5\n        with:\n          install: true\n'))).toEqual([]);
+    expect(unreadCaches(step(`        uses: ${mise}\n        with:\n          cache_tasks: true\n`))).toEqual(['./x.yml: s sets cache_tasks']);
+    expect(unreadCaches(step(`        uses: ${init}\n        with:\n          dependency-caching: true\n`))).toEqual(['./x.yml: s sets dependency-caching']);
+    expect(unreadCaches(step(`        uses: ${mise.toUpperCase().replace(/@.*$/, '')}@${mise.replace(/^.*@/, '')}\n        with:\n          install: true\n`))).toEqual([]);
+    // A bump, or a tag in place of the commit, is not the commit that was read (#835 N2).
+    expect(unreadCaches(step('        uses: jdx/mise-action@v5\n'))).toEqual([`./x.yml: s (jdx/mise-action@v5) is not at ${mise.replace(/^.*@/, '')}`]);
+    expect(unreadCaches(step(`        uses: actions/checkout@${'0'.repeat(40)}\n`))).toHaveLength(1);
+    // A cache turned on through the environment, at any level or from a run step (#835 N1).
+    const workflow = (body: string) => ({ './x.yml': body });
+    expect(cacheVariables(workflow(`env:\n  CODEQL_ACTION_DEPENDENCY_CACHING: 'true'\njobs:\n  a:\n    steps:\n      - uses: ${init}\n`)))
+      .toEqual(['./x.yml: .env CODEQL_ACTION_DEPENDENCY_CACHING']);
+    expect(cacheVariables(workflow(`jobs:\n  a:\n    env:\n      MISE_CACHE_DIR: /tmp/m\n    steps:\n      - uses: ${mise}\n        env:\n        `
+      + '  INPUT_CACHE_SAVE: false\n'))).toEqual(['./x.yml: .jobs.a.env MISE_CACHE_DIR', './x.yml: .jobs.a.steps[0].env INPUT_CACHE_SAVE']);
+    expect(cacheVariables(step('        run: echo "codeql_action_dependency_caching=true" >> "$GITHUB_ENV"\n')))
+      .toEqual(['./x.yml: .jobs.a.steps[0].run codeql_action_dependency_caching']);
+    expect(cacheVariables(step('        env:\n          ANDROID_GRADLE_CACHE: x\n        run: echo "$ANDROID_GRADLE_CACHE"\n'))).toEqual([]);
   });
 
   it('reads every workflow, and allows the combined action only for the Playwright browser download it already held', () => {
