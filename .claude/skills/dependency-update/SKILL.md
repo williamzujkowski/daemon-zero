@@ -65,6 +65,9 @@ pnpm install --frozen-lockfile       # must pass on the committed lockfile
   with its advisory ids and reason in the comment beside it.
 - GitHub Actions are pinned by full commit SHA with the tag in a comment; check the SHA
   against the tag with `git ls-remote https://github.com/<owner>/<action>`.
+- A new action, or a bump that adds or turns on a cache in one, is read first: `STEP_ACTIONS` in
+  `tests/ci-spec-split.spec.ts` lists what each step action caches (TESTING.md, "Gradle download
+  cache"; #759), and an unlisted action fails it.
 
 ## 3. Review the lockfile diff
 
