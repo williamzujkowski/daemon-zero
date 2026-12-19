@@ -2265,7 +2265,12 @@ anyway.
   Dropping the push test, adding `|| github.event_name == 'pull_request'`, using the
   combined action or loosening the ref test each fail it. The combined `actions/cache` saves in
   whatever ref ran it, so the spec allows it only for the two Playwright browser steps in `ci.yml`
-  that predate the rule (above); a new combined cache step in any workflow fails it.
+  that predate the rule (above); a new combined cache step in any workflow fails it. Every action a step runs must also be one
+  the spec lists with what it caches, read from its `action.yml` at the pinned SHA (#759): a `setup-*` action's built-in
+  cache or a local composite action would save outside this rule, so a new action, a step `uses: ./...` or a cache input on
+  an action with a built-in cache fails it. Two have one: `jdx/mise-action` restores and saves its tool cache in every ref,
+  pull requests included (its defaults; whether it should save only on `main` is a maintainer decision, recorded on #759),
+  and `github/codeql-action/init` saves its TRAP cache only on the default branch.
 - **Recovery from a bad cache (#752 N2):** a cache entry that breaks the build (a partial
   extraction, or a bad artifact in `modules-2`) keeps failing pull request runs until the ISO week
   ends: the restore key falls back to the newest entry of the week, and `main` saves nothing while it
