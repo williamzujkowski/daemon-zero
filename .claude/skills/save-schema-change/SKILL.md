@@ -31,9 +31,32 @@ Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to ex
   earlier wait of 7 days after #746 (`cfc2a8c`, first served 2026-12-16T04:46Z, deployment
   8589945110, lapsing 2026-12-23T04:46Z). #783 (`c704e22`) was first served at
   2026-12-17T08:20:52Z (deployment 8626054792), so the wait lapses no earlier than
-  2026-12-24T08:20:52Z, as RELEASE.md, "Saves from a newer build (#736)", records. Before it
-  lands, check that no later deploy rolled either release back (`make pages-deployment`).
+  2026-12-24T08:20:52Z, as RELEASE.md, "Saves from a newer build (#736)", records.
   The wait narrows, but does not close, the case of an older tab still running.
+- **Before it lands, check that no deploy in the wait rolled either release back.**
+  `make pages-deployment` shows only the commit served now, so also list every `github-pages`
+  deployment created since #783 merged and check each deployed commit: `c704e22` is an
+  ancestor, and the code a revert would remove is still there
+  (RELEASE.md, "Saves from a newer build (#736)", says why this start covers the wait and
+  what the markers are):
+
+  ```bash
+  repo=repos/williamzujkowski/daemon-zero
+  gh api --paginate "$repo/deployments?environment=github-pages&per_page=100" \
+    --jq '.[] | select(.created_at >= "2026-12-17T08:08:08Z") | "\(.id) \(.sha)"' |
+  while read -r id sha; do
+    status=$(gh api "$repo/compare/c704e22...$sha" --jq '.status')
+    kept=yes
+    for guard in 'src/app/saveSlot.ts:throw new SaveYieldedError' 'src/app/storage.ts:instanceof SaveVersionError'; do
+      gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/${guard%%:*}?ref=$sha" | grep -qF "${guard#*:}" ||
+        kept="no (${guard%%:*})"
+    done
+    printf '%s %s %s %s\n' "$id" "${sha:0:7}" "$status" "$kept"
+  done
+  ```
+
+  Every line must end in `ahead yes` or `identical yes`. Anything else stops the bump: report
+  it to the maintainer, who decides whether the wait starts again.
 - **A version that reached Pages and was reverted is burned.** A re-land takes the next
   number, with a migration. Read `git log -p -- src/engine/state.ts` and the issue history
   for burned or reserved numbers before picking yours.

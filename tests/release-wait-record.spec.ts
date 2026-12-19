@@ -1,0 +1,208 @@
+/**
+ * The record of when #688's deferred `SCHEMA_VERSION` bump may land (#786): docs/RELEASE.md and the save-schema-change
+ * skill each state once when the #745 release (#783, `c704e22`) first reached Pages, from which deployment, and the
+ * earliest time the bump may land (exactly 7 days later), and give the same rollback check to run first. Reads files only.
+ */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const RELEASE_DOC = 'docs/RELEASE.md';
+const SKILL = '.claude/skills/save-schema-change/SKILL.md';
+const WAIT_MS = 7 * 24 * 60 * 60 * 1000;
+const ISO = String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z`;
+const RECORD = new RegExp(String.raw`served(?: it)? at (${ISO}) \(deployment (\d+)\), so the wait lapses no earlier than (${ISO})`, 'g');
+// The record must sit in the sentence or two that name the release, so it cannot be read as another release's.
+const RELEASE_NAME_WINDOW = 160;
+const RELEASE_COMMIT = '`c704e22`';
+const ROLLBACK_COMPARE = 'compare/c704e22...';
+// The replaced wait after #746, kept as history in both sections; each may be stated once, and no other date at all.
+const HISTORY_746 = ['2026-12-16T04:46Z', '2026-12-23T04:46Z'];
+// A date with an optional time to the minute or second, or a day and month in words; two patterns keep each one simple.
+const DATES = [
+  /\b\d{4}-\d{2}-\d{2}(?:T\d\d:\d\d:\d\dZ|T\d\d:\d\dZ)?/g,
+  /\b\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December)\b/g,
+];
+/**
+ * Code each deployed commit must still hold, so a revert on `main` (RELEASE.md's rollback method) is caught although
+ * the deployed commit stays a descendant of `c704e22`: #783's refusal to write over a foreign save, and #746's hold of a
+ * newer save. The spec also checks that today's files still contain each marker.
+ */
+const GUARDS: readonly (readonly [path: string, marker: string])[] = [
+  ['src/app/saveSlot.ts', 'throw new SaveYieldedError'],
+  ['src/app/storage.ts', 'instanceof SaveVersionError'],
+];
+// The parts that give the check its meaning: every page, only Pages deployments, ancestry, and each guard at that commit.
+const COMMAND_PARTS = [
+  `gh api --paginate "$repo/deployments?environment=github-pages&per_page=100"`,
+  `gh api "$repo/${ROLLBACK_COMPARE}$sha" --jq '.status'`,
+  ...GUARDS.map(([path, marker]) => `'${path}:${marker}'`),
+  `gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/\${guard%%:*}?ref=$sha" | grep -qF "\${guard#*:}"`,
+  `printf '%s %s %s %s\\n' "$id" "\${sha:0:7}" "$status" "$kept"`,
+];
+const PASS_RULE = 'Every line must end in `ahead yes` or `identical yes`';
+
+interface WaitRecord { served: string; deployment: string; earliest: string }
+interface RollbackCheck { command: string; since: string }
+
+/** The text a reader sees: HTML comments (closed or running to the end) are not rendered, so they cannot hold the record. */
+const visible = (text: string): string => text.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+
+/**
+ * Whitespace-collapsed visible text from a heading line that starts with `heading` up to the next heading of that level or
+ * higher. A `#` line inside a fenced block is code, not a heading, so it does not end the section.
+ */
+function section(text: string, heading: string, file: string): string {
+  const lines = visible(text).replace(/\r\n?/g, '\n').split('\n');
+  const start = lines.findIndex((line) => line.startsWith(heading));
+  if (start < 0) throw new Error(`${file}: no heading starting "${heading}"`);
+  const level = /^#+/.exec(heading)?.[0].length ?? 0;
+  const rest = lines.slice(start + 1);
+  let fenced = false;
+  const end = rest.findIndex((line) => {
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    const marks = /^(#+) /.exec(line)?.[1];
+    return !fenced && marks !== undefined && marks.length <= level;
+  });
+  return [lines[start], ...(end < 0 ? rest : rest.slice(0, end))].join(' ').replace(/\s+/g, ' ');
+}
+
+/** The one wait record in `text`, or a description, naming `file`, of why there is not exactly one well-formed record. */
+function waitRecord(text: string, file: string): WaitRecord | string {
+  const matches = [...text.matchAll(RECORD)];
+  if (matches.length !== 1) return `${file}: expected one wait record, found ${String(matches.length)}`;
+  const [match] = matches;
+  const [, served = '', deployment = '', earliest = ''] = match ?? [];
+  for (const stamp of [served, earliest]) {
+    const parsed = new Date(stamp);
+    if (Number.isNaN(parsed.getTime()) || parsed.toISOString() !== stamp.replace('Z', '.000Z')) return `${file}: ${stamp} is not a real UTC time`;
+  }
+  const before = text.slice(Math.max(0, (match?.index ?? 0) - RELEASE_NAME_WINDOW), match?.index ?? 0);
+  if (!before.includes(RELEASE_COMMIT)) return `${file}: the record does not follow ${RELEASE_COMMIT} closely enough to name it`;
+  return { served, deployment, earliest };
+}
+
+const lapsesAfterSevenDays = (record: WaitRecord): boolean => Date.parse(record.earliest) - Date.parse(record.served) === WAIT_MS;
+
+/** The fenced rollback check (the one that compares deployments with the release commit), or why there is not exactly one. */
+function rollbackCheck(text: string, file: string): RollbackCheck | string {
+  const blocks = [...text.matchAll(/```bash (.*?) ```/g)].map((found) => found[1] ?? '').filter((block) => block.includes(ROLLBACK_COMPARE));
+  if (blocks.length !== 1) return `${file}: expected one rollback check comparing with ${ROLLBACK_COMPARE}, found ${String(blocks.length)}`;
+  const command = blocks[0] ?? '';
+  const missing = COMMAND_PARTS.filter((part) => !command.includes(part));
+  if (missing.length > 0) return `${file}: the rollback check lacks ${missing.join(' | ')}`;
+  const since = new RegExp(String.raw`select\(\.created_at >= "(${ISO})"\)`).exec(command)?.[1];
+  return since === undefined ? `${file}: the rollback check does not select deployments by a start time` : { command, since };
+}
+
+/** Dates in `text` other than the record's, the rollback start and the #746 history (each of those stated once). */
+function strayDates(text: string, known: readonly string[], file: string): string[] {
+  const found = DATES.flatMap((pattern) => text.match(pattern) ?? []);
+  const stray = found.filter((date) => !known.includes(date) && !HISTORY_746.includes(date));
+  const repeated = HISTORY_746.filter((date) => found.filter((each) => each === date).length > 1);
+  return [...stray, ...repeated.map((date) => `${date} (stated twice)`)].map((problem) => `${file}: ${problem}`);
+}
+
+function must<T>(value: T | string): T {
+  if (typeof value === 'string') throw new Error(value);
+  return value;
+}
+
+const sections = [
+  [RELEASE_DOC, section(readFileSync(RELEASE_DOC, 'utf8'), '### Saves from a newer build (#736)', RELEASE_DOC)],
+  [SKILL, section(readFileSync(SKILL, 'utf8'), '## 1. Check the release rules', SKILL)],
+] as const;
+const [[, releaseSection], [, skillSection]] = sections;
+
+describe('#688 wait record (#786)', () => {
+  it.each(sections)('%s states the record once, after the release commit', (file, text) => {
+    expect(waitRecord(text, file)).toBeTypeOf('object');
+  });
+
+  it('both state the same first-served time, deployment id and earliest bump time', () => {
+    expect(must(waitRecord(skillSection, SKILL))).toEqual(must(waitRecord(releaseSection, RELEASE_DOC)));
+  });
+
+  it.each(sections)('%s: the earliest bump time is exactly 7 days after the first-served time', (file, text) => {
+    const record = must(waitRecord(text, file));
+    expect(lapsesAfterSevenDays(record), `${file}: ${record.served} + 7 days = ${record.earliest}`).toBe(true);
+  });
+
+  it('both give the same full rollback check, starting no later than the first-served time', () => {
+    const [inRelease, inSkill] = [must(rollbackCheck(releaseSection, RELEASE_DOC)), must(rollbackCheck(skillSection, SKILL))];
+    expect(inSkill.command).toBe(inRelease.command);
+    const { served } = must(waitRecord(releaseSection, RELEASE_DOC));
+    expect(Date.parse(inRelease.since), `${inRelease.since} <= ${served}`).toBeLessThanOrEqual(Date.parse(served));
+  });
+
+  it.each(sections)('%s states the pass condition, and that anything else stops the bump', (file, text) => {
+    expect(text, file).toContain(PASS_RULE);
+    expect(text, file).toMatch(/Anything else stops the bump/);
+  });
+
+  it.each(sections)('%s states no other date in the section', (file, text) => {
+    const { served, earliest } = must(waitRecord(text, file));
+    expect(strayDates(text, [served, earliest, must(rollbackCheck(text, file)).since], file)).toEqual([]);
+  });
+
+  it.each(GUARDS)('today\'s %s still holds the marker the rollback check looks for', (path, marker) => {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- a fixed path from GUARDS above
+    expect(readFileSync(path, 'utf8'), `${path} no longer contains "${marker}"; update the check in both files`).toContain(marker);
+  });
+});
+
+describe('the wait-record reader catches the mistakes it guards against', () => {
+  const stated = (served: string, earliest: string, id = '8626054792'): string =>
+    `#783 (${RELEASE_COMMIT}) was first served at ${served} (deployment ${id}), so the wait lapses no earlier than ${earliest}.`;
+  const command = (since: string, parts = COMMAND_PARTS): string =>
+    `\`\`\`bash ${parts.join(' ')} --jq 'select(.created_at >= "${since}")' gh api ${ROLLBACK_COMPARE}$sha \`\`\``;
+
+  it('reads a well-formed record', () => {
+    expect(waitRecord(stated('2026-12-17T08:20:52Z', '2026-12-24T08:20:52Z'), 'f'))
+      .toEqual({ served: '2026-12-17T08:20:52Z', deployment: '8626054792', earliest: '2026-12-24T08:20:52Z' });
+  });
+
+  it.each([
+    ['a missing record', 'The wait lapses a week after the release.', /^f: .*found 0/],
+    ['a second record', stated('2026-12-17T08:20:52Z', '2026-12-24T08:20:52Z') + ' ' + stated('2026-12-17T08:20:52Z', '2026-12-25T08:20:52Z'), /^f: .*found 2/],
+    ['an impossible day', stated('2026-12-17T08:20:52Z', '2026-12-32T08:20:52Z'), /^f: .*not a real UTC time/],
+    ['a day that rolls over to the next month', stated('2026-02-30T08:20:52Z', '2026-03-09T08:20:52Z'), /^f: .*not a real UTC time/],
+    ['a record 300 characters after the release commit', `${RELEASE_COMMIT} ${'x'.repeat(300)} served at 2026-12-17T08:20:52Z (deployment 1), so the wait lapses no earlier than 2026-12-24T08:20:52Z`, /^f: .*does not follow/],
+  ])('refuses %s', (_label, text, problem) => {
+    expect(waitRecord(text, 'f')).toMatch(problem);
+  });
+
+  it('does not read a record a reader cannot see', () => {
+    const hidden = `## S\n<!-- ${stated('2026-12-17T08:20:52Z', '2026-12-24T08:20:52Z')} -->\nIt lapses from 2026-12-23.`;
+    expect(waitRecord(section(hidden, '## S', 'f'), 'f')).toMatch(/found 0/);
+    expect(waitRecord(section(`## S\n<!-- ${stated('2026-12-17T08:20:52Z', '2026-12-24T08:20:52Z')}`, '## S', 'f'), 'f')).toMatch(/found 0/);
+  });
+
+  it('tells 7 days from 6 days, and from 7 days and a second', () => {
+    const read = (earliest: string): boolean => lapsesAfterSevenDays(must(waitRecord(stated('2026-12-17T08:20:52Z', earliest), 'f')));
+    expect([read('2026-12-24T08:20:52Z'), read('2026-12-23T08:20:52Z'), read('2026-12-24T08:20:53Z')]).toEqual([true, false, false]);
+  });
+
+  it('keeps a section to its own heading level, and reads past a # line in a fenced block', () => {
+    const text = '## A\none\n### B\ntwo\n  ```bash\n# comment\n  ```\n## C\nthree';
+    expect([section(text, '## A', 'f'), section(text, '### B', 'f')]).toEqual(['## A one ### B two ```bash # comment ```', '### B two ```bash # comment ```']);
+    expect(() => section(text, '## D', 'f')).toThrow(/^f: no heading/);
+  });
+
+  it('reads the rollback check and its start, and refuses a missing, doubled, partial or unbounded one', () => {
+    expect(rollbackCheck(`text ${command('2026-12-17T08:08:08Z')} text`, 'f')).toMatchObject({ since: '2026-12-17T08:08:08Z' });
+    expect(rollbackCheck('```bash make pages-deployment ```', 'f')).toMatch(/^f: .*found 0/);
+    expect(rollbackCheck(`${command('2026-12-17T08:08:08Z')} ${command('2026-12-18T08:08:08Z')}`, 'f')).toMatch(/found 2/);
+    for (const part of COMMAND_PARTS) {
+      expect(rollbackCheck(command('2026-12-17T08:08:08Z', COMMAND_PARTS.filter((each) => each !== part)), 'f')).toContain(part);
+    }
+    expect(rollbackCheck(`\`\`\`bash ${COMMAND_PARTS.join(' ')} ${ROLLBACK_COMPARE} \`\`\``, 'f')).toMatch(/start time/);
+  });
+
+  it('refuses a date other than the known ones, and a #746 date stated twice', () => {
+    const known = ['2026-12-17T08:20:52Z'];
+    expect(strayDates('served 2026-12-17T08:20:52Z; #746 2026-12-16T04:46Z, 2026-12-23T04:46Z', known, 'f')).toEqual([]);
+    expect(strayDates('it may land from 2026-12-23 or on 24 December', known, 'f')).toEqual(['f: 2026-12-23', 'f: 24 December']);
+    expect(strayDates('#746 2026-12-23T04:46Z. In practice #688 may land from 2026-12-23T04:46Z.', known, 'f'))
+      .toEqual(['f: 2026-12-23T04:46Z (stated twice)']);
+  });
+});
