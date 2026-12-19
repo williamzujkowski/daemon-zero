@@ -68,7 +68,10 @@ async function probe(env: UpdateEnvironment, scope: string): Promise<Set<string>
     const body = await response.text();
     if (!body.includes(BOOTSTRAP_MARKER)) return null;
     // Only real script and link tags count: a hashed path in a comment or an inline script is not a file the shell loads (#757).
-    const files = hashedFiles(shellReferences(body), scope);
+    const references = shellReferences(body);
+    // A <base> would resolve the running document's references elsewhere than the scope, so nothing can be compared (#827).
+    if (references === null) return null;
+    const files = hashedFiles(references, scope);
     return files.size > 0 ? files : null;
   } catch {
     return null;
