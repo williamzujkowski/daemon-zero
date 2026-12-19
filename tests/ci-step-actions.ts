@@ -67,19 +67,30 @@ export function evaluate(condition: string | undefined, contexts: Record<string,
 }
 
 /** The runs a cache save must not happen in: every other event on main, and a push to any other ref. The last of each is
- * a name no workflow uses, so a condition that only lists the events it refuses cannot pass. */
+ * a name no workflow uses. A condition can still name these, so `onlyOnPushToMain` also tries an event and a ref that the
+ * condition cannot name (#838 N1). */
 export const NOT_MAIN_EVENTS = ['pull_request', 'pull_request_target', 'workflow_dispatch', 'merge_group', 'schedule', 'workflow_run', 'workflow_call', 'x-unlisted-event'] as const;
 export const NOT_MAIN_REFS = ['refs/heads/feature', 'refs/pull/1/merge', 'refs/tags/v1', 'refs/heads/x-unlisted'] as const;
 
-/** Whether a condition holds for a push to main and for no other run in NOT_MAIN_EVENTS or NOT_MAIN_REFS (`extra` adds
- * contexts that hold on that push, such as a restore's cache-hit). Throws where `evaluate` does. */
+/**
+ * Whether a condition holds for a push to main and for no other run: none in NOT_MAIN_EVENTS or NOT_MAIN_REFS, and none
+ * with an event or ref longer than the condition, which it therefore cannot name (#838 N1). A list of the events or refs
+ * it refuses never passes, so only a condition that requires the push event and the main ref does. `extra` adds contexts
+ * that hold on that push, such as a restore's cache-hit. Throws where `evaluate` does.
+ */
 export function onlyOnPushToMain(condition: string | undefined, extra: Record<string, string> = {}): boolean {
   const pushed = { 'github.event_name': 'push', 'github.ref': 'refs/heads/main', ...extra };
-  return evaluate(condition, pushed) && NOT_MAIN_EVENTS.every((event) => !evaluate(condition, { ...pushed, 'github.event_name': event }))
-    && NOT_MAIN_REFS.every((ref) => !evaluate(condition, { ...pushed, 'github.ref': ref }));
+  const unnamed = `x-${'z'.repeat(condition?.length ?? 0)}`;
+  return evaluate(condition, pushed) && [...NOT_MAIN_EVENTS, unnamed].every((event) => !evaluate(condition, { ...pushed, 'github.event_name': event }))
+    && [...NOT_MAIN_REFS, `refs/heads/${unnamed}`].every((ref) => !evaluate(condition, { ...pushed, 'github.ref': ref }));
 }
 
-/** A `saveOnlyOnMain` input as a step sets it (#833): one `${{ ... }}` expression that `onlyOnPushToMain` accepts. */
+/**
+ * A `saveOnlyOnMain` input as a step sets it (#833): one `${{ ... }}` expression that `onlyOnPushToMain` accepts. No brace
+ * may appear inside it. For a split `${{ a }} && ${{ b }}` that only repeats what the evaluator's term grammar refuses
+ * (#838 N2), but it also refuses a literal holding `}}`, which the evaluator would read and which this spec has not
+ * checked against how Actions ends an expression.
+ */
 function mainOnlyInput(label: string, input: string, value: string | number | boolean | undefined): string[] {
   if (value === undefined) return [`${label} does not set ${input}`];
   const inner = typeof value === 'string' ? /^\$\{\{\s*([^{}]+?)\s*\}\}$/.exec(value)?.[1] : undefined;
@@ -113,8 +124,9 @@ export function unreadCaches(workflows: Record<string, string>): string[] {
 }
 
 // Variables that turn on or set up a built-in cache: CodeQL's dependency cache (CODEQL_ACTION_DEPENDENCY_CACHING), mise's
-// own cache settings, and an action input given as its INPUT_* variable rather than under `with:`.
-const CACHE_VARIABLE = /\b(?:CODEQL_ACTION_\w*CACH\w*|MISE_\w*CACHE\w*|INPUT_\w*CACH\w*)\b/gi;
+// own cache settings, and an action input given as its INPUT_* variable rather than under `with:`, a hyphenated input such
+// as `dependency-caching` included (#836 N1b). The name is matched whole: `PROMISE_CACHE` is not `MISE_CACHE` (#836 N1d).
+const CACHE_VARIABLE = /\b(?:CODEQL_ACTION_\w*CACH\w*|MISE_\w*CACHE\w*|INPUT_[\w-]*CACH[\w-]*)\b/gi;
 
 /**
  * Where a workflow sets a cache variable (#835 N1): a key of any `env:` block (workflow, job or step) and any `run` that
