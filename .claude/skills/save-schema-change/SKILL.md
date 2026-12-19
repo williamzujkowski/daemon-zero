@@ -57,13 +57,13 @@ Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to ex
 
   Every line must end in `ahead yes` or `identical yes`. Anything else stops the bump: report
   it to the maintainer, who decides whether the wait starts again.
-- **Then list every commit on `main` since `c704e22` that touched a guard file (#842).** The
+- **Then list every commit on `main` since `c704e22` that touched a save file (#842, #844).** The
   markers catch a revert, not every edit that weakens the guards. RELEASE.md says why this
   selects by ancestry and not by date:
 
   ```bash
   repo=repos/williamzujkowski/daemon-zero
-  for path in src/app/saveSlot.ts src/app/storage.ts; do
+  for path in src/app/saveSlot.ts src/app/storage.ts src/app/platform.ts; do
     gh api --paginate "$repo/commits?sha=main&path=$path&per_page=100" \
       --jq '.[] | "\(.sha) \(.commit.message | split("\n")[0])"' |
     while read -r sha subject; do
@@ -73,6 +73,8 @@ Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to ex
   done
   ```
 
+  It covers only `src/app/saveSlot.ts`, `src/app/storage.ts` and `src/app/platform.ts`.
+  An edit to any other file falls outside this check (RELEASE.md names examples).
   Whoever lands #688 lists each line in the #688 PR. A commit not already reviewed as
   preserving the guards goes to the maintainer, who decides whether the bump waits.
 - **A version that reached Pages and was reverted is burned.** A re-land takes the next

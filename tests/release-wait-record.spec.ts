@@ -2,7 +2,7 @@
  * The record of when #688's deferred `SCHEMA_VERSION` bump may land (#786): docs/RELEASE.md and the save-schema-change
  * skill each state once when the #745 release (#783, `c704e22`) first reached Pages, from which deployment, and the
  * earliest time the bump may land (exactly 7 days later), and give the same rollback check and the same listing of
- * commits that touched the guard files (#842) to run first. Reads files only.
+ * commits that touched the save files (#842, #844) to run first. Reads files only.
  * The stray-date rule fails on any new dated note in those sections; retire or revise this spec when #688 lands.
  */
 import { readFileSync } from 'node:fs';
@@ -50,16 +50,22 @@ const COMMAND_PARTS = [
 // The pass rule with its closing full stop, then at once the sentence that stops the bump, so no ending can be added.
 const PASS_RULE = 'Every line must end in `ahead yes` or `identical yes`. Anything else stops the bump';
 /**
- * The listing of commits on `main` that touched a guard file since `c704e22` (#842): each file's whole history on
+ * The listing of commits on `main` that touched a save file since `c704e22` (#842, #844): each file's whole history on
  * every page, bounded by ancestry rather than by date, dropping only commits `c704e22` holds, so an error is printed.
  */
 const LISTING_ID = 'commits?sha=main&path=';
+// The save files it covers: the two guard files and the native storage adapter the #786 assumptions rest on (#844).
+const LISTED_FILES = [...GUARDS.map(([path]) => path), 'src/app/platform.ts'];
+const LISTING_PROJECTION = String.raw`--jq '.[] | "\(.sha) \(.commit.message | split("\n")[0])"' | while read -r sha subject; do`;
 const LISTING_PARTS = [
-  `for path in ${GUARDS.map(([path]) => path).join(' ')}; do`,
+  `for path in ${LISTED_FILES.join(' ')}; do`,
   `gh api --paginate "$repo/${LISTING_ID}$path&per_page=100"`,
-  `while read -r sha subject; do status=$(gh api "$repo/${ROLLBACK_COMPARE}$sha" --jq '.status')` +
+  // From the projection through the loop as one part, so nothing can narrow the list in between (#844).
+  `${LISTING_PROJECTION} status=$(gh api "$repo/${ROLLBACK_COMPARE}$sha" --jq '.status')` +
     ` case $status in behind | identical) ;; *) printf '%s %s %s %s\\n' "$path" "\${sha:0:7}" "$status" "$subject" ;; esac done`,
 ];
+const quoted = (paths: readonly string[]): string => paths.map((path) => `\`${path}\``).join(', ').replace(/, (?=[^,]*$)/, ' and ');
+const LISTING_SCOPE = `It covers only ${quoted(LISTED_FILES)}. An edit to any other file falls outside this check`;
 const LISTING_RULE = 'Whoever lands #688 lists each line in the #688 PR. A commit not already reviewed as preserving the guards goes to the maintainer';
 
 interface WaitRecord { served: string; deployment: string; earliest: string }
@@ -191,6 +197,10 @@ describe('#688 wait record (#786)', () => {
     expect(text, file).toContain(LISTING_RULE);
   });
 
+  it.each(sections)('%s says which save files the listing covers, and that other files fall outside it (#844)', (file, text) => {
+    expect(text, file).toContain(LISTING_SCOPE);
+  });
+
   it.each(sections)('%s states no other date in the section', (file, text) => {
     const { served, earliest } = must(waitRecord(text, file));
     expect(strayDates(text, [served, earliest, must(rollbackCheck(text, file)).since], file)).toEqual([]);
@@ -274,8 +284,23 @@ describe('the wait-record reader catches the mistakes it guards against', () => 
       expect(guardFileListing(listing(LISTING_PARTS.filter((each) => each !== part)), 'f')).toContain(part);
     }
     const narrowed = (from: string, to: string): string => guardFileListing(listing().replace(from, to), 'f');
-    expect([narrowed(' --paginate', ''), narrowed('identical)', 'identical | diverged)'), narrowed(' src/app/storage.ts;', ';')])
+    expect([narrowed(' --paginate', ''), narrowed('identical)', 'identical | diverged)'), narrowed(' src/app/storage.ts', '')])
       .toEqual([expect.stringMatching(/lacks/), expect.stringMatching(/lacks/), expect.stringMatching(/lacks/)]);
+  });
+
+  it('refuses a listing narrowed between its projection and its loop (#844)', () => {
+    const narrowed = (from: string, to: string): string => guardFileListing(listing().replace(from, to), 'f');
+    expect(listing()).toContain(`'.[] | "`);
+    expect([
+      narrowed(`'.[] | "`, `'.[0] | "`),
+      narrowed(`"' | while`, `"' | head -1 | while`),
+      narrowed(`'.[] | "`, `'.[] | select((.parents | length) == 1) | "`),
+      narrowed(' src/app/platform.ts', ''),
+    ]).toEqual(Array.from({ length: 4 }, () => expect.stringMatching(/lacks/)));
+  });
+
+  it('states the scope as a list of the files the listing names', () => {
+    expect(LISTING_SCOPE).toBe('It covers only `src/app/saveSlot.ts`, `src/app/storage.ts` and `src/app/platform.ts`. An edit to any other file falls outside this check');
   });
 
   it('refuses a pass rule with an extra allowed ending, or a sentence between it and the stop', () => {

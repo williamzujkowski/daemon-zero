@@ -142,12 +142,12 @@ raises the cost of a careless rollback, so follow these rules:
   Every line must end in `ahead yes` or `identical yes`. Anything else stops the bump: `behind` or `diverged`, a
   `no (...)` guard, an error, or no line for a deployment you expected. Report it to the maintainer, who decides
   whether the wait starts again.
-- **Then list every commit on `main` since `c704e22` that touched a guard file (#842).** The markers catch a revert,
+- **Then list every commit on `main` since `c704e22` that touched a save file (#842, #844).** The markers catch a revert,
   not every edit that weakens the guards, so the edits themselves are listed:
 
   ```bash
   repo=repos/williamzujkowski/daemon-zero
-  for path in src/app/saveSlot.ts src/app/storage.ts; do
+  for path in src/app/saveSlot.ts src/app/storage.ts src/app/platform.ts; do
     gh api --paginate "$repo/commits?sha=main&path=$path&per_page=100" \
       --jq '.[] | "\(.sha) \(.commit.message | split("\n")[0])"' |
     while read -r sha subject; do
@@ -160,8 +160,12 @@ raises the cost of a careless rollback, so follow these rules:
   It walks each file's history on `main` and drops only the commits `c704e22` already holds (`behind` or
   `identical`), so a failed call prints its error instead of hiding a commit. It selects by ancestry, not with the
   `since` parameter: `since` filters by committer date, which a branch's commits keep when a merge commit brings them
-  in later, and this repository allows merge commits. Whoever lands #688 lists each line in the #688 PR. A commit not
-  already reviewed as preserving the guards goes to the maintainer, who decides whether the bump waits.
+  in later, and this repository allows merge commits. It covers only `src/app/saveSlot.ts`, `src/app/storage.ts` and
+  `src/app/platform.ts`. An edit to any other file falls outside this check: for example `src/app/runtime.ts` or
+  `src/app/session.ts` (what happens after `SaveYieldedError`), or a new module that writes the save key directly.
+  `platform.ts` is listed because its native adapter (`createNativeStorage`) is what the #786 assumptions in
+  ARCHITECTURE.md rest on. Whoever lands #688 lists each line in the #688 PR. A commit not already reviewed as
+  preserving the guards goes to the maintainer, who decides whether the bump waits.
 - **These rules apply to Android releases too.** Android has no `[ UPDATE ]`, and an APK install replaces the
   running app, so the version-code rules in "Native version codes (#753)" below are what stop an older APK
   replacing a newer build.
