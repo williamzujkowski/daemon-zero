@@ -1165,7 +1165,8 @@ ffmpeg and ffprobe are pinned in `mise.toml` (`conda:ffmpeg`, 9.0.2, conda-forge
 `mise.lock` records it and every dependency by URL and SHA-256), so `mise install` puts them on
 `PATH` locally and in CI alike. In CI, `jdx/mise-action` installs and caches them with the rest
 of the toolchain under a key that hashes `mise.toml` and `mise.lock`; a run with an unchanged
-toolchain restores them rather than downloading, and no step installs ffmpeg from apt (a slow
+toolchain restores them rather than downloading (every run restores; only a push to `main` saves,
+#833), and no step installs ffmpeg from apt (a slow
 Ubuntu mirror once took that step to 16 minutes). A step before `make setup` fails the job if
 the `ffmpeg` or `ffprobe` on `PATH` is not the one `mise which` names. An ffmpeg version change
 can move a measured number: when the pin moves, run `CI=1 pnpm exec vitest run
@@ -2273,9 +2274,17 @@ anyway.
   rule, so a new action, a step `uses: ./...` or a cache input on an action with a built-in cache fails it. A step at
   another commit than the listed one fails too (#835), so a bump is read again before the spec moves its commit. So does a
   variable that turns a built-in cache on, set in any `env:` block or named in a `run`
-  (`CODEQL_ACTION_*CACH*`, `MISE_*CACHE*`, `INPUT_*CACH*`; #835). Two actions have one: `jdx/mise-action` restores and saves
-  its tool cache in every ref, pull requests included (its defaults; whether it should save only on `main` is a maintainer
-  decision, open on #833), and `github/codeql-action/init` saves its TRAP cache only on the default branch.
+  (`CODEQL_ACTION_*CACH*`, `MISE_*CACHE*`, `INPUT_*CACH*`; #835). Two actions have one: `jdx/mise-action` would restore
+  and save its tool cache in every ref, pull requests included (its defaults), and `github/codeql-action/init` saves its
+  TRAP cache only on the default branch. By the maintainer's decision on #833 (comment 7868492994) the mise cache follows
+  the download-cache rule: every `jdx/mise-action` step must set `cache_save` to one `${{ ... }}` expression that the
+  same evaluator as an `actions/cache/save` `if` reads as true for a push to `main` and false for every other event
+  (`NOT_MAIN_EVENTS`) and ref (`NOT_MAIN_REFS`, each list ending in a name no workflow uses). The steps use
+  `${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}`; in the two called workflows the event and ref
+  are the caller's. Restores are unchanged (`cache` stays on), so pull requests and scheduled runs restore `main`'s
+  entry. A missing `cache_save`, `true`, `false`, a condition true on any other event or ref, one this reader cannot
+  parse, or any other cache input (`cache_save_post`, `CACHE_SAVE`) fails the spec. With `cache_save` false the action
+  skips its tool, binary and task cache saves (`src/index.ts` at the pinned commit, lines 125, 843 and 1762).
 - **Recovery from a bad cache (#752 N2):** a cache entry that breaks the build (a partial
   extraction, or a bad artifact in `modules-2`) keeps failing pull request runs until the ISO week
   ends: the restore key falls back to the newest entry of the week, and `main` saves nothing while it
