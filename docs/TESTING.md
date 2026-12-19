@@ -1496,7 +1496,8 @@ comes from it, but Playwright's `apt-get update` fails on any source it cannot f
 on both attempts on main f13be41, so Pages was not deployed (#744). Ubuntu's own archives are never dropped: a file that also
 names another host, or holds a URI in any other scheme (`mirror://`, `ftp://`, `mirror+file:`, `cdrom:`, `tor+https://`),
 stays with a warning, as does a file the script cannot read (#756). A URI in double quotes, which apt accepts, counts
-like a bare one (#758 review B1). `apt-get update` still fails on any of them.
+like a bare one (#758 review B1), and so does one in single quotes or glued to an option list's `]`, which apt 2.8.4
+rejects (#759); a URI ends at its closing quote. `apt-get update` still fails on any of them.
 `tests/apt-drop-third-party-ci.spec.ts` runs the script on a scratch tree (including the #754 review's `mirror://`, `ftp://`
 and upper-case reproductions) and reads every workflow. It requires an unconditional drop step (no `if:`, no
 `continue-on-error`) before each step whose `run:` text reaches apt: `apt`, `apt-get`, `aptitude`, `dpkg` or

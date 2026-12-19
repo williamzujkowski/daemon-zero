@@ -22,11 +22,13 @@ HOSTS="${APT_DROP_HOSTS-packages.microsoft.com}"
 as_root() { $SUDO "$@"; }
 
 # The URIs on the lines of a file's text that are not comments: every word of the form scheme:rest, bare or in double
-# quotes, which apt also accepts (`deb "http://archive.ubuntu.com/ubuntu" noble main`; #758 review B1). Option lists
-# ([signed-by=...]) and deb822 field names (`URIs: `) never take that form. The text is already read, so grep's only
-# non-zero status here is 1, for no URI at all.
+# quotes, which apt also accepts (`deb "http://archive.ubuntu.com/ubuntu" noble main`; #758 review B1). A URI in single
+# quotes or glued to an option list's `]` is read too (#759): apt 2.8.4 rejects both lines, but read, such a URI counts
+# like any other, so an Ubuntu one keeps its file. A URI ends at a blank or a quote. Option lists ([signed-by=...]) and deb822 field names (`URIs: `) never
+# take that form. The text is already read, so grep's only non-zero status here is 1, for no URI at all.
 uris_of() {
-  grep -v '^[[:space:]]*#' <<<"$1" | grep -oE '(^|[[:space:]"])[A-Za-z][A-Za-z0-9+.-]*:[^[:space:]"]+' | sed -E 's/^[[:space:]"]+//' || :
+  grep -v '^[[:space:]]*#' <<<"$1" | grep -oE "(^|[]\"'[:space:]])[A-Za-z][A-Za-z0-9+.-]*:[^\"'[:space:]]+" |
+    sed -E "s/^[]\"'[:space:]]+//" || :
 }
 
 # Splits URIs into the hosts of the http(s) ones ("host <name>") and the scheme of every other one ("scheme <name>"),

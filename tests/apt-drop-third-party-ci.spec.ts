@@ -112,6 +112,24 @@ describe('apt-drop-third-party-ci.sh', () => {
     expect(run.stdout).toContain("hosts not in 'packages.microsoft.com' (archive.ubuntu.com)");
   });
 
+  // apt 2.8.4 rejects these lines, so neither is a working source, but an Ubuntu URI in one still keeps its file (#758
+  // review 7769478369, N3). A URI ends at its closing quote, so a quoted Microsoft URI with no path is still dropped.
+  it('reads a URI glued to an option list\'s `]` or in single quotes, and ends a URI at its closing quote', () => {
+    const { parts, away } = tree({
+      'glued-mixed.list': `${MICROSOFT}deb [trusted=yes]http://archive.ubuntu.com/ubuntu noble main\n`,
+      'single-mixed.list': `${MICROSOFT}deb 'http://archive.ubuntu.com/ubuntu' noble main\n`,
+      'single-mixed.sources': `${MICROSOFT_822}URIs: 'http://archive.ubuntu.com/ubuntu'\n`,
+      'glued-microsoft.list': 'deb [arch=amd64]https://packages.microsoft.com/ubuntu/26.04/prod resolute main\n',
+      'double-bare.list': 'deb "https://packages.microsoft.com" resolute main\n',
+      'single-bare.list': "deb 'https://packages.microsoft.com' resolute main\n",
+    });
+    const run = drop(parts, away);
+    expect(run.status, run.stdout + run.stderr).toBe(0);
+    expect(list(away)).toEqual(['double-bare.list', 'glued-microsoft.list', 'single-bare.list']);
+    expect(list(parts)).toEqual(['glued-mixed.list', 'single-mixed.list', 'single-mixed.sources']);
+    expect(run.stdout.split('\n').filter((line) => line.includes("hosts not in 'packages.microsoft.com' (archive.ubuntu.com)"))).toHaveLength(3);
+  });
+
   it('matches the scheme and the host without case', () => {
     const { parts, away } = tree({ 'upper.list': 'deb HTTPS://Packages.Microsoft.COM/ubuntu/26.04/prod resolute main\n' });
     const run = drop(parts, away);
