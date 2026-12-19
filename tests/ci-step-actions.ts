@@ -66,11 +66,11 @@ export function evaluate(condition: string | undefined, contexts: Record<string,
   });
 }
 
-/** The runs a cache save must not happen in: every other event on main, and a push to any other ref. The last of each is
- * a name no workflow uses. A condition can still name these, so `onlyOnPushToMain` also tries an event and a ref that the
- * condition cannot name (#838 N1). */
-export const NOT_MAIN_EVENTS = ['pull_request', 'pull_request_target', 'workflow_dispatch', 'merge_group', 'schedule', 'workflow_run', 'workflow_call', 'x-unlisted-event'] as const;
-export const NOT_MAIN_REFS = ['refs/heads/feature', 'refs/pull/1/merge', 'refs/tags/v1', 'refs/heads/x-unlisted'] as const;
+/** The runs a cache save must not happen in: every other event on main, and a push to any other ref. A condition that
+ * only lists the ones it refuses could name all of these, so `onlyOnPushToMain` adds an event and a ref the condition
+ * cannot name (#838 N1); that replaced a fixed unlisted name at the end of each list, which a condition could name. */
+export const NOT_MAIN_EVENTS = ['pull_request', 'pull_request_target', 'workflow_dispatch', 'merge_group', 'schedule', 'workflow_run', 'workflow_call'] as const;
+export const NOT_MAIN_REFS = ['refs/heads/feature', 'refs/pull/1/merge', 'refs/tags/v1'] as const;
 
 /**
  * Whether a condition holds for a push to main and for no other run: none in NOT_MAIN_EVENTS or NOT_MAIN_REFS, and none

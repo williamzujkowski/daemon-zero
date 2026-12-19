@@ -249,12 +249,12 @@ describe('the download caches', () => {
     expect(onlyOnPushToMain(rule.replace(" && github.ref == 'refs/heads/main'", ''), hit)).toBe(false);
     expect(onlyOnPushToMain("github.event_name != 'pull_request' && github.ref == 'refs/heads/main'")).toBe(false);
     expect(() => onlyOnPushToMain(rule)).toThrow('unknown context');
-    // The ref leg, and lists of refusals that name every listed event or ref, sentinels included (#838 N1): a list cannot
-    // name every event or ref, so each is refused.
+    // The ref leg, and lists of refusals that name every listed event or ref, the old fixed unlisted names included
+    // (#838 N1): a list cannot name every event or ref, so each is refused.
     const not = (name: string, list: readonly string[]) => list.map((each) => `${name} != '${each}'`).join(' && ');
     for (const condition of [`github.event_name == 'push' && ${not('github.ref', ['refs/pull/1/merge'])}`,
-      `github.event_name == 'push' && ${not('github.ref', NOT_MAIN_REFS.slice(0, -1))}`, `github.event_name == 'push' && ${not('github.ref', NOT_MAIN_REFS)}`,
-      `${not('github.event_name', NOT_MAIN_EVENTS)} && github.ref == 'refs/heads/main'`]) expect(onlyOnPushToMain(condition), condition).toBe(false);
+      `github.event_name == 'push' && ${not('github.ref', NOT_MAIN_REFS)}`, `github.event_name == 'push' && ${not('github.ref', [...NOT_MAIN_REFS, 'refs/heads/x-unlisted'])}`,
+      `${not('github.event_name', [...NOT_MAIN_EVENTS, 'x-unlisted-event'])} && github.ref == 'refs/heads/main'`]) expect(onlyOnPushToMain(condition), condition).toBe(false);
   });
 
   it('saves a cache only on a push to main, after the step it serves, under the key and paths it restored', () => {
