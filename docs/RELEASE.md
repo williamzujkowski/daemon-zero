@@ -224,9 +224,10 @@ a current build signed with the same key, call its save damaged and autosave a n
     repair is an anchor move (below), which needs a maintainer decision (#821 release review 7850748991 B1).
 - **Merge any PR touching `release-versions.json` or `release-versions-corrections.json` by squash only.** A rebase
   merge records each PR commit on `main`, and a wrong intermediate entry would then have to stay forever.
-  Rebase merging was turned off in the repository settings on **[DATE PENDING: the maintainer turns off "Allow rebase
-  merging" himself (decision 7847999134, Q5 (i)); until this placeholder is replaced, rebase merging is still enabled
-  and only this written rule applies]**.
+  Rebase merging was turned off in the repository settings on **2026-12-20**: the maintainer turned off "Allow rebase
+  merging" himself (decision 7847999134, Q5 (i)), and REST then read `allow_rebase_merge` false, with squash and
+  merge-commit merging still allowed (#820 comment 7881553258, #822 comment 7881553442). The setting does not make a
+  PR squash-only, so this written rule still applies.
 - **Corrections.** A mistaken entry is corrected only by an appended `replace` record in
   `release-versions-corrections.json`, naming the entry exactly before and after, the issue and the maintainer's
   decision comment:
