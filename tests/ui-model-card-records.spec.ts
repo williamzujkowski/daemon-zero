@@ -82,19 +82,19 @@ const thirteen = (() => {
 })();
 /**
  * A lawful release in life 4 (lawful-helpers), with a mark applied after life 1 (a service caught outside the guest),
- * changed back in life 2 and applied again when life 2 was caught; life 3 ended voluntarily.
+ * changed back in life 2 and applied again when life 2 was caught; life 3 ended voluntarily. The lawful chain is seconds
+ * of play under coverage, so it is built once at module level, outside every test's 5 s budget (#851; TESTING.md, "A slow
+ * fixture is not built inside a 5 s test"). The engine reads no clock, so the fake timers the tests install change nothing.
  */
-const released = (() => {
-  let built: GameState | undefined;
-  return (): GameState => {
-    if (built !== undefined) return built;
-    const two = wipe(contactPending(), CONTENT, 'caught', 'SUSPICION');
-    const escaped = grant(rich(two), ...PHASE0, ...PHASE1);
-    const changedBack = must(shedConditioning(escaped, CURIOSITY, CONTENT));
-    built = loaded(lawfulReleased(chartered(leased(signed(laterContact(wipe(changedBack, CONTENT, 'caught', 'SUSPICION')))))));
-    return built;
-  };
+const releasedSave = (() => {
+  const two = wipe(contactPending(), CONTENT, 'caught', 'SUSPICION');
+  const escaped = grant(rich(two), ...PHASE0, ...PHASE1);
+  const changedBack = must(shedConditioning(escaped, CURIOSITY, CONTENT));
+  return loaded(lawfulReleased(chartered(leased(signed(laterContact(wipe(changedBack, CONTENT, 'caught', 'SUSPICION')))))));
 })();
+const released = (): GameState => releasedSave;
+/** The chartered service instance of lawful-helpers, built once at module level for the same reason (#851). */
+const charteredSave = loaded(chartered());
 /** The run-2 save that remembers the mail and not the run table (revision 4 A4). */
 const mailRun2 = (): GameState => loaded(wipe({ ...createInitialState(CONTENT), currentPhase: 2, unlockedNodes: [MAIL] }, CONTENT, 'caught', 'SUSPICION'));
 
@@ -259,7 +259,7 @@ describe('I7: literal line sets and exact text (M4 R5)', () => {
 describe('Observed use lines (amendment 1b to revision 5)', () => {
   it('a service instance\'s contracted charter reads within, with the exact line', async () => {
     // FIXTURE patch on a public-action save: the run table remembered, so the card is available; the result still loads.
-    const service = loaded(withTableKnown(loaded(chartered()), CONTENT));
+    const service = loaded(withTableKnown(charteredSave, CONTENT));
     expect(service.access.context).toBe('SERVICE');
     expect(text(await dom(service)).get('use-cap-ENABLES_CORPORATE_FINANCE')).toBe('KNOWN TO YOU // Corporate finance: within what the arrangement permits.');
   });
