@@ -138,8 +138,9 @@ grep -qi 'KVM.*is installed and usable' "$ANDROID_EVIDENCE_DIR/kvm.txt"
 # The SDK-matched Expo template pins the generated shell script and wrapper JAR by archive checksum.
 # Gradle's own official 9.4.1 distribution checksum is independently enforced on download.
 phase_started=$(android_clock_ms)
-template_version=58.0.36
-template_sha=de19f677e97fcac7d9b1f9d9459fc5533ad0501882f5276aca10814c50019100
+# Same SDK major as `expo` in package.json (tests/expo-sdk-alignment.spec.ts; #809).
+template_version=59.0.5
+template_sha=9842d3feeb04db4daab744ab1f81446037b544908bd55b28e2c43f484b3a37a2
 export DAEMON_ANDROID_TEMPLATE_ARCHIVE="$scratch/expo-template.tgz"
 export DAEMON_ANDROID_GRADLE_VERSION=9.4.1
 export DAEMON_ANDROID_GRADLE_SHA256=2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb
@@ -305,8 +306,9 @@ if [[ "${ANDROID_WARNING_REMEDIES:-0}" == 1 ]] && (( journey_status != 0 )); the
   adb_state=$(timeout 4s "$adb" -s "$ANDROID_SERIAL" get-state 2>/dev/null) || adb_state=unavailable
   printf 'Warning journey transport after failure: emulator=%s adb=%s\n' "$emulator_state" "$adb_state"
 fi
+# DEBUG:F and libc:F keep a native abort's signal, abort message and backtrace (#809: #793 logged only am_crash).
 timeout 15s "$adb" -s "$ANDROID_SERIAL" logcat -d -b crash -b events -v threadtime \
-  -s AndroidRuntime:E am_crash:I am_anr:I > "$ANDROID_EVIDENCE_DIR/android-errors.log"
+  -s AndroidRuntime:E DEBUG:F libc:F am_crash:I am_anr:I > "$ANDROID_EVIDENCE_DIR/android-errors.log"
 android_timing journey "$phase_started"
 android_faults=none
 if grep -Eq 'Process: com\.daemonzero\.app,|am_(crash|anr).*com\.daemonzero\.app([, :]|$)' "$ANDROID_EVIDENCE_DIR/android-errors.log"; then
