@@ -2110,10 +2110,16 @@ three accepted actions, a second save export and a cold restart establish the
 persisted progress across a real Android process restart. The test verifies
 that the app produced no Android crash or ANR (`android-errors.log` keeps `AndroidRuntime:E`,
 `am_crash`, `am_anr` and, since #809, the native tombstone tags `DEBUG:F` and `libc:F`, so a native
-abort shows its signal and backtrace; #793's SDK 59 crash logged only `am_crash`). After the build,
+abort shows its signal and backtrace; #793's SDK 59 crash logged only `am_crash`). Both land in the crash buffer, so
+`-b crash` is enough: bionic writes every `ANDROID_LOG_FATAL` message to `LOG_ID_CRASH`
+(`libc/async_safe/async_safe_log.cpp`, `async_safe_write_log`), including debuggerd's `Fatal signal` line
+(`debuggerd/handler/debuggerd_handler.cpp`, tag `libc`) and the abort message, and libdebuggerd writes the `DEBUG`
+tombstone lines with `__android_log_buf_write(LOG_ID_CRASH, ...)` (`debuggerd/libdebuggerd/utility.cpp`); read in AOSP
+`platform/bionic` at `731631f` and `platform/system/core` at `a3b721a` (#847 Android review N1). After the build,
 `scripts/build-android-release.sh` writes a read-only, offline Gradle `dependencyInsight` of `androidx.core:core` on
-`releaseRuntimeClasspath`; the lane keeps it as `androidx-core.log` and prints the resolved version ("Resolved
-androidx.core" in the step summary), which `tests/release-permissions.spec.ts` and RELEASE.md pin (#809). Evidence contains the commit and
+`releaseRuntimeClasspath`; the lane keeps it as `androidx-core.log`, prints the resolved version ("Resolved
+androidx.core" in the step summary) and fails unless it equals the version RELEASE.md's permission row pins
+(`scripts/android-androidx-core.sh`), which `tests/release-permissions.spec.ts` also holds (#809). Evidence contains the commit and
 APK SHA-256, tool and build metadata, logs, screenshots, the test-signed APK and
 a journey report. The signing file is destroyed and excluded from the artifact.
 

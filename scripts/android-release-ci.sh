@@ -316,7 +316,8 @@ if [[ "${ANDROID_WARNING_REMEDIES:-0}" == 1 ]] && (( journey_status != 0 )); the
   adb_state=$(timeout 4s "$adb" -s "$ANDROID_SERIAL" get-state 2>/dev/null) || adb_state=unavailable
   printf 'Warning journey transport after failure: emulator=%s adb=%s\n' "$emulator_state" "$adb_state"
 fi
-# DEBUG:F and libc:F keep a native abort's signal, abort message and backtrace (#809: #793 logged only am_crash).
+# DEBUG:F and libc:F keep a native abort's signal, abort message and backtrace (#809: #793 logged only am_crash). Bionic
+# sends every fatal-priority line, these included, to the crash buffer (docs/TESTING.md), so -b main is not needed.
 timeout 15s "$adb" -s "$ANDROID_SERIAL" logcat -d -b crash -b events -v threadtime \
   -s AndroidRuntime:E DEBUG:F libc:F am_crash:I am_anr:I > "$ANDROID_EVIDENCE_DIR/android-errors.log"
 android_timing journey "$phase_started"
