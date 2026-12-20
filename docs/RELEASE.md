@@ -105,7 +105,8 @@ raises the cost of a careless rollback, so follow these rules:
   backs it up, then autosaves a new run over it.
 - **Never roll back past the release that stops a running copy from writing over a save it did not write (#745,
   #783).** A build without it lets a tab that is still open write its older run over a newer save, including at the
-  reload that would have shown this screen. Maintainer decision on #783 (comment 7799076946).
+  reload that would have shown this screen. Maintainer decision on #783 (comment 7799076946). If a rollback drops it
+  anyway before #688's bump, the wait restarts (below).
 - **Ship it before any version bump.** The release with this screen carries no `SCHEMA_VERSION` bump. #688's
   deferred bump waits at least **7 days** after the #745 release (#783, `c704e22`) first reached Pages. Pages first
   served it at 2026-12-17T08:20:52Z (deployment 8626054792), so the wait lapses no earlier than
@@ -140,8 +141,54 @@ raises the cost of a careless rollback, so follow these rules:
   ```
 
   Every line must end in `ahead yes` or `identical yes`. Anything else stops the bump: `behind` or `diverged`, a
-  `no (...)` guard, an error, or no line for a deployment you expected. Report it to the maintainer, who decides
-  whether the wait starts again.
+  `no (...)` guard, an error, or no line for a deployment you expected.
+  A rollback that dropped #783's fix restarts the wait: a deployment that reached `success` drops the fix if its line
+  ends in `behind`, `diverged` or `no (src/app/saveSlot.ts)`, and the 7 days count again from the earliest first
+  `success` among deployments created after the last such drop whose lines pass (maintainer decision on #786, comment
+  7881502339).
+  The check prints only the last missing marker, so a line ending in `no (src/app/storage.ts)` is also a drop of #783's
+  fix when `fixkept` prints `fix dropped` for its commit.
+  The wait lets cached pre-fix shells age out, and Pages could serve one until a passing deployment was served in place
+  of the rollback; a passing deployment Pages never served (failed or cancelled) does not end the rollback, and the days
+  already waited do not count. A line must pass in full, so a deployment with #783's fix but without #746's marker does
+  not restart the wait; the maintainer rules on it. Paste this to define the two lookups, then run
+  `served <deployment id>` and `fixkept <commit sha>`:
+
+  ```bash
+  repo=repos/williamzujkowski/daemon-zero
+  served() {
+    gh api "$repo/deployments/$1" --jq '"\(.id) \(.sha[0:7]) created \(.created_at)"' &&
+      gh api "$repo/deployments/$1/statuses?per_page=100" \
+        --jq '[.[] | select(.state == "success")] | min_by(.created_at) | .created_at // "never served"'
+  }
+  fixkept() {
+    if body=$(gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/src/app/saveSlot.ts?ref=$1" 2>&1); then
+      case $body in *'throw new SaveYieldedError'*) echo "$1 fix kept" ;; *) echo "$1 fix dropped" ;; esac
+    else
+      case $body in *'(HTTP 404)'*) echo "$1 fix dropped (no src/app/saveSlot.ts)" ;; *) echo "$1 error: $body" ;; esac
+    fi
+  }
+  ```
+
+  Record a restart before #688's bump, in one reviewed docs PR that changes this section and the save-schema-change
+  skill together. In both, the record takes the restart deployment's first `success` time and id, in the same sentence
+  form, so the wait lapses 7 days later. The rollback check selects deployments created at or after that deployment's
+  `created_at`. The replaced record's two times and the old check start stay once each as history, and the PR adds
+  them to the history list in `tests/release-wait-record.spec.ts`. Every other failure (`no (src/app/storage.ts)` with
+  the fix kept, a failing deployment that never reached `success`, an error, or a missing line) still goes to the
+  maintainer, who decides whether the wait starts again.
+
+  Design record (#786): the restart rule is option R1 of design spec revision 2 (comment 7881874365, baseline
+  `c37300e`), approved as written by design reviewer DR1220-A (comment 7881904952) and design reviewer B (comment
+  7881907774), on the maintainer decision in comment 7881502339. Revision 1 (comment 7881668583) drew a
+  `REQUEST_CHANGES` from each (comments 7881772738 and 7881790571); revision 2 resolved both, and no dissent remains.
+  The rule is deliberately stricter than the decision text, which counts from "a deployment containing the fix": only a
+  deployment whose whole line passes restarts the wait. Two nonblocking notes would change the pinned wording, so they
+  wait for a later revision: DR1220-A's "the last drop of the fix (either rule)" in place of "the last such drop" (the
+  text already calls a classified `no (src/app/storage.ts)` line "also a drop"), and reviewer B's optional "and no
+  earlier than the last drop's `inactive` time". Both reviewers noted that ordering drops by `created_at` assumes
+  success order follows creation order, which holds while `deploy-pages` runs only on pushes to `main` with
+  `cancel-in-progress`; a reviewer of a restart PR compares the success times, not only the creation order.
 - **Then list every commit on `main` since `c704e22` that touched a save file (#842, #844).** The markers catch a revert,
   not every edit that weakens the guards, so the edits themselves are listed:
 
