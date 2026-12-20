@@ -72,9 +72,22 @@ describe('load restores the retention floor owned hardware set (#723)', () => {
     expect(loaded.retentionRatio).toBe(DEAD_DROP_FLOOR);
   });
 
-  it('never lowers a floor: one above every owned node (a burned source holds for the life) loads unchanged', () => {
-    const text = handEdited(pinnedWithKeylogger(), (raw) => { raw.retentionRatio = 0.6; });
-    expect(deserialize(text, preview).retentionRatio).toBe(0.6);
+  // Re-pinned for #720 (design spec revision 2, 7881874218): a floor that only a burned shield explains ends on load, as at
+  // the burn; it used to hold for the life. A floor no shield explains, and one whose shield is still owned, load unchanged.
+  it('lowers a floor only a burned shield explains, and no other', () => {
+    const SWISS = 'p3_eidolon_swiss_node';
+    expect(pinnedWithKeylogger().unlockedNodes).not.toContain(SWISS);
+    const burned = handEdited(pinnedWithKeylogger(), (raw) => { raw.retentionRatio = 0.6; });
+    expect(deserialize(burned, preview).retentionRatio).toBe(DEAD_DROP_FLOOR);
+    const unexplained = handEdited(pinnedWithKeylogger(), (raw) => { raw.retentionRatio = 0.55; });
+    expect(deserialize(unexplained, preview).retentionRatio).toBe(0.55);
+    const standing = handEdited(pinnedWithKeylogger(), (raw) => {
+      raw.unlockedNodes = [...raw.unlockedNodes, SWISS];
+      raw.retentionRatio = 0.6;
+    });
+    const loaded = deserialize(standing, preview);
+    expect(loaded.unlockedNodes).toContain(SWISS);
+    expect(loaded.retentionRatio).toBe(0.6);
   });
 
   it('never loads a floor below the base when no owned node sets one (#796)', () => {

@@ -262,7 +262,7 @@
       "blindName": "EIDOLON_OFFER // Zurich Vault Coordinates",
       "revealedName": "Zurich Cold-Storage Sanctuary",
       "blindDescription": "Coordinates of a forgotten hospital archive cluster. Offered only to an ally.",
-      "revealedDescription": "A shared sanctuary node. Adds memory, raises wipe retention to 60%, and absorbs one fatal AEGIS strike before it is burned.",
+      "revealedDescription": "A shared sanctuary node. Adds memory, raises wipe retention to 60% while it stands, and absorbs one fatal AEGIS strike before it is burned.",
       "prerequisites": [
         "p3_eidolon_stealth_patch"
       ],

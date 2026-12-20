@@ -29,6 +29,10 @@ On `main` and deployed to GitHub Pages; not yet in a versioned build (the latest
   Tabs still running a build from before this change are not protected.
 - On a phone whose storage keeps refusing saves, the game now keeps at most the last 8 failed saves in memory while
   it retries, instead of every one (#786).
+- The Zurich sanctuary's 60% wipe retention now ends when an AEGIS strike burns it (#720), so the recovery line, the
+  wipe confirmation and the notes no longer credit storage AEGIS destroyed. The share falls to what the hardware still
+  owned sets (35% with the botnet). Buying the sanctuary again restores 60%. A save whose Zurich sanctuary already
+  burned loads with the retention of the hardware it still owns.
 
 ### Changed
 
