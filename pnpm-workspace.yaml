@@ -31,8 +31,9 @@ overrides:
   # GHSA-37g9-w4hg-h9qr. Keep both ws major versions on their own API.
   ws@>=7 <7.5.14: 7.5.14
   ws@>=8 <8.23.0: 8.23.0
-  # Resolve the remaining GHSA-6jpm-p5cq-9q44 and GHSA-w73w-hhm4-q25p
-  # advisories before the lockfile scan, which checks every severity.
+  # GHSA-6jpm-p5cq-9q44 (terser >=5.0.0 <5.51.3). Resolved before the lockfile
+  # scan, which checks every severity. (GHSA-w73w-hhm4-q25p was node-forge's,
+  # whose override left with node-forge in #809.)
   terser@>=5 <5.51.3: 5.51.3
 
 # pnpm audit exceptions, if any, go under `auditConfig.ignoreGhsas`. Each must be dated and
