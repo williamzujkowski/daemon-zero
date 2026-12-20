@@ -30,7 +30,7 @@ function currentCode(view: View): string {
 
 async function escape(): Promise<void> {
   await act(async () => {
-    host.document.dispatchEvent(new host.KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+    for (const type of ['keydown', 'keyup']) host.document.dispatchEvent(new host.KeyboardEvent(type, { key: 'Escape', bubbles: true }));
     await vi.advanceTimersByTimeAsync(0);
   });
 }

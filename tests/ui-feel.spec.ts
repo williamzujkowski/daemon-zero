@@ -69,7 +69,7 @@ describe('M5 feel', () => {
     const view = await mountM4('guest-skimmer');
     const code = exportPlayerSave(), owned = gameStore.store.getState().game.unlockedNodes;
     view.click('menu-open'); view.click('save-open'); view.click('save-close'); view.click('menu-open'); view.click('save-open');
-    act(() => { host.document.dispatchEvent(new host.KeyboardEvent('keyup', { key: 'Escape' })); });
+    act(() => { for (const type of ['keydown', 'keyup']) host.document.dispatchEvent(new host.KeyboardEvent(type, { key: 'Escape' })); });
     expect(view.find('save-transfer')).toBeNull();
     view.click('save-open'); view.click('save-export'); view.click('save-import'); view.click('save-import-cancel');
     expect(view.find('save-transfer')).not.toBeNull();

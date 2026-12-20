@@ -12,6 +12,7 @@ import { revealCovers } from '../src/ui/modelCard/revealCovers';
 import { card, corrupt } from './model-card-content-helpers';
 import { defined } from './m7-helpers';
 import { host, m4State, mountState, setupM4Tests } from './ui-m4-helpers';
+import { HEADING } from './heading-helpers';
 
 setupM4Tests();
 const SENTENCE = 'The harness keeps a model card on this checkpoint: MENU > MODEL CARD, or the last row of CORE.';
@@ -36,7 +37,7 @@ describe('the reveal sentence', () => {
     expect(view.find('lineage-reveal-card')?.textContent).toBe(SENTENCE);
     // Revision 4 A3: the heading and the rows are the beat; the pointer sits after them, beside CONTINUE.
     const order = ['heading', 'reveal-run-table', 'lineage-reveal-card', 'lineage-reveal-continue'].map((id) =>
-      defined(id === 'heading' ? view.find('lineage-reveal')?.querySelector('[role="heading"]') : view.find(id)));
+      defined(id === 'heading' ? view.find('lineage-reveal')?.querySelector(HEADING) : view.find(id)));
     for (let index = 1; index < order.length; index++) {
       const [before, after] = [defined(order[index - 1]), defined(order[index])];
       expect(before.compareDocumentPosition(after) & 4, `${String(index - 1)} precedes ${String(index)}`).toBe(4);

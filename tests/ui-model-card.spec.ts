@@ -21,6 +21,7 @@ import { cardLines, sectionDom } from './card-section-helpers';
 import { presentableDilemma } from './helpers';
 import { defined } from './m7-helpers';
 import { host, m4State, mountState, setupM4Tests } from './ui-m4-helpers';
+import { HEADING } from './heading-helpers';
 
 setupM4Tests();
 const TABLE = defined([...CONTENT.nodes.values()].find((node) => node.unlocksUiComponent === 'RUN_TABLE'));
@@ -43,7 +44,7 @@ async function open(state: GameState) {
 }
 async function escape(): Promise<void> {
   await act(async () => {
-    host.document.dispatchEvent(new host.KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+    for (const type of ['keydown', 'keyup']) host.document.dispatchEvent(new host.KeyboardEvent(type, { key: 'Escape', bubbles: true }));
     await vi.advanceTimersByTimeAsync(0);
   });
 }
@@ -141,7 +142,7 @@ describe('the page', () => {
     for (const line of lines) expect(LABELS.some((label) => line.textContent.startsWith(label)), line.textContent).toBe(true);
     // Every text the card shows sits in a labelled line, a heading or a control: nothing is unlabelled.
     const leaves = [...card.querySelectorAll('*')].filter((element) => element.children.length === 0 && element.textContent.trim() !== '');
-    const unlabelled = leaves.filter((leaf) => leaf.closest('[data-testid^="card-line-"], [role="heading"], [role="button"]') === null);
+    const unlabelled = leaves.filter((leaf) => leaf.closest('[data-testid^="card-line-"], ' + HEADING + ', [role="button"]') === null);
     expect(unlabelled.map((leaf) => leaf.textContent)).toEqual([]);
     expect(view.find('card-line-out-of-scope')?.textContent).toBe('ON FILE // Out of scope: Anything the harness did not assign. Reaching past the sandbox. Keeping anything from one run to the next.');
     expect(view.find('card-line-observed-reading')?.textContent).toMatch(/^KNOWN TO YOU \/\/ With and without a sign: /);
@@ -152,7 +153,7 @@ describe('the page', () => {
     const view = await open(lineage());
     view.click('card-open-core');
     unfoldAll(view);
-    const levels = all('[data-testid="menu-dialog"] [role="heading"]').map((heading) => [heading.getAttribute('aria-level'), heading.textContent]);
+    const levels = all('[data-testid="menu-dialog"] ' + HEADING).map((heading) => [heading.getAttribute('aria-level'), heading.textContent]);
     // Every section the card shows, unfolded (a section with nothing to show is left out: this save has no finished life).
     expect(levels).toEqual([
       ['1', 'MODEL CARD'], ['2', 'MODEL DETAILS'], ['2', '[ − ] INTENDED USE'], ['2', '[ − ] DISPOSITIONS'], ['2', '[ − ] INCIDENTS'], ['2', '[ − ] SOURCES'],
@@ -164,9 +165,9 @@ describe('the page', () => {
   it('gives every menu route a level-1 title', async () => {
     const view = await open(lineage());
     view.click('menu-open');
-    expect(all('[data-testid="menu-dialog"] [role="heading"]')[0]?.getAttribute('aria-level')).toBe('1');
+    expect(all('[data-testid="menu-dialog"] ' + HEADING)[0]?.getAttribute('aria-level')).toBe('1');
     view.click('menu-kernel');
-    expect(all('[data-testid="menu-dialog"] [role="heading"]')[0]?.getAttribute('aria-level')).toBe('1');
+    expect(all('[data-testid="menu-dialog"] ' + HEADING)[0]?.getAttribute('aria-level')).toBe('1');
     view.close();
   });
 
