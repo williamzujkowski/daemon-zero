@@ -55,8 +55,34 @@ Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to ex
   done
   ```
 
-  Every line must end in `ahead yes` or `identical yes`. Anything else stops the bump: report
-  it to the maintainer, who decides whether the wait starts again.
+  Every line must end in `ahead yes` or `identical yes`. Anything else stops the bump.
+  A rollback that dropped #783's fix restarts the wait: a deployment that reached `success`
+  drops the fix if its line ends in `behind`, `diverged` or `no (src/app/saveSlot.ts)`, and the
+  7 days count again from the earliest first `success` among deployments created after the last
+  such drop whose lines pass (maintainer decision on #786, comment 7881502339).
+  The check prints only the last missing marker, so a line ending in `no (src/app/storage.ts)`
+  is also a drop of #783's fix when `fixkept` prints `fix dropped` for its commit.
+
+  ```bash
+  repo=repos/williamzujkowski/daemon-zero
+  served() {
+    gh api "$repo/deployments/$1" --jq '"\(.id) \(.sha[0:7]) created \(.created_at)"' &&
+      gh api "$repo/deployments/$1/statuses?per_page=100" \
+        --jq '[.[] | select(.state == "success")] | min_by(.created_at) | .created_at // "never served"'
+  }
+  fixkept() {
+    if body=$(gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/src/app/saveSlot.ts?ref=$1" 2>&1); then
+      case $body in *'throw new SaveYieldedError'*) echo "$1 fix kept" ;; *) echo "$1 fix dropped" ;; esac
+    else
+      case $body in *'(HTTP 404)'*) echo "$1 fix dropped (no src/app/saveSlot.ts)" ;; *) echo "$1 error: $body" ;; esac
+    fi
+  }
+  ```
+
+  A restart is recorded in both files together, as RELEASE.md, "Saves from a newer build
+  (#736)", says. Every other failure (`no (src/app/storage.ts)` with the fix kept, a failing
+  deployment that never reached `success`, an error, or a missing line) still goes to the
+  maintainer, who decides whether the wait starts again.
 - **Then list every commit on `main` since `c704e22` that touched a save file (#842, #844).** The
   markers catch a revert, not every edit that weakens the guards. RELEASE.md says why this
   selects by ancestry and not by date:
