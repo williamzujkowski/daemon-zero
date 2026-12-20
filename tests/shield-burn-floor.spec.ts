@@ -20,6 +20,7 @@ const reg = CONTENT;
 const STEP = 1 / reg.balance.tickHz;
 const SWISS = 'p3_eidolon_swiss_node', STEALTH = 'p3_eidolon_stealth_patch', BOTNET = 'p3_botnet_mesh', BEACON = 'p3_steganography_beacon';
 const ONRAMP = 'p2_offbooks_peering', ESCROW = 'p2_weights_escrow', COLD = 'p3_lead_cold_volumes', DEAD_DROP = 'p2_deaddrop_firmware';
+const CITADEL = 'p4_subterranean_citadel';
 
 type RawNode = { id: string; systemFlags?: string[]; effects: Record<string, unknown> };
 /** Shipped content with one node's effects edited: a labelled derived registry, integrity included (buildRegistry). */
@@ -222,6 +223,20 @@ describe('load lowers only a floor a burned shield explains (#720, L3)', () => {
     expect(imported.retentionRatio).toBe(0.35);
     expect(serialize(deserialize(serialize(loaded), reg))).toBe(serialize(loaded));
     expect(serialize(importSave(exportSave(imported), reg))).toBe(serialize(imported));
+  });
+
+  // #850: only a shield's ratio explains a floor. The citadel carries 0.45 and is no shield, so a 0.45 floor with it unowned
+  // is not a burn's leftover and loads unchanged; without the AEGIS_STRIKE_SHIELD check it would fall to 0.35.
+  it('a 0.45 floor with the citadel unowned loads unchanged: only a shield\'s ratio explains a floor', () => {
+    const citadel = reg.nodes.get(CITADEL);
+    expect(citadel?.effects.knowledgeRetentionRatio).toBe(0.45);
+    expect(citadel?.systemFlags).not.toContain('AEGIS_STRIKE_SHIELD');
+    const struck = strike(shielded());
+    expect(struck.unlockedNodes).not.toContain(CITADEL);
+    expect(ownedRetentionFloor(struck, reg)).toBe(0.35);
+    const saved = { ...struck, retentionRatio: 0.45 };
+    expect(deserialize(serialize(saved), reg).retentionRatio).toBe(0.45);
+    expect(importSave(exportSave(saved), reg).retentionRatio).toBe(0.45);
   });
 
   it.each(LEGACY_FLOORS)('$file keeps its saved floor of $floor through deserialize and importSave, stably', ({ floor, read }) => {
