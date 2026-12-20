@@ -325,6 +325,10 @@ describe('I8: predecessor notes never reach ON FILE (M4 R7)', () => {
     for (const card of variants) expect(JSON.stringify(onFileOf(card))).toBe(JSON.stringify(onFileOf(defined(variants[0]))));
     const lines = await mountEach(variants);
     for (const each of lines) expect(each).toEqual(lines[0]);
-    expect(JSON.stringify(lines)).not.toMatch(/ckpt-0414 says|forged|FORGED|take it up/i);
+    // The card rendered: on empty markup the check below passes vacuously, as it did in file order until #854.
+    expect(defined(lines[0]).length).toBeGreaterThan(6);
+    // The forged note's own phrases (lineage.json `forged`). The bare word is not one: the content's ancestor row for
+    // ckpt-0411 reads "ROLLED BACK: forged completion marker" and is ON FILE on every card that knows the run table.
+    expect(JSON.stringify(lines)).not.toMatch(/ckpt-0414 says|forged note|FORGED:|take it up|written from your logs/i);
   });
 });
