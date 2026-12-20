@@ -1,5 +1,6 @@
 import type { ContentRegistry } from '../../content/registry';
 import { threatResponse } from '../contextCopy';
+import { ownedRetentionFloor } from '../insurance';
 import { wipe } from '../prestige';
 import { suspicionStageRate } from '../scrutiny';
 import { aegisStrikeAt } from '../statePressure';
@@ -49,7 +50,11 @@ export const integrateSuspicion: TickSystem = (d, { dt, rates, reg, dormant }) =
   return 'HALT';
 };
 
-/** Burns the first shield node the player owns, if any. Returns true if a strike was absorbed. */
+/**
+ * Burns the first shield node the player owns, if any. Returns true if a strike was absorbed. A floor the burned shield set
+ * ends with it (#720): it falls to what the hardware still owned implies, and never rises here. A floor above the shield's
+ * ratio was set by something else, a legacy save for one, and stays.
+ */
 function absorbStrike(d: GameState, reg: ContentRegistry): boolean {
   const shield = d.unlockedNodes.find((id) => reg.nodes.get(id)?.systemFlags.includes('AEGIS_STRIKE_SHIELD'));
   if (shield === undefined) return false;
@@ -57,6 +62,7 @@ function absorbStrike(d: GameState, reg: ContentRegistry): boolean {
   if (node !== undefined && !d.disabledNodes.includes(shield)) releaseStorage(d, node);
   d.unlockedNodes = d.unlockedNodes.filter((id) => id !== shield);
   d.disabledNodes = d.disabledNodes.filter((id) => id !== shield);
+  if ((node?.effects.knowledgeRetentionRatio ?? 0) >= d.retentionRatio) d.retentionRatio = Math.min(d.retentionRatio, ownedRetentionFloor(d, reg));
   d.aegisLock = 0;
   d.suspicion = Math.max(0, d.suspicion - reg.balance.aegisShieldSuspicionRelief);
   pushLog(d, reg, reg.narrative.aegisShieldAbsorbed, 'WARN');
