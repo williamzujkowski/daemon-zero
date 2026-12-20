@@ -1,6 +1,7 @@
 import { useNativeControlRef } from '../nativeRemedyControls';
 import { corporatePhases } from '../purchaseVisibility';
 import { Pressable, Text, View } from '../PhaseTheme';
+import { pressedState } from '../pressedState';
 import RoutedText from '../RoutedText';
 /** Corporate finance and power stay explicit while purchases remain registry-driven. */
 
@@ -159,7 +160,7 @@ function AllocationButton({ value, ratio, blocked }: { value: number; ratio: num
   const percent = Math.round(value * 100);
   return <Pressable ref={ref} collapsable={false} testID={'allocation-' + String(percent)} accessibilityRole="button"
     accessibilityLabel={'Allocate ' + String(percent) + ' percent to revenue'} aria-pressed={Math.abs(value - ratio) < 1e-6}
-    accessibilityState={{ selected: Math.abs(value - ratio) < 1e-6 }} disabled={blocked}
+    accessibilityState={pressedState(Math.abs(value - ratio) < 1e-6)} disabled={blocked}
     style={[theme.button, { paddingHorizontal: 8 }, blocked && theme.disabled]}
     onPress={() => { gameRuntime.dispatch((game) => setActuator(game, 'computeProfitAllocationRatio', value, CONTENT)); }}>
     <Text style={theme.text}>{percent}%</Text></Pressable>;
