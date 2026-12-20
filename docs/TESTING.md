@@ -2110,7 +2110,10 @@ three accepted actions, a second save export and a cold restart establish the
 persisted progress across a real Android process restart. The test verifies
 that the app produced no Android crash or ANR (`android-errors.log` keeps `AndroidRuntime:E`,
 `am_crash`, `am_anr` and, since #809, the native tombstone tags `DEBUG:F` and `libc:F`, so a native
-abort shows its signal and backtrace; #793's SDK 59 crash logged only `am_crash`). Evidence contains the commit and
+abort shows its signal and backtrace; #793's SDK 59 crash logged only `am_crash`). After the build,
+`scripts/build-android-release.sh` writes a read-only, offline Gradle `dependencyInsight` of `androidx.core:core` on
+`releaseRuntimeClasspath`; the lane keeps it as `androidx-core.log` and prints the resolved version ("Resolved
+androidx.core" in the step summary), which `tests/release-permissions.spec.ts` and RELEASE.md pin (#809). Evidence contains the commit and
 APK SHA-256, tool and build metadata, logs, screenshots, the test-signed APK and
 a journey report. The signing file is destroyed and excluded from the artifact.
 

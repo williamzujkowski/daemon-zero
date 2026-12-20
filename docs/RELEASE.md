@@ -398,7 +398,7 @@ entry comes from a library.
 | `android.permission.VIBRATE` | `expo-haptics` (its AndroidManifest.xml) | Needed: haptic feedback on presses |
 | `android.permission.MODIFY_AUDIO_SETTINGS` | `expo-audio` (its AndroidManifest.xml and its config plugin, unconditionally) | Kept: `setAudioModeAsync`, which the app calls before any playback, sets the audio mode and speaker routing through `AudioManager` (`AudioModule.kt`, `updatePlaySoundThroughEarpiece`). Normal-level, no prompt |
 | `android.permission.ACCESS_NETWORK_STATE` | `androidx.media3:media3-common` and `media3-exoplayer` 1.9.1, the player inside `expo-audio` (manifests inside the AARs) | Kept: the player library declares it for itself, and removing it was not shown safe. It lets the app see *whether* the device has a connection. It cannot open one: see `INTERNET` below. Normal-level, no prompt |
-| `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core` 1.17.0 (manifest inside the AAR) | A signature-level permission the app defines for its own unexported broadcast receivers; grants nothing to anyone else |
+| `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core` 1.17.0 (manifest inside the AAR; the version the hosted Android lane reports as resolved, `androidx-core.log`, and expo-modules-core's request since SDK 59) | A signature-level permission the app defines for its own unexported broadcast receivers; grants nothing to anyone else |
 
 Removed from the build by `android.blockedPermissions` in `app.json`:
 
