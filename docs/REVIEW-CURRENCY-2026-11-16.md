@@ -375,7 +375,10 @@ Every version was past `minimumReleaseAge` when installed (pnpm's lockfile polic
 exclusion and no new `allowBuilds` entry was needed. Lockfile: 123 package names changed. Worth
 knowing: `@expo/cli` 59.0.5 pins `@expo/code-signing-certificates` 0.1.0-canary.2 exactly (npm
 `latest` is 0.0.7), which replaces `node-forge` with `@peculiar/asn1-*`; `node-forge` leaves the
-graph, so its override in `pnpm-workspace.yaml` matches nothing now. SDK 59 was still npm's `next`
+graph. On the maintainer's decision (#847, comment 7882082640) its override in `pnpm-workspace.yaml`, the Forge license
+attestation (`scripts/forge-license.ts`, `scripts/verify-forge-license.ts`, `tests/forge-license.spec.ts`) and the
+dependency-review license allowance were retired; `tests/dependency-review-config.spec.ts` keeps the gate settings the
+Forge spec also guarded. New licenses: `asn1js` BSD-3-Clause, `tslib` 0BSD, the rest MIT. SDK 59 was still npm's `next`
 tag on 2026-12-20 (`expo` `latest` 58.1.4); the maintainer approved the migration on that basis.
 
 Holds re-checked: TypeScript stays 6.0.x (typescript-eslint 8.76.0 declares `<6.1.0`; the SDK 59

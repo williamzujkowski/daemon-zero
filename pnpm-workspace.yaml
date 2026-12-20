@@ -34,7 +34,6 @@ overrides:
   # Resolve the remaining GHSA-6jpm-p5cq-9q44 and GHSA-w73w-hhm4-q25p
   # advisories before the lockfile scan, which checks every severity.
   terser@>=5 <5.51.3: 5.51.3
-  node-forge@>=1 <1.4.4: 1.4.4
 
 # pnpm audit exceptions, if any, go under `auditConfig.ignoreGhsas`. Each must be dated and
 # maintainer-approved, with a matching osv-scanner.toml entry carrying the expiry
