@@ -4,6 +4,7 @@ set -euo pipefail
 source scripts/android-emulator-shutdown.sh
 source scripts/android-ci-timing.sh
 source scripts/android-build-retry.sh
+source scripts/android-androidx-core.sh
 source scripts/android-gradle-cache.sh
 source scripts/android-apk-version.sh
 source scripts/android-bundle-manifest.sh
@@ -204,10 +205,10 @@ android_gradle_cache_trim "$DAEMON_ANDROID_GRADLE_VERSION"
 phase_started=$(android_clock_ms)
 
 # The androidx.core the release resolved (#809), from the report build-android-release.sh wrote after the build: its AAR
-# manifest brings DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION, and tests/release-permissions.spec.ts and RELEASE.md pin it.
+# manifest brings DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION; the lane fails unless it is the version RELEASE.md pins.
 cp android/app/build/androidx-core.txt "$ANDROID_EVIDENCE_DIR/androidx-core.log"
-androidx_core="$(grep -m1 -oE '^androidx\.core:core:[0-9][0-9.]*' "$ANDROID_EVIDENCE_DIR/androidx-core.log" | cut -d: -f3 || :)"
-[[ -n "$androidx_core" ]] || { echo 'No resolved androidx.core:core in the release runtime classpath.' >&2; exit 1; }
+# A top-level assignment, so a missing report, a missing pin or a mismatch stops the lane under errexit.
+androidx_core="$(android_androidx_core_check "$ANDROID_EVIDENCE_DIR/androidx-core.log" docs/RELEASE.md)"
 printf 'androidx_core=%s\n' "$androidx_core" >> "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
 printf 'Resolved androidx.core:core (releaseRuntimeClasspath): %s\n' "$androidx_core"
 printf -- '- Resolved androidx.core: `%s`\n' "$androidx_core" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
