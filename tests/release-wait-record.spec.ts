@@ -4,6 +4,7 @@
  * earliest time the bump may land (exactly 7 days later), and give the same rollback check and the same listing of
  * commits that touched the save files (#842, #844) to run first. Reads files only.
  * The stray-date rule fails on any new dated note in those sections; retire or revise this spec when #688 lands.
+ * A restart is recorded by revising the record, the check's start and the history list together (#786, revision 2).
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
