@@ -4160,7 +4160,7 @@ Slice 02a of #666 (DESIGN.md, "Notes that open something"). Numbers are in `data
   |---|---|---|---|
   | dead-drop 0.25 | 0.25 (0.40 with the old floor) | 0.35 | 0.40 |
   | botnet 0.35 | 0.35 (0.40) | 0.45 | 0.50 |
-  | Swiss node 0.60 | 0.60 | 0.70 | 0.75 |
+  | Swiss node 0.60, only while it stands (a strike that burns it ends the floor, #720) | 0.60 | 0.70 | 0.75 |
   | running escrow 0.75 | 0.75 | 0.85 | 0.90 |
 
 ### Decoder rows (`pnpm sim:notes-decoder`, `make sim-notes-decoder`)

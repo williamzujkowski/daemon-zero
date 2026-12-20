@@ -1027,9 +1027,11 @@ in peripheral firmware and closed the slot they wrote to; the image the dead-dro
     a floor above the owned floor that equals an unowned `AEGIS_STRIKE_SHIELD` node's ratio, which only that burn leaves,
     loads at the owned floor, and any other floor is only raised as before (#723, #796). Two copy edits, no new log line,
     no `SCHEMA_VERSION` step (only the value `reconcile` derives changes). Buying the node again restores 0.60 through
-    purchase. *Player cost,* for the rest of that life only: a forced wipe keeps 0.35 instead of 0.60 (0.45 instead of
-    0.70 with ckpt-0409's lead) and a planned one 0.50 instead of 0.75; running escrow (0.75, 0.90 planned) is unchanged,
-    and on shipped content the botnet's 0.35 keeps the notes, the clue and the share line. *Accepted legacy trade-off:* a
+    purchase. *Player cost,* for the rest of that life only, by the highest floor node still owned: with the botnet (0.35)
+    a forced wipe keeps 0.35 instead of 0.60 (0.45 instead of 0.70 with ckpt-0409's lead) and a planned one 0.50 instead of
+    0.75; with the citadel owned (0.45) a forced wipe keeps 0.45 instead of 0.60 (0.55 instead of 0.70 with the lead) and a
+    planned one 0.60 instead of 0.75 (#850). Running escrow (0.75, 0.90 planned) is unchanged, and on shipped content the
+    botnet's 0.35 keeps the notes, the clue and the share line. *Accepted legacy trade-off:* a
     pre-rebalance floor below 0.60 that buying the node overwrote is not restored by the burn (`pre-scale-v15-p3`: 0.4, then
     0.6, then 0.35); only 0.40 lay below 0.60 among the old ratios, so the loss is at most 0.05, and avoiding it needs a new
     saved field (B4, a shape change). *Approvals:* design reviewer DR1220-A, game design, economy and balance lens:

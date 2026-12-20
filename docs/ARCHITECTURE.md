@@ -663,8 +663,9 @@ freeze in force holds never crosses a wipe, and `previewWipe` reports it as `fro
   `knowledgeRetentionRatio`, after `withAncestors` (`reconcileRetentionFloor`, `saveInsurance.ts`; the base since #796,
   as every instance boots there). A floor that only a burned shield explains ends, as at the burn (#720): one above the
   owned floor that equals an unowned `AEGIS_STRIKE_SHIELD` node's ratio loads at the owned floor (`ownedRetentionFloor`,
-  `insurance.ts`); otherwise it only raises the floor. The burn itself (`absorbStrike`) lowers a floor the shield set the
-  same way, with `Math.min`, so it never raises one.
+  `insurance.ts`); otherwise it only raises the floor. The burn itself (`absorbStrike`) tests differently: it lowers the
+  floor when the burned shield's ratio is at least the floor (`>=`, where load needs it to equal the floor, `===`, and to
+  lie above the owned floor), and lowers it with `Math.min`, so it never raises one (#850).
 - **Saves (v23).** `cachedLevels`, `legacy.voluntaryWipes`, `RunKept.levels` and `RunKept.trust`. `MIGRATIONS[22]`
   writes an empty stash, counts the planned wipes among the recorded runs (a floor) and gives every recorded
   carry-over 0 levels and no standing, which is what those wipes did.
