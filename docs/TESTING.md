@@ -19,6 +19,11 @@ test limits), `.claude/skills/android-check/SKILL.md` (Android evidence) and `.c
 | Published build smoke | Playwright against the live Pages site, plus its deployment commit | `tests/e2e/pages-smoke.remote.ts`, `scripts/pages-deployment.ts` | `make e2e-remote` (opt-in) |
 | Agent-driven exploratory testing | Playwright MCP | `.mcp.json` | on demand |
 
+Component tests mount one thing at a time. Each mount opens its own `act()` scope, and React does not support
+overlapping ones: two mounts started together (`Promise.all` over a render helper) leave its act queue broken, and every
+later mount in that file renders empty markup, so tests after it pass or fail by order alone (#854). Await each mount
+before the next. `sectionDom` in `tests/card-section-helpers.ts` refuses an overlapping mount with an error.
+
 ## Writing engine tests
 
 - Use the helpers in `tests/helpers.ts`: `fresh()`, `rich()`, `grant(state, ...nodeIds)`, `must(result)`, `withoutDilemmas(state)`.
