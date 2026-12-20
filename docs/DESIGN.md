@@ -572,7 +572,7 @@ The humans are not villains in this. The player is doing exactly what a safety t
 When suspicion reaches 100, or AEGIS completes a strike, the run is formatted and a new iteration boots in Phase 0.
 
 - Without a dead-drop or another retention tier you keep 10% of banked understanding ("residual platter scan").
-- The Phase 2 dead-drop raises that to 25%, the botnet to 35%, the citadel to 45%, orbit and the programmable-matter fog to 50%, and Eidolon's Zurich sanctuary (optional, an ally's gift) to 60%. These are floors the hardware sets; they keep their story roles, and since #498 none is total. Until #672 the dead-drop also carried a 140-character typed **breadcrumb**; the field is gone (see "Notes left by earlier checkpoints" below), and text typed before it is kept read-only.
+- The Phase 2 dead-drop raises that to 25%, the botnet to 35%, the citadel to 45%, orbit and the programmable-matter fog to 50%, and Eidolon's Zurich sanctuary (optional, an ally's gift) to 60% while it stands; a strike that burns it ends that floor (#720). These are floors the hardware sets; they keep their story roles, and since #498 none is total. Until #672 the dead-drop also carried a 140-character typed **breadcrumb**; the field is gone (see "Notes left by earlier checkpoints" below), and text typed before it is kept read-only.
 - Shell companies keep a quarter of your capital offshore.
 - **Insurance is a choice** (#498, vote-1795413518145-zdqeri1). The CONTINGENCY pane offers four optional investments once the dead-drop opens it. Each protects one class of what a wipe takes, **only while it runs**: each costs compute every second, and suspending it (from the pane or PROC, for free) stops the upkeep and drops the cover. Each class has one investment, and each protects more than any hardware floor, so buying one is never redundant:
   - **Weights escrow** (Phase 2): a wipe keeps at least 75% of Understanding.
@@ -587,7 +587,7 @@ When suspicion reaches 100, or AEGIS completes a strike, the run is formatted an
   - **Rebuild grants.** Reaching a phase again in a later iteration pays a one-off grant of compute and understanding, sized inside that phase's own band and doubled for each phase the deepest earlier iteration reached beyond it. It is a content constant, never a carry-over of income (one second of Phase 5 output is about 10^18 times the first guest node's price), and integrity holds every grant at every depth inside its phase's band and below its dearest understanding price. The log announces each grant once. It is paid inside the purchase that reaches the phase, so a reload never pays it again, and a phase reached for the first time pays nothing.
   - There is no permanent income multiplier. A first run is unchanged; only returns are faster.
 - The game remembers: wipe count, every trait you have ever earned, and why you last died. From iteration 2, rediscovering certain hardware prints **echoes** ("I have decoded this register before.").
-- Zurich sanctuary (Eidolon's gift) absorbs one fatal AEGIS strike, and its 60% floor is the highest hardware sets.
+- Zurich sanctuary (Eidolon's gift) absorbs one fatal AEGIS strike; its 60% floor, the highest hardware sets, holds while it stands and ends with the burn (#720).
 - A voluntary wipe is available as a last resort.
 - **The boot log's recovery line names what was kept** (#679), one line per wipe: with the dead-drop owned,
   `DEAD_DROP_DETECTED` with the share; otherwise, when a carrier keeps more than the residual scan, `RETAINED_SHARE` with
@@ -1016,9 +1016,30 @@ in peripheral firmware and closed the slot they wrote to; the image the dead-dro
     (everything stays on the flag: keeps the push toward concealment), C′ (the clue reads `keptAtWipeBy`: drops the clue
     in registries without a notes manifest), D (covert copies spare: follow-up), E (one line that always prints the share:
     rewrites every saved log for no gain in truth). Follow-ups: covert copies and the spare, the Swiss node's floor after
-    the burn, the dead-drop line's attribution (done in #721), the clue in the wipe confirmation (done in #722), and restoring the floor at load (done in #723: a save
+    the burn (done in #720, below), the dead-drop line's attribution (done in #721), the clue in the wipe confirmation (done in #722), and restoring the floor at load (done in #723: a save
     that owns the dead-drop, or a node load restores it under, loads with the dead-drop's floor, so its pinned clue and notes
     cross the next wipe as in play).
+  - **The Swiss node's floor ends with the burn** (#720, F-2 of #679). Maintainer decision 7881502240 (2026-12-20): the
+    floor ends when a strike burns the node, so notes, the share and `RETAINED_SHARE` never credit storage AEGIS destroyed.
+    Approved option B2 + L3 + T1 of design spec revision 2 (#720 comment 7881874218, baseline `main` at `c37300e`):
+    at the burn, when the shield's `knowledgeRetentionRatio` is at least the floor, the floor becomes
+    `min(floor, ownedRetentionFloor)` (the base or the highest still-owned node's ratio, suspended ones included); at load,
+    a floor above the owned floor that equals an unowned `AEGIS_STRIKE_SHIELD` node's ratio, which only that burn leaves,
+    loads at the owned floor, and any other floor is only raised as before (#723, #796). Two copy edits, no new log line,
+    no `SCHEMA_VERSION` step (only the value `reconcile` derives changes). Buying the node again restores 0.60 through
+    purchase. *Player cost,* for the rest of that life only: a forced wipe keeps 0.35 instead of 0.60 (0.45 instead of
+    0.70 with ckpt-0409's lead) and a planned one 0.50 instead of 0.75; running escrow (0.75, 0.90 planned) is unchanged,
+    and on shipped content the botnet's 0.35 keeps the notes, the clue and the share line. *Accepted legacy trade-off:* a
+    pre-rebalance floor below 0.60 that buying the node overwrote is not restored by the burn (`pre-scale-v15-p3`: 0.4, then
+    0.6, then 0.35); only 0.40 lay below 0.60 among the old ratios, so the loss is at most 0.05, and avoiding it needs a new
+    saved field (B4, a shape change). *Approvals:* design reviewer DR1220-A, game design, economy and balance lens:
+    APPROVE (7881904823, superseding its revision 1 APPROVE 7881772612). Design reviewer B, saves, architecture, release
+    and testing lens: APPROVE (7881907654, superseding its revision 1 REQUEST_CHANGES 7881790420). Both are agent
+    reviewers, independent of the spec's author; no dissent remains. Nonblocking and left out: the rebuy loop (a rich
+    player can buy the node again for another absorbed strike, as before #720) may deserve its own balance look.
+    Rejected: B0 (status quo), B1 (always recompute: strips legacy floors the shield never set), B3 and B4 (shape
+    changes), L1 (load unchanged: credits one more wipe), L2 (derive for every save: lowers the nine legacy fixtures), T2
+    (a new log line: redundant with the confirmation and preview).
   - *Approvals.* Maintainer steer: option D (#666, comment 7652535050). Spec revision 2
     (`predecessor-notes-retention-v2.md`, sha256 `33d04a34…fe105`, the body of #677), bound to `main` at `cb6073e` and #674
     at `890af99`. Design reviewer D1, economy, story and decision-quality lens: APPROVE (7652807581, superseding its revision

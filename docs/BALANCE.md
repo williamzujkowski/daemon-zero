@@ -1321,7 +1321,7 @@ applies only while it runs, and the planned-wipe bonus is added to each share th
 | Base (`baseRetentionRatio`) | | residual platter scan | 0.10 | 0.10 |
 | Dead drop (`p2_deaddrop_firmware`) | 2 | mandatory (the keylogger needs it) | 0.40 | 0.25 |
 | Botnet (`p3_botnet_mesh`) | 3 | mandatory | 0.75 | 0.35 |
-| Zurich sanctuary (`p3_eidolon_swiss_node`) | 3 | optional, an ally's gift (also absorbs one AEGIS strike) | 0.90 | 0.60 |
+| Zurich sanctuary (`p3_eidolon_swiss_node`) | 3 | optional, an ally's gift (also absorbs one AEGIS strike; its floor burns with it and returns if it is bought again, #720) | 0.90 | 0.60 |
 | Citadel (`p4_subterranean_citadel`) | 4 | mandatory | 0.99 | 0.45 |
 | Orbital cold storage (`p4_orbital_cold_storage`) | 4 | mandatory (opens Phase 5) | 1.00 | 0.50 |
 | Programmable matter (`p5_programmable_matter_fog`) | 5 | Phase 5 chain | 1.00 | 0.50 |
