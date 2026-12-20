@@ -4489,6 +4489,15 @@ breach of the 02a rule ("A lead may delay a threat; it never removes a phase's w
 threat", DESIGN "Notes that open something"), because the lineage answered the threat and the lead plays no part: with the
 lead's effect removed, the outcome is the same.
 
+**Since #732 (dated 2026-12-20) the 0409 escape is pinned as an outcome.** Approved option: Design spec revision 2 on #732
+(comment 7881874060, baseline `c37300e`), option 3, the outcome plus a run-observed effect, with T1 (steps 1-2), T2, mutations
+M1-M7 (any green mutation stops the PR), the forced 0 / 1 probe, these docs edits and the re-pin or design rule below.
+Design approvals of that exact revision: DR1220-A (7881904705, game design / economy / balance lens) and design reviewer B
+(7881907530, saves / architecture / release / testing lens). Maintainer decision: 7881501667. Revision 1 (7881668270) had
+DR1220-A APPROVE (7881772468) and design reviewer B REQUEST_CHANGES (7881790289, B-1: T1 passed with the bonus removed from
+content); revision 2 resolved it, and no dissent remains. The pin is an outcome, not a target or a cause: test a and the 02a
+rule still say the lead does not decide the wall.
+
 **Mechanism, as measured on this PR's no-escrow runs** (the traced run is no escrow, no note, normal start; its life 4
 leaves Phase 3; the figures were reproduced by reviewer BB1 on PR #710, comment 7707951045). That run left at #671's salt
 146, an even parity; under #654's clock salt (27079, odd) it stays, so test b is now traced on the 0401 run, which leaves the
@@ -4552,16 +4561,27 @@ the lock spec and by a report-only probe on the #654 PR at forced salt 0 and 1:
 | 0409, lead on / off (`answer0409` / `answer0409Off`) | 27090: ENCLOSURE, 3 wipes, life 4 leaves after `act_epi_intel` holding 0409 and owning its lead (14,751 / 14,764 s) | the same (14,751 / 14,764 s) | the same (14,861 / 14,925 s) |
 
 The 0409 row (#732) was measured at `8c3e515` by a probe outside the tree: the lead spec's scenarios at the clock salt, and
-the same composition with the salt forced to 0 and 1 (not a pinned preset). The lead spec pins only that lead on and off
-agree; `pnpm sim:parity` prints whether `answer0409` still leaves Phase 3 at the clock salt (report only).
+the same composition with the salt forced to 0 and 1 (not a pinned preset). The #732 implementation PR re-ran that probe on
+`main` `c191965` plus its test commit, with T1/T2's predicates: both hold at forced 0 and at forced 1 (life 4 leaves at
+3,555.3 / 3,561.1 s with the lead's bonus 0.10 live, floor 0.60 and share 0.70; the twin at 3,565.6 / 3,572.5 s with bonus 0,
+share 0.60). T1 and T2 are pinned at the natural start's deal parity only (27090, even, today); the odd parity is that
+one-off probe on the PR, not a gate (#732, A-1). `pnpm sim:parity` prints whether `answer0409` still leaves Phase 3 at the
+clock salt (report only).
 
-**Pinned shapes** (not counts; the escape is not pinned as wanted):
+**Pinned shapes** (not counts; since #732 `answer0409`'s escape is pinned as an outcome, not as a target, at the natural start's deal parity only):
 - Test a, the lead is not the cause: without escrow (`withoutEscrow`), lead on and lead off reach the same deepest phase and
   ending, in `tests/phase3-answer-lead-sim.spec.ts`. 0401 at the normal start (its idle-7 pair, 27170 beside 27090, was
   the same deal parity played twice and was retired on #732, MM2 N1 7739836176). 0409 at the normal start since #729
   (`answer0409` / `answer0409Off`): this lineage leaves at both deal parities, so the pair witnesses an escape. Before #729
   the 0409 half was #705's S5 on `withoutInsurance`, which leaves only at odd parity and, under the clock salt, at no natural
-  start; S5 still checks the effect and its removal end alike there, on a run that stays ("Known limit" above).
+  start; S5 still checks the effect and its removal end alike there, on a run that stays ("Known limit" above). Since #732
+  the same file pins 0409's escape as an outcome: T1, `answer0409` has a life past Phase 3 that, at the first observed state
+  past it, holds `pn_what_survives`, owns `p3_lead_cold_volumes`, and has the lead's forced-wipe bonus live (the content
+  bonus defined and above 0, `previewWipe`'s `forcedBonus` above 0 and equal to it); T2, every life of `answer0409Off` past
+  Phase 3 has no bonus and one owns the emptied lead. The pin is on the lineage, not on the lead, because of the 02a rule
+  (DESIGN "Notes that open something", N1): "A lead may delay a threat; it never removes a phase's wall for a lineage that
+  does not answer the threat". Failure messages print every life with its floor and share, so a bonus clipped by
+  `understandingShareCap` (0.9) reads straight from them. Natural start (27090, even) only; the odd parity is a one-off probe.
 - Test b, `tests/phase3-answer-lock-sim.spec.ts`: in every no-escrow run, every life that goes past Phase 3 first performed
   a lock-lowering action there (an action with a negative `aegisLockDelta`, read from the engine's action counts). Since
   #654 the traced run is `answer0401`: it leaves with `act_epi_intel` and stays in Phase 3 without its lock effect
@@ -4574,6 +4594,21 @@ agree; `pnpm sim:parity` prints whether `answer0409` still leaves Phase 3 at the
 
 If later content stops `answer0401` leaving Phase 3, the counterfactual test fails, and this section is revisited with
 it. No content, engine or bot number changed for #706, so `make sim` is unchanged.
+
+**When T1 or T2 fails (#732, the re-pin or design rule).**
+1. Never tune the bot or the observer, delete, skip or soften T1/T2 or make them report-only, or preset a salt to find a
+   parity that escapes: each weakens a gate.
+2. If the change was meant to affect the Phase 3 wall or the escape (AEGIS, `act_epi_intel`, the lead or its bonus, escrow,
+   Phase 3 pacing or encounters), it first needs a design decision under `design-change`: a spec revision, two design
+   approvals, and a record here that replaces or inverts T1, citing #706's acceptance (7702722778) and the 02a rule.
+3. If the change was incidental, and a no-escrow lineage that holds 0409 and owns its lead still leaves at a natural start,
+   the PR may move the witness in one labelled commit, declared before review: `test(sim): re-pin 0409's escape witness
+   (#732): <reason>`. The PR shows the new pair passing T1, T2 and test a; M2, M4 and M7 red on it; a forced 0 / 1 probe
+   table; an updated row here; and, if it adds or replaces a scenario, the file's hosted collect plus run against the #686
+   near-limit rule (max at least 0.65 x the setup limit, or median x 2.4 above it), with hosted median and max cited. A file
+   that crosses that line is made cheaper first; a limit is raised only in a separately labelled commit, and only when
+   nothing is left to make cheaper. Both implementation reviewers accept the re-pin explicitly.
+4. If no such natural-start lineage leaves, go to item 2.
 
 ## Notes in the filings: the Phase 4 leads (#713)
 

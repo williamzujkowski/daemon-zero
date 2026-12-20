@@ -114,6 +114,6 @@ console.log('|---|---|---|---|');
 const answers = [['answer0409', SIM_SCENARIOS.answer0409()], ['answer0409Off', SIM_SCENARIOS.answer0409Off()]] as const;
 for (const [name, run] of answers) console.log(escapeRow(name, run));
 if (answers.some(([, run]) => leftPhase3(run).length === 0)) {
-  console.log('\nThe lead spec\'s 0409 pair no longer witnesses an escape: revisit docs/BALANCE.md, "A Phase 3 answer without escrow" (#732).');
+  console.log('\nThe lead spec\'s 0409 pair no longer witnesses an escape: T1/T2 in tests/phase3-answer-lead-sim.spec.ts will fail; follow the re-pin or design rule in docs/BALANCE.md, "A Phase 3 answer without escrow" (#732).');
 }
 console.log(`\nsimulated in ${((performance.now() - started) / 1000).toFixed(1)} s of wall time (report only, not a gate)`);
