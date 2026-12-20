@@ -8,8 +8,6 @@ import { describe, expect, it } from 'vitest';
 
 type Manifest = { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
 
-const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
-
 const parse = (version: string): [number, number, number] | undefined => {
   const found = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
   return found ? [Number(found[1]), Number(found[2]), Number(found[3])] : undefined;
@@ -37,7 +35,7 @@ const misaligned = (manifest: Manifest, bundled: Record<string, string>): string
 const laneTemplate = (script: string): string | undefined =>
   /^template_version=(\d+\.\d+\.\d+)$/m.exec(script)?.[1];
 
-const manifest = readJson<Manifest>('package.json');
+const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
 const expoPin = manifest.dependencies?.expo ?? '';
 
 describe('range matching', () => {
@@ -76,11 +74,12 @@ describe('range matching', () => {
 describe('this checkout', () => {
   it('pins expo exactly and installs that version', () => {
     expect(parse(expoPin), 'expo must be an exact pin').toBeDefined();
-    expect(readJson<{ version: string }>('node_modules/expo/package.json').version).toBe(expoPin);
+    const installed = JSON.parse(readFileSync('node_modules/expo/package.json', 'utf8')) as { version: string };
+    expect(installed.version).toBe(expoPin);
   });
 
   it('pins every Expo-coupled dependency inside the installed SDK\'s bundledNativeModules.json', () => {
-    const bundled = readJson<Record<string, string>>('node_modules/expo/bundledNativeModules.json');
+    const bundled = JSON.parse(readFileSync('node_modules/expo/bundledNativeModules.json', 'utf8')) as Record<string, string>;
     expect(bundled['react-native'], 'the SDK lists react-native').toBeDefined();
     expect(misaligned(manifest, bundled)).toEqual([]);
   });

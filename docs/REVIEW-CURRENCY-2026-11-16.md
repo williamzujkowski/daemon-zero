@@ -232,7 +232,7 @@ install prints no deprecation warning and asks to run no new build script.
   was renamed from `scripts/bootstrap-ubuntu24.sh` to `scripts/bootstrap-ubuntu.sh`, since it
   uses no release-specific package, and the README quick start now says "Ubuntu 26.04 or
   24.04".
-- **S5. Next Expo SDK (React Native 0.89+).** Nothing to do until it is published. Then:
+- **S5. Next Expo SDK (React Native 0.89+).** In progress on #809 (addendum 2026-12-20 below). Originally:
   `npx expo install --fix`, read the SDK and React Native release notes, re-check the JDK,
   TypeScript and async-storage holds (the template may move them), rebuild Android natively
   and re-run the emulator qualification. Unit tests, the web export and Playwright cover the
@@ -351,3 +351,40 @@ Every version was past `minimumReleaseAge` (1440 min) when installed, and no exc
 Still held, blockers unchanged: React 19.3.1 (SDK 58 pins 19.3.0), async-storage 3.x, TypeScript 7.x
 (typescript-eslint 8.73.0 still declares `typescript >=4.8.4 <6.1.0`), JDK 21.
 `make verify`, `make security` and `make sbom` pass on the bumped tree.
+
+## Addendum 2026-12-20: Expo SDK 59 (#809, S5)
+
+Branch `build/expo-59`, from `main` at `0db84e4`: `npx expo install expo@^59`, then `npx expo install
+--fix`, every result pinned exact. `npx expo install --check`: "Dependencies are up to date".
+
+| Package | From | To |
+|---|---|---|
+| `expo` | 58.1.3 | 59.0.5 |
+| `react-native` | 0.88.2 | 0.89.1 |
+| `react-native-web` | 0.21.4 | 0.22.0 (the #810 Dependabot hold is for unplanned bumps; SDK 59 pins 0.22.0) |
+| `@expo/metro-runtime`, `expo-asset`, `expo-audio`, `expo-haptics`, `expo-splash-screen`, `expo-system-ui` | 58.x | 59.0.3, 59.0.2, 59.0.3, 59.0.0, 59.0.3, 59.0.0 |
+| `@react-native-async-storage/async-storage` | 2.2.0 | 2.2.1 (SDK 59's pin) |
+| Android lane template `expo-template-bare-minimum` | 58.0.36 | 59.0.5, sha256 `9842d3fe…3a37a2` (matches npm `dist.integrity`); Gradle 9.4.1 and the wrapper JAR are unchanged |
+
+Unchanged, by the SDK: `react`/`react-dom` 19.3.0, `react-native-safe-area-context` 5.11.1.
+React Native 0.89's `libs.versions.toml` moves `targetSdk` 36 -> 37 and the NDK 27.1.12297006 ->
+28.2.13676358; `compileSdk` 37, build tools 37.0.0, AGP 9.2.1 and minSdk 24 stay. The SDK 59 template
+drops `fabricEnabled` from `MainActivity` and sets `expo.useOkHttp5=true`.
+
+Every version was past `minimumReleaseAge` when installed (pnpm's lockfile policy check passed), no
+exclusion and no new `allowBuilds` entry was needed. Lockfile: 123 package names changed. Worth
+knowing: `@expo/cli` 59.0.5 pins `@expo/code-signing-certificates` 0.1.0-canary.2 exactly (npm
+`latest` is 0.0.7), which replaces `node-forge` with `@peculiar/asn1-*`; `node-forge` leaves the
+graph, so its override in `pnpm-workspace.yaml` matches nothing now. SDK 59 was still npm's `next`
+tag on 2026-12-20 (`expo` `latest` 58.1.4); the maintainer approved the migration on that basis.
+
+Holds re-checked: TypeScript stays 6.0.x (typescript-eslint 8.76.0 declares `<6.1.0`; the SDK 59
+templates ship `~6.0.3`). React 19.3.1 (SDK 59 pins 19.3.0). async-storage 3.x (SDK 59 pins 2.2.1).
+JDK 21: React Native 0.89's Gradle plugin still builds with `jvmToolchain(17)` and targets Java 11;
+the H3 reasoning is unchanged and was not re-qualified natively here.
+
+Why #793 crashed: it moved `expo` alone, so `expo-modules-core` 59 (whose Android prebuilts are for
+React Native 0.89.0) compiled against React Native 0.88.2, with SDK 58 `expo-*` modules and the SDK
+58 template; the release APK aborted at launch. Findings: #809 comment 7881541898.
+`tests/expo-sdk-alignment.spec.ts` now fails on such a tree.
+
