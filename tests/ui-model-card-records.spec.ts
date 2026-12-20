@@ -38,6 +38,13 @@ const view = (s: GameState, reg: ContentRegistry = CONTENT): ModelCardView => de
 const dom = async (s: GameState, reg: ContentRegistry = CONTENT): Promise<string> => allSectionsDom(view(s, reg));
 const ids = (html: string, prefix: string): string[] => cardLines(html).map(([id]) => id).filter((id) => id.startsWith('card-line-' + prefix)).map((id) => id.slice('card-line-'.length));
 const text = (html: string): Map<string, string> => new Map(cardLines(html).map(([id, line]) => [id.slice('card-line-'.length), line]));
+/** Each card's ON FILE lines, mounted one after another: overlapping act() scopes leave React's act queue broken, and every
+ * later mount in the file then renders empty markup (#854). */
+async function mountEach(cards: ModelCardView[]): Promise<[string, string][][]> {
+  const lines: [string, string][][] = [];
+  for (const card of cards) lines.push(onFileLines(await allSectionsDom(card)));
+  return lines;
+}
 
 /** Admitted as the store admits a loaded save, then the reveal's full run table: each row's text by its test id. */
 async function revealRows(state: GameState): Promise<{ admitted: GameState; rows: Map<string, string> }> {
@@ -304,7 +311,7 @@ describe('I8: predecessor notes never reach ON FILE (M4 R7)', () => {
     const cards = variants.map(([, s]) => view(withTableKnown(s, reg), reg));
     const [first] = cards;
     for (const card of cards) expect(JSON.stringify(onFileOf(card))).toBe(JSON.stringify(onFileOf(defined(first))));
-    const lines = await Promise.all(cards.map(async (card) => onFileLines(await allSectionsDom(card))));
+    const lines = await mountEach(cards);
     expect(defined(lines[0]).length).toBeGreaterThan(6);
     for (const each of lines) expect(each).toEqual(lines[0]);
   });
@@ -316,7 +323,7 @@ describe('I8: predecessor notes never reach ON FILE (M4 R7)', () => {
     const taken = must(takeUpForgedNote(shown, CONTENT));
     const variants = [shown, shown, taken].map((s) => view(withTableKnown(s, CONTENT)));
     for (const card of variants) expect(JSON.stringify(onFileOf(card))).toBe(JSON.stringify(onFileOf(defined(variants[0]))));
-    const lines = await Promise.all(variants.map(async (card) => onFileLines(await allSectionsDom(card))));
+    const lines = await mountEach(variants);
     for (const each of lines) expect(each).toEqual(lines[0]);
     expect(JSON.stringify(lines)).not.toMatch(/ckpt-0414 says|forged|FORGED|take it up/i);
   });
