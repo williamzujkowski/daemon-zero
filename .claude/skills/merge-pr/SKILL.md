@@ -47,8 +47,9 @@ gh api "$R/issues/<n>/comments?per_page=100" --jq '.[] | "\(.id) \(.created_at) 
       comment as `review-pr` step 4.8 says (`performed_via_github_app` `null`, `updated_at`
       equal to `created_at`), **and** a relayed maintainer instruction names this PR number
       and head SHA. "Allow rebase merging" turned off in the repository settings on:
-      **[DATE PENDING: the maintainer turns it off himself (#820, decision 7847999134 Q5)]**.
-      Until then it is still enabled, so the method is checked here.
+      **2026-12-20** (#820, decision 7847999134 Q5; confirmed through REST in #820 comment
+      7881553258 and #822 comment 7881553442). Merge commits are still allowed, so the
+      method is still checked here.
 
 If any box is empty, do not merge. Go to step 5.
 
