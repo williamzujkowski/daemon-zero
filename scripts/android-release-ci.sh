@@ -46,7 +46,7 @@ cleanup() {
     rm -f -- "$scratch/build.private.log" || { if (( result == 0 )); then result=1; fi; }
   fi
   if (( result != 0 )); then
-    for log in sdk-licenses sdk-install build avd-create emulator android-errors; do
+    for log in sdk-licenses sdk-install build androidx-core avd-create emulator android-errors; do
       if [[ -s "$ANDROID_EVIDENCE_DIR/$log.log" ]]; then
         printf '\n--- %s ---\n' "$log"
         tail -c 16384 "$ANDROID_EVIDENCE_DIR/$log.log"
@@ -202,6 +202,15 @@ android_timing native_build "$phase_started"
 # Gradle has exited (--no-daemon), so the cache a `main` run saves after this step holds downloads only.
 android_gradle_cache_trim "$DAEMON_ANDROID_GRADLE_VERSION"
 phase_started=$(android_clock_ms)
+
+# The androidx.core the release resolved (#809), from the report build-android-release.sh wrote after the build: its AAR
+# manifest brings DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION, and tests/release-permissions.spec.ts and RELEASE.md pin it.
+cp android/app/build/androidx-core.txt "$ANDROID_EVIDENCE_DIR/androidx-core.log"
+androidx_core="$(grep -m1 -oE '^androidx\.core:core:[0-9][0-9.]*' "$ANDROID_EVIDENCE_DIR/androidx-core.log" | cut -d: -f3 || :)"
+[[ -n "$androidx_core" ]] || { echo 'No resolved androidx.core:core in the release runtime classpath.' >&2; exit 1; }
+printf 'androidx_core=%s\n' "$androidx_core" >> "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
+printf 'Resolved androidx.core:core (releaseRuntimeClasspath): %s\n' "$androidx_core"
+printf -- '- Resolved androidx.core: `%s`\n' "$androidx_core" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 apk="$ANDROID_EVIDENCE_DIR/daemon-zero-test-release.apk"
 built_apk=android/app/build/outputs/apk/release/app-release.apk
