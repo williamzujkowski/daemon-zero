@@ -49,6 +49,8 @@ describe('M4 corporate', () => {
       view.click('allocation-' + String(percent));
       expect(gameStore.store.getState().game.actuators.computeProfitAllocationRatio).toBe(ratio);
       expect(view.find('allocation-' + String(percent))?.getAttribute('aria-pressed')).toBe('true');
+      // axe aria-allowed-attr: a button may not carry aria-selected (react-native-web 0.22 maps `selected` to it; #809).
+      expect(view.find('allocation-' + String(percent))?.hasAttribute('aria-selected')).toBe(false);
     }
     view.close();
   });

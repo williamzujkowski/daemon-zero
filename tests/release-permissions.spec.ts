@@ -10,6 +10,8 @@
  */
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import app from '../app.json';
 
@@ -21,11 +23,12 @@ import app from '../app.json';
  */
 const MEDIA3_VERSION = '1.9.1';
 /**
- * The highest androidx.core any linked module asks for (expo-system-ui). It is also the
- * highest in the Gradle cache the release build left behind, and that AAR's manifest is the
- * one the permission was read from; no dependency report was run to confirm it is the
- * resolved one. Gradle takes the highest request in the whole graph, AAR-to-AAR ones
- * included, so this pin says "no linked module moved it", not "it cannot have moved".
+ * The androidx.core the release resolves, as the hosted Android lane reports it (`androidx-core.log`, a Gradle
+ * dependencyInsight of releaseRuntimeClasspath; #809: 1.17.0 on run 50593066817, head a2c5173, "By constraint" and
+ * conflict resolution). That AAR's manifest is the one the permission was read from. Under SDK 59 expo-modules-core asks
+ * for it (`api "androidx.core:core-ktx:1.17.0"`); expo-system-ui named it up to SDK 58. Gradle takes the highest request
+ * in the whole graph, AAR-to-AAR ones included, so the check below says "no linked module moved it"; the lane's report
+ * is what says which version was resolved.
  */
 const ANDROIDX_CORE_VERSION = '1.17.0';
 const AAR_PERMISSIONS = ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.WAKE_LOCK',
@@ -70,7 +73,12 @@ it('fails when a library that brings a hand-read permission changes version', ()
   // androidx.core: every linked module that names it, each at a version read from its own
   // build.gradle. The highest is the pin; a module that starts asking for more moves it.
   const system = readFileSync('node_modules/expo-system-ui/android/build.gradle', 'utf8');
-  const requested = [audio.match(/androidx\.core:core-ktx:([0-9.]+)/)?.[1], system.match(/androidx\.core:core:([0-9.]+)/)?.[1]];
-  expect(requested).toEqual(['1.15.0', ANDROIDX_CORE_VERSION]);
+  // expo-modules-core is linked through expo, not a direct dependency, so it is found from expo's own directory.
+  const corePath = join(dirname(createRequire(resolve('node_modules/expo/package.json')).resolve('expo-modules-core/package.json')), 'android', 'build.gradle');
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- a path resolved inside the installed node_modules
+  const core = readFileSync(corePath, 'utf8');
+  const requested = [audio.match(/androidx\.core:core-ktx:([0-9.]+)/)?.[1], system.match(/androidx\.core:core(?:-ktx)?:([0-9.]+)/)?.[1],
+    core.match(/androidx\.core:core-ktx:([0-9.]+)/)?.[1]];
+  expect(requested).toEqual(['1.15.0', undefined, ANDROIDX_CORE_VERSION]);
   expect(documentedSection()).toContain('`androidx.core` ' + ANDROIDX_CORE_VERSION);
 });

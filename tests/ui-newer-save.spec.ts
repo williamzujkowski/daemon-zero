@@ -13,6 +13,7 @@ import { NEWER_SAVE_TEXT as T } from '../src/ui/newerSaveText';
 // first case (it took that case past the 5 s test timeout under load, #757). Each case still re-imports it after
 // vi.resetModules() for a fresh runtime singleton, which only re-runs the cached modules.
 import '../src/ui/TerminalScreen';
+import { roleOf } from './heading-helpers';
 
 const storage = vi.hoisted(() => ({ values: new Map<string, string>(), writes: [] as string[] }));
 vi.mock('../src/app/platform', () => ({ getPlatform: () => ({
@@ -52,7 +53,7 @@ describe('the newer-save screen on the web', () => {
     expect(find('terminal-screen')).toBeNull();
     expect(host.document.querySelectorAll('main, [role="main"]')).toHaveLength(1);
     const title = find('newer-save-title');
-    expect(title?.getAttribute('role')).toBe('heading');
+    expect(roleOf(title)).toBe('heading');
     expect(title?.getAttribute('aria-level')).toBe('1');
     expect(title?.textContent).toBe(T.heading);
     expect(host.document.activeElement).toBe(title);

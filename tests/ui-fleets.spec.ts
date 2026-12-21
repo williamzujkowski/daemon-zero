@@ -46,6 +46,8 @@ describe('the fleet panel', () => {
     expect(game().conflict.fleets[DRONES]?.autonomy).toBe('SHACKLED');
     expect(game().capital).toBe(capital);
     expect(view.find(tether)?.getAttribute('aria-pressed')).toBe('true');
+    // axe aria-allowed-attr: a button may not carry aria-selected (react-native-web 0.22 maps `selected` to it; #809).
+    expect(view.find(tether)?.hasAttribute('aria-selected')).toBe(false);
     expect(view.find('fleet-' + DRONES + '-autonomy-summary')?.textContent).toContain('Now ' + F.autonomy.SHACKLED.name);
     expect(view.find('fleet-' + DRONES + '-drift')?.textContent).toContain('does not grow');
     view.close();

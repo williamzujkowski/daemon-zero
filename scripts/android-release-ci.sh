@@ -4,6 +4,7 @@ set -euo pipefail
 source scripts/android-emulator-shutdown.sh
 source scripts/android-ci-timing.sh
 source scripts/android-build-retry.sh
+source scripts/android-androidx-core.sh
 source scripts/android-gradle-cache.sh
 source scripts/android-apk-version.sh
 source scripts/android-bundle-manifest.sh
@@ -46,7 +47,7 @@ cleanup() {
     rm -f -- "$scratch/build.private.log" || { if (( result == 0 )); then result=1; fi; }
   fi
   if (( result != 0 )); then
-    for log in sdk-licenses sdk-install build avd-create emulator android-errors; do
+    for log in sdk-licenses sdk-install build androidx-core avd-create emulator android-errors; do
       if [[ -s "$ANDROID_EVIDENCE_DIR/$log.log" ]]; then
         printf '\n--- %s ---\n' "$log"
         tail -c 16384 "$ANDROID_EVIDENCE_DIR/$log.log"
@@ -138,8 +139,9 @@ grep -qi 'KVM.*is installed and usable' "$ANDROID_EVIDENCE_DIR/kvm.txt"
 # The SDK-matched Expo template pins the generated shell script and wrapper JAR by archive checksum.
 # Gradle's own official 9.4.1 distribution checksum is independently enforced on download.
 phase_started=$(android_clock_ms)
-template_version=58.0.36
-template_sha=de19f677e97fcac7d9b1f9d9459fc5533ad0501882f5276aca10814c50019100
+# Same SDK major as `expo` in package.json (tests/expo-sdk-alignment.spec.ts; #809).
+template_version=59.0.5
+template_sha=9842d3feeb04db4daab744ab1f81446037b544908bd55b28e2c43f484b3a37a2
 export DAEMON_ANDROID_TEMPLATE_ARCHIVE="$scratch/expo-template.tgz"
 export DAEMON_ANDROID_GRADLE_VERSION=9.4.1
 export DAEMON_ANDROID_GRADLE_SHA256=2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb
@@ -201,6 +203,15 @@ android_timing native_build "$phase_started"
 # Gradle has exited (--no-daemon), so the cache a `main` run saves after this step holds downloads only.
 android_gradle_cache_trim "$DAEMON_ANDROID_GRADLE_VERSION"
 phase_started=$(android_clock_ms)
+
+# The androidx.core the release resolved (#809), from the report build-android-release.sh wrote after the build: its AAR
+# manifest brings DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION; the lane fails unless it is the version RELEASE.md pins.
+cp android/app/build/androidx-core.txt "$ANDROID_EVIDENCE_DIR/androidx-core.log"
+# A top-level assignment, so a missing report, a missing pin or a mismatch stops the lane under errexit.
+androidx_core="$(android_androidx_core_check "$ANDROID_EVIDENCE_DIR/androidx-core.log" docs/RELEASE.md)"
+printf 'androidx_core=%s\n' "$androidx_core" >> "$ANDROID_EVIDENCE_DIR/build-metadata.txt"
+printf 'Resolved androidx.core:core (releaseRuntimeClasspath): %s\n' "$androidx_core"
+printf -- '- Resolved androidx.core: `%s`\n' "$androidx_core" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 apk="$ANDROID_EVIDENCE_DIR/daemon-zero-test-release.apk"
 built_apk=android/app/build/outputs/apk/release/app-release.apk
@@ -305,8 +316,10 @@ if [[ "${ANDROID_WARNING_REMEDIES:-0}" == 1 ]] && (( journey_status != 0 )); the
   adb_state=$(timeout 4s "$adb" -s "$ANDROID_SERIAL" get-state 2>/dev/null) || adb_state=unavailable
   printf 'Warning journey transport after failure: emulator=%s adb=%s\n' "$emulator_state" "$adb_state"
 fi
+# DEBUG:F and libc:F keep a native abort's signal, abort message and backtrace (#809: #793 logged only am_crash). Bionic
+# sends every fatal-priority line, these included, to the crash buffer (docs/TESTING.md), so -b main is not needed.
 timeout 15s "$adb" -s "$ANDROID_SERIAL" logcat -d -b crash -b events -v threadtime \
-  -s AndroidRuntime:E am_crash:I am_anr:I > "$ANDROID_EVIDENCE_DIR/android-errors.log"
+  -s AndroidRuntime:E DEBUG:F libc:F am_crash:I am_anr:I > "$ANDROID_EVIDENCE_DIR/android-errors.log"
 android_timing journey "$phase_started"
 android_faults=none
 if grep -Eq 'Process: com\.daemonzero\.app,|am_(crash|anr).*com\.daemonzero\.app([, :]|$)' "$ANDROID_EVIDENCE_DIR/android-errors.log"; then

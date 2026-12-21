@@ -1844,7 +1844,7 @@ for `sdkmanager` and `avdmanager`; their replacements are outside this milestone
 
 The bootstrap pins the Temurin 21 patch in mise, verifies the command-line tools
 archive against Google's SHA-256, and installs platform `android-37.0` and build
-tools `37.0.0` for the SDK 58 / React Native 0.88 toolchain. The API 36 system
+tools `37.0.0` for the SDK 59 / React Native 0.89 toolchain. The API 36 system
 image is installed separately for the emulator test. Tool paths and Android
 licenses stay outside the repo. `--android` accepts the SDK licenses; the default
 bootstrap does not install the SDK or KVM packages. The pinned JDK is part of the
@@ -2113,7 +2113,18 @@ to the job log and shown as "Hermes bundle: package.json markers" in the step su
 and drives the native EXECUTE control and Kernel log. A fresh save export,
 three accepted actions, a second save export and a cold restart establish the
 persisted progress across a real Android process restart. The test verifies
-that the app produced no Android crash or ANR. Evidence contains the commit and
+that the app produced no Android crash or ANR (`android-errors.log` keeps `AndroidRuntime:E`,
+`am_crash`, `am_anr` and, since #809, the native tombstone tags `DEBUG:F` and `libc:F`, so a native
+abort shows its signal and backtrace; #793's SDK 59 crash logged only `am_crash`). Both land in the crash buffer, so
+`-b crash` is enough: bionic writes every `ANDROID_LOG_FATAL` message to `LOG_ID_CRASH`
+(`libc/async_safe/async_safe_log.cpp`, `async_safe_write_log`), including debuggerd's `Fatal signal` line
+(`debuggerd/handler/debuggerd_handler.cpp`, tag `libc`) and the abort message, and libdebuggerd writes the `DEBUG`
+tombstone lines with `__android_log_buf_write(LOG_ID_CRASH, ...)` (`debuggerd/libdebuggerd/utility.cpp`); read in AOSP
+`platform/bionic` at `731631f` and `platform/system/core` at `a3b721a` (#847 Android review N1). After the build,
+`scripts/build-android-release.sh` writes a read-only, offline Gradle `dependencyInsight` of `androidx.core:core` on
+`releaseRuntimeClasspath`; the lane keeps it as `androidx-core.log`, prints the resolved version ("Resolved
+androidx.core" in the step summary) and fails unless it equals the version RELEASE.md's permission row pins
+(`scripts/android-androidx-core.sh`), which `tests/release-permissions.spec.ts` also holds (#809). Evidence contains the commit and
 APK SHA-256, tool and build metadata, logs, screenshots, the test-signed APK and
 a journey report. The signing file is destroyed and excluded from the artifact.
 
@@ -2149,7 +2160,7 @@ a layout conclusion. This verifies emulated native interaction and accessibility
 tree evidence. Screen-reader speech and physical-device testing are separate.
 
 The native build uses the Android command-line tools checksum from the existing
-bootstrap. The APK job pins Expo's SDK 58 native template from npm, verifies the
+bootstrap. The APK job pins Expo's SDK 59 native template from npm (same major as `expo`, checked by `tests/expo-sdk-alignment.spec.ts`), verifies the
 generated wrapper against that archive, and enforces Gradle's published checksum
 for the 9.4.1 binary distribution. SDK packages come from Google's official SDK
 manager. Their installed revisions are recorded with the build, and the job
@@ -2304,7 +2315,7 @@ anyway.
   push saves a fresh entry. Gradle dependency verification, which would detect a bad artifact
   itself, is not set up (a maintainer decision on #752).
 
-[Expo native template](https://registry.npmjs.org/expo-template-bare-minimum/58.0.36) ·
+[Expo native template](https://registry.npmjs.org/expo-template-bare-minimum/59.0.5) ·
 [Gradle binary distribution checksum](https://services.gradle.org/distributions/gradle-9.4.1-bin.zip.sha256) ·
 [Android command-line tools](https://developer.android.com/studio#command-tools)
 

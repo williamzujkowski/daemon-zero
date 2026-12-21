@@ -148,8 +148,9 @@ export function WorkspaceHeader({ workspace, flow = false }: { workspace: Return
           about 22px over the one-line notice; past two the name still ellipses. [ REVIEW ] is its own element so
           the affordance can never be ellipsed away, and the full label is still the visible text of the
           control, which axe's label-content-name-mismatch requires.
-          [ REVIEW ] must not shrink (#162): react-native-web lets every Text give way, so the two shared the
-          shortfall in proportion to their widths and the affordance broke onto three lines at 360. */}
+          [ REVIEW ] must not shrink (#162): react-native-web 0.21 let every Text give way, so the two shared the
+          shortfall in proportion to their widths and the affordance broke onto three lines at 360. 0.22 defaults
+          Text to flexShrink 0 (#809); both values stay explicit so the layout does not rest on that default. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 }}>
         <Text testID="wild-signal-name" numberOfLines={2} ellipsizeMode="tail" style={[theme.text, { flexShrink: 1 }]}>SIGNAL PENDING // {signal}</Text>
         <Text testID="wild-signal-review" style={[theme.text, { flexShrink: 0 }]}>[ REVIEW ]</Text>

@@ -32,7 +32,7 @@ it('keeps maintenance out of the feed and preserves suspension when the panel cl
   expect(gameStore.store.getState().game.disabledNodes).toContain(node.id);
   expect(computeRates(gameStore.store.getState().game, CONTENT)).toEqual(computeRates(suspended, CONTENT));
   view.click('processes-open');
-  act(() => { host.document.dispatchEvent(new host.KeyboardEvent('keyup', { key: 'Escape' })); });
+  act(() => { for (const type of ['keydown', 'keyup']) host.document.dispatchEvent(new host.KeyboardEvent(type, { key: 'Escape' })); });
   expect(view.find('processes-dialog')).toBeNull();
   view.close();
 });

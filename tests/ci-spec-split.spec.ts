@@ -345,7 +345,8 @@ describe('the download caches', () => {
     // The maintainer's decision on #833 (comment 7868492994): pull requests restore the tool cache, only main saves it.
     const mises = Object.entries(WORKFLOWS).flatMap(([file, read]) => workflowSteps(read()).map(({ step: each }) => ({ file, each })))
       .filter(({ each }) => each.uses?.toLowerCase().startsWith('jdx/mise-action@') === true);
-    expect(mises).toHaveLength(9);
+    // Eight since the dependency review stopped installing tools with the Forge attestation (#809, decision 7882082640).
+    expect(mises).toHaveLength(8);
     for (const { file, each } of mises) expect(each.with?.cache_save, `${file}: ${each.name ?? ''}`).toBe(MAIN_ONLY);
     const step = (body: string) => ({ './x.yml': `jobs:\n  a:\n    steps:\n      - name: s\n        uses: jdx/mise-action@${STEP_ACTIONS['jdx/mise-action']?.sha ?? ''}\n${body}` });
     const saving = (value: string) => step(`        with:\n          cache_save: ${value}\n`);
