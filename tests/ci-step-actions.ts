@@ -52,7 +52,8 @@ export const STEP_ACTIONS: Readonly<Record<string, { kind: Kind; sha: string; sa
 };
 
 /**
- * A condition written as `a == 'x' && b != 'y'`, evaluated on the given contexts (#669). Anything else (`||`, `!`, a
+ * A condition written as `a == 'x' && b != 'y'`, evaluated on the given contexts (#669) as Actions would, comparing each
+ * value with its literal ignoring case (#840). Anything else (`||`, `!`, a
  * function, a context not given) throws, so a condition cannot widen a save rule in a form this spec does not read.
  */
 export function evaluate(condition: string | undefined, contexts: Record<string, string>): boolean {
@@ -62,7 +63,8 @@ export function evaluate(condition: string | undefined, contexts: Record<string,
     if (parts === null) throw new Error(`unreadable term: ${term}`);
     const [, name = '', op = '', literal = ''] = parts;
     if (!Object.hasOwn(contexts, name)) throw new Error(`unknown context: ${name}`);
-    return (contexts[name] === literal) === (op === '==');
+    // Actions compares strings ignoring case (#840): `refs/heads/Main` equals 'refs/heads/main' there, so here too.
+    return (contexts[name]?.toLowerCase() === literal.toLowerCase()) === (op === '==');
   });
 }
 
@@ -128,17 +130,27 @@ export function unreadCaches(workflows: Record<string, string>): string[] {
 // as `dependency-caching` included (#836 N1b). The name is matched whole: `PROMISE_CACHE` is not `MISE_CACHE` (#836 N1d).
 const CACHE_VARIABLE = /\b(?:CODEQL_ACTION_\w*CACH\w*|MISE_\w*CACHE\w*|INPUT_[\w-]*CACH[\w-]*)\b/gi;
 
+// The workflow, a job and a step: the levels whose `env:` Actions reads as variables, by their path in `cacheVariables`.
+const ENV_LEVEL = /^(?:|\.jobs\.[\w-]+|\.jobs\.[\w-]+\.steps\[\d+\])$/;
+const isMapping = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /**
  * Where a workflow sets a cache variable (#835 N1): a key of any `env:` block (workflow, job or step) and any `run` that
  * names one, as in `echo CODEQL_ACTION_DEPENDENCY_CACHING=true >> "$GITHUB_ENV"`. Each is `<file>: <path> <name>`.
+ * An `env:` at one of those levels that is not a mapping, such as one `${{ fromJSON(...) }}` expression, a list or an
+ * empty `env:`, is refused as `<file>: <path>.env is not a mapping (<value>)` (#840 N1a): its names are not known until the
+ * run, so this spec cannot read them.
  */
 export function cacheVariables(workflows: Record<string, string>): string[] {
   const found: string[] = [];
   const walk = (file: string, value: unknown, path: string): void => {
     if (Array.isArray(value)) value.forEach((each, at) => { walk(file, each, `${path}[${String(at)}]`); });
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return;
-    for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
-      if (key === 'env' && typeof inner === 'object' && inner !== null) {
+    if (!isMapping(value)) return;
+    if (Object.hasOwn(value, 'env') && ENV_LEVEL.test(path) && !isMapping(value.env)) {
+      found.push(`${file}: ${path}.env is not a mapping (${JSON.stringify(value.env)})`);
+    }
+    for (const [key, inner] of Object.entries(value)) {
+      if (key === 'env' && isMapping(inner)) {
         found.push(...Object.keys(inner).filter((name) => new RegExp(CACHE_VARIABLE.source, 'i').test(name)).map((name) => `${file}: ${path}.env ${name}`));
       }
       if (key === 'run' && typeof inner === 'string') found.push(...[...inner.matchAll(CACHE_VARIABLE)].map((name) => `${file}: ${path}.run ${name[0]}`));
