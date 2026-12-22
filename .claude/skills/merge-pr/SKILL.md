@@ -48,8 +48,8 @@ gh api "$R/issues/<n>/comments?per_page=100" --jq '.[] | "\(.id) \(.created_at) 
       equal to `created_at`), **and** a relayed maintainer instruction names this PR number
       and head SHA. "Allow rebase merging" turned off in the repository settings on:
       **2026-12-20** (#820, decision 7847999134 Q5; confirmed through REST in #820 comment
-      7881553258 and #822 comment 7881553442). Merge commits are still allowed, so the
-      method is still checked here.
+      7881553258 and #822 comment 7881553442). The method is checked here whatever the
+      repository settings allow.
 
 If any box is empty, do not merge. Go to step 5.
 

@@ -188,7 +188,7 @@ describe('the parsers hold the #782 follow-ups', () => {
       const started = performance.now();
       expect(namedPaths('docs/W.md', text)).toEqual(text.includes(')') ? ['docs/<'] : []);
       expect(citedSections(`${text} AGENTS.md "X"`)).toEqual([{ file: 'AGENTS.md', section: 'X' }]);
-      // Generous: the scanner takes well under a millisecond here.
+      // Generous: each input takes tens of milliseconds here (25-116 ms per input in the #839 reviews).
       expect(performance.now() - started, JSON.stringify(text.slice(0, 6))).toBeLessThan(1000);
     }
   });

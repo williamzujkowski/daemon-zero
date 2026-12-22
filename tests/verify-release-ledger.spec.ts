@@ -322,6 +322,11 @@ describe('local', () => {
       rmSync(join(repo.root, name));
     }
     rmSync(join(repo.root, 'node_modules'));
+    // #825 review 7855512756 N6 (M11): the name match is case-sensitive. Made after the link above is gone, so a
+    // case-insensitive file system has no clash.
+    symlinkSync(tempDir(), join(repo.root, 'Node_Modules'));
+    expect(verdict(repo, 'local', {}, anchor), 'Node_Modules').toEqual(fail('A7'));
+    rmSync(join(repo.root, 'Node_Modules'));
     writeFileSync(join(repo.root, 'node_modules'), 'n\n');
     expect(verdict(repo, 'local', {}, anchor)).toEqual(fail('A7'));
   });
