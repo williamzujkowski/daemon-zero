@@ -24,6 +24,11 @@ overlapping ones: two mounts started together (`Promise.all` over a render helpe
 later mount in that file renders empty markup, so tests after it pass or fail by order alone (#854). Await each mount
 before the next. `sectionDom` in `tests/card-section-helpers.ts` refuses an overlapping mount with an error.
 
+A module under `src/` that keeps state between cases exports its reset for specs with a `ForTests` suffix and a "Tests
+only" doc comment (`resetAudioModeForTests` in `src/app/audioPlayer.ts`). The app never calls one: a reload starts from
+the module's initial state. `tests/test-only-resets.spec.ts` fails if any file in `src/` or `App.tsx` other than the
+defining one names a `ForTests` identifier, and lists the expected resets, so a new one is added there too (#840).
+
 ## Writing engine tests
 
 - Use the helpers in `tests/helpers.ts`: `fresh()`, `rich()`, `grant(state, ...nodeIds)`, `must(result)`, `withoutDilemmas(state)`.
