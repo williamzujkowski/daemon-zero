@@ -25,13 +25,13 @@ import Corporate from '../src/ui/widgets/Corporate';
 import { defined } from './m7-helpers';
 import { chartered, CHARTER, CONTRACT, leased, RACK, RELEASE_TERMS, released, signed } from './lawful-helpers';
 import { jobSurface } from './jobSurface';
-import { loadKey, markLoaded, resetLoaded } from '../src/ui/arrival';
+import { loadKey, markLoaded, resetLoadedForTests } from '../src/ui/arrival';
 
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 host.IS_REACT_ACT_ENVIRONMENT = true;
 const mounted = new Set<() => void>();
 let stop: (() => void) | undefined;
-afterEach(() => { for (const close of mounted) close(); stop?.(); stop = undefined; vi.useRealTimers(); resetLoaded(); });
+afterEach(() => { for (const close of mounted) close(); stop?.(); stop = undefined; vi.useRealTimers(); resetLoadedForTests(); });
 
 async function mount(state: GameState, element: ReactElement) {
   if (!stop) {

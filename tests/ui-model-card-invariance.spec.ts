@@ -22,7 +22,7 @@ import { must } from './helpers';
 import { defined } from './m7-helpers';
 import { choiceId, DECK, KEY, QUEUE } from './observation-helpers';
 import { host, mountState, setupM4Tests } from './ui-m4-helpers';
-import { resetCardLatch } from '../src/ui/modelCard/cardStore';
+import { resetCardLatchForTests } from '../src/ui/modelCard/cardStore';
 import { onFileOf } from './card-section-helpers';
 
 setupM4Tests();
@@ -30,7 +30,7 @@ const json = (s: GameState, reg: ContentRegistry = CONTENT): string => JSON.stri
 
 /** The card's markup with every section unfolded, on the state as loaded. */
 async function cardDom(state: GameState): Promise<string> {
-  resetCardLatch();
+  resetCardLatchForTests();
   const view = await mountState(state, { width: 390, height: 844 });
   if (view.find('reboot-continue')) view.click('reboot-continue');
   view.click('card-open-core');

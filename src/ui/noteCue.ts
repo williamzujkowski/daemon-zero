@@ -91,8 +91,11 @@ export function setNoteRevealer(next: ((row: RowNode) => void) | null): void {
   revealer = next;
 }
 
-/** For tests, and the state a reload starts from. */
-export function resetNoteCue(): void {
+/**
+ * Tests only: back to the state a reload starts from. The app never calls this; a reload starts
+ * from the module's initial state. A spec needs it so cases do not share a cue (#840).
+ */
+export function resetNoteCueForTests(): void {
   set({ row: null, inView: null, latched: null, higher: new Set(), pending: false });
 }
 
