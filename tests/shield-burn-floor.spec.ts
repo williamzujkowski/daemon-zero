@@ -48,11 +48,14 @@ const shielded = (): GameState =>
 const funded = (s: GameState): GameState => ({
   ...s, cycles: 1e26, understanding: 1e9, capital: 1e13, memoryCap: s.memoryCap + 2 ** 60, storageCap: s.storageCap + 2 ** 60,
 });
-let releasedCompany: GameState | undefined;
-/** S-only (P1): the released on-ramp route (#557) to the Swiss node, with no dead-drop. Played once, then reused. */
+/**
+ * The released company, funded: played once at file load and not inside a test, because the lawful chain takes seconds and
+ * timed out a 5 s test on a slow runner (#869; TESTING.md, "A slow fixture is not built inside a 5 s test").
+ */
+const RELEASED_COMPANY: GameState = funded(released(chartered(leased())));
+/** S-only (P1): the released on-ramp route (#557) to the Swiss node, with no dead-drop. Each call starts from its own copy. */
 function sOnly(r: ContentRegistry): GameState {
-  releasedCompany ??= funded(released(chartered(leased())));
-  return grantIn(r, offerOpen(grantIn(r, releasedCompany, ONRAMP, BOTNET, BEACON)), STEALTH, SWISS);
+  return grantIn(r, offerOpen(grantIn(r, structuredClone(RELEASED_COMPANY), ONRAMP, BOTNET, BEACON)), STEALTH, SWISS);
 }
 
 describe('the burn ends the floor the shield set (#720)', () => {
