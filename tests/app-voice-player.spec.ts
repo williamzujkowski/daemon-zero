@@ -4,7 +4,7 @@
  * leave a line that offers to read aloud and then plays nothing.
  */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const voice = vi.hoisted(() => ({
   player: { volume: 1, play: vi.fn(), remove: vi.fn(), release: vi.fn(), addListener: vi.fn() },
@@ -29,6 +29,18 @@ import { CONTENT } from '../src/content';
 const manifest = JSON.parse(readFileSync('assets/audio/voice/MANIFEST.json', 'utf8')) as { clips: { id: string }[] };
 
 interface Status { didJustFinish: boolean; error?: string | null; playing?: boolean }
+
+/**
+ * Each case arranges its own state (#858). Every mock forgets its calls, queued implementations
+ * and return values (`voice.mode` goes back to resolving), and the defaults the cases rely on are
+ * armed again. The clip a previous case left in flight is module state, not a mock, so it is
+ * ended here too, and the counts that ending added are cleared.
+ */
+beforeEach(() => {
+  vi.resetAllMocks();
+  voice.create.mockReturnValue(voice.player); voice.player.addListener.mockReturnValue({ remove: vi.fn() });
+  stopVoiceClip(); vi.clearAllMocks(); voice.player.volume = 1; os.android = false;
+});
 
 function stubListener() {
   let finish: (status: Status) => void = () => undefined;
@@ -284,9 +296,8 @@ describe('voice clip playback', () => {
 
 /** The activity signal is what the soundtrack ducks on, so its edges are the contract. */
 describe('voice activity signal', () => {
+  // The top-level beforeEach has already ended any clip and armed the player.
   function listen() {
-    stopVoiceClip();
-    voice.create.mockReturnValue(voice.player);
     const heard: boolean[] = [];
     const stop = onVoiceActivity((talking) => { heard.push(talking); });
     return { heard, stop, listener: stubListener() };
