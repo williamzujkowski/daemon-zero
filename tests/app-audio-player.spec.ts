@@ -1,10 +1,10 @@
 /** Expo adapter wiring stays local, loops, reports actual errors and releases listeners. */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import tracks from '../assets/audio/music/tracks.json';
 import { musicSources } from '../src/app/musicSources';
-import { createMusicPlayer, prepareMusic, releasePlayer } from '../src/app/audioPlayer';
+import { createMusicPlayer, prepareMusic, releasePlayer, resetAudioModeForTests } from '../src/app/audioPlayer';
 import { heldBy } from '../src/app/pauseSignal';
 
 const expo = vi.hoisted(() => ({ player: { loop: false, volume: 1, play: vi.fn(), pause: vi.fn(), remove: vi.fn(), release: vi.fn(), addListener: vi.fn() }, createAudioPlayer: vi.fn(), setAudioModeAsync: vi.fn() }));
@@ -12,6 +12,19 @@ vi.mock('expo-audio', () => expo);
 // The adapter's third status argument exists for Android; the default test platform is web.
 const os = vi.hoisted(() => ({ name: 'android' }));
 vi.mock('react-native', () => ({ Platform: { get OS() { return os.name; } } }));
+
+/**
+ * Each case arranges its own state (#858): no call count, return value or listener stub
+ * carries over from whichever case ran before, and the app's audio session is prepared afresh.
+ */
+beforeEach(() => {
+  vi.resetAllMocks();
+  expo.createAudioPlayer.mockReturnValue(expo.player);
+  expo.setAudioModeAsync.mockResolvedValue(undefined);
+  expo.player.addListener.mockReturnValue({ remove: vi.fn() });
+  expo.player.loop = false; expo.player.volume = 1; os.name = 'android';
+  resetAudioModeForTests();
+});
 
 it('disables capture/background, loops the bundled asset and forwards only playback/error status', async () => {
   expo.setAudioModeAsync.mockResolvedValue(undefined);
