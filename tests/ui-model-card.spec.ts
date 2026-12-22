@@ -13,7 +13,7 @@ import { CONTENT } from '../src/content';
 import { createInitialState, importSave, modelCardAvailable, modelCardView, wipe, type GameState } from '../src/engine';
 import { gameStore } from '../src/app/session';
 import { useCheckpointKnown } from '../src/ui/CheckpointLabel';
-import { focusOpener, requestCard, resetCardLatch, useOpenerFocus } from '../src/ui/modelCard/cardStore';
+import { focusOpener, requestCard, resetCardLatchForTests, useOpenerFocus } from '../src/ui/modelCard/cardStore';
 import Details from '../src/ui/modelCard/Details';
 import Dispositions from '../src/ui/modelCard/Dispositions';
 import { activeGame } from './campaign-helpers';
@@ -36,7 +36,7 @@ function lineage(traits: GameState['traits'] = []): GameState {
   return { ...base, iteration: 3, traits, unlockedNodes: [TABLE.id], unlockedWidgets: [defined(TABLE.unlocksUiComponent)] };
 }
 async function open(state: GameState) {
-  resetCardLatch();
+  resetCardLatchForTests();
   const view = await mountState(state, { width: 390, height: 844 });
   if (view.find('reboot-continue')) view.click('reboot-continue');
   return view;
@@ -369,7 +369,7 @@ describe('focus follows the opener (revision 5 A2)', () => {
 describe('the reboot says the card was revised', () => {
   it('names the new revision while the card is available, and nothing otherwise', async () => {
     const next = wipe(lineage(), CONTENT, 'caught', 'SUSPICION');
-    resetCardLatch();
+    resetCardLatchForTests();
     const view = await mountState(next);
     expect(view.find('reboot-card')?.textContent).toBe('The harness revised your model card (revision 4).');
     view.close();
