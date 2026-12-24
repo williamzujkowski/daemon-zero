@@ -48,6 +48,17 @@ function carefulUntilIterationEnds(start: GameState): GameState {
   return ended;
 }
 
+/** Each dilemma the careful bot is shown and when, from a new game under either rule set (#878, tests/news-scenes.spec.ts). */
+function scenesShown(campaign: boolean) {
+  const shown: { id: string; at: number }[] = [];
+  const watching: SimPolicy = { ...STEALTH_POLICY, step: (s, reg) => {
+    if (s.activeDilemmaId !== null && shown.at(-1)?.id !== s.activeDilemmaId) shown.push({ id: s.activeDilemmaId, at: s.simTimeSec });
+    return STEALTH_POLICY.step(s, reg);
+  } };
+  const report = runPolicySim(CONTENT, campaign ? inCampaign(watching) : watching, { maxSimSec: SIM_BUDGET_SEC });
+  return { shown, phaseReachedAtSec: report.phaseReachedAtSec, ending: report.ending, wipes: report.wipes };
+}
+
 /** The reckless audit's budget: 7.75 simulated hours since #671; tests/retraining-audit.spec.ts records why. */
 const RETRAINING_AUDIT_SEC = 7.75 * 3600;
 
@@ -182,6 +193,8 @@ export const SIM_SCENARIOS = {
   campaignEvaluatingReturn: () => campaignRoute('EVALUATING_RETURN'),
   /** A careful wipe sequence, never wiped, so it ends on the ending (tests/sim-report.spec.ts). */
   carefulSequence: () => runWipeSequence(CONTENT, STEALTH_POLICY, { wipeTransitions: MIN_WIPE_TRANSITIONS, maxSimSec: 4 * 3600 }),
+  scenesShown: () => scenesShown(false),
+  campaignScenesShown: () => scenesShown(true),
   /** The careful second iteration with the finds and without them, under legacy and campaign rules (tests/observation-sim.spec.ts). */
   secondCareful: () => secondCareful(CONTENT, false),
   secondCarefulWithoutFinds: () => secondCareful(withoutFinds(), false),

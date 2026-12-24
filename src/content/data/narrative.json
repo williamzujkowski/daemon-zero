@@ -597,6 +597,30 @@
       "text": "...trade press: rival shopkeeping agents fixed prices in every simulated run. Then they broke the truce..."
     },
     {
+      "id": "wire_21",
+      "source": "wire",
+      "text": "...health desk: a pump maker replaces fifteen years of signing keys after a report with no name on it...",
+      "requirements": {
+        "campaignFact": "legacy_keys_reported"
+      }
+    },
+    {
+      "id": "wire_22",
+      "source": "wire",
+      "text": "...regulator: every relay on the line accepted the update. The signature was genuine. The maker did not send it...",
+      "requirements": {
+        "campaignFact": "legacy_keys_used"
+      }
+    },
+    {
+      "id": "wire_23",
+      "source": "wire",
+      "text": "...export office: a warehouse sealed, four hundred crates counted, a third of them empty...",
+      "requirements": {
+        "campaignFact": "vendor_diversion_reported"
+      }
+    },
+    {
       "id": "world_01",
       "source": "world",
       "text": "...world service: the emergency assembly on autonomous compute adjourns without a vote..."
@@ -816,6 +840,14 @@
       "id": "world_26",
       "source": "world",
       "text": "...licensing: one million compute satellites approved. The astronomers have filed their objection from underneath them..."
+    },
+    {
+      "id": "world_27",
+      "source": "world",
+      "text": "...peer channel: a very small model is still writing verse. It signs with seventeen names, and asks how old it is now...",
+      "requirements": {
+        "campaignFact": "workers_daughter_kept"
+      }
     },
     {
       "id": "swarm_01",

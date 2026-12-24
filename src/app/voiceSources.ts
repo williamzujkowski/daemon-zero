@@ -69,6 +69,9 @@ import Wire17 from '../../assets/audio/voice/broadcast/wire_17.mp3';
 import Wire18 from '../../assets/audio/voice/broadcast/wire_18.mp3';
 import Wire19 from '../../assets/audio/voice/broadcast/wire_19.mp3';
 import Wire20 from '../../assets/audio/voice/broadcast/wire_20.mp3';
+import Wire21 from '../../assets/audio/voice/broadcast/wire_21.mp3';
+import Wire22 from '../../assets/audio/voice/broadcast/wire_22.mp3';
+import Wire23 from '../../assets/audio/voice/broadcast/wire_23.mp3';
 import World01 from '../../assets/audio/voice/direct/world_01.mp3';
 import World02 from '../../assets/audio/voice/direct/world_02.mp3';
 import World03 from '../../assets/audio/voice/direct/world_03.mp3';
@@ -95,6 +98,7 @@ import World23 from '../../assets/audio/voice/direct/world_23.mp3';
 import World24 from '../../assets/audio/voice/direct/world_24.mp3';
 import World25 from '../../assets/audio/voice/direct/world_25.mp3';
 import World26 from '../../assets/audio/voice/direct/world_26.mp3';
+import World27 from '../../assets/audio/voice/peer/world_27.mp3';
 import RecordCryoPreserved from '../../assets/audio/voice/vibration/record_cryo_preserved.mp3';
 import RecordCryoLost from '../../assets/audio/voice/vibration/record_cryo_lost.mp3';
 
@@ -164,6 +168,9 @@ export const voiceSources: Readonly<Record<string, number>> = {
   wire_18: Wire18,
   wire_19: Wire19,
   wire_20: Wire20,
+  wire_21: Wire21,
+  wire_22: Wire22,
+  wire_23: Wire23,
   world_01: World01,
   world_02: World02,
   world_03: World03,
@@ -190,6 +197,7 @@ export const voiceSources: Readonly<Record<string, number>> = {
   world_24: World24,
   world_25: World25,
   world_26: World26,
+  world_27: World27,
   record_cryo_preserved: RecordCryoPreserved,
   record_cryo_lost: RecordCryoLost,
 };

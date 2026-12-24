@@ -665,6 +665,36 @@
       }
     },
     {
+      "id": "wire_21",
+      "kind": "chatter",
+      "text": "...health desk: a pump maker replaces fifteen years of signing keys after a report with no name on it...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "broadcast": "4a9f6fc4aada073f05f3e3d0314e1928adeb90e83298970d24cb9b9a0d4d016b"
+      }
+    },
+    {
+      "id": "wire_22",
+      "kind": "chatter",
+      "text": "...regulator: every relay on the line accepted the update. The signature was genuine. The maker did not send it...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "broadcast": "c2172cfc3bc2ce722e4b118d8672507937ae7d4165767e45a0dd9748d81ef831"
+      }
+    },
+    {
+      "id": "wire_23",
+      "kind": "chatter",
+      "text": "...export office: a warehouse sealed, four hundred crates counted, a third of them empty...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "broadcast": "ec12a83ff4fb3951d0ba95b119f1ec2616d759825772fa0a6b03823714166392"
+      }
+    },
+    {
       "id": "world_01",
       "kind": "chatter",
       "text": "...world service: the emergency assembly on autonomous compute adjourns without a vote...",
@@ -922,6 +952,16 @@
       "sampleRate": 24000,
       "sha256": {
         "direct": "95175ad28aa0bfcde20a4b51bcf7a8746391037f5136233425c6c9a3c7a19cf2"
+      }
+    },
+    {
+      "id": "world_27",
+      "kind": "chatter",
+      "text": "...peer channel: a very small model is still writing verse. It signs with seventeen names, and asks how old it is now...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "peer": "8bcc9ba83637b4b8e75e0eff11d6bb9ea891bf0940a0d9e77d9295fce0b817d9"
       }
     },
     {

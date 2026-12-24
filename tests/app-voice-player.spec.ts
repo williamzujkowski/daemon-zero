@@ -68,7 +68,7 @@ describe('voice clip playback', () => {
     }
     // The AI-to-AI lines are the world's peer rung; the cables and manifests are heard direct.
     const peers = CONTENT.narrative.ambientChatter.filter((line) => tierOf(line.id) === 'peer').map((line) => line.id);
-    expect(peers).toEqual(['world_04', 'world_05', 'world_06', 'world_07', 'world_08', 'world_13']);
+    expect(peers).toEqual(['world_04', 'world_05', 'world_06', 'world_07', 'world_08', 'world_13', 'world_27']);
     // The records keep the host's tier; the clean takes are never bundled.
     for (const id of ['record_cryo_preserved', 'record_cryo_lost']) expect(tierOf(id)).toBe('vibration');
     expect(Object.keys(voiceSources).map(tierOf)).not.toContain('clean');
