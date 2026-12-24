@@ -49,6 +49,8 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/ui-lever-reachability.spec.ts': 162,
   'tests/sim.spec.ts': 76,
   'tests/sim-assignment.spec.ts': 48,
+  // #878: two careful runs in worker threads; estimated at half of observation-sim's four until hosted CI measures it.
+  'tests/news-scenes.spec.ts': 28,
   'tests/observation-sim.spec.ts': 46,
   // #878: four more careful runs, played as observation-sim plays its four, so weighed by its hosted median until measured.
   'tests/observation-sim-scene-free.spec.ts': 49,
