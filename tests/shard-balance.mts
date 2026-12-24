@@ -50,6 +50,8 @@ export const HEAVY_SPEC_SEC: Readonly<Record<string, number>> = {
   'tests/sim.spec.ts': 76,
   'tests/sim-assignment.spec.ts': 48,
   'tests/observation-sim.spec.ts': 46,
+  // #878: four more careful runs, played as observation-sim plays its four, so weighed by its hosted median until measured.
+  'tests/observation-sim-scene-free.spec.ts': 49,
   // Four campaigns in worker threads (#671): 37 s in CI. Weighted light it moved production-export and ui-cooperative
   // beside note-ghost-margin, and STEALTH_RETURN timed out (reviewer W's B1 on #673).
   'tests/observation-policy-sim.spec.ts': 58,

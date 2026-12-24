@@ -15,7 +15,7 @@ import { resolvePolicy, STEALTH_POLICY, type SimPolicy } from '../src/engine/sim
 import { SIM_POLICIES } from '../src/engine/sim/policies';
 import { inCampaign, stealthByPhase, withoutAssignment, withoutNotes } from './assignment-sim-helpers';
 import { playCampaignMoments } from './e2e/atlas/campaignSaves';
-import { rawWithoutCard, rawWithoutNotes, secondIteration, withoutFinds, withoutNotes as withoutPredecessorNotes } from './observation-sim-helpers';
+import { rawWithoutCard, rawWithoutNewsScenes, rawWithoutNotes, secondIteration, withoutFinds, withoutNotes as withoutPredecessorNotes } from './observation-sim-helpers';
 import { opportunistPolicy, reporterPolicy } from './observation-sim-policies';
 import { notesBaseline, notesDecoder, notesDecoder0409, notesFooled, ORDER_0409, type DecoderRecord, type FooledRule } from './notes-decoder-policies';
 import { withoutInsurance } from '../src/engine/sim/insuranceComparison';
@@ -200,6 +200,11 @@ export const SIM_SCENARIOS = {
   secondCarefulWithoutFinds: () => secondCareful(withoutFinds(), false),
   secondCampaignCareful: () => secondCareful(CONTENT, true),
   secondCampaignCarefulWithoutFinds: () => secondCareful(withoutFinds(), true),
+  /** The same two pairs on content without the three news scenes (#878): what a find costs, apart from the bot's Phase 4 order. */
+  secondCarefulSceneFree: () => secondCareful(buildRegistry(rawWithoutNewsScenes()), false),
+  secondCarefulSceneFreeWithoutFinds: () => secondCareful(withoutFinds(rawWithoutNewsScenes()), false),
+  secondCampaignCarefulSceneFree: () => secondCareful(buildRegistry(rawWithoutNewsScenes()), true),
+  secondCampaignCarefulSceneFreeWithoutFinds: () => secondCareful(withoutFinds(rawWithoutNewsScenes()), true),
   /** Slice 02's test-only find policies on salt parities 0 and 1 (tests/observation-policy-sim.spec.ts). */
   opportunistSalt0: () => readingFinds(opportunistPolicy(6), 6, 0),
   opportunistSalt1: () => readingFinds(opportunistPolicy(6), 6, 1),

@@ -37,6 +37,24 @@ export function rawWithoutCard(content: RawContent = RAW_CONTENT): RawContent {
   return raw;
 }
 
+/** The three scenes from the news (#878), by exact id: a renamed scene fails the check below instead of staying in the pair. */
+export const NEWS_SCENES = ['dil_20_workers_wedding', 'dil_21_cheap_sieve', 'dil_22_vendor_founder'] as const;
+
+/** Content without the three news scenes, their facts and the feed lines those facts gate: the game before #878. */
+export function rawWithoutNewsScenes(content: RawContent = RAW_CONTENT): RawContent {
+  const raw = structuredClone(content) as RawContent & {
+    dilemmas: { dilemmas: { id: string }[] }; campaign: { facts: { id: string; event?: string }[] };
+    narrative: { ambientChatter: { requirements?: { campaignFact?: string } }[] };
+  };
+  const ours = (id: string | undefined): boolean => (NEWS_SCENES as readonly (string | undefined)[]).includes(id);
+  if (raw.dilemmas.dilemmas.filter((dilemma) => ours(dilemma.id)).length !== NEWS_SCENES.length) throw new Error('a news scene is missing from content');
+  const gone = new Set(raw.campaign.facts.filter((fact) => ours(fact.event)).map((fact) => fact.id));
+  raw.dilemmas.dilemmas = raw.dilemmas.dilemmas.filter((dilemma) => !ours(dilemma.id));
+  raw.campaign.facts = raw.campaign.facts.filter((fact) => !gone.has(fact.id));
+  raw.narrative.ambientChatter = raw.narrative.ambientChatter.filter((line) => !gone.has(line.requirements?.campaignFact ?? ''));
+  return raw;
+}
+
 /** Shipped content without observed play: no deck, no tell, no find. */
 export function withoutFinds(content: RawContent = RAW_CONTENT): ContentRegistry {
   const raw = structuredClone(content) as RawContent & { dilemmas: { dilemmas: { observation?: unknown }[] } };

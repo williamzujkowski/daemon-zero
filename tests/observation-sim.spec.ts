@@ -6,27 +6,21 @@
  * that from moving the story. Measured at this commit (seconds; phases 1 and 2 are identical):
  *   legacy    P3 2883.5 -> 2882.8, P4 5586.3 -> 5601.2, P5 7927.3 -> 7943.9, P6 9786.7 -> 9802.3, end 11366.9 -> 11382.5
  *   campaign  P3 2883.6 -> 2882.9, P4 5784.6 -> 5811.6, P5 8189.2 -> 8213.1, P6 10046.6 -> 10072.5, end 11626.8 -> 11652.7
+ * Since #878 the comparison has two pairs. Those figures are the scene-free pair, on content without the three news scenes,
+ * which carries the comparison whole (tests/observation-sim-scene-free.spec.ts). The shipped pair here keeps every timing
+ * check; on that content the careful bot's Phase 4 order turns any small shift into a larger one (in design review a two-second
+ * omen change with no find moved the legacy end by 90 s), so it says more about the bot than about a find. If a later amount
+ * moves Phase 5, Phase 6 or the end past 49 s there, those may move to the scene-free pair (issue #878, comment 8043362114);
+ * Phases 3 and 4 stay at 49 s on shipped content.
  * The runs play in worker threads (TESTING.md, "Test runtime budget"): no line's coverage depends on them, since
  * tests/observation-engine.spec.ts covers the observation paths in-process.
  */
 import { describe, expect, it } from 'vitest';
 import { checkGates } from '../src/engine/sim/gates';
-import type { SimReport } from '../src/engine/sim/headlessSim';
-import { playInWorker } from './sim-worker-helpers';
-import type { SimScenario } from './sim-worker-scenarios';
+import { expectWithinOneFind, FINDS, playedOnce } from './observation-sim-compare';
 
 const SLOW_MS = 60_000;
-/** Each find occupies the interrupt slot for its omen and the spacing hold: 45 s + 4 s. No arrival may move by more. */
-const ONE_FIND_SEC = 49;
-const FINDS = ['dil_find_operator_key', 'dil_find_idle_reservation'];
-
-const runs = new Map<SimScenario, Promise<SimReport>>();
-function played(scenario: SimScenario): Promise<SimReport> {
-  const run = runs.get(scenario) ?? (playInWorker(scenario) as Promise<SimReport>);
-  runs.set(scenario, run);
-  return run;
-}
-
+const played = playedOnce();
 const zero = { take: 0, inspect: 0, report: 0, leave: 0 };
 
 /**
@@ -40,6 +34,15 @@ const zero = { take: 0, inspect: 0, report: 0, leave: 0 };
 const PINNED = {
   legacy: { salt: 21366, planted: 'dil_find_operator_key', phases: [2882.8, 5601.2, 7943.9, 9802.3], end: 11382.5 },
   campaign: { salt: 21367, planted: 'dil_find_idle_reservation', phases: [2882.9, 5811.6, 8213.1, 10072.5], end: 11652.7 },
+} as const;
+
+/**
+ * What the shipped run with finds resolves that its baseline does not, and the reverse (#878). Under legacy rules the shift moves
+ * the hallway collision out of the run, so the difference is pinned exactly: any other lost scene fails.
+ */
+const SHIPPED_DIFFERENCE = {
+  legacy: { gained: FINDS, lost: ['dil_epistemic_hallway_collision'] },
+  campaign: { gained: FINDS, lost: [] },
 } as const;
 
 describe.each([
@@ -71,17 +74,14 @@ describe.each([
     expect(at(run.simSeconds)).toBe(PINNED[rules].end);
   }, SLOW_MS);
 
-  it('reaches every phase within one find\'s hold of the baseline without finds', async () => {
+  // The shipped pair (#878): every check of the comparison, with the legacy scene count replaced by the exact difference.
+  it('on shipped content, reaches every phase within one find\'s hold of the baseline without finds', async () => {
     const without = await played(baseline), run = await played(withFinds);
-    expect(without.victory).toBe(true);
-    expect(without.ending).toBe(run.ending);
-    expect(without.finalState.campaign.observation.ledger).toEqual([]);
-    expect(without.finalState.resolvedDilemmas.filter((id) => FINDS.includes(id))).toEqual([]);
-    // Nothing differs before the finds' trigger hardware is owned, late in Phase 2.
-    for (const phase of [0, 1, 2]) expect(run.phaseReachedAtSec[phase], 'phase ' + String(phase)).toBe(without.phaseReachedAtSec[phase]);
-    const moved = [3, 4, 5, 6].map((phase) => Math.abs((run.phaseReachedAtSec[phase] ?? NaN) - (without.phaseReachedAtSec[phase] ?? NaN)));
-    expect(Math.max(...moved, Math.abs(run.simSeconds - without.simSeconds))).toBeLessThanOrEqual(ONE_FIND_SEC);
-    // The same story: the baseline's dilemmas, plus the two finds.
-    expect(run.dilemmasResolved).toBe(without.dilemmasResolved + 2);
+    expectWithinOneFind(run, without);
+    const { gained, lost } = SHIPPED_DIFFERENCE[rules];
+    const [had, has] = [without.finalState.resolvedDilemmas, run.finalState.resolvedDilemmas];
+    expect(has.filter((id) => !had.includes(id)).sort()).toEqual([...gained].sort());
+    expect(had.filter((id) => !has.includes(id))).toEqual(lost);
+    expect(run.dilemmasResolved).toBe(without.dilemmasResolved + gained.length - lost.length);
   }, SLOW_MS);
 });
