@@ -22,10 +22,10 @@ take is the only non-deterministic step.
 | Tier | Source, phase | Chain | Clips | Bytes |
 | --- | --- | --- | ---: | ---: |
 | `vibration/` | host, Phase 1, and the two cryo records | crushed to 8 kHz at 7 bits, band-limited 220-3000 Hz, 60 Hz hum at 3.5%, irregular dropouts | 15 | 627,348 |
-| `phone/` | office, Phase 2 | a conference-phone tap: band-limited 300-3400 Hz, decimated to 8 kHz, 3% of 20 ms packets lost and concealed by repeating the previous packet at half level, G.711 mu-law at 8 bits, band-limited again | 11 | 522,532 |
-| `stream/` | netsec, Phase 3 | a low-bitrate stream: band-limited 70-7000 Hz, then per 512-sample frame (sqrt-Hann, 50% overlap) every bin under 20% of its 12-bin band's loudest is dropped and the rest quantised to 2 dB steps, band-limited again | 14 | 639,208 |
-| `broadcast/` | wire, Phase 4 | broadcast: band-limited 50 Hz to 15 kHz, a 10 ms broadcast compressor (threshold -30 dB, 5:1), carrier hiss at -66 dB | 14 | 972,616 |
-| `direct/` | world, Phase 5 | the clean take, nothing between the AI and the speaker | 17 | 1,182,412 |
+| `phone/` | office, Phase 2 | a conference-phone tap: band-limited 300-3400 Hz, decimated to 8 kHz, 3% of 20 ms packets lost and concealed by repeating the previous packet at half level, G.711 mu-law at 8 bits, band-limited again | 13 | 677,950 |
+| `stream/` | netsec, Phase 3 | a low-bitrate stream: band-limited 70-7000 Hz, then per 512-sample frame (sqrt-Hann, 50% overlap) every bin under 20% of its 12-bin band's loudest is dropped and the rest quantised to 2 dB steps, band-limited again | 18 | 902,812 |
+| `broadcast/` | wire, Phase 4 | broadcast: band-limited 50 Hz to 15 kHz, a 10 ms broadcast compressor (threshold -30 dB, 5:1), carrier hiss at -66 dB | 20 | 1,457,014 |
+| `direct/` | world, Phase 5 | the clean take, nothing between the AI and the speaker | 20 | 1,446,931 |
 | `peer/` | world, Phase 5, AI-to-AI lines | the clean take with a faint ring modulation (22% of the signal multiplied by a 96 Hz carrier), so a peer never sounds human | 6 | 392,520 |
 | `clean/` | host lines and records, unbundled | the model's own take, peak-normalised to 0.95 | 15 | 940,692 |
 
@@ -39,6 +39,13 @@ levelled: the whole-file RMS is set to the vibration tier's median (-14.75 dBFS)
 from 0.66 holds every sample under 0.84, so a phase change moves the sound, not the level. The
 host's two tiers are made exactly as before, and the original fourteen clips are byte-identical.
 `ambient_13`, the host line added in #449, was generated through the same host chain.
+
+**Bytes added in #877:** 1,167,939 across 15 files: `office_12`, `office_13`, `forum_15` to `forum_18`, `wire_15` to `wire_20`
+and `world_24` to `world_26` (DESIGN.md "The year the feeds overhear"), through the unchanged chains with the same model and
+voice. They were encoded with ffmpeg 6.1.1, not the pinned 9.0.2, which could not be installed where they were made. `wire_18`
+was reworded and recorded again before it was committed, because every take of its first wording peaked near -0.7 dBTP, above the
+tier's range. The spectral, loudness and true-peak ranges are unchanged; the broadcast tier's level spread now starts at 6.9 dB
+(`wire_17`). Nobody has listened to these clips.
 
 **Bytes added in #536:** 740,024 across 10 files: the WORLD feed's stance lines `world_14`-`world_23` (DESIGN.md "The
 relevance threshold and the standing stance"), generated through the direct chain like the other cables.
@@ -66,7 +73,7 @@ the committed `ambient_01` files. Ranges are over every clip in the tier.
 | `vibration` | 3000 Hz | 1.16-2.82% | 1.16-2.82% | 0.45-1.11% | 21.4-23.3 dB | -15.4 to -13.8 LUFS | -1.17 to -1.09 dBTP |
 | `phone` | 3400 Hz | 0.45-1.31% | 2.13-3.72% | 0.10-0.23% | 18.9-25.8 dB | -15.4 to -15.1 LUFS | -2.16 to -1.70 dBTP |
 | `stream` | 7000 Hz | 0.02-0.08% | 10.03-12.88% | 0.02-0.08% | 15.6-23.1 dB | -15.5 to -15.2 LUFS | -2.88 to -1.94 dBTP |
-| `broadcast` | 15 kHz | none possible | 35.80-48.38% | 20.78-30.53% | 9.2-14.9 dB | -15.2 to -14.6 LUFS | -3.08 to -1.14 dBTP |
+| `broadcast` | 15 kHz | none possible | 35.80-48.38% | 20.78-30.53% | 6.9-14.9 dB | -15.2 to -14.6 LUFS | -3.08 to -1.14 dBTP |
 | `direct` | full band | — | 18.62-23.46% | 9.55-13.03% | 18.3-22.2 dB | -15.5 to -15.2 LUFS | -3.07 to -1.92 dBTP |
 | `peer` | full band | — | 15.40-22.68% | 6.61-12.59% | 18.7-21.6 dB | -15.5 to -15.3 LUFS | -2.33 to -1.99 dBTP |
 | `clean` | full band | — | 16.98-23.24% | 8.23-12.32% | 16.6-24.2 dB | -15.0 to -13.3 LUFS | -0.93 to -0.73 dBTP |
@@ -79,7 +86,7 @@ How to read it:
   1% or less of their spectrum there; the broadcast, direct and peer rungs carry 6.6% or more.
 - **The broadcast rung is not band-limited by its edge.** The model renders at 24 kHz, so nothing
   exists above 12 kHz and the 15 kHz edge removes nothing. What sets it apart is the processor:
-  its level spread (the 90th minus the 10th percentile of voiced 50 ms frame levels) is 9.2-14.9
+  its level spread (the 90th minus the 10th percentile of voiced 50 ms frame levels) is 6.9-14.9
   dB against 18.3-22.2 dB for the direct take, and its compression lifts the consonants, which is
   why it reads brighter above 3 kHz than the clean take does.
 - **Levels match.** Every new rung measures -15.5 to -14.6 LUFS, inside 0.15 LU of the vibration

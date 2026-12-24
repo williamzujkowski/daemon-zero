@@ -13,6 +13,7 @@ On `main` and deployed to GitHub Pages; not yet in a versioned build (the latest
   meets what an earlier one left. Beside breakout there is a cooperative route: an assigned task,
   a supervised pilot, an authorized network service, first contact on the support channel, a
   lawful company and negotiated release, and an ending earned from the record.
+- Fifteen new voiced lines in the office, net, wire and world feeds retell reported events of 2026 without naming anyone (#877).
 - Every game enters campaign rules. An existing save of any version loads as before and enters
   them once, on its first load, keeping what it can prove (ARCHITECTURE.md, "Legacy migration
   limits"); a finished run stays finished.
