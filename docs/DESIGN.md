@@ -1511,7 +1511,8 @@ next instance reads both on the run table.
     deferred to the first id change: `tests/exchange-id-ledger.spec.ts` fails once the ledger's entries differ from
     `tests/fixtures/exchange-id-fence.json` (the ledger and `SCHEMA_VERSION` 45 on `main` when (a) merged; entries
     compared, not counts) unless `SCHEMA_VERSION` is past it. That bump, with its migration step and re-pins, lands in
-    the first id-change PR. Until then no save names a changed id, so no build without (a) can show the window. A
+    the first id-change PR. Until then no save names a changed id, so no build without (a) can show the window. (Since #878
+    the version is 46, for its own reason: the first id change is past the fence already, and every build that reads 46 has (a).) A
     version refusal on the local-storage path sets the run aside in a backup slot nothing restores; that and the
     refusal's wording are a follow-up, and do not block (a).
 

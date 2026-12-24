@@ -114,6 +114,11 @@ raises the cost of a careless rollback, so follow these rules:
   2026-12-16T04:46Z (lapsing 2026-12-23T04:46Z). The wait lets cached pre-fix shells age out. It **narrows but
   does not close** the case of an older tab that is still running: a tab started on a build before #745
   is unprotected however long the wait (maintainer decision on #783, comment 7799076946).
+- **The first bump after this screen is v46 (#878), and it carries no #688 change.** The rules here speak of "#688's bump" as
+  that first one. #878 took its place: it waited out the 7 days and ran both checks below, and its PR lists the results. #688's
+  own change may land at 46 or later. Its fence (`tests/fixtures/exchange-id-fence.json`) asks for a version past 45, which 46
+  satisfies, and soundly: the fence exists so a build without fix (a) refuses such a save, and every build that reads 46 has
+  fix (a). **Once 46 is on Pages, never roll back below it: fix forward.** A reverted 46 is burned.
 - **Before #688's bump lands, check every deploy in the wait, not only the current one (#786).**
   `make pages-deployment` shows only the commit Pages serves now, so it cannot see a rollback that was later undone.
   List every `github-pages` deployment created since #783 merged (2026-12-17T08:08:08Z). That covers every deployment

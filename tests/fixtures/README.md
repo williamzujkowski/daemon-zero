@@ -378,6 +378,20 @@ dealt, then `serialize`. Iteration 2 at 0.1 simulated seconds, dealt with the lo
 did at `05eeb8a`. The same file with its salt nulled (a labelled edit in the spec) loads unchanged and takes the clock salt
 at its next deal.
 
+## A save before the news scenes (v45, #878)
+
+Made on `main` at `736e36f` (save v45), before any change for #878, in a read-only `git archive` copy of that commit by a
+script outside the repository: the public factory, `activateCampaignRules`, the STEALTH bot step each simulated second with
+its story notices acknowledged, fixed engine ticks at the authored rate for 3,000 seconds and on until no decision was
+pending, then `serialize`. Phase 3 with the GPU cluster owned, six campaign records, 295,991 understanding (under the
+wedding's 450,000) and 15.3% suspicion.
+
+| File | Phase | Iteration | SHA256 |
+|---|---|---|---|
+| `pre-news-scenes-v45.json` | 3 | 1 | `1b7291a2af22fbf7d98f8c4f02a1f6968dc9f54e36f175f992ec1dfbe66b5930` |
+
+`tests/news-scenes-save.spec.ts` loads it through the v46 step, which is the identity, and then meets the wedding in it.
+
 ## The re-pin guard's base reports (#682, #713; re-taken by #654)
 
 `tests/sim-repin-guard.ts` diffs four replayed runs against these reports with their log stripped (`stripped`). They were
