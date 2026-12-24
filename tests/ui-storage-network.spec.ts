@@ -54,7 +54,7 @@ describe('storage in PROC and the units note (#484)', () => {
     act(() => { gameStore.initialize(owning(fixtureState(1), 'p1_nlp_lexicon'), 0, null); });
     view.click('processes-open');
     expect(view.find('processes-storage')?.textContent).toBe('Storage: 0.5 / 2 TB held');
-    expect(view.find('daemon-impact-p1_nlp_lexicon')?.textContent).toContain('512 GB stored');
+    expect(view.find('daemon-impact-p1_nlp_lexicon')?.textContent).toContain('48 MB RAM · 512 GB stored');
     expect(view.find('node-p1_nlp_lexicon-toggle')?.getAttribute('aria-label')).toContain('and free 48 MB of memory and 512 GB of storage');
     view.close();
   });

@@ -1181,8 +1181,11 @@ effective compute is raw x availability x coupling per source, then each class's
 a link node has raised it), labelled design parameters, not measurements. A remembered card's rate states a discounted
 source's raw rate as raw and what arrives (`raw; 210 PFLOP/s arrives (2% available × 30% coupling, consumer links)`),
 a track's per-level line the same, and a card lists storage it holds or grants. Memory and storage are both bytes, so
-every price, shortfall and gain says which it is (#879): `48 MB RAM · 512 GB storage`, `+8 TB RAM capacity`, `48 MB RAM
-held`, in the visible text and the accessible name alike. Prose never states a price that carries into a later phase
+every price, shortfall and gain says which it is (#879): `48 MB RAM · 512 GB storage`, `+8 TB RAM capacity`, and a
+`[ PROC n ]` row's `48 MB RAM · 512 GB stored`. One exception: on a phone a driver card's price or shortfall that holds memory and no storage drops the word
+(`· 48 MB`), because the four characters wrap the line and CORE's height is held by the model card's limit
+(`tests/e2e/model-card.e2e.ts`). Storage always has its word, so a bare byte figure is always RAM, and the accessible
+name says `48 MB RAM` at every width. Prose never states a price that carries into a later phase
 (#494); the cost line does. It sits outside the pinned HUD.
 
 Reboot copy explicitly distinguishes resetting compute/purchases from retaining

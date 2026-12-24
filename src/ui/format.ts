@@ -4,7 +4,7 @@
  * in physical units through the engine's resourceUnits (docs/SCALE.md).
  */
 import { exactCompactNumber } from './compactNumber';
-import { APPROXIMATE, ceilSignificant3, compactAmount, deltaPart, groupDigits, longCount, pricePart } from '../engine';
+import { APPROXIMATE, ceilSignificant3, compactAmount, deltaPart, groupDigits, longCount, pricePart, quantityPrice } from '../engine';
 import { memoryExact, storageExact } from './units';
 import { deliveredText, SOURCE_CLASS_LABEL } from './networkText';
 import { radiatorCardNotes } from './radiatorText';
@@ -27,6 +27,14 @@ function understandingPrice(value: number, compact: boolean): string {
 }
 
 /**
+ * Memory and storage name themselves (#879). On a phone a price that holds memory alone drops the word, which would
+ * wrap the line; storage always has its word, so a bare byte figure is always RAM. The accessible name keeps it.
+ */
+function physicalPrice(key: Exclude<keyof Cost, 'understanding'>, cost: Cost, compact: boolean, unit: ComputeUnit): string {
+  return compact && key === 'memory' && cost.storage === 0 ? quantityPrice('memory', cost.memory) : pricePart(key, cost[key], unit);
+}
+
+/**
  * A price as a card shows it, in physical units ("45 TFLOP · 256 MB RAM · $400M"). Each part is exact while its exact
  * figure is short, which every authored price is; a compounded price or a live shortfall with no short exact form
  * reads at its size, marked ("about 41 TFLOP", #652: the engine's pricePart). `compact` lets understanding, which has
@@ -35,7 +43,7 @@ function understandingPrice(value: number, compact: boolean): string {
  */
 export function costText(cost: Cost, compact = false, unit: ComputeUnit = 'FLOP'): string {
   return (Object.keys(cost) as (keyof Cost)[]).filter((key) => cost[key] !== 0)
-    .map((key) => key === 'understanding' ? understandingPrice(cost[key], compact) : pricePart(key, cost[key], unit))
+    .map((key) => key === 'understanding' ? understandingPrice(cost[key], compact) : physicalPrice(key, cost, compact, unit))
     .join(' · ') || 'Free';
 }
 

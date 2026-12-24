@@ -29,7 +29,7 @@ function CycleImpact({ node }: { node: RegistryNode }) {
   // Memory is what the player is hunting when they open this panel: a process that holds
   // 4096 MB has to say so next to the control that takes it back (maintainer playtest note). Storage too (#484).
   return <Text testID={'daemon-impact-' + node.id} style={theme.muted}>
-    {computeRateText(cycles, unit)} net{held > 0 ? ' · ' + memoryExact(held) + ' RAM held' : ''}{stored > 0 ? ' · ' + storageExact(stored) + ' stored' : ''}
+    {computeRateText(cycles, unit)} net{held > 0 ? ' · ' + memoryExact(held) + ' RAM' : ''}{stored > 0 ? ' · ' + storageExact(stored) + ' stored' : ''}
   </Text>;
 }
 

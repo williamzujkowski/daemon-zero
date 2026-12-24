@@ -24,6 +24,11 @@ describe('memory and storage name themselves in a price (#879)', () => {
     expect(costText(both, true)).toBe(shown);
     expect(formatCost(both)).toBe(shown);
   });
+  it('on a phone, memory alone may go bare but storage never does, so a bare byte figure is always RAM', () => {
+    expect(costText({ ...both, storage: 0 }, true)).toBe('450 TFLOP · 250 understanding · 48 MB');
+    expect(costText({ ...both, storage: 0 })).toBe('450 TFLOP · 250 understanding · 48 MB RAM');
+    expect(costText({ ...both, memory: 0 }, true)).toBe('450 TFLOP · 250 understanding · 512 GB storage');
+  });
   it('one part at a time, long figures included', () => {
     expect(costPart('memory', 4096)).toBe('4 KB RAM');
     expect(costPart('storage', 4096)).toBe('4 KB storage');
