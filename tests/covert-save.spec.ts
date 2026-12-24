@@ -21,7 +21,8 @@ const load = (s: GameState, acts: unknown) => () => deserialize(serialize({ ...s
 describe('save v30 (#556)', () => {
   it('is followed only by the finale beats told (#542, v31)', () => {
     // v32 adds durable story acknowledgement without changing this transition.
-    expect(SCHEMA_VERSION).toBe(45);
+    // v46 (#878) is the identity step for three campaign scenes; it changes no field.
+    expect(SCHEMA_VERSION).toBe(46);
   });
 
   it('migrates a v29 save to an empty covert record, and keeps everything else', () => {

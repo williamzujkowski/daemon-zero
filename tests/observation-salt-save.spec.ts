@@ -48,7 +48,7 @@ describe('save safety at extreme clocks (acceptance 4)', () => {
 
 describe('saves written before the clock salt (acceptance 6)', () => {
   it('a real v45 save with a set salt loads it unchanged, and its next deal is the baseline\'s', () => {
-    expect(SCHEMA_VERSION).toBe(45);
+    expect(SCHEMA_VERSION).toBe(46);
     const loaded = deserialize(V45, preview);
     expect(record(loaded).salt).toBe(36);
     expect(loaded.observation.deals).toEqual({ [DECK]: [KEY] });

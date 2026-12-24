@@ -25,7 +25,8 @@ function broken(): GameState {
 describe('save v21 (#464)', () => {
   it('is followed only by the escalation announcements (#490, v22), contingency insurance (#498, v23) and the conflict record (#517, v24) and the guest counting cycles (#526, v25) and fleets (#518, v26) and the raid aftermath (#519, v27) and merged log lines (#541, v28) and the standing stance (#536, v29) and the covert record (#556, v30) and the finale beats told (#542, v31)', () => {
     // v32 adds durable story acknowledgement without changing this transition.
-    expect(SCHEMA_VERSION).toBe(45);
+    // v46 (#878) is the identity step for three campaign scenes; it changes no field.
+    expect(SCHEMA_VERSION).toBe(46);
   });
 
   it('migrates a v20 save to nothing broken and AEGIS unmigrated, and keeps everything else', () => {
