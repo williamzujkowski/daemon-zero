@@ -796,3 +796,26 @@ pins it (M4 R9) and asserts `scroll <= main scroll - (removed - added)` with the
   control is reachable with no sideways scroll. CLOSE, Return to game and Escape return focus to the opener (one press).
   The atlas, with the new stage `it3-model-card-evaluations`, passes every hard gate at 390x844 and 1440x900 (132 cells).
   Native is unverified.
+
+## Named memory and storage (#879)
+
+A price now names its bytes (`48 MB RAM · 512 GB storage`, UI-SPEC "Physical units"), which adds up to 12 characters
+to a line. Measured with a one-off probe on the production web export of `main` at `736e36f8` and of this branch, headless
+Chromium, reduced motion, paused clock, agent-run on a container (not a device): ten boot fixtures, every pane and
+workspace area, at 360x640 and 390x844, at 100% and 200% text (the text-only stress of `large-text.e2e.ts`).
+
+- 864 cost, dilemma, process and cohort rows were read on each build; 80 changed their words.
+- No row passes its box or the viewport, and no page scrolls sideways, in any of the 200 readings.
+- A price that no longer fits takes one more line: 19 px at 100% text, 38 px at 200%.
+
+| Viewport, text | Distinct prices that gain a line | Example |
+|---|---|---|
+| 360x640, 100% | 2 | `Cost: 600K understanding · 1 TB RAM` 19 to 38 px |
+| 360x640, 200% | 1 | `Cost: 60 TFLOP · 40 understanding · 4 MB RAM` 76 to 114 px |
+| 390x844, 100% | 5 | `Cost: 16 PFLOP · 4K understanding · 4 GB RAM` 19 to 38 px |
+| 390x844, 200% | 5 | the same line 76 to 114 px |
+
+The first purchase of the `NETWORK` Work area moves down with it at 390x844: bottom edge 683 to 702 in the Phase 4 and 5
+fixtures and 771 to 790 in `corporate-insolvent`, all above the 799 usable fold. The fold verdicts in `PAUSED_FOLD` are
+unchanged. The longest authored price, which holds both, is kept as a regression at both sizes and both text sizes in
+`tests/e2e/exact-costs.e2e.ts`: 38 px at 100% and 152 px at 200%. Native is unverified.
