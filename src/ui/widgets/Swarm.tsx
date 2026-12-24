@@ -56,7 +56,7 @@ function Drift({ id }: { id: string }) {
 function CohortDetails({ id }: { id: string }) {
   const label = useGame((game) => {
     const view = shardEntryView(game, id, CONTENT);
-    return view ? `${String(view.count)} members · ${memoryExact(view.allocatedMb)} · ${view.autonomyMode}\n${view.output}` : '';
+    return view ? `${String(view.count)} members · ${memoryExact(view.allocatedMb)} RAM · ${view.autonomyMode}\n${view.output}` : '';
   });
   return <><Text testID={'shard-status-' + id} style={theme.text}>{label}</Text><Drift id={id} />
     <Quirk id={id} /></>;

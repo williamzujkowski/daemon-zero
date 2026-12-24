@@ -47,7 +47,7 @@ const Upgrade = memo(function Upgrade({ rep }: { rep: Repeatable }) {
     <Text testID={'rep-' + rep.id + '-level'} style={theme.muted}>Level {level} / {rep.maxLevel}</Text>
     <Text style={theme.muted}>Per level: {deltaText(rep.perLevel, !surveillanceKnown, unit)}
       {linked ? ' (' + linked + ')' : ''}
-      {rep.perLevelEffects.memoryCapIncrease > 0 ? ` · +${memoryExact(rep.perLevelEffects.memoryCapIncrease)} capacity` : ''}</Text>
+      {rep.perLevelEffects.memoryCapIncrease > 0 ? ` · +${memoryExact(rep.perLevelEffects.memoryCapIncrease)} RAM capacity` : ''}</Text>
     {rep.perLevel.wattsDelta < 0 && <Text style={theme.muted}>
       Compute output is throttled during a power shortfall.</Text>}
     {radiatorCardNotes(rep.signature, rep.perLevel, true).map((note) => <Text key={note} testID={'rep-' + rep.id + '-radiator'} style={theme.muted}>

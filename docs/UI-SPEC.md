@@ -1150,7 +1150,7 @@ has a short exact form, and the rule wrote them in whatever unit happened to hol
 surface, through the engine's formatters (`src/engine/physicalUnits.ts`, `src/engine/resourceUnits.ts`): live
 readouts use `quantityReadout` (three significant digits: `14 kFLOP`, `+1.26 TFLOP/s`, `$9.54T`, `180 MW`), accessible
 names `quantitySpoken` ("1.25 petaFLOP", "18 billion dollars"), authored card values and log text
-`quantityExact`/`costPart`/`deltaPart` (`45 TFLOP · 256 MB · $400M`, `+$20K/s`, `-180 MW`), and prices and shortfalls on
+`quantityExact`/`costPart`/`deltaPart` (`45 TFLOP · 256 MB RAM · $400M`, `+$20K/s`, `-180 MW`), and prices and shortfalls on
 a card `quantityPrice`/`pricePart`, which is the same exact figure except where "Long prices" above applies. Inside the guest (Phase 0)
 compute reads as stolen CPU cycles instead (#526, vote-1795450842605-mm2yn39): every compute readout asks the engine's
 `computeUnitOf` (the phase's declared `computeUnit`) through `useComputeUnit`, and the same formatters write `cycles` and
@@ -1180,8 +1180,10 @@ player owns a node or level that availability or coupling discounts, two more li
 effective compute is raw x availability x coupling per source, then each class's coupling now (`raised from 80%` once
 a link node has raised it), labelled design parameters, not measurements. A remembered card's rate states a discounted
 source's raw rate as raw and what arrives (`raw; 210 PFLOP/s arrives (2% available × 30% coupling, consumer links)`),
-a track's per-level line the same, and a card lists storage it holds or grants. Prices show storage in bytes like
-memory. It sits outside the pinned HUD.
+a track's per-level line the same, and a card lists storage it holds or grants. Memory and storage are both bytes, so
+every price, shortfall and gain says which it is (#879): `48 MB RAM · 512 GB storage`, `+8 TB RAM capacity`, `48 MB RAM
+held`, in the visible text and the accessible name alike. Prose never states a price that carries into a later phase
+(#494); the cost line does. It sits outside the pinned HUD.
 
 Reboot copy explicitly distinguishes resetting compute/purchases from retaining
 knowledge and cheaper remapping. It names what the wipe carried (#377): "Kept: 1.23K Understanding (the run

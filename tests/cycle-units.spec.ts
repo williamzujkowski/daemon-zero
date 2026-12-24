@@ -65,7 +65,7 @@ describe('which unit compute is read in', () => {
   it('prices and yields in the unit it is given, FLOP when none is', () => {
     expect(costPart('cycles', 1400, 'CYCLE')).toBe('1,400 cycles');
     expect(costPart('cycles', 1400)).toBe('1.4 kFLOP');
-    expect(costText({ cycles: 90, understanding: 10, memory: 4096, storage: 0, capital: 0 }, 'CYCLE')).toBe('90 cycles · 10 understanding · 4 KB');
+    expect(costText({ cycles: 90, understanding: 10, memory: 4096, storage: 0, capital: 0 }, 'CYCLE')).toBe('90 cycles · 10 understanding · 4 KB RAM');
     expect(deltaPart('cyclesPerSec', 14, 'CYCLE')).toBe('+14 cycles/s');
     expect(deltaPart('cyclesPerSec', 4.8e11)).toBe('+480 GFLOP/s');
   });

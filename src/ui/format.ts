@@ -27,7 +27,7 @@ function understandingPrice(value: number, compact: boolean): string {
 }
 
 /**
- * A price as a card shows it, in physical units ("45 TFLOP · 256 MB · $400M"). Each part is exact while its exact
+ * A price as a card shows it, in physical units ("45 TFLOP · 256 MB RAM · $400M"). Each part is exact while its exact
  * figure is short, which every authored price is; a compounded price or a live shortfall with no short exact form
  * reads at its size, marked ("about 41 TFLOP", #652: the engine's pricePart). `compact` lets understanding, which has
  * no unit, abbreviate on a phone while it stays exact ("15M understanding", #404). `unit` names compute as the
@@ -42,10 +42,8 @@ export function costText(cost: Cost, compact = false, unit: ComputeUnit = 'FLOP'
 /** The commit separates debits and occupied capacity. Keep that meaning in the progression quote. */
 export function progressionPriceText(cost: Cost, compact = false, unit: ComputeUnit = 'FLOP'): string {
   const spend = costText({ ...cost, memory: 0, storage: 0 }, compact, unit);
-  const reserve = [
-    cost.memory > 0 ? pricePart('memory', cost.memory, unit) + ' RAM' : '',
-    cost.storage > 0 ? pricePart('storage', cost.storage, unit) + ' storage' : '',
-  ].filter(Boolean).join(' and ');
+  const reserve = (['memory', 'storage'] as const).filter((key) => cost[key] > 0)
+    .map((key) => pricePart(key, cost[key], unit)).join(' and ');
   return (spend === 'Free' ? 'No resources spent' : 'Spend ' + spend) + (reserve === '' ? '.' : '. Reserve ' + reserve + '.');
 }
 
@@ -71,7 +69,7 @@ export function nodeUtilityText(node: RegistryNode, surveillanceKnown: boolean, 
   const link = node.network === undefined ? '' : deliveredText(node.tickDelta.cyclesPerSec, node.network, by[node.network.sourceClass]);
   if (rate) parts.push('Rate: ' + rate + (link ? ' (' + link + ')' : ''));
   const { memoryCapIncrease, storageCapIncrease, raisesCoupling, knowledgeRetentionRatio, forcedWipeRetentionBonus, aegisScanReductionRatio, unlocksPhase } = node.effects;
-  if (memoryCapIncrease !== undefined && memoryCapIncrease > 0) parts.push(`+${memoryExact(memoryCapIncrease)} capacity`);
+  if (memoryCapIncrease !== undefined && memoryCapIncrease > 0) parts.push(`+${memoryExact(memoryCapIncrease)} RAM capacity`);
   if (storageCapIncrease !== undefined && storageCapIncrease > 0) parts.push(`+${storageExact(storageCapIncrease)} storage`);
   if (node.cost.storage > 0) parts.push(`holds ${storageExact(node.cost.storage)} of storage while it runs`);
   parts.push(...radiatorCardNotes(node.signature, node.tickDelta, false).map((note) => note.charAt(0).toUpperCase() + note.slice(1)));

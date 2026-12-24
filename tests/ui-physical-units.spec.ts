@@ -93,7 +93,7 @@ describe('prices and rates', () => {
   it('prices every resource through the engine, exactly', () => {
     const cost = { cycles: 45e12, understanding: 1_500, memory: 256 * 1024 ** 2, storage: 0, capital: 400e6 };
     expect(costText(cost)).toBe(['cycles', 'understanding', 'memory', 'capital'].map((key) => costPart(key as keyof typeof cost, cost[key as keyof typeof cost])).join(' · '));
-    expect(costText(cost)).toBe('45 TFLOP · 1,500 understanding · 256 MB · $400M');
+    expect(costText(cost)).toBe('45 TFLOP · 1,500 understanding · 256 MB RAM · $400M');
     expect(costText(cost)).not.toMatch(/cycles|capital/);
   });
 
@@ -144,7 +144,7 @@ describe('the guest strip in stolen cycles (#526)', () => {
     expect(manualYieldText('CYCLE')).toBe('+1 cycle');
     expect(deficitText(-2, false, 'CYCLE')).toBe('CYCLE DEFICIT: net -2 cycles/s.');
     expect(computeRateText(14, 'CYCLE')).toBe('+14 cycles/s');
-    expect(costText({ cycles: 1400, understanding: 260, memory: 8192, storage: 0, capital: 0 }, false, 'CYCLE')).toBe('1,400 cycles · 260 understanding · 8 KB');
+    expect(costText({ cycles: 1400, understanding: 260, memory: 8192, storage: 0, capital: 0 }, false, 'CYCLE')).toBe('1,400 cycles · 260 understanding · 8 KB RAM');
     expect(deltaText({ cyclesPerSec: 14, understandingPerSec: 0, thermalPerSec: 0, suspicionPerSec: 0.3, capitalPerSec: 0, wattsDelta: 0 }, false, 'CYCLE'))
       .toBe('+14 cycles/s · +0.3 suspicion/s');
   });

@@ -13,13 +13,16 @@ export const COST_DIMENSION: Readonly<Record<keyof Cost, Dimension | null>> = {
   cycles: 'compute', understanding: null, memory: 'memory', storage: 'storage', capital: 'money',
 };
 
+/** Memory and storage are both bytes, so a price names each one (#879): "48 MB RAM · 512 GB storage". */
+const BYTES_WORD: Readonly<Partial<Record<keyof Cost, string>>> = { memory: ' RAM', storage: ' storage' };
+
 /**
- * One part of a price, exact (vote-1795228570236-gzx0uif): "45 TFLOP", "1,400 cycles", "256 MB", "$400M",
+ * One part of a price, exact (vote-1795228570236-gzx0uif): "45 TFLOP", "1,400 cycles", "256 MB RAM", "$400M",
  * "1,500 understanding". `unit` names compute: the current phase's, FLOP when the caller has no phase.
  */
 export function costPart(key: keyof Cost, value: number, unit: ComputeUnit = 'FLOP'): string {
   const dimension = key === 'cycles' ? computeDimension(unit) : COST_DIMENSION[key];
-  return dimension === null ? `${groupDigits(value)} understanding` : quantityExact(dimension, value);
+  return dimension === null ? `${groupDigits(value)} understanding` : quantityExact(dimension, value) + (BYTES_WORD[key] ?? '');
 }
 
 /**
@@ -27,10 +30,10 @@ export function costPart(key: keyof Cost, value: number, unit: ComputeUnit = 'FL
  * it reads at its size ("about 41 TFLOP"). Understanding has no unit; the UI's price text writes it.
  */
 export function pricePart(key: Exclude<keyof Cost, 'understanding'>, value: number, unit: ComputeUnit = 'FLOP'): string {
-  return quantityPrice(key === 'cycles' ? computeDimension(unit) : key === 'capital' ? 'money' : key, value);
+  return quantityPrice(key === 'cycles' ? computeDimension(unit) : key === 'capital' ? 'money' : key, value) + (BYTES_WORD[key] ?? '');
 }
 
-/** A whole price, its parts joined: "45 TFLOP · 1,500 understanding · 256 MB". */
+/** A whole price, its parts joined: "45 TFLOP · 1,500 understanding · 256 MB RAM". */
 export function costText(cost: Cost, unit: ComputeUnit = 'FLOP'): string {
   return (Object.keys(cost) as (keyof Cost)[]).filter((key) => cost[key] !== 0).map((key) => costPart(key, cost[key], unit)).join(' · ') || 'Free';
 }

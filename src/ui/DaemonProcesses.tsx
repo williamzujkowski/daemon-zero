@@ -29,14 +29,14 @@ function CycleImpact({ node }: { node: RegistryNode }) {
   // Memory is what the player is hunting when they open this panel: a process that holds
   // 4096 MB has to say so next to the control that takes it back (maintainer playtest note). Storage too (#484).
   return <Text testID={'daemon-impact-' + node.id} style={theme.muted}>
-    {computeRateText(cycles, unit)} net{held > 0 ? ' · ' + memoryExact(held) + ' held' : ''}{stored > 0 ? ' · ' + storageExact(stored) + ' stored' : ''}
+    {computeRateText(cycles, unit)} net{held > 0 ? ' · ' + memoryExact(held) + ' RAM held' : ''}{stored > 0 ? ' · ' + storageExact(stored) + ' stored' : ''}
   </Text>;
 }
 
 /** What suspending a process gives back: its memory, and its storage when it holds any (#484). */
 function freedText(node: RegistryNode): string {
-  const memory = memoryExact(node.cost.memory);
-  return node.cost.storage > 0 ? memory + ' of memory and ' + storageExact(node.cost.storage) + ' of storage' : memory;
+  const memory = memoryExact(node.cost.memory) + ' of memory';
+  return node.cost.storage > 0 ? memory + ' and ' + storageExact(node.cost.storage) + ' of storage' : memory;
 }
 
 const Process = memo(function Process({ node }: { node: RegistryNode }) {
