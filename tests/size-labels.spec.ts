@@ -54,24 +54,71 @@ describe('memory and storage name themselves in a price (#879)', () => {
   });
 });
 
+const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen',
+  'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+/** A whole number under 1000 in words: "three hundred and ten". */
+function words(value: number): string {
+  if (value >= 100) return `${words(Math.floor(value / 100))} hundred${value % 100 > 0 ? ' and ' + words(value % 100) : ''}`;
+  if (value < 20) return ONES[value] ?? '';
+  return (TENS[Math.floor(value / 10)] ?? '') + (value % 10 > 0 ? '-' + (ONES[value % 10] ?? '') : '');
+}
+const STEPS: Readonly<Record<string, number>> = { k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9, t: 1e12, tn: 1e12, trillion: 1e12 };
+/** Lower-case words and figures, "a hundred and fifty" as "one hundred fifty", punctuation kept only inside a figure. */
+function tokens(text: string): string[] {
+  const raw = text.toLowerCase().replace(/[-\u2010-\u2015]/g, ' ').replace(/\$ /g, '$').split(/\s+/)
+    .map((word) => word.replace(/[^a-z0-9$]+$/, '').replace(/^[^a-z0-9$]+/, ''));
+  return raw.filter((word, index) => !(word === 'and' && raw[index - 1] === 'hundred'))
+    .map((word, index, all) => (word === 'a' && ['hundred', 'thousand', 'million', 'billion', 'trillion'].includes(all[index + 1] ?? '') ? 'one' : word));
+}
+const NUMBER_WORDS = new Set([...ONES, ...TENS, 'hundred'].filter((word) => word !== ''));
+/** Whether prose states `dollars`: "$150M", "$150 million", "150 million dollars", "$150,000,000" or spelled out. */
+function statesDollars(text: string, dollars: number): boolean {
+  const read = tokens(text);
+  return read.some((word, index) => {
+    const next = read[index + 1] ?? '';
+    const step = STEPS[word];
+    if (step !== undefined && word.length > 2) {
+      let from = index;
+      while (from > 0 && NUMBER_WORDS.has(read[from - 1] ?? '')) from -= 1;
+      return from < index && read.slice(from, index).join(' ') === tokens(words(dollars / step)).join(' ');
+    }
+    const figure = /^(\$?)([\d,.]+)([a-z]*)$/.exec(word);
+    if (figure === null) return false;
+    const spaced = figure[3] === '' && next.length > 2 ? STEPS[next] : undefined;
+    const size = spaced ?? (figure[3] === '' ? 1 : STEPS[figure[3] ?? ''] ?? NaN);
+    // A bare "150 million" may count anything; money says so with a sign or the word.
+    const money = figure[1] === '$' || (spaced === undefined ? next : read[index + 2] ?? '').startsWith('dollar');
+    return money && Math.abs(Number((figure[2] ?? '').replace(/,/g, '')) * size / dollars - 1) < 1e-9;
+  });
+}
+
 describe('prose agrees with the sizes beside it (#879)', () => {
   /** Money and compute carry into later phases (#494), so prose must not repeat the listed figure. */
   const stated = (cost: Cost, home: number, text: string): string[] => {
     const grows = (key: 'cycles' | 'capital') => CONTENT.balance.phasePriceGrowth.some((row) => row.phase > home && row[key] !== 1);
-    return [...(cost.capital > 0 && grows('capital') ? [quantityExact('money', cost.capital)] : []),
-      ...(cost.cycles > 0 && grows('cycles') ? [quantityExact('compute', cost.cycles)] : [])].filter((figure) => text.includes(figure));
+    return [...(cost.capital > 0 && grows('capital') && statesDollars(text, cost.capital) ? [quantityExact('money', cost.capital)] : []),
+      ...(cost.cycles > 0 && grows('cycles') && text.includes(quantityExact('compute', cost.cycles)) ? [quantityExact('compute', cost.cycles)] : [])];
   };
+  it('reads a dollar figure in each way prose writes one', () => {
+    for (const text of ['Spend $150M now', 'Spend $150 million now', '150 million dollars', '$150,000,000', '$0.15B', '$0.15bn',
+      'costs a hundred and fifty million dollars', 'Spend $150M.', 'One hundred fifty million', 'one-hundred-and-fifty million']) expect(statesDollars(text, 150e6), text).toBe(true);
+    for (const text of ['$15M', '$1.5M', '$150', '$150B', '150 million devices', 'three hundred and fifty million', 'fifty million dollars']) {
+      expect(statesDollars(text, 150e6), text).toBe(false);
+    }
+    expect(statesDollars('three hundred and ten million dollars', 310e6)).toBe(true);
+  });
   it('no action or dilemma answer states a price that carries', () => {
     const wrong: string[] = [];
     for (const action of CONTENT.actions.values()) {
-      for (const text of [action.description, action.effects.logText]) {
+      for (const text of [action.label, action.description, action.effects.logText]) {
         wrong.push(...stated(action.cost, actionHomePhase(CONTENT, action), text).map((figure) => `${action.id}: ${figure}`));
       }
     }
     for (const dilemma of CONTENT.dilemmas.values()) {
       const copies = CONTENT.routeCopy.dilemmas.filter((copy) => copy.dilemma === dilemma.id).flatMap((copy) => copy.choices);
       for (const choice of dilemma.choices) {
-        const text = [choice.description, choice.effects.logText, ...copies.filter((copy) => copy.id === choice.id).flatMap(strings)].join(' ');
+        const text = [choice.label, choice.description, choice.effects.logText, ...copies.filter((copy) => copy.id === choice.id).flatMap(strings)].join(' ');
         wrong.push(...stated(choice.cost, dilemma.phaseId, text).map((figure) => `${dilemma.id}/${choice.id}: ${figure}`));
       }
     }
