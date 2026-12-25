@@ -30,10 +30,12 @@ const zero = { take: 0, inspect: 0, report: 0, leave: 0 };
  * the first deal, adds one to each salt (93 -> 94, 96 -> 97), which flips the planted find; the phase times hold. Since #654
  * the salt reads the simulated clock at the first deal (94 -> 21366, 97 -> 21367, each the same parity), so the planted
  * finds and phase times are unchanged and the runs are byte-identical to 05eeb8a with the salt forced to the new values.
+ * Moved in #878: the careful bot answers the three news scenes, at the same salts and deals. The figures slice 01 measured are
+ * what content without the scenes still plays (tests/observation-sim-scene-free.spec.ts).
  */
 const PINNED = {
-  legacy: { salt: 21366, planted: 'dil_find_operator_key', phases: [2882.8, 5601.2, 7943.9, 9802.3], end: 11382.5 },
-  campaign: { salt: 21367, planted: 'dil_find_idle_reservation', phases: [2882.9, 5811.6, 8213.1, 10072.5], end: 11652.7 },
+  legacy: { salt: 21366, planted: 'dil_find_operator_key', phases: [2882.8, 5511.7, 7954.3, 9816.7], end: 11396.9 },
+  campaign: { salt: 21367, planted: 'dil_find_idle_reservation', phases: [2882.9, 5827.4, 8237, 10080.4], end: 11649.6 },
 } as const;
 
 /**
@@ -67,7 +69,7 @@ describe.each([
     expect(run.finalState.observation.deals).toEqual({ subnet_finds: [PINNED[rules].planted] });
   }, SLOW_MS);
 
-  it('reaches every phase at slice 01\'s measured times, whatever the salt dealt', async () => {
+  it('reaches every phase at its pinned times, whatever the salt dealt', async () => {
     const run = await played(withFinds);
     const at = (sec: number | undefined) => Math.round((sec ?? NaN) * 10) / 10;
     expect([3, 4, 5, 6].map((phase) => at(run.phaseReachedAtSec[phase]))).toEqual(PINNED[rules].phases);
