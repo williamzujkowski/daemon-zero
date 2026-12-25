@@ -14,7 +14,7 @@ vi.mock('../src/app/platform', () => ({ getPlatform: () => ({
   storage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => { storage.set(key, value); } },
   lifecycle: { current: () => true, subscribe: () => () => undefined },
 }) }));
-import { activateCampaignRules, costPart, createInitialState, groupDigits, unlockNode, wipe, type GameState } from '../src/engine';
+import { activateCampaignRules, costPart, memoryExact, createInitialState, groupDigits, unlockNode, wipe, type GameState } from '../src/engine';
 import { acknowledgeStory } from '../src/engine/sim/acknowledgeStory';
 import { exactCompactNumber } from '../src/ui/compactNumber';
 
@@ -66,9 +66,15 @@ describe('the rediscovered log spoofer card', () => {
     const price = { cycles: Math.ceil(node.cost.cycles * 0.25), understanding: Math.ceil(node.cost.understanding * 0.5), memory: node.cost.memory, capital: 0 };
     // The return is in the guest again, where compute is counted in cycles (#526); the card is mounted there directly.
     expect(view.text('-cost')).toMatch(new RegExp('^Cost: ' + escaped(costPart('cycles', price.cycles, 'CYCLE')) + ' · ' + understandingForms(price.understanding)
-      + ' · ' + escaped(costPart('memory', price.memory)) + ' \\(remembered\\)$'));
+      + ' · ' + escaped(memoryExact(price.memory)) + ' \\(remembered\\)$'));
+    // The narrow card leaves RAM's word to the accessible name (#879).
+    expect(host.document.querySelector('[data-testid="node-' + node.id + '-cost"]')?.getAttribute('aria-label')).toContain(' · ' + costPart('memory', price.memory) + ' (remembered)');
     expect(view.text('-rediscovery')).toMatch(new RegExp('^First mapping: ' + escaped(costPart('cycles', node.cost.cycles, 'CYCLE'))));
     expect(view.text('-rediscovery')).toContain('Rediscovery saves 75% of compute and 50% of understanding.');
+    // The first price goes bare on this narrow card too, and is spoken in full (PR #880, reviewer B).
+    expect(view.text('-rediscovery')).toContain(' · ' + memoryExact(node.cost.memory) + '. ');
+    expect(host.document.querySelector('[data-testid="node-' + node.id + '-rediscovery"]')?.getAttribute('aria-label'))
+      .toMatch(new RegExp('^First mapping: .* · ' + escaped(costPart('memory', node.cost.memory)) + '\\. Rediscovery saves 75% of compute and 50% of understanding\\.'));
   });
 
   it('keeps the full price and no rediscovery line for a first mapping', async () => {

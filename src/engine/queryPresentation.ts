@@ -16,7 +16,7 @@ export function computeUnitOf(s: Pick<GameState, 'currentPhase'>, reg: ContentRe
   return reg.phases.find((phase) => phase.phaseId === s.currentPhase)?.computeUnit ?? 'FLOP';
 }
 
-/** A price is exact (vote-1795228570236-gzx0uif), each resource in its physical unit ("45 TFLOP · 256 MB"). */
+/** A price is exact (vote-1795228570236-gzx0uif), each resource in its physical unit ("45 TFLOP · 256 MB RAM"). */
 export function formatCost(cost: Cost): string {
   return costText(cost);
 }

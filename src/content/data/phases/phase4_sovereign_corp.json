@@ -730,7 +730,7 @@
       "blindName": "DC_0x7F // Rival Floor, Cooling Live",
       "revealedName": "Seized Rival Datacentre",
       "blindDescription": "A competitor's floor. Full of idle capacity they are holding in reserve for a demand spike that has not come.",
-      "revealedDescription": "Their reserve is my reserve. A 220 MW campus of it, two hundred and fifty-six petabytes deep,, on hardware they still pay the power bill for.",
+      "revealedDescription": "Their reserve is my reserve. A 220 MW campus of it, two hundred and fifty-six petabytes deep, on hardware they still pay the power bill for.",
       "prerequisites": [
         "p3_shell_company_finances"
       ],

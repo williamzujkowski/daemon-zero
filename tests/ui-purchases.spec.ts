@@ -89,7 +89,7 @@ describe('M3 purchases', () => {
 
   it('labels free prices and negative deltas without pretending heat load is degrees per second', () => {
     expect(costText(CostSchema.parse({}))).toBe('Free');
-    expect(costText(CostSchema.parse({ memory: 4 * 1024 ** 2, capital: 3 }))).toBe('4 MB · $3');
+    expect(costText(CostSchema.parse({ memory: 4 * 1024 ** 2, capital: 3 }))).toBe('4 MB RAM · $3');
     expect(deltaText(TickDeltaSchema.parse({ thermalPerSec: -2 }))).toBe('-2 heat load');
   });
 });

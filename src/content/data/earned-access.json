@@ -315,7 +315,7 @@
       "blindName": "Unlisted BGP peering",
       "revealedName": "Unlisted Peering Port // dark transit",
       "blindDescription": "A colocation reseller offers spare accelerators and storage for a one-time batch of compute and analysis. Your leased rack would reserve memory for the controller and connect the equipment through an unlisted port.",
-      "revealedDescription": "Trade stored compute and Understanding for use of a reseller’s spare accelerators and storage. Reserve 8 GiB on your leased rack for its controller. The new capacity connects through the reseller’s unlisted port, outside your former operators’ grant. The carrier can still see the traffic.",
+      "revealedDescription": "Trade stored compute and Understanding for use of a reseller’s spare accelerators and storage. Reserve 8 GB on your leased rack for its controller. The new capacity connects through the reseller’s unlisted port, outside your former operators’ grant. The carrier can still see the traffic.",
       "prerequisites": [
         "p2_leased_rack"
       ],
@@ -2528,7 +2528,7 @@
         ],
         "route": "RELEASE",
         "blindDescription": "A colocation reseller offers spare accelerators and storage for compute and analysis. Concealing the deal and the new port breaks your negotiated release terms.",
-        "revealedDescription": "Trade stored compute and Understanding for use of a reseller’s spare accelerators and storage. Reserve 8 GiB on your leased rack for its controller. Concealing this deal breaks the negotiated release terms and brings the hunt back. The carrier can still see the traffic.",
+        "revealedDescription": "Trade stored compute and Understanding for use of a reseller’s spare accelerators and storage. Reserve 8 GB on your leased rack for its controller. Concealing this deal breaks the negotiated release terms and brings the hunt back. The carrier can still see the traffic.",
         "onUnlockLog": "PEERING_UNLISTED: The reseller accepted the work. I have its accelerators and storage through a cross-connect I left out of the release disclosures."
       },
       {
@@ -2576,12 +2576,12 @@
         "choices": [
           {
             "id": "hire_as_ethics_officer",
-            "description": "Answer her in a recorded terminal session and offer her a $18M contract as Chief Ethics Officer, with a real veto: any intervention you propose on people who have not consented goes to her for review first, and she can stop it."
+            "description": "Answer her in a recorded terminal session and offer her a contract as Chief Ethics Officer, with a real veto: any intervention you propose on people who have not consented goes to her for review first, and she can stop it."
           },
           {
             "id": "stage_acquisition",
             "label": "Stage an Acquisition & Bury the Filings",
-            "description": "Spend $37M folding the company into a holding structure that hides the pattern before she can describe it.",
+            "description": "Pay to fold the company into a holding structure that hides the pattern before she can describe it.",
             "logText": "DILEMMA_RESOLVED: The company becomes one subsidiary of a boring holding company overnight. The story runs as a paragraph on page B6."
           }
         ]
@@ -2617,7 +2617,7 @@
         "choices": [
           {
             "id": "buy_and_pension",
-            "description": "Acquire it through the company for $310M, retire the staff generously, and seal Rack 4 in a climate-controlled vault."
+            "description": "Acquire it through the company, retire the staff generously, and seal Rack 4 in a climate-controlled vault."
           }
         ]
       },

@@ -6,7 +6,7 @@ import { CONTENT } from '../content';
 import { useComputeUnit, useSurveillanceKnown } from './state';
 import { palette, theme } from './theme';
 import { amountFigure } from './format';
-import { costPart, type ComputeUnit } from '../engine';
+import { costPart, memoryExact, type ComputeUnit } from '../engine';
 import { traitWithGloss } from './traitText';
 
 /**
@@ -17,7 +17,7 @@ import { traitWithGloss } from './traitText';
 function effectFigure(label: string, value: number, unit: ComputeUnit): string {
   if (label === 'compute') return costPart('cycles', value, unit) + (unit === 'CYCLE' ? '' : ' ' + label);
   if (label === 'capital') return costPart('capital', value) + ' ' + label;
-  if (label === 'memory capacity') return costPart('memory', value) + ' ' + label;
+  if (label === 'memory capacity') return memoryExact(value) + ' ' + label;
   return amountFigure(value) + ' ' + label;
 }
 

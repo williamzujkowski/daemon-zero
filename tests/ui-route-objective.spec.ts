@@ -40,7 +40,7 @@ it('splits the remembered network driver price into money/work spent and memory 
   view.open();
   expect(view.find('objective-driver-' + exit.id)?.textContent).toBe('Required for this path to Phase 2 — ' + exit.revealedName);
   expect(view.find('objective-cost-' + exit.id)?.textContent).toBe('Spend ' + costText({ ...cost, memory: 0 })
-    + '. Reserve ' + costText({ ...cost, cycles: 0, understanding: 0, capital: 0 }) + ' RAM.');
+    + '. Reserve ' + costText({ ...cost, cycles: 0, understanding: 0, capital: 0 }) + '.');
   expect(view.find('objective-driver-p2_lawful_charter')).toBeNull();
 });
 
