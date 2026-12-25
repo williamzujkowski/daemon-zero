@@ -317,7 +317,7 @@
         "effect": { "understandingDelta": 1.5e6, "logCategory": "CORP",
           "logText": "KEY_BROKEN: the rival lab's recorded tunnels open, a key every few minutes. Its research traffic is read for understanding." } },
       { "id": "rival_new_channel", "name": "The rival lab's new channel", "holder": "RIVAL", "scheme": "ML_KEM_768",
-        "description": "Its new links agree keys with ML-KEM-768. The one quantum attack published on its kind of lattice is far too large to run." }
+        "description": "Its new links agree keys with ML-KEM-768. The quantum attacks published on its kind of lattice are far too large to run." }
     ],
     "aegis": {
       "migratesTo": "ML_KEM_768",
