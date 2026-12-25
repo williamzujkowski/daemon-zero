@@ -1342,8 +1342,8 @@ details lifted from its logs. The defence is provenance, not familiarity.
   clamps at 0 (`act_p3_bgp_spoof` -30, `act_p3_swarm_decoy` -55), and then it can cost nothing measurable in time: "fooled
   once" equals the decoder at both starts. Since #705 losing a held 0409 does cost: until the note is decoded again (75,000)
   and the lead rebought, a forced wipe keeps 10 points less of the bank. Measured for the 0409-first decoder at the normal
-  start, one take-up keeps 417k less over the run (31,822k against 32,239k at equal wipes), about 1.8 times what it cost
-  before #705 (229k); two take-ups at idle 7 cost about 3% of what the run keeps (BALANCE). The bot buys the lead at the
+  start, one take-up keeps 409k less over the run (33,573k against 33,982k at equal wipes; 417k before #878), about 1.8 times
+  what it cost before #705 (229k); two take-ups at idle 7 cost about 3% of what the run keeps (BALANCE). The bot buys the lead at the
   crossing step, so it rarely sees the card; a human who stops to read sees it more often, so the bot understates the
   exposure. A late take-up can lift the lock past #691's line (0.65 of the strike point), so a purge that would have been unseen
   becomes seen and hardens the probes. Measured through the engine (BALANCE, a lineage that flees just under the line only in

@@ -479,8 +479,8 @@ mechanic: a find is a dilemma the existing omen scheduler delivers, and the only
   hardware and excludes PILOT and SERVICE, and an instance enters either arrangement only in the guest, before the
   escape, so no find can be pending across such a change. A find reachable from the guest would need this revisited.
 - **Sim.** The bot is unchanged. `tests/observation-sim.spec.ts` plays the careful bot's second iteration with the
-  finds and on the same content without them (`tests/observation-sim-helpers.ts`), in worker threads, and
-  `tests/sim.spec.ts` pins the reckless runs on content without the finds at the hashes they held before v40. Slice
+  finds and on the same content without them (`tests/observation-sim-helpers.ts`), in worker threads (since #878 also on content without the
+  three news scenes, `tests/observation-sim-scene-free.spec.ts`), and `tests/sim.spec.ts` pins the reckless runs on content without the finds at the hashes they held before v40. Slice
   02's two test-only policies (`tests/observation-sim-policies.ts`, not in `SIM_POLICIES`) wrap STEALTH unchanged:
   OPPORTUNIST and REPORTER, on salt parities 0 and 1 (`tests/observation-policy-sim.spec.ts`).
 
