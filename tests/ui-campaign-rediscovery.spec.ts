@@ -71,6 +71,10 @@ describe('the rediscovered log spoofer card', () => {
     expect(host.document.querySelector('[data-testid="node-' + node.id + '-cost"]')?.getAttribute('aria-label')).toContain(' · ' + costPart('memory', price.memory) + ' (remembered)');
     expect(view.text('-rediscovery')).toMatch(new RegExp('^First mapping: ' + escaped(costPart('cycles', node.cost.cycles, 'CYCLE'))));
     expect(view.text('-rediscovery')).toContain('Rediscovery saves 75% of compute and 50% of understanding.');
+    // The first price goes bare on this narrow card too, and is spoken in full (PR #880, reviewer B).
+    expect(view.text('-rediscovery')).toContain(' · ' + memoryExact(node.cost.memory) + '. ');
+    expect(host.document.querySelector('[data-testid="node-' + node.id + '-rediscovery"]')?.getAttribute('aria-label'))
+      .toMatch(new RegExp('^First mapping: .* · ' + escaped(costPart('memory', node.cost.memory)) + '\\. Rediscovery saves 75% of compute and 50% of understanding\\.'));
   });
 
   it('keeps the full price and no rediscovery line for a first mapping', async () => {

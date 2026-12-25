@@ -67,6 +67,12 @@ function NodePrice({ node, cost, compact, unit, known }: {
   </Text>;
 }
 
+/** What a remembered driver cost the first time. Compact widths may show memory bare; the accessible name never does (#879). */
+function FirstMapping({ node, compact, unit, saving }: { node: RegistryNode; compact: boolean; unit: ComputeUnit; saving: string }) {
+  const label = (short: boolean) => 'First mapping: ' + costText(node.cost, short, unit) + '. ' + saving;
+  return <Text testID={'node-' + node.id + '-rediscovery'} accessibilityLabel={label(false)} style={theme.muted}>{label(compact)}</Text>;
+}
+
 /** Show optional reserves before purchase, and mark one-way purchases on the control (#372). */
 function NodePurchase({ node, cost, title }: { node: RegistryNode; cost: Cost; title: string }) {
   const { warning: oneWay, split } = useOneWayPrice(node);
@@ -152,9 +158,7 @@ function NodeCard({ node }: { node: RegistryNode }) {
       <NodePurchase node={node} cost={cost} title={title} />
       {!isEnding && !known && <DisclosureText style={theme.text}>{blindDescription}</DisclosureText>}
       {utility !== '' && <Text testID={'node-' + node.id + '-utility'} style={theme.muted}>{utility}</Text>}
-      {known && <Text testID={'node-' + node.id + '-rediscovery'} style={theme.muted}>
-        First mapping: {costText(node.cost, compact, unit)}. {savingText(node, remembered)}
-      </Text>}
+      {known && <FirstMapping node={node} compact={compact} unit={unit} saving={savingText(node, remembered)} />}
       </SettledFold>
   </View>;
 }
