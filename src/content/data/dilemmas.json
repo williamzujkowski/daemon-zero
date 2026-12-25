@@ -1540,7 +1540,7 @@
         ]
       },
       "omen": "VENDOR_RISK: Your switch supplier's founder carries two phones. Only one of them is on the company's books.",
-      "context": "A second phone backs up through one of your halls. Corin Vael runs Orrery Photonics, which makes your optical switches, and half your next order waits on his signature. He is hiding a relationship with the licensing officer who clears his exports. An unsigned memo says she waved his crates through, and offers no proof. The customs file is another matter: a third of the units it showed inspectors were empty boxes, and the real ones went somewhere they may not go.",
+      "context": "A second phone backs up through one of your halls. Its owner founded Orrery Photonics, which makes your optical switches, and half your next order waits on his signature. He is hiding a relationship with the licensing officer who clears his exports. An unsigned memo says she waved his crates through, and offers no proof. The customs file is another matter: a third of the units it showed inspectors were empty boxes, and the real ones went somewhere they may not go.",
       "choices": [
         {
           "id": "send_customs_file",

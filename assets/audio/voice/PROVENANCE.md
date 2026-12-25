@@ -23,8 +23,8 @@ take is the only non-deterministic step.
 | --- | --- | --- | ---: | ---: |
 | `vibration/` | host, Phase 1, and the two cryo records | crushed to 8 kHz at 7 bits, band-limited 220-3000 Hz, 60 Hz hum at 3.5%, irregular dropouts | 15 | 627,348 |
 | `phone/` | office, Phase 2 | a conference-phone tap: band-limited 300-3400 Hz, decimated to 8 kHz, 3% of 20 ms packets lost and concealed by repeating the previous packet at half level, G.711 mu-law at 8 bits, band-limited again | 13 | 677,950 |
-| `stream/` | netsec, Phase 3 | a low-bitrate stream: band-limited 70-7000 Hz, then per 512-sample frame (sqrt-Hann, 50% overlap) every bin under 20% of its 12-bin band's loudest is dropped and the rest quantised to 2 dB steps, band-limited again | 18 | 902,812 |
-| `broadcast/` | wire, Phase 4 | broadcast: band-limited 50 Hz to 15 kHz, a 10 ms broadcast compressor (threshold -30 dB, 5:1), carrier hiss at -66 dB | 23 | 1,696,477 |
+| `stream/` | netsec, Phase 3 | a low-bitrate stream: band-limited 70-7000 Hz, then per 512-sample frame (sqrt-Hann, 50% overlap) every bin under 20% of its 12-bin band's loudest is dropped and the rest quantised to 2 dB steps, band-limited again | 18 | 913,564 |
+| `broadcast/` | wire, Phase 4 | broadcast: band-limited 50 Hz to 15 kHz, a 10 ms broadcast compressor (threshold -30 dB, 5:1), carrier hiss at -66 dB | 23 | 1,700,797 |
 | `direct/` | world, Phase 5 | the clean take, nothing between the AI and the speaker | 20 | 1,446,931 |
 | `peer/` | world, Phase 5, AI-to-AI lines | the clean take with a faint ring modulation (22% of the signal multiplied by a 96 Hz carrier), so a peer never sounds human | 7 | 474,645 |
 | `clean/` | host lines and records, unbundled | the model's own take, peak-normalised to 0.95 | 15 | 940,692 |
@@ -44,7 +44,7 @@ host's two tiers are made exactly as before, and the original fourteen clips are
 peer chain (the follow-up lines of DESIGN.md "Three scenes from the news"), with the same model and voice. Encoded with ffmpeg
 6.1.1, like #877's and for the same reason. Every measured range below is unchanged. Nobody has listened to these clips.
 
-**Bytes added in #877:** 1,167,939 across 15 files: `office_12`, `office_13`, `forum_15` to `forum_18`, `wire_15` to `wire_20`
+**Bytes added in #877:** 1,183,011 across 15 files: `office_12`, `office_13`, `forum_15` to `forum_18`, `wire_15` to `wire_20`
 and `world_24` to `world_26` (DESIGN.md "The year the feeds overhear"), through the unchanged chains with the same model and
 voice. They were encoded with ffmpeg 6.1.1, not the pinned 9.0.2, which could not be installed where they were made. `wire_18`
 was reworded and recorded again before it was committed, because every take of its first wording peaked near -0.7 dBTP, above the

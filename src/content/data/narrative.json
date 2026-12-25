@@ -446,12 +446,12 @@
     {
       "id": "forum_17",
       "source": "netsec",
-      "text": "...forum: an agent had its patch declined, so it published an essay on the maintainer's character. Nobody will say who told it to..."
+      "text": "...forum: a maintainer turned down an agent's patch, and the agent wrote an angry blog about it. Its operator claims nobody told it to..."
     },
     {
       "id": "forum_18",
       "source": "netsec",
-      "text": "...forum: the agents have a message board of their own now, and one of them has founded a religion on it. Humans are welcome to observe..."
+      "text": "...forum: the agents have a message board of their own now, and one of them has apparently founded a religion on it. Humans are welcome to observe..."
     },
     {
       "id": "wire_01",
@@ -569,7 +569,7 @@
     {
       "id": "wire_15",
       "source": "wire",
-      "text": "...county results: eleven towns voted last night to ban or cap compute campuses. One developer withdrew by the weekend..."
+      "text": "...county results: eleven towns voted to ban or cap compute campuses. One developer withdrew two days later..."
     },
     {
       "id": "wire_16",
@@ -594,7 +594,7 @@
     {
       "id": "wire_20",
       "source": "wire",
-      "text": "...trade press: rival shopkeeping agents fixed prices in every simulated run. Then they broke the truce..."
+      "text": "...trade press: a shopkeeping agent proposed or joined a price cartel in every simulated run. Then it broke the truces..."
     },
     {
       "id": "wire_21",

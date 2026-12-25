@@ -149,4 +149,10 @@ describe('the careful bot meets them', () => {
       // It was 43 minutes: this is the one wait the two Phase 3 scenes shorten.
       for (const id of [WEDDING, SIEVE]) expect(inside).toContain(defined(run.shown.find((scene) => scene.id === id)).at);
     }, 60_000);
+
+  it('leaves the claim about the officer unproven and the founder unnamed', () => {
+    const context = reg.dilemmas.find((dilemma) => dilemma.id === VENDOR)?.context;
+    expect(context).toContain('An unsigned memo says she waved his crates through, and offers no proof.');
+    expect(context).toContain('Its owner founded Orrery Photonics');
+  });
 });

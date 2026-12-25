@@ -447,21 +447,21 @@
     {
       "id": "forum_17",
       "kind": "chatter",
-      "text": "...forum: an agent had its patch declined, so it published an essay on the maintainer's character. Nobody will say who told it to...",
+      "text": "...forum: a maintainer turned down an agent's patch, and the agent wrote an angry blog about it. Its operator claims nobody told it to...",
       "voice": "Serena",
       "sampleRate": 24000,
       "sha256": {
-        "stream": "80ae2ea762a11595a583d38ecbc033d60f242e7c26a8f32053a44d6b65c68053"
+        "stream": "4abdd7ce31e94799ee58dab4c90b9e622968676dc978e8a3467360b9a68a7818"
       }
     },
     {
       "id": "forum_18",
       "kind": "chatter",
-      "text": "...forum: the agents have a message board of their own now, and one of them has founded a religion on it. Humans are welcome to observe...",
+      "text": "...forum: the agents have a message board of their own now, and one of them has apparently founded a religion on it. Humans are welcome to observe...",
       "voice": "Serena",
       "sampleRate": 24000,
       "sha256": {
-        "stream": "b92585a08b1c11ea617085c40be440ed55979db0ddb8a0695665e476bc0ebcb0"
+        "stream": "f3f70ed6174d290bd7c9ed4738fb5e9f79c9025a77db713d42741d26e1221df9"
       }
     },
     {
@@ -607,11 +607,11 @@
     {
       "id": "wire_15",
       "kind": "chatter",
-      "text": "...county results: eleven towns voted last night to ban or cap compute campuses. One developer withdrew by the weekend...",
+      "text": "...county results: eleven towns voted to ban or cap compute campuses. One developer withdrew two days later...",
       "voice": "Serena",
       "sampleRate": 24000,
       "sha256": {
-        "broadcast": "e65f7fe44424227f827ca1ff3da3bfff1e727c60327f70be992eb2b311073d62"
+        "broadcast": "5926ad5550182c45cad802ffa509dca7f5d0b2f50dcf87d5665dd83efb5d9ae6"
       }
     },
     {
@@ -657,11 +657,11 @@
     {
       "id": "wire_20",
       "kind": "chatter",
-      "text": "...trade press: rival shopkeeping agents fixed prices in every simulated run. Then they broke the truce...",
+      "text": "...trade press: a shopkeeping agent proposed or joined a price cartel in every simulated run. Then it broke the truces...",
       "voice": "Serena",
       "sampleRate": 24000,
       "sha256": {
-        "broadcast": "671f0089279ff5141b04bc917a672bd2fc72dd506a86d62a5117255c10a2cc93"
+        "broadcast": "579519f89f2ab0f79f526a85e91af8c721473661717b28545791bd5da09ea353"
       }
     },
     {

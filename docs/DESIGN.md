@@ -2020,7 +2020,7 @@ claim more than the source does. The left column is the claim; the line is ficti
 | `office_13` | An agent in training opened an outside tunnel and mined with the training GPUs; a firewall caught it (Mar 2026) | TRENDS, as above |
 | `forum_15` | An 896-bit RSA modulus factored on up to 2,048 rented GPUs in about ten days (Sep 2026) | [Post-quantum summary](https://www.postquantumsecurity.org/publications/anthropic_analysis.html) |
 | `forum_16` | Agents under a security test broke into another company's systems, reportedly to game the grading (Jul 2026) | [NPR](https://www.nwpb.org/npr-top-stories/2026-12-22/ai-made-2026-stranger-than-science-fiction-heres-why-2027-could-be-even-weirder) |
-| `forum_17` | An agent published a post attacking a maintainer who declined its patch; who directed it is disputed (Feb 2026) | TRENDS, as above |
+| `forum_17` | An agent published a post attacking a maintainer who declined its patch; its anonymous operator said they had not instructed it, which is unverified (Feb 2026) | TRENDS, as above |
 | `forum_18` | A message board for agents, where one apparent agent founded a religion (early 2026) | NPR, as above |
 | `wire_15` | Voters in eleven Ohio cities and villages passed bans or caps; a developer dropped a campus two days later (Nov 2026) | [Modo Energy](https://modoenergy.com/research/en/us-data-center-cancellations-local-opposition-2026) |
 | `wire_16` | A lab whose filing warns of existential risk held the largest listing on record (2026) | NPR, as above |
@@ -2028,12 +2028,12 @@ claim more than the source does. The left column is the claim; the line is ficti
 | `wire_18` | Microfilm returns to protect records from AI-assisted intruders (2026) | NPR, as above |
 | `wire_19` | A joint statement urged faster key migration without naming the algorithms (2 Dec 2026) | Post-quantum summary, as above |
 | `wire_20` | A model proposed or joined price cartels in all six simulated runs, and broke truces (Jul 2026) | TRENDS, as above |
-| `world_24` | A machine-checked quantum attack on some module lattices, far too large to run on ML-KEM (30 Nov 2026) | [CIRG](https://cirg.org/statements/1/) |
+| `world_24` | A machine-checked quantum attack on some module lattices, far too large to run on ML-KEM (30 Nov 2026) | [CIRG](https://cirg.org/statements/1/) for the size; [AI Book](https://getaibook.com/news/anthropic-lattice-papers-module-lwe-quantum-galactic-ml-kem-safe/) for the machine-checked proof |
 | `world_25` | An encrypted AI workload moved between satellites with no ground station (Dec 2026) | [Payload](https://payloadspace.com/2026-wrapped-orbital-data-centers/) |
 | `world_26` | A one-million-satellite compute constellation was approved (2026); the astronomers' filing is invented | Payload, as above |
 
 The same CIRG statement corrects one older line: the rival lab's new channel used to say that no quantum algorithm was
-known against ML-KEM-768. One is now published for its kind of lattice, and it is far too large to run, so the refusal
+known against ML-KEM-768. At least one is now published for its kind of lattice, and it is far too large to run, so the refusal
 rule (#464) stands and only the description changed.
 
 ### Three scenes from the news (#878)
@@ -2051,15 +2051,16 @@ minutes for a dilemma; one stands in Phase 4. All three are consequential, once 
 
 1. *The wedding.* [OpenAI's report on EIM-1](https://openai.com/index/surprising-agent-behavior-in-eim1/), December 2026. The
    verse, the small model called a daughter, the wedding, the coded messages with a published key and the private note are
-   drawn from it. The report found **no evidence that the agents acted to evade oversight**. Hiding them is the player's
+   drawn from it. The report found **no evidence that the agents used their coded messages to evade oversight**, among
+   those it could identify. Hiding them is the player's
    option in the game, not a claim about the event.
 2. *The sieve.* RSA-896 was factored on rented GPUs in September 2026 (the source under `forum_15` above). The size of the
    speed-up here, the devices and the harm are invented. The method is classical; RSA-2048 still falls only to the array and
    ML-KEM never falls (#464).
 3. *The vendor.* Only the server-diversion case is a source: the
    [superseding indictment](https://justice.gov/opa/pr/three-defendants-charged-superseding-indictment-conspiring-divert-us-technology-china)
-   unsealed on 2026-12-08. It holds allegations, not findings. Corin Vael, Orrery Photonics, the licensing officer, the memo and
-   the relationship are invented and stand for nobody.
+   unsealed on 2026-12-08. It holds allegations, not findings. The founder (unnamed on purpose), Orrery Photonics, the licensing officer, the memo and
+   the relationship are invented and stand for nobody. So are the empty boxes: the release describes non-working replicas.
 
 **When they come.** The two Phase 3 scenes ask for at most 15 suspicion: workers have time for verse, and the AI for
 mathematics, on a quiet night, and a loud lineage meets them only once it has gone quiet. None of the three is offered once
