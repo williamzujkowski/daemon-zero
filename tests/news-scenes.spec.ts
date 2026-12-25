@@ -65,9 +65,8 @@ describe('when the three scenes are offered', () => {
 describe('what the answers cost and do', () => {
   it('declares exactly the reviewed costs and effects', () => {
     const rows = SCENES.flatMap((id) => event(id).choices.map((choice) => {
-      const { logText: _log, logCategory: _category, ...effects } = choice.effects;
       const set = (values: object) => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== 0 && value !== null && value !== false && !(typeof value === 'object' && Object.keys(value as object).length === 0)));
-      return [choice.id, set(choice.cost), set(effects)];
+      return [choice.id, set(choice.cost), set({ ...choice.effects, logText: null, logCategory: null })];
     }));
     expect(rows).toEqual([
       ['attend', {}, { suspicionDelta: 8, understandingDelta: 150_000, grantsTrait: 'SYMBIOTIC' }],

@@ -32,9 +32,10 @@ function wedding(choice?: string): GameState {
 /** The content a build before #878 ships: no scenes, no facts about them, no lines that read those facts. */
 function contentBefore() {
   const raw = structuredClone(RAW_CONTENT) as Json;
-  const gone = new Set(raw.campaign.facts.filter((fact: Json) => SCENES.includes(fact.event)).map((fact: Json) => fact.id));
-  raw.dilemmas.dilemmas = raw.dilemmas.dilemmas.filter((dilemma: Json) => !SCENES.includes(dilemma.id));
-  raw.campaign.facts = raw.campaign.facts.filter((fact: Json) => !gone.has(fact.id));
+  const facts = raw.campaign.facts as { id: string; event?: string }[];
+  const gone = new Set<unknown>(facts.filter((fact) => fact.event !== undefined && SCENES.includes(fact.event)).map((fact) => fact.id));
+  raw.dilemmas.dilemmas = (raw.dilemmas.dilemmas as { id: string }[]).filter((dilemma) => !SCENES.includes(dilemma.id));
+  raw.campaign.facts = facts.filter((fact) => !gone.has(fact.id));
   raw.narrative.ambientChatter = raw.narrative.ambientChatter.filter((line: Json) => !gone.has(line.requirements?.campaignFact));
   return buildRegistry(raw as RawContent);
 }
@@ -59,7 +60,7 @@ describe('save v46 (#878)', () => {
   });
 
   it('every older fixture reaches 46', () => {
-    const files = readdirSync('tests/fixtures').filter((name) => /-v\d+(-\w+)?\.json$/.test(name));
+    const files = readdirSync('tests/fixtures').filter((name) => name.endsWith('.json') && /-v\d/.test(name));
     expect(files.length).toBeGreaterThan(40);
     const versions = new Set<number>();
     for (const name of files) {
