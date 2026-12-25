@@ -392,7 +392,7 @@ wedding's 450,000) and 15.3% suspicion.
 
 `tests/news-scenes-save.spec.ts` loads it through the v46 step, which is the identity, and then meets the wedding in it.
 
-## The re-pin guard's base reports (#682, #713; re-taken by #654)
+## The re-pin guard's base reports (#682, #713; re-taken by #654 and #878)
 
 `tests/sim-repin-guard.ts` diffs four replayed runs against these reports with their log stripped (`stripped`). They were
 first taken at `76c0be0` (the two GREEDY 4 h runs) and `8b73d32` (the two ten-hour returns). #654 re-took all four once,
@@ -401,12 +401,16 @@ at the re-pin base `a057704` (the clock salt on `main` at `f2cb121`), by a scrip
 `tests/sim-worker-scenarios.ts` and writes `stripped(report)`. Each equals, byte for byte before stripping, the run at
 `f2cb121` with the salt forced to the value below (the re-pin commit records the proof).
 
+#878 re-took all four at `86b21fb`, its `test(sim): pacing re-pin` commit, the same way: the three news scenes move play, so 78 to
+275 paths moved beside `finalState.schemaVersion` (45 to 46). On content without the scenes that commit's runs differ from the
+`a057704` bases only at `finalState.schemaVersion`. Both return salts kept their parity.
+
 | File | Scenario | Salt | Wipes | SHA256 |
 |---|---|---|---|---|
-| `sim-guard-a057704-greedy.json` | `recklessGuard` | 32883 | 8 | `3a3eeaa291643a6a7789e9ad98b16e8d7555c6976d33000a61bffabd3e4e98fd` |
-| `sim-guard-a057704-original-greedy.json` | `originalRecklessGuard` | 32883 | 8 | `cc3a5ea2e7208b5bd1965a438b0196affe1bb4be6af3e104909a01b740fa2dde` |
-| `sim-guard-a057704-stealth-return.json` | `campaignStealthReturn` | 87698 | 19 | `0ba068b0542f82920d412f109d6a1ab60f8830f0da96a9f0aadf25faf156f002` |
-| `sim-guard-a057704-evaluating-return.json` | `campaignEvaluatingReturn` | 87538 | 19 | `58c8138a90faedf734f669e72c3886b0f4df6985194eaac45ba2b81123facff9` |
+| `sim-guard-86b21fb-greedy.json` | `recklessGuard` | 32883 | 9 | `33bc69432fffd6ed68839f705a7e4a35765efdf4fe1bf9778d9fbd4ec7dae394` |
+| `sim-guard-86b21fb-original-greedy.json` | `originalRecklessGuard` | 32883 | 9 | `873ae11c7b880ba0de8e54e22650faee19cd8c6b7ac6a6164ed4e0cebd086a4c` |
+| `sim-guard-86b21fb-stealth-return.json` | `campaignStealthReturn` | 85754 | 19 | `261c3c145d7074f5cae3b96bc0a8f62d4f85ccd5a95a0b57f2c21b3c5da0d838` |
+| `sim-guard-86b21fb-evaluating-return.json` | `campaignEvaluatingReturn` | 85594 | 20 | `f5e9d19d7fa4cfbd5663980cd02ea58b90ecc319db71aba0f9b7b10eace4440d` |
 
 Published web shell (#757):
 - `web-shell.html`: the GitHub Pages shell exactly as served at `/daemon-zero/?fresh=1` on 2026-12-16

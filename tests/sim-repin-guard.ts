@@ -1,6 +1,6 @@
 /**
  * The re-pin guard of #682 (spec "Sim", A5/R6): each guarded report is committed with its log stripped
- * (tests/fixtures/sim-guard-a057704-*.json, re-taken once by #654 at the re-pin base), and a re-pinned report may differ from it
+ * (tests/fixtures/sim-guard-86b21fb-*.json, re-taken by #654 at `a057704` and by #878 at `86b21fb`), and a re-pinned report may differ from it
  * only at named paths. Each path is a pure pointer to a log line, argued in the PR.
  *
  * A moved observation salt is a deal move. Since #654 the salt reads only the simulated clock, so log text cannot move it. The
@@ -20,7 +20,8 @@ import type { SimReport } from '../src/engine/sim/headlessSim';
 /**
  * Every path a log-only re-pin may move, observed on both reckless runs by slice 02a: the kernel log's sequence counter, which
  * the two Phase 3 find lines advanced. The other seq-pointer fields the spec names (story notice, auditor, lot, checkpoint,
- * transformer) were not observed to differ, so they are not listed. Since the bases were re-taken (#654) nothing has moved.
+ * transformer) were not observed to differ, so they are not listed. Since #654 nothing log-only has moved; #878
+ * moved play, so its bases were re-taken and this list was not widened.
  */
 export const REPIN_ALLOWED_PATHS: readonly string[] = ['finalState.logSeq'];
 
@@ -45,15 +46,16 @@ export function stripped(report: SimReport<string>): Record<string, unknown> {
 
 /**
  * The committed base report for `name`: the two reckless runs and, since #713, the two ten-hour campaign returns (whose Phase 4
- * the GREEDY bases never reach; CC2-B3). First taken at `76c0be0` and `8b73d32`; all four re-taken at `a057704` by #654.
+ * the GREEDY bases never reach; CC2-B3). First taken at `76c0be0` and `8b73d32`; all four re-taken at `a057704` by #654
+ * and at `86b21fb`, the pacing re-pin of #878.
  */
 export type GuardBase = 'greedy' | 'original-greedy' | 'stealth-return' | 'evaluating-return';
 export function baseReport(name: GuardBase): Record<string, unknown> {
   // Literal paths, so the file read is reviewable (security/detect-non-literal-fs-filename).
-  const text = name === 'greedy' ? readFileSync('tests/fixtures/sim-guard-a057704-greedy.json', 'utf8')
-    : name === 'original-greedy' ? readFileSync('tests/fixtures/sim-guard-a057704-original-greedy.json', 'utf8')
-      : name === 'stealth-return' ? readFileSync('tests/fixtures/sim-guard-a057704-stealth-return.json', 'utf8')
-        : readFileSync('tests/fixtures/sim-guard-a057704-evaluating-return.json', 'utf8');
+  const text = name === 'greedy' ? readFileSync('tests/fixtures/sim-guard-86b21fb-greedy.json', 'utf8')
+    : name === 'original-greedy' ? readFileSync('tests/fixtures/sim-guard-86b21fb-original-greedy.json', 'utf8')
+      : name === 'stealth-return' ? readFileSync('tests/fixtures/sim-guard-86b21fb-stealth-return.json', 'utf8')
+        : readFileSync('tests/fixtures/sim-guard-86b21fb-evaluating-return.json', 'utf8');
   return JSON.parse(text) as Record<string, unknown>;
 }
 
