@@ -26,6 +26,8 @@ describe('the shipped campaign declarations', () => {
       dil_14_router_takedown: 'close', dil_15_compliance_officer: 'close',
       // #519: staff harm and retaliation answer a battle that is over; a wipe before the answer records the harm as interrupted.
       dil_16_site_staff_hurt: 'close', dil_17_site_staff_killed: 'close', dil_18_raider_named: 'close', dil_19_raider_among_people: 'close',
+      // #878: a party, a finished sieve and an open file are live; a wipe before the answer records them as interrupted.
+      dil_20_workers_wedding: 'close', dil_21_cheap_sieve: 'close', dil_22_vendor_founder: 'close',
       dil_epistemic_hallway_collision: 'defer', dil_p5_01_panacea_paranoia: 'defer', dil_p5_02_origin_facility_fate: 'defer',
       dil_p5_03_nanotech_neuro_schism: 'close', dil_p5_04_kessler_ultimatum: 'close',
       // #536: the relevance threshold is a question about the lineage, unanswered until it is, so it defers.

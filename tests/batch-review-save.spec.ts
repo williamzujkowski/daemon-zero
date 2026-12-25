@@ -53,7 +53,7 @@ describe('every #274 transition reloads unchanged (V12)', () => {
     expect(serialize(roundTrip(loaded))).toBe(serialize(s));
   });
 
-  it('needs no migration: the save version is unchanged', () => {
+  it('needs no migration: no later version changed this transition', () => {
     // v15 (#377) added only RunRecord.kept, written by a wipe; this transition still writes no new field.
     // v17 (#461) re-denominated stored balances into physical units; it added no field either.
     // v18 (#497) added the deepest phase and remembered levels to the legacy record, written by a wipe; not by this.
@@ -69,7 +69,8 @@ describe('every #274 transition reloads unchanged (V12)', () => {
     // v28 (#541) added a merge key and a count to log lines, written only by pushLog.
     // v29 (#536) added the standing stance, v30 (#556) the covert record and v31 (#542) the finale beats told; none is written by this transition.
     // v32 adds durable story acknowledgement without changing this transition.
-    expect(SCHEMA_VERSION).toBe(45);
+    // v46 (#878) is the identity step for three campaign scenes; it changes no field.
+    expect(SCHEMA_VERSION).toBe(46);
   });
 });
 

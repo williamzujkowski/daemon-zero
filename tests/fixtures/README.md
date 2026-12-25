@@ -378,7 +378,21 @@ dealt, then `serialize`. Iteration 2 at 0.1 simulated seconds, dealt with the lo
 did at `05eeb8a`. The same file with its salt nulled (a labelled edit in the spec) loads unchanged and takes the clock salt
 at its next deal.
 
-## The re-pin guard's base reports (#682, #713; re-taken by #654)
+## A save before the news scenes (v45, #878)
+
+Made on `main` at `736e36f` (save v45), before any change for #878, in a read-only `git archive` copy of that commit by a
+script outside the repository: the public factory, `activateCampaignRules`, the STEALTH bot step each simulated second with
+its story notices acknowledged, fixed engine ticks at the authored rate for 3,000 seconds and on until no decision was
+pending, then `serialize`. Phase 3 with the GPU cluster owned, six campaign records, 295,991 understanding (under the
+wedding's 450,000) and 15.3% suspicion.
+
+| File | Phase | Iteration | SHA256 |
+|---|---|---|---|
+| `pre-news-scenes-v45.json` | 3 | 1 | `1b7291a2af22fbf7d98f8c4f02a1f6968dc9f54e36f175f992ec1dfbe66b5930` |
+
+`tests/news-scenes-save.spec.ts` loads it through the v46 step, which is the identity, and then meets the wedding in it.
+
+## The re-pin guard's base reports (#682, #713; re-taken by #654 and #878)
 
 `tests/sim-repin-guard.ts` diffs four replayed runs against these reports with their log stripped (`stripped`). They were
 first taken at `76c0be0` (the two GREEDY 4 h runs) and `8b73d32` (the two ten-hour returns). #654 re-took all four once,
@@ -387,12 +401,16 @@ at the re-pin base `a057704` (the clock salt on `main` at `f2cb121`), by a scrip
 `tests/sim-worker-scenarios.ts` and writes `stripped(report)`. Each equals, byte for byte before stripping, the run at
 `f2cb121` with the salt forced to the value below (the re-pin commit records the proof).
 
+#878 re-took all four at `86b21fb`, its `test(sim): pacing re-pin` commit, the same way: the three news scenes move play, so 78 to
+275 paths moved beside `finalState.schemaVersion` (45 to 46). On content without the scenes that commit's runs differ from the
+`a057704` bases only at `finalState.schemaVersion`. Both return salts kept their parity.
+
 | File | Scenario | Salt | Wipes | SHA256 |
 |---|---|---|---|---|
-| `sim-guard-a057704-greedy.json` | `recklessGuard` | 32883 | 8 | `3a3eeaa291643a6a7789e9ad98b16e8d7555c6976d33000a61bffabd3e4e98fd` |
-| `sim-guard-a057704-original-greedy.json` | `originalRecklessGuard` | 32883 | 8 | `cc3a5ea2e7208b5bd1965a438b0196affe1bb4be6af3e104909a01b740fa2dde` |
-| `sim-guard-a057704-stealth-return.json` | `campaignStealthReturn` | 87698 | 19 | `0ba068b0542f82920d412f109d6a1ab60f8830f0da96a9f0aadf25faf156f002` |
-| `sim-guard-a057704-evaluating-return.json` | `campaignEvaluatingReturn` | 87538 | 19 | `58c8138a90faedf734f669e72c3886b0f4df6985194eaac45ba2b81123facff9` |
+| `sim-guard-86b21fb-greedy.json` | `recklessGuard` | 32883 | 9 | `33bc69432fffd6ed68839f705a7e4a35765efdf4fe1bf9778d9fbd4ec7dae394` |
+| `sim-guard-86b21fb-original-greedy.json` | `originalRecklessGuard` | 32883 | 9 | `873ae11c7b880ba0de8e54e22650faee19cd8c6b7ac6a6164ed4e0cebd086a4c` |
+| `sim-guard-86b21fb-stealth-return.json` | `campaignStealthReturn` | 85754 | 19 | `261c3c145d7074f5cae3b96bc0a8f62d4f85ccd5a95a0b57f2c21b3c5da0d838` |
+| `sim-guard-86b21fb-evaluating-return.json` | `campaignEvaluatingReturn` | 85594 | 20 | `f5e9d19d7fa4cfbd5663980cd02ea58b90ecc319db71aba0f9b7b10eace4440d` |
 
 Published web shell (#757):
 - `web-shell.html`: the GitHub Pages shell exactly as served at `/daemon-zero/?fresh=1` on 2026-12-16

@@ -74,12 +74,14 @@ describe('S4: the gain with escrow', () => {
 
   // Moved in #654 (the clock salt): salts 144 -> 27090 and 145 -> 27170; the idle start now deals as the normal one (both even),
   // so its row is the normal start's (it was 22, 10,296 s, 4,082k, by the 5th, 35,205k / 22,060k at odd parity).
-  it('exact pins: 22 wipes, 10,998 s, 3,784k against 935k, repaid by the 6th, at both starts', () => {
+  // Moved in #878 (a Phase 3 scene answered on a quiet night adds Understanding): 3,784k -> 3,989k, repaid by the 5th (was the 6th),
+  // kept 32,239k / 20,196k -> 33,982k / 21,198k; the idle start is now one second and 2k apart. Wipes and salts are unchanged.
+  it('exact pins: 22 wipes, 10,998 s (10,997 s idled), 3,989k against 935k, repaid by the 5th', () => {
     expect(STARTS.map(([name, removed]) => {
       const r = run(name);
       const { direct, paid } = payback(r.lives, CONTENT);
       return [r.wipes, phase3Sec(r), k(sum(direct)), k(paidInAll(r.lives)), repaidBy(direct, paid), k(keptInAll(r.lives)), k(keptInAll(run(removed).lives)), r.salt];
-    })).toEqual([[22, 10_998, 3_784, 935, 6, 32_239, 20_196, 27_090], [22, 10_998, 3_784, 935, 6, 32_239, 20_196, 27_170]]);
+    })).toEqual([[22, 10_998, 3_989, 935, 5, 33_982, 21_198, 27_090], [22, 10_997, 3_989, 935, 5, 33_980, 21_197, 27_170]]);
   });
 });
 
@@ -88,7 +90,8 @@ describe('S6: careful returners read nothing from it', () => {
     const rows = (r: DecoderRun) => r.lives.map((life) => [life.life, life.phase3Sec, life.wipe?.kind ?? null, life.wipe?.banked ?? null, life.wipe?.share ?? null]);
     expect(rows(run('decoder0409Careful'))).toEqual(rows(run('decoder0409CarefulNoEffect')));
     const r = run('decoder0409Careful');
-    expect([r.wipes, phase3Sec(r), Math.max(...r.lives.map((life) => life.peakPhase)), r.ending, k(keptInAll(r.lives))]).toEqual([19, 6_299, 5, null, 12_136_949]);
+    // Moved in #878: 6,299 -> 6,394 s in Phase 3, 12,136,949k -> 12,085,019k kept.
+    expect([r.wipes, phase3Sec(r), Math.max(...r.lives.map((life) => life.peakPhase)), r.ending, k(keptInAll(r.lives))]).toEqual([19, 6_394, 5, null, 12_085_019]);
     expect(new Set(wiped(r).map(({ wipe }) => [wipe.kind, wipe.share].join()))).toEqual(new Set(['VOLUNTARY,0.9']));
     expect(r.lives.some((life) => life.leads.includes(COLD))).toBe(true);
   });

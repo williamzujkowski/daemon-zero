@@ -15,7 +15,7 @@ import { resolvePolicy, STEALTH_POLICY, type SimPolicy } from '../src/engine/sim
 import { SIM_POLICIES } from '../src/engine/sim/policies';
 import { inCampaign, stealthByPhase, withoutAssignment, withoutNotes } from './assignment-sim-helpers';
 import { playCampaignMoments } from './e2e/atlas/campaignSaves';
-import { rawWithoutCard, rawWithoutNotes, secondIteration, withoutFinds, withoutNotes as withoutPredecessorNotes } from './observation-sim-helpers';
+import { rawWithoutCard, rawWithoutNewsScenes, rawWithoutNotes, secondIteration, withoutFinds, withoutNotes as withoutPredecessorNotes } from './observation-sim-helpers';
 import { opportunistPolicy, reporterPolicy } from './observation-sim-policies';
 import { notesBaseline, notesDecoder, notesDecoder0409, notesFooled, ORDER_0409, type DecoderRecord, type FooledRule } from './notes-decoder-policies';
 import { withoutInsurance } from '../src/engine/sim/insuranceComparison';
@@ -46,6 +46,17 @@ function carefulUntilIterationEnds(start: GameState): GameState {
     for (let frame = 0; frame < CONTENT.balance.tickHz && ended.ending === null; frame++) ended = tick(ended, 1 / CONTENT.balance.tickHz, CONTENT);
   }
   return ended;
+}
+
+/** Each dilemma the careful bot is shown and when, from a new game under either rule set (#878, tests/news-scenes.spec.ts). */
+function scenesShown(campaign: boolean) {
+  const shown: { id: string; at: number }[] = [];
+  const watching: SimPolicy = { ...STEALTH_POLICY, step: (s, reg) => {
+    if (s.activeDilemmaId !== null && shown.at(-1)?.id !== s.activeDilemmaId) shown.push({ id: s.activeDilemmaId, at: s.simTimeSec });
+    return STEALTH_POLICY.step(s, reg);
+  } };
+  const report = runPolicySim(CONTENT, campaign ? inCampaign(watching) : watching, { maxSimSec: SIM_BUDGET_SEC });
+  return { shown, phaseReachedAtSec: report.phaseReachedAtSec, ending: report.ending, wipes: report.wipes };
 }
 
 /** The reckless audit's budget: 7.75 simulated hours since #671; tests/retraining-audit.spec.ts records why. */
@@ -182,11 +193,18 @@ export const SIM_SCENARIOS = {
   campaignEvaluatingReturn: () => campaignRoute('EVALUATING_RETURN'),
   /** A careful wipe sequence, never wiped, so it ends on the ending (tests/sim-report.spec.ts). */
   carefulSequence: () => runWipeSequence(CONTENT, STEALTH_POLICY, { wipeTransitions: MIN_WIPE_TRANSITIONS, maxSimSec: 4 * 3600 }),
+  scenesShown: () => scenesShown(false),
+  campaignScenesShown: () => scenesShown(true),
   /** The careful second iteration with the finds and without them, under legacy and campaign rules (tests/observation-sim.spec.ts). */
   secondCareful: () => secondCareful(CONTENT, false),
   secondCarefulWithoutFinds: () => secondCareful(withoutFinds(), false),
   secondCampaignCareful: () => secondCareful(CONTENT, true),
   secondCampaignCarefulWithoutFinds: () => secondCareful(withoutFinds(), true),
+  /** The same two pairs on content without the three news scenes (#878): what a find costs, apart from the bot's Phase 4 order. */
+  secondCarefulSceneFree: () => secondCareful(buildRegistry(rawWithoutNewsScenes()), false),
+  secondCarefulSceneFreeWithoutFinds: () => secondCareful(withoutFinds(rawWithoutNewsScenes()), false),
+  secondCampaignCarefulSceneFree: () => secondCareful(buildRegistry(rawWithoutNewsScenes()), true),
+  secondCampaignCarefulSceneFreeWithoutFinds: () => secondCareful(withoutFinds(rawWithoutNewsScenes()), true),
   /** Slice 02's test-only find policies on salt parities 0 and 1 (tests/observation-policy-sim.spec.ts). */
   opportunistSalt0: () => readingFinds(opportunistPolicy(6), 6, 0),
   opportunistSalt1: () => readingFinds(opportunistPolicy(6), 6, 1),

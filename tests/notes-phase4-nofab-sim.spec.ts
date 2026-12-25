@@ -29,8 +29,9 @@ describe('careful returner, fab chain skipped (spec section 10; the row CC1 aske
     expect(meanPhase4(run('p4NofabA'))).toBeLessThan(meanPhase4(run('p4NofabB')));
   });
 
-  it('exact pins: wipes and complete lives (none 26/25, A 29/28, B 27/26, A idled 29/28)', () => {
+  // Moved in #878 (three scenes from the news): the no-lead row 26/25 -> 27/26, in play.
+  it('exact pins: wipes and complete lives (none 27/26, A 29/28, B 27/26, A idled 29/28)', () => {
     expect((['p4NofabNone', 'p4NofabA', 'p4NofabB', 'p4NofabAIdle'] as const).map((name) => [run(name).wipes, completeLives(run(name)).length]))
-      .toEqual([[26, 25], [29, 28], [27, 26], [29, 28]]);
+      .toEqual([[27, 26], [29, 28], [27, 26], [29, 28]]);
   });
 });

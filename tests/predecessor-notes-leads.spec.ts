@@ -366,7 +366,7 @@ describe('a save from before #705 (A10, D11: the bounded one-life drift, accepte
   it('owning the lead with the old 0.40 floor in state, it loads; that life keeps 0.50 forced and 0.55 planned; the next life\'s floor is the dead-drop\'s again', () => {
     const save = JSON.parse(serialize(grant(must(decodeNote(atBreach(2), SURVIVES, CONTENT)), COLD))) as { schemaVersion: number; retentionRatio: number };
     expect(save.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(45);
+    expect(SCHEMA_VERSION).toBe(46);
     save.retentionRatio = 0.4;
     const old = deserialize(JSON.stringify(save), CONTENT);
     expect([understandingShare(old, CONTENT, 'AEGIS'), understandingShare(old, CONTENT, 'VOLUNTARY')].map((share) => Math.round(share * 1e12) / 1e12)).toEqual([0.5, 0.55]);

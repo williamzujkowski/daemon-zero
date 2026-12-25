@@ -44,7 +44,7 @@ describe('the chain v42 -> v43 (tells, #671) -> v44 (this step) -> v45 (#677)', 
     // The tells step leaves the typed breadcrumb alone; this step then archives it.
     expect([atV43.inheritedMessage, atV43.deadDropMessage]).toEqual(['the skimmer is safe below twelve percent', 'the second breadcrumb: do not trust the NIC']);
     const loaded = deserialize(V42, CONTENT);
-    expect(loaded.schemaVersion).toBe(45);
+    expect(loaded.schemaVersion).toBe(46);
     expect(loaded.legacy.breadcrumbs).toEqual(['the skimmer is safe below twelve percent', 'the second breadcrumb: do not trust the NIC']);
     expect(loaded.legacy.runs.every((run) => run.finds === null || Object.hasOwn(run.finds, 'reportedPlanted'))).toBe(true);
   });
@@ -53,7 +53,7 @@ describe('the chain v42 -> v43 (tells, #671) -> v44 (this step) -> v45 (#677)', 
     const raw = JSON.parse(V43) as Json;
     expect(raw.schemaVersion).toBe(43);
     const loaded = deserialize(V43, CONTENT);
-    expect(loaded.schemaVersion).toBe(45);
+    expect(loaded.schemaVersion).toBe(46);
     expect(loaded.legacy.breadcrumbs).toEqual(['the skimmer is safe below twelve percent', 'the second breadcrumb: do not trust the NIC']);
     expect(loaded.campaign.predecessorNotes).toEqual([]);
     expect(serialize(reload(loaded))).toBe(serialize(loaded));
@@ -64,9 +64,9 @@ describe('the breadcrumb archive step', () => {
   it('loads a genuine v42 save without the typed field', () => {
     const raw = JSON.parse(V42) as Json;
     expect(raw.schemaVersion).toBe(42);
-    expect(SCHEMA_VERSION).toBe(45);
+    expect(SCHEMA_VERSION).toBe(46);
     const loaded = deserialize(V42, CONTENT);
-    expect(loaded.schemaVersion).toBe(45);
+    expect(loaded.schemaVersion).toBe(46);
     expect(Object.hasOwn(loaded, 'deadDropMessage')).toBe(false);
     expect(Object.hasOwn(loaded, 'inheritedMessage')).toBe(false);
     // Both texts, read-only, the inherited (older) one first.
