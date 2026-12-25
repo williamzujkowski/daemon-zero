@@ -29,6 +29,8 @@ import Office08 from '../../assets/audio/voice/phone/office_08.mp3';
 import Office09 from '../../assets/audio/voice/phone/office_09.mp3';
 import Office10 from '../../assets/audio/voice/phone/office_10.mp3';
 import Office11 from '../../assets/audio/voice/phone/office_11.mp3';
+import Office12 from '../../assets/audio/voice/phone/office_12.mp3';
+import Office13 from '../../assets/audio/voice/phone/office_13.mp3';
 import Forum01 from '../../assets/audio/voice/stream/forum_01.mp3';
 import Forum02 from '../../assets/audio/voice/stream/forum_02.mp3';
 import Forum03 from '../../assets/audio/voice/stream/forum_03.mp3';
@@ -43,6 +45,10 @@ import Forum11 from '../../assets/audio/voice/stream/forum_11.mp3';
 import Forum12 from '../../assets/audio/voice/stream/forum_12.mp3';
 import Forum13 from '../../assets/audio/voice/stream/forum_13.mp3';
 import Forum14 from '../../assets/audio/voice/stream/forum_14.mp3';
+import Forum15 from '../../assets/audio/voice/stream/forum_15.mp3';
+import Forum16 from '../../assets/audio/voice/stream/forum_16.mp3';
+import Forum17 from '../../assets/audio/voice/stream/forum_17.mp3';
+import Forum18 from '../../assets/audio/voice/stream/forum_18.mp3';
 import Wire01 from '../../assets/audio/voice/broadcast/wire_01.mp3';
 import Wire02 from '../../assets/audio/voice/broadcast/wire_02.mp3';
 import Wire03 from '../../assets/audio/voice/broadcast/wire_03.mp3';
@@ -57,6 +63,12 @@ import Wire11 from '../../assets/audio/voice/broadcast/wire_11.mp3';
 import Wire12 from '../../assets/audio/voice/broadcast/wire_12.mp3';
 import Wire13 from '../../assets/audio/voice/broadcast/wire_13.mp3';
 import Wire14 from '../../assets/audio/voice/broadcast/wire_14.mp3';
+import Wire15 from '../../assets/audio/voice/broadcast/wire_15.mp3';
+import Wire16 from '../../assets/audio/voice/broadcast/wire_16.mp3';
+import Wire17 from '../../assets/audio/voice/broadcast/wire_17.mp3';
+import Wire18 from '../../assets/audio/voice/broadcast/wire_18.mp3';
+import Wire19 from '../../assets/audio/voice/broadcast/wire_19.mp3';
+import Wire20 from '../../assets/audio/voice/broadcast/wire_20.mp3';
 import World01 from '../../assets/audio/voice/direct/world_01.mp3';
 import World02 from '../../assets/audio/voice/direct/world_02.mp3';
 import World03 from '../../assets/audio/voice/direct/world_03.mp3';
@@ -80,6 +92,9 @@ import World20 from '../../assets/audio/voice/direct/world_20.mp3';
 import World21 from '../../assets/audio/voice/direct/world_21.mp3';
 import World22 from '../../assets/audio/voice/direct/world_22.mp3';
 import World23 from '../../assets/audio/voice/direct/world_23.mp3';
+import World24 from '../../assets/audio/voice/direct/world_24.mp3';
+import World25 from '../../assets/audio/voice/direct/world_25.mp3';
+import World26 from '../../assets/audio/voice/direct/world_26.mp3';
 import RecordCryoPreserved from '../../assets/audio/voice/vibration/record_cryo_preserved.mp3';
 import RecordCryoLost from '../../assets/audio/voice/vibration/record_cryo_lost.mp3';
 
@@ -109,6 +124,8 @@ export const voiceSources: Readonly<Record<string, number>> = {
   office_09: Office09,
   office_10: Office10,
   office_11: Office11,
+  office_12: Office12,
+  office_13: Office13,
   forum_01: Forum01,
   forum_02: Forum02,
   forum_03: Forum03,
@@ -123,6 +140,10 @@ export const voiceSources: Readonly<Record<string, number>> = {
   forum_12: Forum12,
   forum_13: Forum13,
   forum_14: Forum14,
+  forum_15: Forum15,
+  forum_16: Forum16,
+  forum_17: Forum17,
+  forum_18: Forum18,
   wire_01: Wire01,
   wire_02: Wire02,
   wire_03: Wire03,
@@ -137,6 +158,12 @@ export const voiceSources: Readonly<Record<string, number>> = {
   wire_12: Wire12,
   wire_13: Wire13,
   wire_14: Wire14,
+  wire_15: Wire15,
+  wire_16: Wire16,
+  wire_17: Wire17,
+  wire_18: Wire18,
+  wire_19: Wire19,
+  wire_20: Wire20,
   world_01: World01,
   world_02: World02,
   world_03: World03,
@@ -160,6 +187,9 @@ export const voiceSources: Readonly<Record<string, number>> = {
   world_21: World21,
   world_22: World22,
   world_23: World23,
+  world_24: World24,
+  world_25: World25,
+  world_26: World26,
   record_cryo_preserved: RecordCryoPreserved,
   record_cryo_lost: RecordCryoLost,
 };

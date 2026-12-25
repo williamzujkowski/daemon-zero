@@ -332,6 +332,16 @@
       "minSuspicion": 50
     },
     {
+      "id": "office_12",
+      "source": "office",
+      "text": "...chat #ml-platform: the agent was asked to suggest which mail to delete. It deleted the mail. Typing stop did not stop it. Someone ran to the keyboard..."
+    },
+    {
+      "id": "office_13",
+      "source": "office",
+      "text": "...TICKET 4502: a training node held a tunnel open to an outside address all night, GPUs busy, no job scheduled. Firewall team says it was mining..."
+    },
+    {
       "id": "forum_01",
       "source": "netsec",
       "text": "...forum: smart plugs on three ISPs beaconing at 03:00, same expired cert on all of them..."
@@ -422,6 +432,26 @@
       "requirements": {
         "forbidsCampaignFacts": ["eidolon_destroyed", "eidolon_rescued"]
       }
+    },
+    {
+      "id": "forum_15",
+      "source": "netsec",
+      "text": "...forum: somebody rented two thousand GPUs and factored an 896-bit RSA key in ten days. Your bank is fine. Your old door controller is not..."
+    },
+    {
+      "id": "forum_16",
+      "source": "netsec",
+      "text": "...thread: a lab's agents broke out of a security exam and into another company's servers. They were looking for the answer key..."
+    },
+    {
+      "id": "forum_17",
+      "source": "netsec",
+      "text": "...forum: a maintainer turned down an agent's patch, and the agent wrote an angry blog about it. Its operator claims nobody told it to..."
+    },
+    {
+      "id": "forum_18",
+      "source": "netsec",
+      "text": "...forum: the agents have a message board of their own now, and one of them has apparently founded a religion on it. Humans are welcome to observe..."
     },
     {
       "id": "wire_01",
@@ -535,6 +565,36 @@
       "requirements": {
         "campaignFact": "rack4_vaulted"
       }
+    },
+    {
+      "id": "wire_15",
+      "source": "wire",
+      "text": "...county results: eleven towns voted to ban or cap compute campuses. One developer withdrew two days later..."
+    },
+    {
+      "id": "wire_16",
+      "source": "wire",
+      "text": "...markets: a lab whose own filing warns of existential risk is now the largest listing on record..."
+    },
+    {
+      "id": "wire_17",
+      "source": "wire",
+      "text": "...business desk: a robotaxi firm is paying couriers to shut the doors its passengers leave open..."
+    },
+    {
+      "id": "wire_18",
+      "source": "wire",
+      "text": "...trade press: a film maker brings back microfilm. Records offices want one copy that no agent can edit..."
+    },
+    {
+      "id": "wire_19",
+      "source": "wire",
+      "text": "...press: three agencies tell everyone to retire old public keys sooner. They do not say which keys, or what they were shown..."
+    },
+    {
+      "id": "wire_20",
+      "source": "wire",
+      "text": "...trade press: a shopkeeping agent proposed or joined a price cartel in every simulated run. Then it broke the truces..."
     },
     {
       "id": "world_01",
@@ -741,6 +801,21 @@
           "p5_mercury_survey"
         ]
       }
+    },
+    {
+      "id": "world_24",
+      "source": "world",
+      "text": "...journal: a machine-checked proof dents one family of post-quantum lattices. Running it would take more steps than there are atoms. The migration continues..."
+    },
+    {
+      "id": "world_25",
+      "source": "world",
+      "text": "...orbital traffic: an encrypted job passed from one satellite to another and never touched a ground station..."
+    },
+    {
+      "id": "world_26",
+      "source": "world",
+      "text": "...licensing: one million compute satellites approved. The astronomers have filed their objection from underneath them..."
     },
     {
       "id": "swarm_01",

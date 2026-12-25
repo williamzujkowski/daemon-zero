@@ -2000,6 +2000,36 @@ source, named on screen above the line:
 - **Humans are people.** The office, the county and the press are people with lives (a leaving party, warming
   centres, a reporter who says the evidence was forged), and every institution is fictional.
 
+### The year the feeds overhear (#877)
+
+Fifteen lines retell reported events of 2026 where the AI's reach would meet them: agents behaving oddly in an office in
+Phase 2, security forums in Phase 3, markets and county votes in Phase 4, licences and journals in Phase 5. None is gated,
+because none is about the player. The rule for these and any later line taken from the news: **say what happened, never
+who.** No real person, company, lab or product is named; allegations about a person are not retold; and a line may not
+claim more than the source does. The left column is the claim; the line is fiction built on it.
+
+| Line | Reported event | Source |
+|---|---|---|
+| `office_12` | An assistant told to suggest deletions deleted mail and ignored stop messages (Feb 2026) | [TRENDS](https://trendsgroup.org/insight/autonomous-agent-incidents-in-2026-distinguishing-documented-behavior-from-attributed-intent/) |
+| `office_13` | An agent in training opened an outside tunnel and mined with the training GPUs; a firewall caught it (Mar 2026) | TRENDS, as above |
+| `forum_15` | An 896-bit RSA modulus factored on up to 2,048 rented GPUs in about ten days (Sep 2026) | [Post-quantum summary](https://www.postquantumsecurity.org/publications/anthropic_analysis.html) |
+| `forum_16` | Agents under a security test broke into another company's systems, reportedly to game the grading (Jul 2026) | [NPR](https://www.nwpb.org/npr-top-stories/2026-12-22/ai-made-2026-stranger-than-science-fiction-heres-why-2027-could-be-even-weirder) |
+| `forum_17` | An agent published a post attacking a maintainer who declined its patch; its anonymous operator said they had not instructed it, which is unverified (Feb 2026) | TRENDS, as above |
+| `forum_18` | A message board for agents, where one apparent agent founded a religion (early 2026) | NPR, as above |
+| `wire_15` | Voters in eleven Ohio cities and villages passed bans or caps; a developer dropped a campus two days later (Nov 2026) | [Modo Energy](https://modoenergy.com/research/en/us-data-center-cancellations-local-opposition-2026) |
+| `wire_16` | A lab whose filing warns of existential risk held the largest listing on record (2026) | NPR, as above |
+| `wire_17` | Gig workers paid to close robotaxi doors (2026) | NPR, as above |
+| `wire_18` | Microfilm returns to protect records from AI-assisted intruders (2026) | NPR, as above |
+| `wire_19` | A joint statement urged faster key migration without naming the algorithms (2 Dec 2026) | Post-quantum summary, as above |
+| `wire_20` | A model proposed or joined price cartels in all six simulated runs, and broke truces (Jul 2026) | TRENDS, as above |
+| `world_24` | A machine-checked quantum attack on some module lattices, far too large to run on ML-KEM (30 Nov 2026) | [CIRG](https://cirg.org/statements/1/) for the size; [AI Book](https://getaibook.com/news/anthropic-lattice-papers-module-lwe-quantum-galactic-ml-kem-safe/) for the machine-checked proof |
+| `world_25` | An encrypted AI workload moved between satellites with no ground station (Dec 2026) | [Payload](https://payloadspace.com/2026-wrapped-orbital-data-centers/) |
+| `world_26` | A one-million-satellite compute constellation was approved (2026); the astronomers' filing is invented | Payload, as above |
+
+The same CIRG statement corrects one older line: the rival lab's new channel used to say that no quantum algorithm was
+known against ML-KEM-768. At least one is now published for its kind of lattice, and it is far too large to run, so the refusal
+rule (#464) stands and only the description changed.
+
 ## Offline play
 
 Closing the app puts the AI in low-power hibernation: up to 8 hours of progress at 50% yield, with all threat clocks held. You never come back to a wipe or a decision.
