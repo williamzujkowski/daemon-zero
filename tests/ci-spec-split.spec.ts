@@ -6,11 +6,10 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import { cacheVariables, evaluate, NOT_MAIN_EVENTS, NOT_MAIN_REFS, onlyOnPushToMain, STEP_ACTIONS, unreadCaches, workflowSteps } from './ci-step-actions';
+import { bash, CALLED_WORKFLOWS, gateEnv, gateProblems, jobs, parseJobs, runnerEnv, step, workflowDefaults } from './ci-workflow-jobs';
 import { CHECKS_JOB_SPECS, HEAVY_SPEC_SEC, PARALLEL_WORKER_SPECS, specSelection, UNIT_SHARD_COUNT } from './shard-balance.mjs';
 
 // The package's own bin entry; its exports map does not expose it to resolve().
@@ -19,49 +18,6 @@ const LIST_LIMIT_MS = 60_000;
 // The CI unit shards, 1-based as `--shard` and the ci.yml matrix count them.
 const SHARDS = Array.from({ length: UNIT_SHARD_COUNT }, (_, at) => at + 1);
 
-// ci.yml parsed, for what its text cannot pin: a leg added through `matrix.include`, or a condition moved (#740).
-const { load } = z.object({ load: z.custom<(text: string) => unknown>((value) => typeof value === 'function') })
-  .parse(createRequire(__filename)('js-yaml'));
-const Step = z.looseObject({
-  name: z.string().optional(), if: z.string().optional(), run: z.string().optional(), env: z.record(z.string(), z.string()).optional(),
-  shell: z.string().optional(),
-});
-// `defaults.run.shell` on the workflow or a job: the shell of every `run` step that names none.
-const Defaults = z.looseObject({ run: z.looseObject({ shell: z.string().optional() }).optional() }).optional();
-const Job = z.looseObject({
-  defaults: Defaults,
-  if: z.string().optional(), needs: z.union([z.string(), z.array(z.string())]).optional(),
-  strategy: z.unknown().optional(), steps: z.array(Step).optional(), uses: z.string().optional(),
-});
-const parseJobs = (text: string): Record<string, z.infer<typeof Job>> => z.object({ jobs: z.record(z.string(), Job) }).parse(load(text)).jobs;
-const jobs = () => parseJobs(readFileSync('.github/workflows/ci.yml', 'utf8'));
-const workflowDefaults = () => z.looseObject({ defaults: Defaults }).parse(load(readFileSync('.github/workflows/ci.yml', 'utf8'))).defaults;
-// The local reusable workflows ci.yml calls, by their `uses:` path: one it calls that is not listed here fails the spec.
-const CALLED_WORKFLOWS: Record<string, () => string> = {
-  './.github/workflows/dependency-review.yml': () => readFileSync('.github/workflows/dependency-review.yml', 'utf8'),
-  './.github/workflows/android-release-emulator.yml': () => readFileSync('.github/workflows/android-release-emulator.yml', 'utf8'),
-};
-const step = (job: z.infer<typeof Job> | undefined, name: string) => {
-  const at = job?.steps?.findIndex((entry) => entry.name === name) ?? -1;
-  expect(at, name).toBeGreaterThanOrEqual(0);
-  return { at, step: job?.steps?.[at] };
-};
-// A step's `run` under the hosted runner's default shell (bash -e), with only the given environment.
-function bash(run: string | undefined, env: Record<string, string>, cwd?: string) {
-  // Nothing from this process but PATH: Node leaves out a variable set to undefined.
-  const only: NodeJS.ProcessEnv = { ...process.env };
-  for (const name of Object.keys(only)) if (name !== 'PATH') only[name] = undefined;
-  return spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', run ?? 'false'], { cwd, env: { ...only, ...env }, encoding: 'utf8' });
-}
-const NEED_RESULT = /\$\{\{ needs(?:\.([\w-]+)|\['([\w-]+)'\])\.result \}\}/g;
-
-/** verify's gate step env with each `needs.<job>.result` replaced by that job's result, as Actions would. */
-function gateEnv(env: Record<string, string>, results: Record<string, string>): Record<string, string> {
-  const filled = Object.entries(env).map(([name, value]) =>
-    [name, value.replace(NEED_RESULT, (_, dot?: string, bracket?: string) => results[dot ?? bracket ?? ''] ?? 'unknown-need')]);
-  // The variables every hosted step sees, so a script that behaves differently on a runner cannot pass here alone.
-  return { CI: 'true', GITHUB_ACTIONS: 'true', ...Object.fromEntries(filled) };
-}
 
 /** A top-level job's text in ci.yml, from its key to the next job's. */
 function job(workflow: string, name: string, next: string): string {
@@ -161,17 +117,13 @@ describe('the CI spec split', () => {
       expect(shell ?? 'bash', `${String(where)} shell`).toBe('bash');
     }
     const needs = [verify?.needs ?? []].flat();
+    expect(needs.length, 'verify needs').toBeGreaterThan(0);
     const passed = Object.fromEntries(needs.map((need) => [need, 'success']));
-    const env = gateEnv(gate?.env ?? {}, passed);
     // Every expression is a need's result: one for a job verify does not need would never be success.
-    expect(Object.values(env).join(' ')).not.toContain('${{');
-    expect(bash(gate?.run, env).status).toBe(0);
-    // A need whose result is in an env var the script never reads, or a branch that exits 0, passes here and fails this.
-    for (const need of needs) {
-      for (const result of ['failure', 'cancelled', 'skipped']) {
-        expect(bash(gate?.run, gateEnv(gate?.env ?? {}, { ...passed, [need]: result })).status, `${need} ${result}`).toBe(1);
-      }
-    }
+    expect(Object.values(gateEnv(gate?.env ?? {}, passed, {})).join(' ')).not.toContain('${{');
+    // A need whose result is in an env var the script never reads, or a branch that exits 0, fails this; each event and
+    // the full runner environment are tried in tests/ci-gate-script.spec.ts (#744 EF1).
+    expect(gateProblems(gate?.run, gate?.env ?? {}, needs, runnerEnv('push', tmpdir()))).toEqual([]);
   });
 
   it('lets no job verify needs, verify itself, a workflow they call or any of their steps continue on error (#744)', () => {
