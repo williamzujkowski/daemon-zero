@@ -62,11 +62,11 @@ is heard through one deterministic chain (`scripts/voice/chains.py`; the host's 
 | ---: | --- | --- | --- | --- | ---: |
 | 0 | `harness` | none | text only, in the kernel log (vote-1795370594185-8lxz9i1) | — | 0 |
 | 1 | `host` | `vibration/` | a drive head: crushed to 8 kHz at 7 bits, hum, dropouts | 220-3000 Hz | 13 lines + 2 records |
-| 2 | `office` | `phone/` | a conference-phone tap: 8 kHz G.711 mu-law, 3% lost packets concealed by repetition | 300-3400 Hz | 11 |
-| 3 | `netsec` | `stream/` | a low-bitrate internet stream: quiet spectral bins dropped per frame, the rest coarsely quantised | 70-7000 Hz | 10 |
-| 4 | `wire` | `broadcast/` | broadcast: a broadcast processor's compression and carrier hiss | to 15 kHz (the model stops at 12) | 14 |
-| 5 | `world` | `direct/` | nothing: the clean take | full band | 17 |
-| 5 | `world`, AI-to-AI | `peer/` | the clean take with a faint 96 Hz ring modulation, documented as synthetic | full band | 6 |
+| 2 | `office` | `phone/` | a conference-phone tap: 8 kHz G.711 mu-law, 3% lost packets concealed by repetition | 300-3400 Hz | 13 |
+| 3 | `netsec` | `stream/` | a low-bitrate internet stream: quiet spectral bins dropped per frame, the rest coarsely quantised | 70-7000 Hz | 18 |
+| 4 | `wire` | `broadcast/` | broadcast: a broadcast processor's compression and carrier hiss | to 15 kHz (the model stops at 12) | 23 |
+| 5 | `world` | `direct/` | nothing: the clean take | full band | 20 |
+| 5 | `world`, AI-to-AI | `peer/` | the clean take with a faint 96 Hz ring modulation, documented as synthetic | full band | 7 |
 
 Every new rung is trimmed to the voice and levelled to the vibration tier's median RMS, so a phase
 change moves the sound and not the level. Each is measured as PROVENANCE.md always measured the
@@ -444,10 +444,10 @@ touch this chain, measure the spectrum; the ear on a laptop speaker will not tel
 ## Which lines have clips (#462)
 
 Every feed line from Phase 1 to Phase 5 has a clip: the host's thirteen (`ambient_01` to
-`ambient_13`), the office's eleven, the netsec feed's ten, the wire's fourteen and the world's
-thirteen, plus the two cryo records. That is 63 clips, and `voiceSources.ts` and `MANIFEST.json`
-list exactly these. `ambient_01` to `ambient_12` and the two records are the original takes,
-byte-identical; the other 49 were generated in #462 with the same model and voice.
+`ambient_13`), the office's thirteen, the netsec feed's eighteen, the wire's twenty-three and the world's
+twenty-seven, plus the two cryo records. That is 96 clips, and `voiceSources.ts`, `voiceClipIds.json` and
+`MANIFEST.json` list exactly these. `ambient_01` to `ambient_12` and the two records are the original takes,
+byte-identical; 49 were generated in #462, 4 in #544, 10 in #536, 15 in #877 and 4 in #878, with the same model and voice.
 
 The harness (Phase 0) is not voiced: its lines stay text in the kernel log
 (vote-1795370594185-8lxz9i1, routed there by #460), never reach the Listening post, and so are never
@@ -635,7 +635,7 @@ unchanged; fade-ins measure 415 to 440 ms from the first sample, including a fil
 
 The speech-to-music figure is high because the passage is: the first seconds of the phase 1
 score are quieter than the file as a whole. From whole-file RMS, at equal preferences and
-ducked, the 63 bundled clips sit 8.6 to 12.4 dB above the six scores
+ducked, the 96 bundled clips sit 8.6 to 12.4 dB above the six scores
 (`tests/audio-assets.spec.ts`; 8.6 to 12.0 for the original fourteen, and `ambient_13`'s vibration
 take, the loudest clip by RMS, sets the new top at 12.36). The ladder's rungs are levelled to the
 vibration tier's median, so they sit inside that range.

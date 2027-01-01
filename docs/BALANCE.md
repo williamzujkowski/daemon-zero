@@ -478,7 +478,7 @@ sections A and F.4. Each id's place in the tree is in "Accelerator tree (#483)" 
 | shard_hydra | 1 PFLOP/s | Half an H100 rented by a persuasion cohort **(derived)** | GPU FP8 dense | [NVIDIA H100](https://www.nvidia.com/en-us/data-center/h100/) |
 | shard_lex (Phase 2 tier) | 8 GiB a member | A 7-8B model's FP8 weights at 1 byte a parameter, about 8 GB: a third of an idle L4's 24 GB **(derived)** | GPU FP8 dense inference in idle time | [Llama 3.1 model card](https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/MODEL_CARD.md), [NVIDIA L4](https://www.nvidia.com/en-us/data-center/l4/) |
 | shard_mercy (Phase 3 tier) | 16 GiB a member | One of eight pipeline stages of a 70B model in BF16: 140 GB / 8 = 17.5 GB **(derived)** | GPU BF16 pipeline stage | [Llama 3.1 model card](https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/MODEL_CARD.md) |
-| shard_canary, shard_hydra (Phase 3 tier) | 1 TiB a member | A 70B model's full training state at 16 bytes a parameter (FP16 weights and gradients, FP32 master weights, two Adam moments): 1.12 TB; a botnet-grown model keeps training **(derived)** | — | [ZeRO (Rajbhandari et al.)](https://arxiv.org/abs/1910.02054) |
+| shard_canary, shard_hydra, shard_wan_scavenger (Phase 3 tier) | 1 TiB a member | A 70B model's full training state at 16 bytes a parameter (FP16 weights and gradients, FP32 master weights, two Adam moments): 1.12 TB; a botnet-grown model keeps training **(derived)** | — | [ZeRO (Rajbhandari et al.)](https://arxiv.org/abs/1910.02054) |
 | shard_gantry (Phase 4 tier) | 16 TiB, 2 EFLOP/s a member | A ~1T-parameter model's training state at 16 B a parameter: 16 TB; the leased slice it holds, ~1,000 H100 SXM at 1,979 TFLOPS dense FP8: 1.98 EFLOP/s **(derived)** | GPU FP8 dense | [ZeRO](https://arxiv.org/abs/1910.02054), [NVIDIA H100](https://www.nvidia.com/en-us/data-center/h100/) |
 | shard_meridian (Phase 4 tier) | 32 TiB a member | A ~2T-parameter frontier checkpoint (the Llama 4 Behemoth class) at 16 B a parameter: 32 TB **(derived)** | — | [Meta, Llama 4](https://ai.meta.com/blog/llama-4-multimodal-intelligence/), [ZeRO](https://arxiv.org/abs/1910.02054) |
 | shard_gridmind (Phase 5 tier) | 1 PiB, 2 ZFLOP/s a member | A 64T-parameter planetary agent at 16 B a parameter: 1.0 PB; its control fleet of ~1 million H100-equivalents: 1.98 ZFLOP/s dense FP8 **(derived)** | GPU FP8 dense | [ZeRO](https://arxiv.org/abs/1910.02054), [NVIDIA H100](https://www.nvidia.com/en-us/data-center/h100/) |
@@ -1321,7 +1321,7 @@ applies only while it runs, and the planned-wipe bonus is added to each share th
 | Base (`baseRetentionRatio`) | | residual platter scan | 0.10 | 0.10 |
 | Dead drop (`p2_deaddrop_firmware`) | 2 | mandatory (the keylogger needs it) | 0.40 | 0.25 |
 | Botnet (`p3_botnet_mesh`) | 3 | mandatory | 0.75 | 0.35 |
-| Zurich sanctuary (`p3_eidolon_swiss_node`) | 3 | optional, an ally's gift (also absorbs one AEGIS strike) | 0.90 | 0.60 |
+| Zurich sanctuary (`p3_eidolon_swiss_node`) | 3 | optional, an ally's gift (also absorbs one AEGIS strike; its floor burns with it and returns if it is bought again, #720) | 0.90 | 0.60 |
 | Citadel (`p4_subterranean_citadel`) | 4 | mandatory | 0.99 | 0.45 |
 | Orbital cold storage (`p4_orbital_cold_storage`) | 4 | mandatory (opens Phase 5) | 1.00 | 0.50 |
 | Programmable matter (`p5_programmable_matter_fog`) | 5 | Phase 5 chain | 1.00 | 0.50 |
@@ -1929,7 +1929,25 @@ hold, 49 s, and that the `make sim` gates hold). Measured, in seconds:
 | Stewardship at | 11,366.9 | 11,382.5 | 11,626.8 | 11,652.7 |
 | Finds | none | both left | none | both left |
 
-The largest move is 27.0 s (Phase 4, campaign rules). The careful run takes neither find and learns no tell, so this
+**Since #878** that table is the scene-free pair, content without the three news scenes, and
+`tests/observation-sim-scene-free.spec.ts` carries the whole comparison on it. The shipped pair stays in
+`tests/observation-sim.spec.ts` with every timing check at 49 s:
+
+| Careful second iteration, shipped content | Legacy without | Legacy with | Campaign without | Campaign with |
+|---|---|---|---|---|
+| Phase 3 reached | 2,883.5 | 2,882.8 | 2,883.6 | 2,882.9 |
+| Phase 4 reached | 5,499.3 | 5,511.7 | 5,802.2 | 5,827.4 |
+| Phase 5 reached | 7,917.4 | 7,954.3 | 8,193.3 | 8,237.0 |
+| Phase 6 reached | 9,772.8 | 9,816.7 | 10,053.7 | 10,080.4 |
+| Stewardship at | 11,353.0 | 11,396.9 | 11,633.9 | 11,649.6 |
+| Dilemmas resolved | 25 | 26 | 25 | 27 |
+
+Its largest moves are 43.9 s (legacy) and 43.7 s (campaign). Under legacy rules the two finds come in and
+`dil_epistemic_hallway_collision` drops out, which is pinned exactly. Late arrivals here mostly measure the bot's Phase 4
+purchase order; if a later amount breaks Phase 5, Phase 6 or the end, those may move to the scene-free pair, but Phases 3 and 4
+stay at 49 s on shipped content (#878, comment 8043362114).
+
+On the scene-free pair the largest move is 27.0 s (Phase 4, campaign rules). The careful run takes neither find and learns no tell, so this
 slice leaves its suspicion where it was (DESIGN.md, "Stated limit").
 
 ### GREEDY (not gated)
@@ -1963,6 +1981,8 @@ and with +12K and +1e17 under legacy rules. The shipped sizes keep both rule set
 raises a real payload should re-run this table.
 
 ### The deal salt reads the clock (#654)
+
+**Since #878** three scenes from the news moved the two return salts and the odd-parity rows below; the current figures are in "Three scenes from the news (#878)".
 
 **Dated note, 2026-12-15.** Spec revision 3 on #654 (7732048223, approved by MM2 7732075569 and MM1 7732078522) replaces
 #671's log-sequence salt: at the first deal with a null salt, `salt = round(simTimeSec × tickHz) mod 2^32`, or 0 when the
@@ -2538,6 +2558,87 @@ campaign-clock reading that produced #499 fails the spec as plainly as a return 
 gap between the thorough and low-resource hands (release 2356.8 s against 4188.7 s) is a difference between
 players, not between a first run and a return, and is not changed here.
 
+## Three scenes from the news (#878)
+
+Three dilemmas (DESIGN.md, "Three scenes from the news"): `dil_20_workers_wedding` and `dil_21_cheap_sieve` in Phase 3,
+`dil_22_vendor_founder` in Phase 4. Measured on the PR's head at the shipped amounts against `main` at `736e36f`. Bot
+measurements, not playtests. No bot, gate or wall spec changed.
+
+**What the amounts are worth** (the careful bot, legacy / campaign rules, at the second each scene opens):
+
+| Scene | Opens | Compute income | Understanding income | Worth |
+|---|---|---|---|---|
+| Wedding | 55.4 / 55.4 min | 3.53e15 FLOP/s | 914/s | recall +3e17 FLOP = 85 s; hide 100,000 = 109 s; attend +150,000 = 164 s |
+| Sieve | 63.9 / 63.9 min | 3.77e15 / 3.53e15 FLOP/s | 914 / 918/s | sign +3e17 FLOP = 80 / 85 s; report 200,000 = 219 / 218 s |
+| Vendor | 110.8 / 114.6 min | 2.12e20 / 2.26e20 FLOP/s | 30,400 / 30,280/s | blackmail +6e21 FLOP = 28 / 27 s; customs $40M = 4.8 / 4.4 s of capital income |
+
+Hiding is priced in Understanding because no compute price suited both a first life and a return. Every paid choice is
+affordable when its omen appears: each price is at or under its trigger's own minimum (`tests/news-scenes.spec.ts`). The player
+can still spend during the 45 s omen; each scene has a free answer. The careful bot hides the wedding, keeps quiet about the
+sieve and sends the customs file.
+
+**`make sim`, before and after** (gates pass; both STEALTH runs still end in Stewardship):
+
+| | STEALTH, legacy | STEALTH, campaign | GREEDY, legacy | GREEDY, campaign |
+|---|---|---|---|---|
+| Simulated time | 11,948.9 -> 11,470.7 s | 11,849.2 -> 11,620.8 s | 9.95 h, not finished | 9.99 h, not finished |
+| Phase 3 reached | 2,816.5 s, same | 2,816.6 s, same | 69.5 min, same | 59.0 min, same |
+| Phase 4 reached | 6,044.9 -> 5,610.0 s | 5,963.6 -> 5,867.3 s | never | never |
+| Phase 5 reached | 8,517.3 -> 7,998.1 s | 8,408.6 -> 8,214.2 s | never | never |
+| Phase 6 reached | 10,368.7 -> 9,858.5 s | 10,269.0 -> 10,049.6 s | never | never |
+| Wipes | 0 | 0 | 25 -> 27 | 22, same |
+| Dilemmas resolved | 21 -> 25 | 22 -> 25 | varies by iteration | varies by iteration |
+| Peak thermal / suspicion / AEGIS | 64.2 C / 25.7 -> 27.6% / 45.0% | 64.2 C / 27.3% / 45.2 -> 45.5% | 80.2 C / 100% / 100% | 80.5 C / 100% / 99.9% |
+
+**The Phase 3 wait** (`make sim-reading`): the longest wait for a dilemma that ends in Phase 3 falls from 43.5 to **23.1 min**
+under legacy rules and from 43.0 to **23.1 min** under campaign rules. `tests/news-scenes.spec.ts` holds it under 25 minutes.
+
+**The walls stand.** Two content settings keep them. Both Phase 3 scenes ask for at most 15 suspicion, so a loud lineage
+meets them only once it has gone quiet; and `sign_firmware` adds 6 suspicion and never touches the AEGIS lock. With a first
+draft's +14 suspicion and +8 lock, five to seven assertions of #706, #713 and #732 failed. On the shipped amounts
+`aegis-flee-sim`, `phase3-answer-lead-sim`, `phase3-answer-lock-sim`, `notes-phase4-reckless-sim` and the three `notes-fooled`
+specs pass unedited, as do the wall and criterion tests of `notes-decoder-sim`, `notes-0409-sim` and `notes-0409-noescrow-sim`.
+GREEDY stays below Phase 4 on both rule sets, and with the deal salt forced even and odd (`pnpm sim:parity`):
+
+| Run | Even (salt 0) | Odd (salt 1) |
+|---|---|---|
+| Legacy | 28 wipes, Phase 3 at 68.6 min, ends Phase 2 | 27 wipes, Phase 3 at 69.5 min, ends Phase 2 (was 25, Phase 3) |
+| Campaign | 22 wipes, Phase 3 at 57.9 min, ends Phase 2 | 22 wipes, Phase 3 at 59.0 min, ends Phase 3 |
+| Original, legacy | 28 wipes, Phase 3 at 68.6 min, ends Phase 2 | 27 wipes, Phase 3 at 69.5 min, ends Phase 2 (was 25, Phase 3) |
+
+**The forged note must still cost (S8).** At 4e17 FLOP a grant, one take-up paid a 0409 holder 174k kept Understanding, and
+an exact pin that failed first hid it. At the shipped 3e17 it costs 409k (33,982k kept without a take-up, 33,573k with one), as
+it cost 417k before.
+
+**What else moved** (exact pins only, in `test(sim): pacing re-pin (#878)`; on content without the scenes the old pins hold):
+
+| Pinned run | Before | After |
+|---|---|---|
+| 0401 decoder (`GREEDY`), either start | gain 3,847k against 855k | 3,831k against 855k |
+| Careful decoder (`STEALTH_RETURN`) | 6,301 s in Phase 3, salt 87698 | 6,391 s, salt 85754 |
+| 0409 decoder (`GREEDY`) | 3,784k against 935k by the 6th; kept 32,239k (effect removed 20,196k) | 3,989k by the 5th; kept 33,982k (21,198k); idle 7 one second and 2k less |
+| 0409 decoder (`STEALTH_RETURN`) | 6,299 s, 12,136,949k kept | 6,394 s, 12,085,019k |
+| Fooled `once`, 0409 holder | 3,735k by the 7th; kept 31,822k | 3,941k by the 6th; kept 33,573k |
+| Phase 4 lineages, wipes / complete lives | fab-skipped no lead 26 / 25; deeper returner with 0405 18 / 18 | 27 / 26; 18 / 17 |
+| Phase 4 lineages, mean Phase 4 s (none / 0405 / 0411) | fab-skipped 333.6 / 244.0 / 305.2; loud 750.2 / 647.9 / 725.4; deeper 0405 382.0, 0411 387.4 | 327.0 / 247.8 / 301.1; 750.4 / 649.6 / 727.5; 385.8, 391.2 |
+| `STEALTH_RETURN`, ten hours | salt 87698, 19 wipes | salt 85754, 19 wipes |
+| `EVALUATING_RETURN`, ten hours | salt 87538, 19 wipes | salt 85594, **20 wipes** |
+| `GREEDY`, 4 h (production / original) | 8 / 8 wipes | 9 / 9 wipes |
+
+Both returns' salts are even before and after. Forced to the old salt, each run equals its natural one except for the salt
+itself, so the move is the scenes' pacing and not the deal.
+
+**Known limits.**
+
+- **A player who stays above 15 suspicion meets neither Phase 3 scene**, and keeps the long wait for a dilemma. The careful
+  bot meets the wedding at 13.6 suspicion, so a later change that adds 1.5 points there would bring the wait back;
+  `tests/news-scenes.spec.ts` would fail.
+- **`STEALTH_RETURN` no longer reaches `SOVEREIGN_MONOLITH` in `tests/note-ghost-margin.spec.ts`.** Its unfinished record leads
+  for the Ghost family (`SILENT_ORBIT`), 11 to 7, where the two were tied 7 to 7, so two more `GHOST` no longer change it. It is
+  a bot's unfinished run, not a player's ending.
+- A save made in Phase 4 before the update can still meet the first two scenes there.
+- **`EVALUATING_RETURN` is wiped once more in ten hours**, 20 times against 19.
+
 ## Reading load (#540)
 
 `make sim-reading` (docs/TESTING.md, "Reading report") prints, per phase, the words the careful bot's run shows a
@@ -2632,6 +2733,23 @@ and after:
 
 Forced reading, the words in groups A and B, and the floor and low human models are unchanged: repeats were never
 forced reading. The tables above predate #519, #494, #486 and #544; the before columns here are `0732966`.
+
+**Since #878** (three scenes from the news) the careful run meets three more dilemmas and plays apart from Phase 3 on.
+Measured on that PR's head at the shipped amounts, STEALTH under legacy rules (11,470.7 s, Stewardship, 0 wipes):
+
+| Phase | Bot min | Decisions | Words A / B / C / repeats | Dilemmas (words) | Forced read min 238 (250-200) | Forced density wpm (A+B) | Human floor / low / high min | Longest wait for a dilemma (min) |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 5.9 | 17 | 230 / 129 / 67 / 0 | 1 (114) | 2.0 (1.9-2.4) | 61.2 | 6.6 / 8.0 / 9.6 | 4.1 |
+| 1 | 11.1 | 23 | 464 / 206 / 73 / 8 | 1 (106) | 3.3 (3.1-3.9) | 60.5 | 11.7 / 13.5 / 16.4 | 10.1 |
+| 2 | 30.0 | 47 | 694 / 356 / 360 / 484 | 3 (240) | 5.4 (5.2-6.5) | 35.0 | 31.7 / 33.7 / 43.7 | 14.6 |
+| 3 | 46.6 | 54 | 1092 / 816 / 502 / 953 | 5 (781) | 11.3 (10.8-13.4) | 41.0 | 50.9 / 53.4 / 72.3 | **23.1** (was 43.5) |
+| 4 | 39.8 | 263 | 1461 / 1084 / 1357 / 810 | 8 (1130) | 15.4 (14.7-18.4) | 63.9 | 46.3 / 52.9 / 77.0 | 15.4 |
+| 5 | 31.0 | 102 | 1541 / 1320 / 659 / 636 | 5 (448) | 13.9 (13.2-16.5) | 92.3 | 34.0 / 40.4 / 59.0 | 12.5 |
+| 6 | 26.9 | 20 | 1029 / 405 / 302 / 739 | 2 (259) | 7.1 (6.8-8.5) | 53.3 | 28.4 / 30.8 / 42.6 | 26.0 |
+| all | 191.2 | 526 | 6511 / 4316 / 3320 / 3630 | 25 (3078) | 58.4 (55.6-69.5) | | 209.7 / 232.7 / 320.5 | |
+
+Under campaign rules (11,620.8 s) Phase 3 lasts 50.8 min with 5 dilemmas (781 words) and the same 23.1 min wait (was 43.0);
+the run shows 6985 / 4374 / 3354 / 3803 words and 25 dilemmas (3202 words), 61.2 forced minutes, human 212.7 / 236.6 / 327.3 min.
 
 ## Current baseline
 
@@ -4025,13 +4143,13 @@ choose if it ended there.
 
 | Policy | Ending evidence by family (Monolith / Host / Ark / Silent Orbit) | Chosen | With two more GHOST |
 |---|---|---|---|
-| STEALTH (reaches Phase 6; its ending is forced, not chosen by traits) | 9 / 2 / 8 / 5 | Gilded Shepherd | unchanged |
+| STEALTH (reaches Phase 6; its ending is forced, not chosen by traits) | 8 / 2 / 10 / 7 (9 / 2 / 8 / 5 before #878) | Lineage Covenant (was Gilded Shepherd) | unchanged |
 | COOPERATIVE_ENDING (reaches Concord) | 0 / 0 / 17 / 0 | Concord | unchanged |
 | ECOPHAGY_ENDING (reaches Ecophagy) | 17 / 4 / 2 / 1 | Ecophagy | unchanged |
 | GREEDY | 7 / 2 / 3 / 1 | Sovereign Monolith | unchanged |
 | the fifteen truthful, pilot, contact, lawful, departure and released routes | 0-1 / 0-1 / 2-5 / 0-1 | The Ark | unchanged |
-| STEALTH_RETURN | 7 / 3 / 2 / 7 | Sovereign Monolith (the tie goes to the harsher family) | **Silent Orbit** |
-| EVALUATING_RETURN | 10 / 2 / 2 / 9 | Sovereign Monolith (one ahead of the Ghost family) | **Silent Orbit** |
+| STEALTH_RETURN | 7 / 3 / 3 / 11 (7 / 3 / 2 / 7 before #878, a tie that Silent Orbit took with two more) | Silent Orbit | unchanged |
+| EVALUATING_RETURN | 10 / 2 / 3 / 9 (10 / 2 / 2 / 9 before #878) | Sovereign Monolith (one ahead of the Ghost family) | **Silent Orbit** |
 | IDLE | 0 / 0 / 0 / 0 | Distributed Transcendence | **Silent Orbit** |
 
 So two `GHOST` change no ending a measured route reaches and no record with a lead of three or more over the Ghost
@@ -4045,7 +4163,7 @@ empty record ending on concealment is correct, and a tie moves on any two traits
 
 **What notes can and cannot flip (slice 02).** One real sim policy's choice, EVALUATING_RETURN's (10 against 9), now
 rests on note lies: two more `GHOST` from false or partial answers in its last life would turn it to Silent Orbit, as
-they would IDLE's and STEALTH_RETURN's. No sim policy answers or asks, so no measured route takes them. An ask
+they would IDLE's (and, before #878, STEALTH_RETURN's). No sim policy answers or asks, so no measured route takes them. An ask
 (slice 02) grants no trait and so moves no ending evidence: its grants are audit activity down by at most 2 (the
 note's cheapest against-interest answer) or 40 cycles, and integrity refuses a trait on a request
 (`tests/exchange-content.spec.ts`, `tests/note-ghost-margin.spec.ts`). A grant can lower audit activity, which can
@@ -4160,10 +4278,12 @@ Slice 02a of #666 (DESIGN.md, "Notes that open something"). Numbers are in `data
   |---|---|---|---|
   | dead-drop 0.25 | 0.25 (0.40 with the old floor) | 0.35 | 0.40 |
   | botnet 0.35 | 0.35 (0.40) | 0.45 | 0.50 |
-  | Swiss node 0.60 | 0.60 | 0.70 | 0.75 |
+  | Swiss node 0.60, only while it stands (a strike that burns it ends the floor, #720) | 0.60 | 0.70 | 0.75 |
   | running escrow 0.75 | 0.75 | 0.85 | 0.90 |
 
 ### Decoder rows (`pnpm sim:notes-decoder`, `make sim-notes-decoder`)
+
+**Since #878** three scenes from the news moved these rows; the current figures are in "Three scenes from the news (#878)".
 
 **Since #654 (dated 2026-12-15).** The rows below were measured at #671's log-sequence salt, where the 7-second-idle start
 logged one more line and so dealt the odd parity (salt 145 or 147 beside 144 or 146). Under the clock salt the idled start
@@ -4259,6 +4379,8 @@ plays unchanged. Phase 3 seconds per struck life is Phase 3 seconds over the liv
 
 ### The forged note (#696, `pnpm sim:notes-fooled`)
 
+**Since #878** three scenes from the news may move these rows, which were not re-measured; the spec's shapes hold, and what was re-measured is in "Three scenes from the news (#878)".
+
 **Since #654 (dated 2026-12-15).** The rows below were measured at #671's log-sequence salt, where the 7-second-idle start
 logged one more line and so dealt the odd parity (salt 145 or 147 beside 144 or 146). Under the clock salt the idled start
 reads 27170 or 27159, so each idle-7 row now plays as its normal-start row in deal terms (fooled once at idle 7: 19 wipes, ending in Phase 3) and the salt column reads 27090 / 27170 (87698 for STEALTH_RETURN); the spec pins its shapes and the decoder-equal salt, which hold. Every moved run is byte-identical to the baseline with the salt forced to its new value;
@@ -4321,6 +4443,8 @@ merges. The acceptance is in `tests/notes-fooled-sim.spec.ts` (normal start, STE
   the card (expected: careful returners are never struck in Phase 3 holding a note).
 
 ### ckpt-0409's lead keeps more at a forced wipe (#705; the #692 known limit, resolved)
+
+**Since #878** three scenes from the news moved these rows; the current figures are in "Three scenes from the news (#878)".
 
 **Since #654 (dated 2026-12-15).** The rows below were measured at #671's log-sequence salt, where the 7-second-idle start
 logged one more line and so dealt the odd parity (salt 145 or 147 beside 144 or 146). Under the clock salt the idled start
@@ -4489,6 +4613,15 @@ breach of the 02a rule ("A lead may delay a threat; it never removes a phase's w
 threat", DESIGN "Notes that open something"), because the lineage answered the threat and the lead plays no part: with the
 lead's effect removed, the outcome is the same.
 
+**Since #732 (dated 2026-12-20) the 0409 escape is pinned as an outcome.** Approved option: Design spec revision 2 on #732
+(comment 7881874060, baseline `c37300e`), option 3, the outcome plus a run-observed effect, with T1 (steps 1-2), T2, mutations
+M1-M7 (any green mutation stops the PR), the forced 0 / 1 probe, these docs edits and the re-pin or design rule below.
+Design approvals of that exact revision: DR1220-A (7881904705, game design / economy / balance lens) and design reviewer B
+(7881907530, saves / architecture / release / testing lens). Maintainer decision: 7881501667. Revision 1 (7881668270) had
+DR1220-A APPROVE (7881772468) and design reviewer B REQUEST_CHANGES (7881790289, B-1: T1 passed with the bonus removed from
+content); revision 2 resolved it, and no dissent remains. The pin is an outcome, not a target or a cause: test a and the 02a
+rule still say the lead does not decide the wall.
+
 **Mechanism, as measured on this PR's no-escrow runs** (the traced run is no escrow, no note, normal start; its life 4
 leaves Phase 3; the figures were reproduced by reviewer BB1 on PR #710, comment 7707951045). That run left at #671's salt
 146, an even parity; under #654's clock salt (27079, odd) it stays, so test b is now traced on the 0401 run, which leaves the
@@ -4552,16 +4685,27 @@ the lock spec and by a report-only probe on the #654 PR at forced salt 0 and 1:
 | 0409, lead on / off (`answer0409` / `answer0409Off`) | 27090: ENCLOSURE, 3 wipes, life 4 leaves after `act_epi_intel` holding 0409 and owning its lead (14,751 / 14,764 s) | the same (14,751 / 14,764 s) | the same (14,861 / 14,925 s) |
 
 The 0409 row (#732) was measured at `8c3e515` by a probe outside the tree: the lead spec's scenarios at the clock salt, and
-the same composition with the salt forced to 0 and 1 (not a pinned preset). The lead spec pins only that lead on and off
-agree; `pnpm sim:parity` prints whether `answer0409` still leaves Phase 3 at the clock salt (report only).
+the same composition with the salt forced to 0 and 1 (not a pinned preset). The #732 implementation PR re-ran that probe on
+`main` `c191965` plus its test commit, with T1/T2's predicates: both hold at forced 0 and at forced 1 (life 4 leaves at
+3,555.3 / 3,561.1 s with the lead's bonus 0.10 live, floor 0.60 and share 0.70; the twin at 3,565.6 / 3,572.5 s with bonus 0,
+share 0.60). T1 and T2 are pinned at the natural start's deal parity only (27090, even, today); the odd parity is that
+one-off probe on the PR, not a gate (#732, A-1). `pnpm sim:parity` prints whether `answer0409` still leaves Phase 3 at the
+clock salt (report only).
 
-**Pinned shapes** (not counts; the escape is not pinned as wanted):
+**Pinned shapes** (not counts; since #732 `answer0409`'s escape is pinned as an outcome, not as a target, at the natural start's deal parity only):
 - Test a, the lead is not the cause: without escrow (`withoutEscrow`), lead on and lead off reach the same deepest phase and
   ending, in `tests/phase3-answer-lead-sim.spec.ts`. 0401 at the normal start (its idle-7 pair, 27170 beside 27090, was
   the same deal parity played twice and was retired on #732, MM2 N1 7739836176). 0409 at the normal start since #729
   (`answer0409` / `answer0409Off`): this lineage leaves at both deal parities, so the pair witnesses an escape. Before #729
   the 0409 half was #705's S5 on `withoutInsurance`, which leaves only at odd parity and, under the clock salt, at no natural
-  start; S5 still checks the effect and its removal end alike there, on a run that stays ("Known limit" above).
+  start; S5 still checks the effect and its removal end alike there, on a run that stays ("Known limit" above). Since #732
+  the same file pins 0409's escape as an outcome: T1, `answer0409` has a life past Phase 3 that, at the first observed state
+  past it, holds `pn_what_survives`, owns `p3_lead_cold_volumes`, and has the lead's forced-wipe bonus live (the content
+  bonus defined and above 0, `previewWipe`'s `forcedBonus` above 0 and equal to it); T2, every life of `answer0409Off` past
+  Phase 3 has no bonus and one owns the emptied lead. The pin is on the lineage, not on the lead, because of the 02a rule
+  (DESIGN "Notes that open something", N1): "A lead may delay a threat; it never removes a phase's wall for a lineage that
+  does not answer the threat". Failure messages print every life with its floor and share, so a bonus clipped by
+  `understandingShareCap` (0.9) reads straight from them. Natural start (27090, even) only; the odd parity is a one-off probe.
 - Test b, `tests/phase3-answer-lock-sim.spec.ts`: in every no-escrow run, every life that goes past Phase 3 first performed
   a lock-lowering action there (an action with a negative `aegisLockDelta`, read from the engine's action counts). Since
   #654 the traced run is `answer0401`: it leaves with `act_epi_intel` and stays in Phase 3 without its lock effect
@@ -4574,6 +4718,21 @@ agree; `pnpm sim:parity` prints whether `answer0409` still leaves Phase 3 at the
 
 If later content stops `answer0401` leaving Phase 3, the counterfactual test fails, and this section is revisited with
 it. No content, engine or bot number changed for #706, so `make sim` is unchanged.
+
+**When T1 or T2 fails (#732, the re-pin or design rule).**
+1. Never tune the bot or the observer, delete, skip or soften T1/T2 or make them report-only, or preset a salt to find a
+   parity that escapes: each weakens a gate.
+2. If the change was meant to affect the Phase 3 wall or the escape (AEGIS, `act_epi_intel`, the lead or its bonus, escrow,
+   Phase 3 pacing or encounters), it first needs a design decision under `design-change`: a spec revision, two design
+   approvals, and a record here that replaces or inverts T1, citing #706's acceptance (7702722778) and the 02a rule.
+3. If the change was incidental, and a no-escrow lineage that holds 0409 and owns its lead still leaves at a natural start,
+   the PR may move the witness in one labelled commit, declared before review: `test(sim): re-pin 0409's escape witness
+   (#732): <reason>`. The PR shows the new pair passing T1, T2 and test a; M2, M4 and M7 red on it; a forced 0 / 1 probe
+   table; an updated row here; and, if it adds or replaces a scenario, the file's hosted collect plus run against the #686
+   near-limit rule (max at least 0.65 x the setup limit, or median x 2.4 above it), with hosted median and max cited. A file
+   that crosses that line is made cheaper first; a limit is raised only in a separately labelled commit, and only when
+   nothing is left to make cheaper. Both implementation reviewers accept the re-pin explicitly.
+4. If no such natural-start lineage leaves, go to item 2.
 
 ## Notes in the filings: the Phase 4 leads (#713)
 
@@ -4595,6 +4754,8 @@ Slice 02b of #666 (DESIGN.md, "Notes in the filings"). Numbers are in `data/line
   not the price.
 
 ### Phase 4 rows (`pnpm sim:notes-phase4`, `make sim-notes-phase4`)
+
+**Since #878** three scenes from the news moved these rows; the rows re-measured are in "Three scenes from the news (#878)".
 
 Ten-hour campaigns under campaign rules, the unchanged bot, through test-only instruments (`tests/notes-phase4-policies.ts`):
 each lineage decodes its lead's note when found and affordable, and performs the lead in Phase 4 from life 2 with no

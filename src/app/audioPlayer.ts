@@ -22,6 +22,13 @@ export function ensureAudioMode(): Promise<void> {
   return audioMode;
 }
 
+/**
+ * Tests only: forget the prepared session so the next caller prepares it again. The app never
+ * calls this; one preparation per process is the runtime contract. A spec that asserts a surface
+ * prepares the session needs it, or the outcome depends on which test ran first (#857).
+ */
+export function resetAudioModeForTests(): void { audioMode = null; }
+
 export function prepareMusic(): Promise<void> { return ensureAudioMode(); }
 
 /**

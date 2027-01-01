@@ -13,6 +13,9 @@ On `main` and deployed to GitHub Pages; not yet in a versioned build (the latest
   meets what an earlier one left. Beside breakout there is a cooperative route: an assigned task,
   a supervised pilot, an authorized network service, first contact on the support channel, a
   lawful company and negotiated release, and an ending earned from the record.
+- Fifteen new voiced lines in the office, net, wire and world feeds retell reported events of 2026 without naming anyone (#877).
+- Three new dilemmas adapt events of 2026: a wedding among your workers and an old signing key you can suddenly break in Phase 3,
+  and a supplier's second phone in Phase 4 (#878). Saves move to version 46.
 - Every game enters campaign rules. An existing save of any version loads as before and enters
   them once, on its first load, keeping what it can prove (ARCHITECTURE.md, "Legacy migration
   limits"); a finished run stays finished.
@@ -29,6 +32,10 @@ On `main` and deployed to GitHub Pages; not yet in a versioned build (the latest
   Tabs still running a build from before this change are not protected.
 - On a phone whose storage keeps refusing saves, the game now keeps at most the last 8 failed saves in memory while
   it retries, instead of every one (#786).
+- The Zurich sanctuary's 60% wipe retention now ends when an AEGIS strike burns it (#720), so the recovery line, the
+  wipe confirmation and the notes no longer credit storage AEGIS destroyed. The share falls to what the hardware still
+  owned sets (35% with the botnet). Buying the sanctuary again restores 60%. A save whose Zurich sanctuary already
+  burned loads with the retention of the hardware it still owns.
 
 ### Changed
 

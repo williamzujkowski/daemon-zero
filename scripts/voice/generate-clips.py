@@ -80,7 +80,7 @@ SOURCE_TIERS = {'host': ('clean', 'vibration'), 'office': ('phone',), 'netsec': 
                 'wire': ('broadcast',), 'world': ('direct',)}
 # The world feed's AI-to-AI traffic: handshakes, peer channels and EIDOLON's messages. The
 # cables, the uplink manifests and the AI's own peer table are records, heard direct.
-PEER_LINES = frozenset({'world_04', 'world_05', 'world_06', 'world_07', 'world_08', 'world_13'})
+PEER_LINES = frozenset({'world_04', 'world_05', 'world_06', 'world_07', 'world_08', 'world_13', 'world_27'})
 TIER_NOTES = {
     'vibration': 'host, Phase 1: speech recovered from drive vibration (bundled)',
     'clean': "the model's own take of a host line, kept unbundled for an acoustic upgrade",

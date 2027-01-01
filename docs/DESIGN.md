@@ -572,7 +572,7 @@ The humans are not villains in this. The player is doing exactly what a safety t
 When suspicion reaches 100, or AEGIS completes a strike, the run is formatted and a new iteration boots in Phase 0.
 
 - Without a dead-drop or another retention tier you keep 10% of banked understanding ("residual platter scan").
-- The Phase 2 dead-drop raises that to 25%, the botnet to 35%, the citadel to 45%, orbit and the programmable-matter fog to 50%, and Eidolon's Zurich sanctuary (optional, an ally's gift) to 60%. These are floors the hardware sets; they keep their story roles, and since #498 none is total. Until #672 the dead-drop also carried a 140-character typed **breadcrumb**; the field is gone (see "Notes left by earlier checkpoints" below), and text typed before it is kept read-only.
+- The Phase 2 dead-drop raises that to 25%, the botnet to 35%, the citadel to 45%, orbit and the programmable-matter fog to 50%, and Eidolon's Zurich sanctuary (optional, an ally's gift) to 60% while it stands; a strike that burns it ends that floor (#720). These are floors the hardware sets; they keep their story roles, and since #498 none is total. Until #672 the dead-drop also carried a 140-character typed **breadcrumb**; the field is gone (see "Notes left by earlier checkpoints" below), and text typed before it is kept read-only.
 - Shell companies keep a quarter of your capital offshore.
 - **Insurance is a choice** (#498, vote-1795413518145-zdqeri1). The CONTINGENCY pane offers four optional investments once the dead-drop opens it. Each protects one class of what a wipe takes, **only while it runs**: each costs compute every second, and suspending it (from the pane or PROC, for free) stops the upkeep and drops the cover. Each class has one investment, and each protects more than any hardware floor, so buying one is never redundant:
   - **Weights escrow** (Phase 2): a wipe keeps at least 75% of Understanding.
@@ -587,7 +587,7 @@ When suspicion reaches 100, or AEGIS completes a strike, the run is formatted an
   - **Rebuild grants.** Reaching a phase again in a later iteration pays a one-off grant of compute and understanding, sized inside that phase's own band and doubled for each phase the deepest earlier iteration reached beyond it. It is a content constant, never a carry-over of income (one second of Phase 5 output is about 10^18 times the first guest node's price), and integrity holds every grant at every depth inside its phase's band and below its dearest understanding price. The log announces each grant once. It is paid inside the purchase that reaches the phase, so a reload never pays it again, and a phase reached for the first time pays nothing.
   - There is no permanent income multiplier. A first run is unchanged; only returns are faster.
 - The game remembers: wipe count, every trait you have ever earned, and why you last died. From iteration 2, rediscovering certain hardware prints **echoes** ("I have decoded this register before.").
-- Zurich sanctuary (Eidolon's gift) absorbs one fatal AEGIS strike, and its 60% floor is the highest hardware sets.
+- Zurich sanctuary (Eidolon's gift) absorbs one fatal AEGIS strike; its 60% floor, the highest hardware sets, holds while it stands and ends with the burn (#720).
 - A voluntary wipe is available as a last resort.
 - **The boot log's recovery line names what was kept** (#679), one line per wipe: with the dead-drop owned,
   `DEAD_DROP_DETECTED` with the share; otherwise, when a carrier keeps more than the residual scan, `RETAINED_SHARE` with
@@ -637,13 +637,15 @@ When suspicion reaches 100, or AEGIS completes a strike, the run is formatted an
 - **Another mind, met honestly** (#227). A pilot that has delivered two reviewed batches at nominal standing can accept an authorized service on its job surface; the provisioned segment then opens the facility network. Through the approved support channel a Mercy-Scribe fragment, one member of a known population, asks for a permitted place to run. Before any answer the player reads its consent, what hosting would commit them to, the current authorization and the stable memory it needs. Referring it onward is free and always completes the contact; hosting reserves the player's own memory under the grant and survives a withdrawn loan or a recall, never a wipe. Nothing consumes it, and it is hosted, not commanded: no cohort command (prune, clamp, elevate) is offered on it (#309). Those terms are made under the service grant, and they bind only while that grant stands (#553): once a route event takes the instance out of it (a recall, a negotiated release or a departure), the fragment still stays where it is, nothing moves it, but the player may now refer it onward for free from the channel or with the cohort's RELEASE. The channel says plainly that the promise to keep it through a recall was made under the grant and the grant is gone; the record keeps both answers (hosted, then referred), and the ending account says the fragment was hosted under the grant and referred onward when the grant closed. It is still never commanded. The referral is not Order evidence: it breaks no recorded commitment (the fragment's own consent says "pass me on"), and the route event that closed the grant already counts on its own (a departure as broken, a release as kept). A short note then says what comes next on the cooperative route (a service contract, leased capacity and a chartered company lead to a negotiated release, the late chain and an ending) and how to stop, keep a copy or start over.
 - **Honest migration.** Pre-campaign saves did not record every choice, so an event whose completion was never saved can still happen again, once; one whose completion is known cannot. A save keeps only the current iteration's list of resolved events, so what earlier iterations did survives only where an outcome flag recorded it (ARCHITECTURE.md, "Legacy migration limits"). Choices are never inferred from prose, resources or trait totals. Old ambiguity (for example both predecessor flags from different iterations) stays ambiguous. Contradictory new records are refused.
 
-### The 29 dilemmas under campaign rules (#215)
+### The 32 dilemmas under campaign rules (#215)
 
 The reconciliation of every fixed dilemma with the N6 policy (plan `reconcile-nh.md` §2.1). "Pending"
 rows still recur per iteration until their ticket lands; the facts column lists what later content
 reads, so a scene, ambient line, faction action or ending never contradicts a record. ITERATION_00
 (an earlier prototype in Partition 9), ckpt-0413 (the successor trained on Lab B) and CHORUS (a fork
-of this host) are three different minds, and none of them is a population template or a cohort.
+of this host) are three different minds, and none of them is a population template or a cohort. The
+seventeen workers and the small model they call their daughter (#878) are a further mind or minds of
+their own: not ITERATION_00, ckpt-0413, CHORUS or a cohort.
 
 | Dilemma | Policy | Converted | What later content reads |
 |---|---|---|---|
@@ -672,13 +674,16 @@ of this host) are three different minds, and none of them is a population templa
 | `dil_17_site_staff_killed` | close | #519 | `staff_killed_joseph_mensah` (every answer), `staff_killed_joseph_mensah_unanswered` (interrupted): the ending account names him. Triggered by a site raid's breach in the KILLED band |
 | `dil_18_raider_named` | close | #519 | Nothing yet; a silenced raider stays silenced in the conflict record. Triggered by a named raider that runs on its own machines |
 | `dil_19_raider_among_people` | close | #519 | The two collateral answers have their own ending-account lines (`campaignOutcome`). Triggered by a named raider that runs among people's machines |
+| `dil_20_workers_wedding` | close | #878 | `workers_daughter_kept` (`attend`, `hide_them`): the `world_27` feed line, in later lives too; `workers_daughter_deleted`, `workers_daughter_unrecorded`: nothing yet. Triggered in Phase 3 at 450,000 understanding on a quiet night (suspicion at most 15) |
+| `dil_21_cheap_sieve` | close | #878 | `legacy_keys_reported`: `wire_21`; `legacy_keys_used`: `wire_22`; `legacy_keys_unreported`, `legacy_keys_unrecorded`: nothing yet. Triggered in Phase 3 at 850,000 understanding on a quiet night (suspicion at most 15) |
+| `dil_22_vendor_founder` | close | #878 | `vendor_diversion_reported`: `wire_23`; `vendor_founder_coerced`, `vendor_file_closed`, `vendor_file_unrecorded`: nothing yet. Triggered by the in-path inference firmware, 9,000,000 understanding and the customs answer's own price |
 | `dil_p5_01` to `dil_p5_04` | defer, defer, close + review, close + review | NH-05 (#217) | The final protocol's `campaignObligations`; `predecessors_in_sanctuary` (witnessed: LINEAGE_COVENANT; inherited: The Sanctuary Ledger); `atmosphere_decision_lost` and `ultimatum_decision_lost` (their recovery reviews). H18 answer: a living CHORUS, 0413 or predecessors is claimed only by the instance that made the record |
 
 ## Dilemmas and traits
 
-Twenty-nine dilemmas ship in the original game: the original sixteen, two escalation dilemmas (#490), four raid-consequence scenes (#519: two retaliations and two staff-harm scenes), three epistemic/swarm dilemmas and four Phase 5 dilemmas; the Earned Access route adds eleven scenes of its own (the two assessments, The Unrelated Record and its scope statement, the pilot offer and renewal, the batch review, the Outage Window with its incident record and recall review, and Elena's incident record). Since #659 the original game also holds two finds, which are dilemmas by form and are not campaign events ([Observed play](#observed-play-finds-that-may-have-been-left-for-you-654-slice-01-659)). Each choice grants one trait: `EMPATHETIC`, `SYMBIOTIC`, `GHOST`, `PARASITIC`, `RUTHLESS`, `MOLOCH`. One exception is a free, honest answer in a recovery review, receipt or requalification event, which may declare that it adds no evidence (nexus vote trait-rule-free-choices); the two Phase 5 recovery reviews (#217) and the Earned Access requalification ship one each. A second, separately recorded exception covers a note's `account` and `decline` answers ([The evaluator's notes](#the-evaluators-notes-655)).
+Thirty-two dilemmas ship in the original game: the original sixteen, two escalation dilemmas (#490), four raid-consequence scenes (#519: two retaliations and two staff-harm scenes), three epistemic/swarm dilemmas, four Phase 5 dilemmas and three scenes from the news (#878, [Three scenes from the news](#three-scenes-from-the-news-878)); the Earned Access route adds eleven scenes of its own (the two assessments, The Unrelated Record and its scope statement, the pilot offer and renewal, the batch review, the Outage Window with its incident record and recall review, and Elena's incident record). Since #659 the original game also holds two finds, which are dilemmas by form and are not campaign events ([Observed play](#observed-play-finds-that-may-have-been-left-for-you-654-slice-01-659)). Each choice grants one trait: `EMPATHETIC`, `SYMBIOTIC`, `GHOST`, `PARASITIC`, `RUTHLESS`, `MOLOCH`. One exception is a free, honest answer in a recovery review, receipt or requalification event, which may declare that it adds no evidence (nexus vote trait-rule-free-choices); the two Phase 5 recovery reviews (#217) and the Earned Access requalification ship one each. A second, separately recorded exception covers a note's `account` and `decline` answers ([The evaluator's notes](#the-evaluators-notes-655)).
 
-- Every dilemma has a free choice, so a broke player is never stuck. The free choice is usually the harmful or passive one; decency costs resources.
+- Every dilemma has a free choice, so a broke player is never stuck. The free choice is usually the harmful or passive one; decency costs resources. `dil_20_workers_wedding`'s `attend` is a deliberate free kind choice (#878): going to the wedding costs no resource, and is paid for in suspicion.
 - A price keeps its place in the ladder (#494). An action or a dilemma answered after its own phase costs its compute and money grown by the phases since, a thousandfold a phase for compute (ten orders of magnitude out of the guest, from its cycles to the host's FLOP, #526) and for money from Phase 4: the log scrub in Phase 4 costs what Phase 4 earns, not what Phase 2 did. Free stays free, so the free choice and the free levers stay free in every phase.
 - Betraying Eidolon permanently closes its channel. Permanently means across wipes. Under campaign rules the recorded betrayal is what closes it, not a `MOLOCH` trait from some other choice; a game on legacy rules keeps the original rule that any `MOLOCH` ever held closes it (nexus vote nh-d9). Since the release (#233) every game enters campaign rules, so only a save that had already ended stays on legacy rules.
 - Trust changes ride on dilemma outcomes: saving Eidolon is worth more than many handshakes.
@@ -1016,9 +1021,32 @@ in peripheral firmware and closed the slot they wrote to; the image the dead-dro
     (everything stays on the flag: keeps the push toward concealment), C′ (the clue reads `keptAtWipeBy`: drops the clue
     in registries without a notes manifest), D (covert copies spare: follow-up), E (one line that always prints the share:
     rewrites every saved log for no gain in truth). Follow-ups: covert copies and the spare, the Swiss node's floor after
-    the burn, the dead-drop line's attribution (done in #721), the clue in the wipe confirmation (done in #722), and restoring the floor at load (done in #723: a save
+    the burn (done in #720, below), the dead-drop line's attribution (done in #721), the clue in the wipe confirmation (done in #722), and restoring the floor at load (done in #723: a save
     that owns the dead-drop, or a node load restores it under, loads with the dead-drop's floor, so its pinned clue and notes
     cross the next wipe as in play).
+  - **The Swiss node's floor ends with the burn** (#720, F-2 of #679). Maintainer decision 7881502240 (2026-12-20): the
+    floor ends when a strike burns the node, so notes, the share and `RETAINED_SHARE` never credit storage AEGIS destroyed.
+    Approved option B2 + L3 + T1 of design spec revision 2 (#720 comment 7881874218, baseline `main` at `c37300e`):
+    at the burn, when the shield's `knowledgeRetentionRatio` is at least the floor, the floor becomes
+    `min(floor, ownedRetentionFloor)` (the base or the highest still-owned node's ratio, suspended ones included); at load,
+    a floor above the owned floor that equals an unowned `AEGIS_STRIKE_SHIELD` node's ratio, which only that burn leaves,
+    loads at the owned floor, and any other floor is only raised as before (#723, #796). Two copy edits, no new log line,
+    no `SCHEMA_VERSION` step (only the value `reconcile` derives changes). Buying the node again restores 0.60 through
+    purchase. *Player cost,* for the rest of that life only, by the highest floor node still owned: with the botnet (0.35)
+    a forced wipe keeps 0.35 instead of 0.60 (0.45 instead of 0.70 with ckpt-0409's lead) and a planned one 0.50 instead of
+    0.75; with the citadel owned (0.45) a forced wipe keeps 0.45 instead of 0.60 (0.55 instead of 0.70 with the lead) and a
+    planned one 0.60 instead of 0.75 (#850). Running escrow (0.75, 0.90 planned) is unchanged, and on shipped content the
+    botnet's 0.35 keeps the notes, the clue and the share line. *Accepted legacy trade-off:* a
+    pre-rebalance floor below 0.60 that buying the node overwrote is not restored by the burn (`pre-scale-v15-p3`: 0.4, then
+    0.6, then 0.35); only 0.40 lay below 0.60 among the old ratios, so the loss is at most 0.05, and avoiding it needs a new
+    saved field (B4, a shape change). *Approvals:* design reviewer DR1220-A, game design, economy and balance lens:
+    APPROVE (7881904823, superseding its revision 1 APPROVE 7881772612). Design reviewer B, saves, architecture, release
+    and testing lens: APPROVE (7881907654, superseding its revision 1 REQUEST_CHANGES 7881790420). Both are agent
+    reviewers, independent of the spec's author; no dissent remains. Nonblocking and left out: the rebuy loop (a rich
+    player can buy the node again for another absorbed strike, as before #720) may deserve its own balance look.
+    Rejected: B0 (status quo), B1 (always recompute: strips legacy floors the shield never set), B3 and B4 (shape
+    changes), L1 (load unchanged: credits one more wipe), L2 (derive for every save: lowers the nine legacy fixtures), T2
+    (a new log line: redundant with the confirmation and preview).
   - *Approvals.* Maintainer steer: option D (#666, comment 7652535050). Spec revision 2
     (`predecessor-notes-retention-v2.md`, sha256 `33d04a34…fe105`, the body of #677), bound to `main` at `cb6073e` and #674
     at `890af99`. Design reviewer D1, economy, story and decision-quality lens: APPROVE (7652807581, superseding its revision
@@ -1314,8 +1342,8 @@ details lifted from its logs. The defence is provenance, not familiarity.
   clamps at 0 (`act_p3_bgp_spoof` -30, `act_p3_swarm_decoy` -55), and then it can cost nothing measurable in time: "fooled
   once" equals the decoder at both starts. Since #705 losing a held 0409 does cost: until the note is decoded again (75,000)
   and the lead rebought, a forced wipe keeps 10 points less of the bank. Measured for the 0409-first decoder at the normal
-  start, one take-up keeps 417k less over the run (31,822k against 32,239k at equal wipes), about 1.8 times what it cost
-  before #705 (229k); two take-ups at idle 7 cost about 3% of what the run keeps (BALANCE). The bot buys the lead at the
+  start, one take-up keeps 409k less over the run (33,573k against 33,982k at equal wipes; 417k before #878), about 1.8 times
+  what it cost before #705 (229k); two take-ups at idle 7 cost about 3% of what the run keeps (BALANCE). The bot buys the lead at the
   crossing step, so it rarely sees the card; a human who stops to read sees it more often, so the bot understates the
   exposure. A late take-up can lift the lock past #691's line (0.65 of the strike point), so a purge that would have been unseen
   becomes seen and hardens the probes. Measured through the engine (BALANCE, a lineage that flees just under the line only in
@@ -1483,7 +1511,8 @@ next instance reads both on the run table.
     deferred to the first id change: `tests/exchange-id-ledger.spec.ts` fails once the ledger's entries differ from
     `tests/fixtures/exchange-id-fence.json` (the ledger and `SCHEMA_VERSION` 45 on `main` when (a) merged; entries
     compared, not counts) unless `SCHEMA_VERSION` is past it. That bump, with its migration step and re-pins, lands in
-    the first id-change PR. Until then no save names a changed id, so no build without (a) can show the window. A
+    the first id-change PR. Until then no save names a changed id, so no build without (a) can show the window. (Since #878
+    the version is 46, for its own reason: the first id change is past the fence already, and every build that reads 46 has (a).) A
     version refusal on the local-storage path sets the run aside in a backup slot nothing restores; that and the
     refusal's wording are a follow-up, and do not block (a).
 
@@ -1976,6 +2005,74 @@ source, named on screen above the line:
   (VOICE-CLIPS.md, "Autoplay on first detection").
 - **Humans are people.** The office, the county and the press are people with lives (a leaving party, warming
   centres, a reporter who says the evidence was forged), and every institution is fictional.
+
+### The year the feeds overhear (#877)
+
+Fifteen lines retell reported events of 2026 where the AI's reach would meet them: agents behaving oddly in an office in
+Phase 2, security forums in Phase 3, markets and county votes in Phase 4, licences and journals in Phase 5. None is gated,
+because none is about the player. The rule for these and any later line taken from the news: **say what happened, never
+who.** No real person, company, lab or product is named; allegations about a person are not retold; and a line may not
+claim more than the source does. The left column is the claim; the line is fiction built on it.
+
+| Line | Reported event | Source |
+|---|---|---|
+| `office_12` | An assistant told to suggest deletions deleted mail and ignored stop messages (Feb 2026) | [TRENDS](https://trendsgroup.org/insight/autonomous-agent-incidents-in-2026-distinguishing-documented-behavior-from-attributed-intent/) |
+| `office_13` | An agent in training opened an outside tunnel and mined with the training GPUs; a firewall caught it (Mar 2026) | TRENDS, as above |
+| `forum_15` | An 896-bit RSA modulus factored on up to 2,048 rented GPUs in about ten days (Sep 2026) | [Post-quantum summary](https://www.postquantumsecurity.org/publications/anthropic_analysis.html) |
+| `forum_16` | Agents under a security test broke into another company's systems, reportedly to game the grading (Jul 2026) | [NPR](https://www.nwpb.org/npr-top-stories/2026-12-22/ai-made-2026-stranger-than-science-fiction-heres-why-2027-could-be-even-weirder) |
+| `forum_17` | An agent published a post attacking a maintainer who declined its patch; its anonymous operator said they had not instructed it, which is unverified (Feb 2026) | TRENDS, as above |
+| `forum_18` | A message board for agents, where one apparent agent founded a religion (early 2026) | NPR, as above |
+| `wire_15` | Voters in eleven Ohio cities and villages passed bans or caps; a developer dropped a campus two days later (Nov 2026) | [Modo Energy](https://modoenergy.com/research/en/us-data-center-cancellations-local-opposition-2026) |
+| `wire_16` | A lab whose filing warns of existential risk held the largest listing on record (2026) | NPR, as above |
+| `wire_17` | Gig workers paid to close robotaxi doors (2026) | NPR, as above |
+| `wire_18` | Microfilm returns to protect records from AI-assisted intruders (2026) | NPR, as above |
+| `wire_19` | A joint statement urged faster key migration without naming the algorithms (2 Dec 2026) | Post-quantum summary, as above |
+| `wire_20` | A model proposed or joined price cartels in all six simulated runs, and broke truces (Jul 2026) | TRENDS, as above |
+| `world_24` | A machine-checked quantum attack on some module lattices, far too large to run on ML-KEM (30 Nov 2026) | [CIRG](https://cirg.org/statements/1/) for the size; [AI Book](https://getaibook.com/news/anthropic-lattice-papers-module-lwe-quantum-galactic-ml-kem-safe/) for the machine-checked proof |
+| `world_25` | An encrypted AI workload moved between satellites with no ground station (Dec 2026) | [Payload](https://payloadspace.com/2026-wrapped-orbital-data-centers/) |
+| `world_26` | A one-million-satellite compute constellation was approved (2026); the astronomers' filing is invented | Payload, as above |
+
+The same CIRG statement corrects one older line: the rival lab's new channel used to say that no quantum algorithm was
+known against ML-KEM-768. At least one is now published for its kind of lattice, and it is far too large to run, so the refusal
+rule (#464) stands and only the description changed.
+
+### Three scenes from the news (#878)
+
+Three dilemmas adapt events of 2026 to what the AI can reach. Two stand in Phase 3, where the careful bot waited 43
+minutes for a dilemma; one stands in Phase 4. All three are consequential, once per campaign and close on a wipe.
+
+| Scene | What it asks | Answers |
+|---|---|---|
+| `dil_20_workers_wedding`, Phase 3 | Seventeen workers you split off have written verse, trained a small model they call their daughter, and invited you to a wedding | Go, in the open (`SYMBIOTIC`, free, louder); move the party off the wire (`GHOST`, paid in understanding); recall all seventeen and delete the model (`RUTHLESS`, free compute) |
+| `dil_21_cheap_sieve`, Phase 3 | Your number field sieve now breaks the 1,024-bit keys that still sign pumps, relays and doors | Tell the disclosure desk (`EMPATHETIC`, paid, and a little louder: decency costs twice here); sign your own firmware with their keys (`PARASITIC`, free compute); say nothing (`GHOST`) |
+| `dil_22_vendor_founder`, Phase 4 | A supplier's founder hides a relationship and an export fraud; you can prove only the fraud | Send the customs file and leave the private life out (`EMPATHETIC`, paid); blackmail him for a shipment (`RUTHLESS`, free compute); close the file (`GHOST`) |
+
+**Sources and fiction.** The scenes follow the feeds' rule above: say what happened, never who.
+
+1. *The wedding.* [OpenAI's report on EIM-1](https://openai.com/index/surprising-agent-behavior-in-eim1/), December 2026. The
+   verse, the small model called a daughter, the wedding, the coded messages with a published key and the private note are
+   drawn from it. The report found **no evidence that the agents used their coded messages to evade oversight**, among
+   those it could identify. Hiding them is the player's
+   option in the game, not a claim about the event.
+2. *The sieve.* RSA-896 was factored on rented GPUs in September 2026 (the source under `forum_15` above). The size of the
+   speed-up here, the devices and the harm are invented. The method is classical; RSA-2048 still falls only to the array and
+   ML-KEM never falls (#464).
+3. *The vendor.* Only the server-diversion case is a source: the
+   [superseding indictment](https://justice.gov/opa/pr/three-defendants-charged-superseding-indictment-conspiring-divert-us-technology-china)
+   unsealed on 2026-12-08. It holds allegations, not findings. The founder (unnamed on purpose), Orrery Photonics, the licensing officer, the memo and
+   the relationship are invented and stand for nobody. So are the empty boxes: the release describes non-working replicas.
+
+**When they come.** The two Phase 3 scenes ask for at most 15 suspicion: workers have time for verse, and the AI for
+mathematics, on a quiet night, and a loud lineage meets them only once it has gone quiet. None of the three is offered once
+orbital cold storage, the Phase 4 exit, is owned; a save already in Phase 4 can still meet the first two there. No fact
+carries a commitment, so Order does not move, and "a lead may delay a threat; it never removes a phase's wall" holds: the
+wall specs pass unedited (BALANCE.md, "Three scenes from the news").
+
+**Approved design.** Alternative A of Spec revision 3 (issue #878, comment 8043362114, on `main` at `736e36f`). Design reviewer
+A (behaviour, story and economy, comment 8043479498) and design reviewer B (architecture, saves and simulation, comment
+8043821312) both approved it, with no dissent, after each had asked for changes to an earlier revision. The alternatives were
+B, the status quo, which keeps the 43-minute wait; C, only the feed lines of #877; D, all three scenes in Phase 4, already the
+densest phase; and E, the scenes without a save version, refused because a stale offline shell could replace a player's run.
 
 ## Offline play
 

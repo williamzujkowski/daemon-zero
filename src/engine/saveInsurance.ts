@@ -1,9 +1,10 @@
 /**
  * Saves and contingency insurance (#498): the v23 migration step, the reconciliation of the hardware cache's stash
- * against current content, and the Understanding floor owned hardware implies (#723). The step is self-contained, so it
+ * against current content, and the Understanding floor owned hardware implies (#723, #720). The step is self-contained, so it
  * can be renumbered past another step without change.
  */
 import type { ContentRegistry } from '../content/registry';
+import { ownedRetentionFloor } from './insurance';
 import type { GameState } from './state';
 
 type RawSave = Record<string, unknown>;
@@ -30,14 +31,21 @@ export function migrateInsurance(save: RawSave): RawSave {
 /**
  * The Understanding floor is at least what owned hardware raised it to (#723, F-5 of #679). Purchase applies a node's
  * knowledgeRetentionRatio with Math.max and is the only way a node becomes owned, so play never leaves the floor below an
- * owned node's; a hand-edited save, or one whose ancestors load restored (withAncestors), can. Only ever raised: a floor
- * whose source was later burned holds for the life, as in play. Suspended nodes stay owned, so they count. Every instance
- * boots at baseRetentionRatio, so no floor play reaches is below it, owned nodes or none (#796).
+ * owned node's; a hand-edited save, or one whose ancestors load restored (withAncestors), can. Suspended nodes stay owned,
+ * so they count. Every instance boots at baseRetentionRatio, so no floor play reaches is below it (#796). A floor that only
+ * a burned shield explains ends, as at the burn (#720): above the owned floor and exactly an unowned shield's ratio, which
+ * only that burn leaves behind. Any other floor, a legacy one for example, is only ever raised.
  */
 export function reconcileRetentionFloor(s: GameState, reg: ContentRegistry): GameState {
-  const owned = s.unlockedNodes.map((id) => reg.nodes.get(id)?.effects.knowledgeRetentionRatio ?? 0);
-  const retentionRatio = Math.max(s.retentionRatio, reg.balance.baseRetentionRatio, ...owned);
+  const owned = ownedRetentionFloor(s, reg);
+  const retentionRatio = s.retentionRatio > owned && burnedShieldExplains(s, reg) ? owned : Math.max(s.retentionRatio, owned);
   return retentionRatio === s.retentionRatio ? s : { ...s, retentionRatio };
+}
+
+/** Some AEGIS_STRIKE_SHIELD node the save does not own carries exactly the saved floor as its knowledgeRetentionRatio. */
+function burnedShieldExplains(s: GameState, reg: ContentRegistry): boolean {
+  return [...reg.nodes.values()].some((node) => node.systemFlags.includes('AEGIS_STRIKE_SHIELD') && !s.unlockedNodes.includes(node.id)
+    && node.effects.knowledgeRetentionRatio === s.retentionRatio);
 }
 
 /** A stashed level names a track content still has, and fits it. */

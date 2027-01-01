@@ -29,8 +29,9 @@ describe('loud and deeper returners (spec section 10; CC1 N6)', () => {
     expect(meanPhase4(run('p4DeeperA'))).toBeLessThanOrEqual(meanPhase4(run('p4DeeperB')));
   });
 
-  it('exact pins: wipes and complete lives (loud none 19/18, A 20/19, B 19/18; deeper A 18/18, B 18/17)', () => {
+  // Moved in #878 (three scenes from the news): the deeper A row 18/18 -> 18/17, in play.
+  it('exact pins: wipes and complete lives (loud none 19/18, A 20/19, B 19/18; deeper A 18/17, B 18/17)', () => {
     expect((['p4LoudNone', 'p4LoudA', 'p4LoudB', 'p4DeeperA', 'p4DeeperB'] as const).map((name) => [run(name).wipes, completeLives(run(name)).length]))
-      .toEqual([[19, 18], [20, 19], [19, 18], [18, 18], [18, 17]]);
+      .toEqual([[19, 18], [20, 19], [19, 18], [18, 17], [18, 17]]);
   });
 });

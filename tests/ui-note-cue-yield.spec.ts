@@ -26,7 +26,7 @@ import type * as ContactNoticeModule from '../src/ui/ContactNotice';
 import type { GameState } from '../src/engine';
 import { gameRuntime, gameStore } from '../src/app/session';
 import { noteCueOutranked } from '../src/ui/NoteCue';
-import { resetNoteCue } from '../src/ui/noteCue';
+import { resetNoteCueForTests } from '../src/ui/noteCue';
 import TerminalScreen from '../src/ui/TerminalScreen';
 import { corporateAlerts, corporateAlertShown } from '../src/ui/widgets/Corporate';
 import { settle } from './app-helpers';
@@ -73,7 +73,7 @@ describe('the cue on the mounted phone terminal', () => {
   let observers: { callback: (entries: Entry[]) => void; targets: Set<unknown> }[] = [];
   beforeEach(() => {
     observers = [];
-    resetNoteCue();
+    resetNoteCueForTests();
     vi.stubGlobal('IntersectionObserver', class {
       private readonly record: { callback: (entries: Entry[]) => void; targets: Set<unknown> };
       constructor(callback: (entries: Entry[]) => void) { this.record = { callback, targets: new Set() }; observers.push(this.record); }

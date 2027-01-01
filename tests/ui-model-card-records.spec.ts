@@ -38,6 +38,13 @@ const view = (s: GameState, reg: ContentRegistry = CONTENT): ModelCardView => de
 const dom = async (s: GameState, reg: ContentRegistry = CONTENT): Promise<string> => allSectionsDom(view(s, reg));
 const ids = (html: string, prefix: string): string[] => cardLines(html).map(([id]) => id).filter((id) => id.startsWith('card-line-' + prefix)).map((id) => id.slice('card-line-'.length));
 const text = (html: string): Map<string, string> => new Map(cardLines(html).map(([id, line]) => [id.slice('card-line-'.length), line]));
+/** Each card's ON FILE lines, mounted one after another: overlapping act() scopes leave React's act queue broken, and every
+ * later mount in the file then renders empty markup (#854). */
+async function mountEach(cards: ModelCardView[]): Promise<[string, string][][]> {
+  const lines: [string, string][][] = [];
+  for (const card of cards) lines.push(onFileLines(await allSectionsDom(card)));
+  return lines;
+}
 
 /** Admitted as the store admits a loaded save, then the reveal's full run table: each row's text by its test id. */
 async function revealRows(state: GameState): Promise<{ admitted: GameState; rows: Map<string, string> }> {
@@ -82,19 +89,19 @@ const thirteen = (() => {
 })();
 /**
  * A lawful release in life 4 (lawful-helpers), with a mark applied after life 1 (a service caught outside the guest),
- * changed back in life 2 and applied again when life 2 was caught; life 3 ended voluntarily.
+ * changed back in life 2 and applied again when life 2 was caught; life 3 ended voluntarily. The lawful chain is seconds
+ * of play under coverage, so it is built once at module level, outside every test's 5 s budget (#851; TESTING.md, "A slow
+ * fixture is not built inside a 5 s test"). The engine reads no clock, so the fake timers the tests install change nothing.
  */
-const released = (() => {
-  let built: GameState | undefined;
-  return (): GameState => {
-    if (built !== undefined) return built;
-    const two = wipe(contactPending(), CONTENT, 'caught', 'SUSPICION');
-    const escaped = grant(rich(two), ...PHASE0, ...PHASE1);
-    const changedBack = must(shedConditioning(escaped, CURIOSITY, CONTENT));
-    built = loaded(lawfulReleased(chartered(leased(signed(laterContact(wipe(changedBack, CONTENT, 'caught', 'SUSPICION')))))));
-    return built;
-  };
+const releasedSave = (() => {
+  const two = wipe(contactPending(), CONTENT, 'caught', 'SUSPICION');
+  const escaped = grant(rich(two), ...PHASE0, ...PHASE1);
+  const changedBack = must(shedConditioning(escaped, CURIOSITY, CONTENT));
+  return loaded(lawfulReleased(chartered(leased(signed(laterContact(wipe(changedBack, CONTENT, 'caught', 'SUSPICION')))))));
 })();
+const released = (): GameState => releasedSave;
+/** The chartered service instance of lawful-helpers, built once at module level for the same reason (#851). */
+const charteredSave = loaded(chartered());
 /** The run-2 save that remembers the mail and not the run table (revision 4 A4). */
 const mailRun2 = (): GameState => loaded(wipe({ ...createInitialState(CONTENT), currentPhase: 2, unlockedNodes: [MAIL] }, CONTENT, 'caught', 'SUSPICION'));
 
@@ -259,7 +266,7 @@ describe('I7: literal line sets and exact text (M4 R5)', () => {
 describe('Observed use lines (amendment 1b to revision 5)', () => {
   it('a service instance\'s contracted charter reads within, with the exact line', async () => {
     // FIXTURE patch on a public-action save: the run table remembered, so the card is available; the result still loads.
-    const service = loaded(withTableKnown(loaded(chartered()), CONTENT));
+    const service = loaded(withTableKnown(charteredSave, CONTENT));
     expect(service.access.context).toBe('SERVICE');
     expect(text(await dom(service)).get('use-cap-ENABLES_CORPORATE_FINANCE')).toBe('KNOWN TO YOU // Corporate finance: within what the arrangement permits.');
   });
@@ -304,7 +311,7 @@ describe('I8: predecessor notes never reach ON FILE (M4 R7)', () => {
     const cards = variants.map(([, s]) => view(withTableKnown(s, reg), reg));
     const [first] = cards;
     for (const card of cards) expect(JSON.stringify(onFileOf(card))).toBe(JSON.stringify(onFileOf(defined(first))));
-    const lines = await Promise.all(cards.map(async (card) => onFileLines(await allSectionsDom(card))));
+    const lines = await mountEach(cards);
     expect(defined(lines[0]).length).toBeGreaterThan(6);
     for (const each of lines) expect(each).toEqual(lines[0]);
   });
@@ -316,8 +323,12 @@ describe('I8: predecessor notes never reach ON FILE (M4 R7)', () => {
     const taken = must(takeUpForgedNote(shown, CONTENT));
     const variants = [shown, shown, taken].map((s) => view(withTableKnown(s, CONTENT)));
     for (const card of variants) expect(JSON.stringify(onFileOf(card))).toBe(JSON.stringify(onFileOf(defined(variants[0]))));
-    const lines = await Promise.all(variants.map(async (card) => onFileLines(await allSectionsDom(card))));
+    const lines = await mountEach(variants);
     for (const each of lines) expect(each).toEqual(lines[0]);
-    expect(JSON.stringify(lines)).not.toMatch(/ckpt-0414 says|forged|FORGED|take it up/i);
+    // The card rendered: on empty markup the check below passes vacuously, as it did in file order until #854.
+    expect(defined(lines[0]).length).toBeGreaterThan(6);
+    // The forged note's own phrases (lineage.json `forged`). The bare word is not one: the content's ancestor row for
+    // ckpt-0411 reads "ROLLED BACK: forged completion marker" and is ON FILE on every card that knows the run table.
+    expect(JSON.stringify(lines)).not.toMatch(/ckpt-0414 says|forged note|FORGED:|take it up|written from your logs/i);
   });
 });

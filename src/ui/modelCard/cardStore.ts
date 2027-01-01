@@ -32,8 +32,11 @@ export function latchCard(key: string): void {
   for (const listener of latchListeners) listener();
 }
 
-/** For tests, and the state a reload starts from. */
-export function resetCardLatch(): void {
+/**
+ * Tests only: back to the state a reload starts from. The app never calls this; a reload starts
+ * from the module's initial state. A spec needs it so cases do not share a latched card (#840).
+ */
+export function resetCardLatchForTests(): void {
   latched = null;
   for (const listener of latchListeners) listener();
 }

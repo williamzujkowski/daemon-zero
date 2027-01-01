@@ -16,7 +16,7 @@ vi.mock('../src/app/platform', () => ({ getPlatform: () => ({
 import { CONTENT } from '../src/content';
 import type { GameState } from '../src/engine';
 import { gameRuntime, gameStore } from '../src/app/session';
-import { resetNoteCue, setHigherNotice } from '../src/ui/noteCue';
+import { resetNoteCueForTests, setHigherNotice } from '../src/ui/noteCue';
 import TerminalScreen from '../src/ui/TerminalScreen';
 import { settle } from './app-helpers';
 import { freshCampaign, mapManifest } from './assignment-helpers';
@@ -68,7 +68,7 @@ describe('the phone cue for a note below the fold', () => {
   let observers: { callback: (entries: Entry[]) => void; targets: Set<unknown> }[] = [];
   beforeEach(() => {
     observers = [];
-    resetNoteCue();
+    resetNoteCueForTests();
     vi.stubGlobal('IntersectionObserver', class {
       private readonly record: { callback: (entries: Entry[]) => void; targets: Set<unknown> };
       constructor(callback: (entries: Entry[]) => void) { this.record = { callback, targets: new Set() }; observers.push(this.record); }
@@ -128,7 +128,7 @@ describe('the phone cue for a note below the fold', () => {
     expect(seen.find('note-cue')).toBeNull();
     rowInView(seen, false);
     expect(seen.find('note-cue')).toBeNull();
-    resetNoteCue();
+    resetNoteCueForTests();
     const opened = await terminal(guest);
     rowInView(opened, false);
     opened.click('note-row');
@@ -200,7 +200,7 @@ describe('the phone cue for a note below the fold', () => {
     };
     const markup: string[] = [];
     for (const state of [history(1), history(3), guest]) {
-      resetNoteCue();
+      resetNoteCueForTests();
       const view = await terminal(state);
       rowInView(view, false);
       markup.push(view.find('note-cue')?.outerHTML ?? '');

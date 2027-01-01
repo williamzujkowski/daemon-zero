@@ -39,8 +39,8 @@ function edited(s: GameState, change: (records: Json[]) => Json[]): string {
 }
 
 describe('save v45', () => {
-  it('is the current version', () => {
-    expect(SCHEMA_VERSION).toBe(45);
+  it('is followed only by the identity step for the news scenes (#878, v46)', () => {
+    expect(SCHEMA_VERSION).toBe(46);
   });
 
   it('a decode writes a held record', () => {
@@ -55,7 +55,7 @@ describe('the v45 step', () => {
     expect(raw.schemaVersion).toBe(44);
     expect([raw.iteration, raw.campaign.predecessorNotes]).toEqual([3, [{ id: NOTE, iteration: 2, answer: null }]]);
     const loaded = deserialize(V44, CONTENT);
-    expect(loaded.schemaVersion).toBe(45);
+    expect(loaded.schemaVersion).toBe(46);
     expect(loaded.campaign.predecessorNotes).toEqual([{ id: NOTE, iteration: 2, held: true, answer: null }]);
     expect(noteCards(loaded, CONTENT)).toEqual([expect.objectContaining({ id: NOTE, text: TEXT })]);
     expect(reasonOf(decodeNote(loaded, NOTE, CONTENT))).toMatch(/already/);
@@ -67,7 +67,7 @@ describe('the v45 step', () => {
     expect(atV44.schemaVersion).toBe(44);
     expect((atV44.campaign as Json).predecessorNotes).toEqual([]);
     const loaded = deserialize(V43, CONTENT);
-    expect(loaded.schemaVersion).toBe(45);
+    expect(loaded.schemaVersion).toBe(46);
     expect(loaded.campaign.predecessorNotes).toEqual([]);
     expect(loaded.legacy.breadcrumbs).toEqual(['the skimmer is safe below twelve percent', 'the second breadcrumb: do not trust the NIC']);
   });

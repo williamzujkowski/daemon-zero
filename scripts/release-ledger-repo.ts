@@ -176,7 +176,10 @@ function linkedInstall(root: string, path: string): boolean {
   }
 }
 
-/** A7's path set: ci compares P with HEAD; local compares P with the working tree, untracked unignored files included. */
+/**
+ * A7's path set: ci compares P with HEAD; local compares P with the working tree, untracked unignored files included,
+ * except an untracked symlink named exactly node_modules (a linked install; see linkedInstall). ci has no such exemption.
+ */
 function changedPaths(git: Git, root: string, p: string, mode: LedgerMode): string[] {
   if (mode === 'ci') return lines(git, 'diff', '--name-only', '--no-renames', p, 'HEAD');
   const untracked = lines(git, 'ls-files', '--others', '--exclude-standard').filter((path) => !linkedInstall(root, path));

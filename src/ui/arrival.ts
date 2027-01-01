@@ -30,7 +30,10 @@ export function useArrivedDuringPlay(present: (game: GameState) => boolean): boo
   return arrived;
 }
 
-/** For tests: back to the state before any load. */
-export function resetLoaded(): void {
+/**
+ * Tests only: back to the state before any load. The app never calls this; a reload starts from
+ * the module's initial state. A spec needs it so each case starts unloaded (#840).
+ */
+export function resetLoadedForTests(): void {
   loaded = null;
 }

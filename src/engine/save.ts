@@ -225,6 +225,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v45: a decoded note survives a wipe only if the wipe keeps it (#677, predecessorNotesSave.ts): every v44 decode is held.
   // Self-contained: it writes only each record's `held`, so it can be renumbered past another step.
   44: migrateNoteRetention,
+  // v46: three campaign scenes (#878). The identity: no field changes, and content reads the scenes from the existing campaign
+  // record. The step exists so a build without these event ids holds the save on the newer-save screen instead of refusing it.
+  45: (save) => save,
 };
 
 /** The first version whose balances are in physical units; a save older than this has its rates derived again. */

@@ -134,8 +134,19 @@ export function understandingShare(s: GameState, reg: ContentRegistry, kind: Wip
 }
 
 /**
+ * The Understanding floor the hardware a state owns now implies: the registry's base or the highest owned node's
+ * knowledgeRetentionRatio, suspended nodes included (they stay owned), unknown ids counting as nothing. Load heals a floor
+ * up to it (#723, #796), and a strike that burns the shield that set the floor lowers the floor to it (#720).
+ */
+export function ownedRetentionFloor(s: GameState, reg: ContentRegistry): number {
+  const owned = s.unlockedNodes.map((id) => reg.nodes.get(id)?.effects.knowledgeRetentionRatio ?? 0);
+  return Math.max(reg.balance.baseRetentionRatio, ...owned);
+}
+
+/**
  * Owned hardware has raised the Understanding floor above the residual scan. A node's knowledgeRetentionRatio raises the
- * floor at purchase and only a new instance resets it, so a suspended dead-drop still counts.
+ * floor at purchase and only a new instance resets it, or a strike that burns the shield that set it (#720), so a suspended
+ * dead-drop still counts.
  */
 export function hardwareFloorHolds(s: GameState, reg: ContentRegistry): boolean {
   return s.retentionRatio > reg.balance.baseRetentionRatio;

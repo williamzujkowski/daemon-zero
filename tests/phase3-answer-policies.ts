@@ -1,10 +1,11 @@
 /**
  * The Phase 3 answer (#706): test-only instruments, never in SIM_POLICIES or a `make sim` gate, and the bot is unchanged. A
  * registry for a lineage that never buys weights escrow, and an observer that records, life by life, the deepest phase and
- * each lock-lowering action performed in Phase 3, decoding notes in a given order by #705's `decodeInOrder`.
+ * each lock-lowering action performed in Phase 3, decoding notes in a given order by #705's `decodeInOrder`. Since #732 it
+ * also snapshots, read-only, what a life held and would keep at a forced wipe when first seen past Phase 3.
  */
 import { buildRegistry, RAW_CONTENT, type ContentRegistry, type RawContent } from '../src/content';
-import type { GameState } from '../src/engine';
+import { previewWipe, type GameState } from '../src/engine';
 import type { SimPolicy } from '../src/engine/sim/policy';
 import { decodeInOrder, ownedLeads } from './notes-decoder-policies';
 
@@ -50,7 +51,16 @@ export interface AnswerLife {
   /** Notes held and leads owned when the life ended (or the run did). */
   held: string[];
   leads: string[];
+  /**
+   * The first observed state past Phase 3 (#732): the pre-step state of the step that first sets `leftPhase3At`, never the
+   * last Phase 3 state, and never overwritten. Notes held, leads owned, and from one `previewWipe(s, reg, 'SUSPICION')` the
+   * lead's live forced-wipe bonus and the share a forced wipe would keep, beside the floor. Null if the life never left.
+   */
+  atLeft: LeftPhase3 | null;
 }
+
+/** What a life held and would keep at a forced wipe when first seen past Phase 3 (#732). */
+export interface LeftPhase3 { held: string[]; leads: string[]; forcedBonus: number; floor: number; share: number }
 
 /** What a run leaves, read in the worker and sent by structured clone. */
 export interface AnswerRun { wipes: number; simSeconds: number; ending: string | null; salt: number | null; lives: AnswerLife[] }
@@ -64,13 +74,22 @@ function answersIn(before: GameState, next: GameState, reg: ContentRegistry, at:
   });
 }
 
+/** The notes `s` holds, in campaign order. */
+const heldNotes = (s: GameState): string[] => s.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id);
+
+/** The snapshot of `s`, the first observed state past Phase 3 (#732): read-only, from one pure `previewWipe` call. */
+function leftPhase3Snapshot(s: GameState, reg: ContentRegistry): LeftPhase3 {
+  const wipe = previewWipe(s, reg, 'SUSPICION');
+  return { held: heldNotes(s), leads: ownedLeads(s, reg), forcedBonus: wipe.forcedBonus, floor: s.retentionRatio, share: wipe.understandingShare };
+}
+
 /** Records one row per life around `base`, decoding in `order` when given (`decodeInOrder`); the base policy itself is unchanged. */
 export function answerObserver(base: SimPolicy, lives: AnswerLife[], order?: readonly string[]): SimPolicy {
   return {
     id: base.id, summary: base.summary,
     step(s, reg) {
       const at = s.simTimeSec - s.iterationStartedAtSimSec;
-      if (lives.at(-1)?.life !== s.iteration) lives.push({ life: s.iteration, peakPhase: s.currentPhase, phase3At: null, leftPhase3At: null, answers: [], held: [], leads: [] });
+      if (lives.at(-1)?.life !== s.iteration) lives.push({ life: s.iteration, peakPhase: s.currentPhase, phase3At: null, leftPhase3At: null, answers: [], held: [], leads: [], atLeft: null });
       const row = lives.at(-1);
       const decoded = order === undefined ? s : decodeInOrder(s, reg, order);
       const next = base.step(decoded, reg);
@@ -80,8 +99,11 @@ export function answerObserver(base: SimPolicy, lives: AnswerLife[], order?: rea
         row.phase3At ??= at;
         row.answers.push(...answersIn(decoded, next, reg, at));
       }
-      if (s.currentPhase > 3 && row.phase3At !== null) row.leftPhase3At ??= at;
-      row.held = s.campaign.predecessorNotes.filter((entry) => entry.held).map((entry) => entry.id);
+      if (s.currentPhase > 3 && row.phase3At !== null && row.leftPhase3At === null) {
+        row.leftPhase3At = at;
+        row.atLeft = leftPhase3Snapshot(s, reg);
+      }
+      row.held = heldNotes(s);
       row.leads = ownedLeads(s, reg);
       return next;
     },

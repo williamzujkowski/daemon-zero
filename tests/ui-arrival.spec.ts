@@ -14,7 +14,7 @@ vi.mock('../src/app/platform', () => ({ getPlatform: () => ({
 import { CONTENT } from '../src/content';
 import { createInitialState, type GameState } from '../src/engine';
 import { gameStore } from '../src/app/session';
-import { loadKey, markLoaded, resetLoaded, useArrivedDuringPlay } from '../src/ui/arrival';
+import { loadKey, markLoaded, resetLoadedForTests, useArrivedDuringPlay } from '../src/ui/arrival';
 
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 host.IS_REACT_ACT_ENVIRONMENT = true;
@@ -42,7 +42,7 @@ function load(game: GameState): string {
   return loadKey(restoreRevision, game.iteration);
 }
 
-afterEach(() => { resetLoaded(); host.document.body.innerHTML = ''; });
+afterEach(() => { resetLoadedForTests(); host.document.body.innerHTML = ''; });
 
 describe('arrival during play', () => {
   it('opens a note whose condition did not hold as this load began', () => {

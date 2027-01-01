@@ -16,6 +16,7 @@ import { gameStore } from '../src/app/session';
 import { music } from '../src/app/musicSession';
 import { voiceSources } from '../src/app/voiceSources';
 import { playVoiceClip } from '../src/app/voicePlayer';
+import { resetAudioModeForTests } from '../src/app/audioPlayer';
 import { snapshotRenderCounts } from '../src/app/renderCounts';
 import { Audio } from '../src/ui/widgets/Sensory';
 import Speech from '../src/ui/widgets/Speech';
@@ -42,6 +43,9 @@ beforeEach(() => {
   reduced = true;
   voice.create.mockReturnValue(voice.player);
   voice.create.mockClear(); voice.player.play.mockClear(); voice.player.remove.mockClear();
+  // The app prepares its audio session once per process; without this only the first READ in
+  // the file would reach setAudioModeAsync, and the session assertion would depend on order (#857).
+  resetAudioModeForTests();
   // Voice playback follows the speech preference, not the soundtrack's. Music is off here on
   // purpose: every READ assertion below then also proves the music switch no longer gates it.
   music.state.setState({ enabled: false, volume: 60, speechEnabled: true, speechVolume: 30 });

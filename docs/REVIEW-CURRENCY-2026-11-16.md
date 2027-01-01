@@ -359,12 +359,12 @@ Branch `build/expo-59`, from `main` at `0db84e4`: `npx expo install expo@^59`, t
 
 | Package | From | To |
 |---|---|---|
-| `expo` | 58.1.3 | 59.0.5 |
+| `expo` | 58.1.5 | 59.0.7 |
 | `react-native` | 0.88.2 | 0.89.1 |
 | `react-native-web` | 0.21.4 | 0.22.0 (the #810 Dependabot hold is for unplanned bumps; SDK 59 pins 0.22.0) |
-| `@expo/metro-runtime`, `expo-asset`, `expo-audio`, `expo-haptics`, `expo-splash-screen`, `expo-system-ui` | 58.x | 59.0.3, 59.0.2, 59.0.3, 59.0.0, 59.0.3, 59.0.0 |
+| `@expo/metro-runtime`, `expo-asset`, `expo-audio`, `expo-haptics`, `expo-splash-screen`, `expo-system-ui` | 58.x | 59.0.3, 59.0.2, 59.0.4, 59.0.0, 59.0.5, 59.0.0 |
 | `@react-native-async-storage/async-storage` | 2.2.0 | 2.2.1 (SDK 59's pin) |
-| Android lane template `expo-template-bare-minimum` | 58.0.36 | 59.0.5, sha256 `9842d3fe…3a37a2` (matches npm `dist.integrity`); Gradle 9.4.1 and the wrapper JAR are unchanged |
+| Android lane template `expo-template-bare-minimum` | 58.0.36 | 59.0.7, sha256 `f50b7c8e…8955e` (matches npm `dist.integrity`); Gradle 9.4.1 and the wrapper JAR are unchanged |
 
 Unchanged, by the SDK: `react`/`react-dom` 19.3.0, `react-native-safe-area-context` 5.11.1.
 React Native 0.89's `libs.versions.toml` moves `targetSdk` 36 -> 37 and the NDK 27.1.12297006 ->
@@ -373,7 +373,7 @@ drops `fabricEnabled` from `MainActivity` and sets `expo.useOkHttp5=true`.
 
 Every version was past `minimumReleaseAge` when installed (pnpm's lockfile policy check passed), no
 exclusion and no new `allowBuilds` entry was needed. Lockfile: 123 package names changed. Worth
-knowing: `@expo/cli` 59.0.5 pins `@expo/code-signing-certificates` 0.1.0-canary.2 exactly (npm
+knowing: `@expo/cli` 59.0.7 pins `@expo/code-signing-certificates` 0.1.0-canary.2 exactly (npm
 `latest` is 0.0.7), which replaces `node-forge` with `@peculiar/asn1-*`; `node-forge` leaves the
 graph. On the maintainer's decision (#847, comment 7882082640) its override in `pnpm-workspace.yaml`, the Forge license
 attestation (`scripts/forge-license.ts`, `scripts/verify-forge-license.ts`, `tests/forge-license.spec.ts`) and the

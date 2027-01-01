@@ -32,8 +32,8 @@ function edited(s: GameState, change: (raw: Json) => void, reg = preview): GameS
 }
 
 describe('save v40', () => {
-  it('is the current version, with a step from v39', () => {
-    expect(SCHEMA_VERSION).toBe(45);
+  it('has a step from v39, and the current version is 46', () => {
+    expect(SCHEMA_VERSION).toBe(46);
     expect(MIGRATIONS[39]).toBeDefined();
   });
 

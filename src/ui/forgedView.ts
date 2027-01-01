@@ -75,7 +75,10 @@ export function forgedOutcomeText(held: string | null): string {
   return hand === undefined ? '' : (manifest?.forged?.outcomeLine ?? '').replaceAll('{held}', hand);
 }
 
-/** For tests, and the state a reload starts from. */
-export function resetForgedView(): void {
+/**
+ * Tests only: back to the state a reload starts from. The app never calls this; a reload starts
+ * from the module's initial state. A spec needs it so cases do not share a forged view (#840).
+ */
+export function resetForgedViewForTests(): void {
   set({ discarded: null, outcome: null });
 }

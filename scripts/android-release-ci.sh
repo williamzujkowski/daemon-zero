@@ -140,8 +140,8 @@ grep -qi 'KVM.*is installed and usable' "$ANDROID_EVIDENCE_DIR/kvm.txt"
 # Gradle's own official 9.4.1 distribution checksum is independently enforced on download.
 phase_started=$(android_clock_ms)
 # Same SDK major as `expo` in package.json (tests/expo-sdk-alignment.spec.ts; #809).
-template_version=59.0.5
-template_sha=9842d3feeb04db4daab744ab1f81446037b544908bd55b28e2c43f484b3a37a2
+template_version=59.0.7
+template_sha=f50b7c8eaa4a4f5e0e5bb58c97c7e46a668c4ec17599b58a5134757e1578955e
 export DAEMON_ANDROID_TEMPLATE_ARCHIVE="$scratch/expo-template.tgz"
 export DAEMON_ANDROID_GRADLE_VERSION=9.4.1
 export DAEMON_ANDROID_GRADLE_SHA256=2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb

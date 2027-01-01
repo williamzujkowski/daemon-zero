@@ -25,16 +25,29 @@ blockExoticSubdeps: true
 overrides:
   # Both GHSA-cf2h-pxjq-68xw and GHSA-c859-jr93-m5j4 affect the previous
   # override. 11.0.8 is already in the graph and fixes both for Expo fingerprint.
-  minimatch@>=10 <11.0.10: 11.0.10
+  # 11.0.25 (#893) also fixes GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g,
+  # GHSA-x3pc-7mcg-p4r2, GHSA-49wm-jrhm-7jr8 and GHSA-2mvf-44v5-7m6v; it requires
+  # @isaacs/nonrecursive-glob-match ^1.1.13, which clears GHSA-69rp-mmxg-f33g there too.
+  minimatch@>=10 <11.0.25: 11.0.25
   # Both GHSA-ghv9-86vm-4v8m and GHSA-w3gc-668g-rf8f are fixed by cross-spawn 7.1.1.
   cross-spawn@>=7 <7.1.1: 7.1.1
-  # GHSA-37g9-w4hg-h9qr. Keep both ws major versions on their own API.
-  ws@>=7 <7.5.14: 7.5.14
-  ws@>=8 <8.23.0: 8.23.0
+  # GHSA-37g9-w4hg-h9qr, then (#893) GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr,
+  # GHSA-25qv-j4h4-x525 and GHSA-8862-65x6-997w, all fixed in 7.5.16 and 8.23.4.
+  # Keep both ws major versions on their own API.
+  ws@>=7 <7.5.16: 7.5.16
+  ws@>=8 <8.23.4: 8.23.4
   # GHSA-6jpm-p5cq-9q44 (terser >=5.0.0 <5.51.3). Resolved before the lockfile
   # scan, which checks every severity. (GHSA-w73w-hhm4-q25p was node-forge's,
   # whose override left with node-forge in #809.)
   terser@>=5 <5.51.3: 5.51.3
+  # GHSA-2xrw-5p2q-h55j (#893). @expo/xcpretty uses 4.x; stay on 4.x (5.x is a new major
+  # and is already in the graph separately, unaffected).
+  js-yaml@>=4 <4.3.3: 4.3.3
+  # GHSA-rwwr-mcmf-whxp (binary plist parser recursion), fixed in 5.0.1; no 3.x fix exists.
+  # Only simple-plist 1.3.1 (xcode, via @expo/config-plugins) uses it, through `parse`
+  # and `build`, which 5.x still exports. 5.x is ESM-only, so this relies on require(esm)
+  # in the pinned Node (mise.toml).
+  plist@<5.0.1: 5.2.2
 
 # pnpm audit exceptions, if any, go under `auditConfig.ignoreGhsas`. Each must be dated and
 # maintainer-approved, with a matching osv-scanner.toml entry carrying the expiry

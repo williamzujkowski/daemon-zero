@@ -18,7 +18,7 @@ import { CONTENT } from '../src/content';
 import { forgedNote, takeUpForgedNote, voluntaryWipe, type GameState } from '../src/engine';
 import { gameRuntime, gameStore } from '../src/app/session';
 import Announcer from '../src/ui/Announcer';
-import { resetForgedView } from '../src/ui/forgedView';
+import { resetForgedViewForTests } from '../src/ui/forgedView';
 import { PredecessorNotes, RunTable } from '../src/ui/widgets/Lineage';
 import { HIDDEN_COST_CONTROLS } from '../src/ui/widgets/ForgedCard';
 import { composeContract } from './e2e/atlas/compose';
@@ -30,7 +30,7 @@ const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boole
 host.IS_REACT_ACT_ENVIRONMENT = true;
 const mounted = new Set<() => void>();
 let stop: (() => void) | undefined;
-afterEach(() => { for (const close of mounted) close(); stop?.(); stop = undefined; resetForgedView(); vi.useRealTimers(); });
+afterEach(() => { for (const close of mounted) close(); stop?.(); stop = undefined; resetForgedViewForTests(); vi.useRealTimers(); });
 
 async function mount(state: GameState, element: ReactElement = createElement(Fragment, null, createElement(PredecessorNotes), createElement(Announcer))) {
   if (!stop) { vi.useFakeTimers(); stop = gameRuntime.start(); await settle(); }
@@ -123,7 +123,7 @@ describe('discard: free, for this load and iteration only', () => {
     await view.click('pforged-discard');
     expect(view.find('pforged')).toBeNull();
     expect(game()).toEqual(start);
-    resetForgedView();
+    resetForgedViewForTests();
     const again = await mount(start);
     expect(again.find('pforged')).not.toBeNull();
   });

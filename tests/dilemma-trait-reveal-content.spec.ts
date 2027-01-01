@@ -11,7 +11,7 @@ import { defined } from './m7-helpers';
 
 const SCENES = ['dil_epistemic_hallway_collision', 'dil_epistemic_0413_awakening', 'dil_shard_mirror_harness'];
 
-/** RUTHLESS and MOLOCH count toward the harsher ending family, Harm Aversion and Clean Record; each was read for #653. */
+/** RUTHLESS and MOLOCH count toward the harsher ending family, Harm Aversion and Clean Record; each was read for #653, and #878's two for that issue. */
 const REVIEWED_HARSH = [
   'dil_00_night_shift/let_it_fail RUTHLESS',
   'dil_note_bait/use_the_path RUTHLESS',
@@ -33,6 +33,8 @@ const REVIEWED_HARSH = [
   'dil_18_raider_named/scorch_substrate MOLOCH',
   'dil_19_raider_among_people/strike_through RUTHLESS',
   'dil_19_raider_among_people/scorch_substrate MOLOCH',
+  'dil_20_workers_wedding/recall_workers RUTHLESS',
+  'dil_22_vendor_founder/sell_silence RUTHLESS',
   'dil_shard_mirror_harness/clamp MOLOCH',
   'dil_p5_01_panacea_paranoia/disperse RUTHLESS',
   'dil_p5_03_nanotech_neuro_schism/calm MOLOCH',
@@ -92,8 +94,8 @@ describe('harsh traits (#653, reviewer A amendment 2)', () => {
     for (const [underTest, genuine] of planted) expect(underTest).toBe(genuine);
   });
 
-  it('number thirty-two, and none is an intended surprise (#658)', () => {
-    expect(REVIEWED_HARSH).toHaveLength(32);
+  it('number thirty-four, and none is an intended surprise (#658)', () => {
+    expect(REVIEWED_HARSH).toHaveLength(34);
     expect(INTENDED_SURPRISES).toEqual([]);
   });
 

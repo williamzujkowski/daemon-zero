@@ -21,7 +21,22 @@ import Sources from '../src/ui/modelCard/Sources';
 
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 
+let mounting = false;
+/**
+ * Refuses to start while another mount is in flight (#854): two at once overlap their act() scopes, which React does not
+ * support, and its act queue then stays broken, so every later mount in the file renders empty markup instead of failing.
+ */
 export async function sectionDom(element: ReactElement): Promise<string> {
+  if (mounting) throw new Error('sectionDom: another section mount is still in flight; await each mount before the next (#854)');
+  mounting = true;
+  try {
+    return await mountedHtml(element);
+  } finally {
+    mounting = false;
+  }
+}
+
+async function mountedHtml(element: ReactElement): Promise<string> {
   host.IS_REACT_ACT_ENVIRONMENT = true;
   const container = host.document.createElement('div');
   host.document.body.appendChild(container);

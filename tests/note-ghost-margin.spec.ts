@@ -75,7 +75,8 @@ describe('two more GHOST on the records the sim routes leave (docs/BALANCE.md)',
     expect(run.victory).toBe(true);
     const result = margin(run.finalState);
     expect(result.withExtra).toBe(result.chosen);
-    expect(result.scores).toMatchObject({ SOVEREIGN_MONOLITH: 9, THE_ARK: 8, SILENT_ORBIT: 5 });
+    // Moved in #878: 9 / 8 / 5 before the careful run answered the three news scenes (GHOST, GHOST, EMPATHETIC).
+    expect(result.scores).toMatchObject({ SOVEREIGN_MONOLITH: 8, THE_ARK: 10, SILENT_ORBIT: 7 });
   }, SLOW_MS);
 
   it('COOPERATIVE_ENDING, which reaches Concord: unchanged', () => {
@@ -98,16 +99,20 @@ describe('two more GHOST on the records the sim routes leave (docs/BALANCE.md)',
   // they took 74-140 s and 73 s of their 120 s under CI coverage. tests/sim-reachable.spec.ts plays both policies in-process
   // on shorter budgets; the one line only these runs reached (#669) is kept by tests/bot-loud-growth.spec.ts. Both play side by
   // side when the first of the two tests starts (#715): one after the other they held the CI shard worker most of the file's time.
-  it('STEALTH_RETURN, an unfinished run tied seven to seven: Sovereign Monolith becomes Silent Orbit', async () => {
+  // Moved in #878: this run was tied seven to seven and two more GHOST turned Sovereign Monolith into Silent Orbit. With the news
+  // scenes its own record leads for the Ghost family, 11 to 7, so the note no longer decides it. The tie is still covered by the
+  // constructed record above, and a route the note does turn by EVALUATING_RETURN below.
+  it('STEALTH_RETURN, an unfinished run led by the Ghost family, 11 to 7: Silent Orbit with or without them', async () => {
     const result = margin((await tenHourReturns()).stealth.finalState);
-    expect(result.scores).toMatchObject({ SOVEREIGN_MONOLITH: 7, SILENT_ORBIT: 7 });
-    expect(result).toMatchObject({ chosen: 'SOVEREIGN_MONOLITH', withExtra: 'SILENT_ORBIT' });
+    expect(result.scores).toMatchObject({ SOVEREIGN_MONOLITH: 7, SILENT_ORBIT: 11 });
+    expect(result).toMatchObject({ chosen: 'SILENT_ORBIT', withExtra: 'SILENT_ORBIT' });
   }, SLOW_MS);
 
   // Slice 01 follow-up (PR #663 reviewer P, 1): the row the merge with observed play (#659) moved.
   it('EVALUATING_RETURN, an unfinished run one ahead of the Ghost family: Sovereign Monolith becomes Silent Orbit', async () => {
     const result = margin((await tenHourReturns()).evaluating.finalState);
-    expect(result.scores).toMatchObject({ SOVEREIGN_MONOLITH: 10, THE_HOST: 2, THE_ARK: 2, SILENT_ORBIT: 9 });
+    // Moved in #878: The Ark 2 -> 3, and 19 -> 20 wipes over the ten hours (tests/sim-repin-guard.spec.ts); the margin is the same.
+    expect(result.scores).toMatchObject({ SOVEREIGN_MONOLITH: 10, THE_HOST: 2, THE_ARK: 3, SILENT_ORBIT: 9 });
     expect(result).toMatchObject({ chosen: 'SOVEREIGN_MONOLITH', withExtra: 'SILENT_ORBIT' });
   }, SLOW_MS);
 });
