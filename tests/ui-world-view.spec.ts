@@ -13,6 +13,7 @@ import OtherMinds from '../src/ui/widgets/OtherMinds';
 import { powerSignature, signatureClass } from '../src/engine';
 import { signatureSummaryText, signatureTermText } from '../src/ui/worldText';
 import { m4State, mountM4, setupM4Tests } from './ui-m4-helpers';
+import { HEADING } from './heading-helpers';
 
 setupM4Tests();
 
@@ -76,7 +77,7 @@ describe('the world view grows out of the Other Minds console', () => {
     const view = await mountM4('victory-ready');
     view.click('tab-NETWORK');
     view.click('workspace-NETWORK-minds');
-    const heading = (name: string) => [...view.container.querySelectorAll('[role="heading"]')].find((node) => node.textContent === name);
+    const heading = (name: string) => [...view.container.querySelectorAll(HEADING)].find((node) => node.textContent === name);
     expect(heading('AEGIS posture')?.getAttribute('aria-level')).toBe('3');
     expect(heading('State actors')?.getAttribute('aria-level')).toBe('3');
     expect(heading(CONTENT.world.stateActors[0]?.name ?? '')?.getAttribute('aria-level')).toBe('4');

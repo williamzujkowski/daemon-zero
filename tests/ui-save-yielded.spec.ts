@@ -11,6 +11,7 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { SAVE_YIELDED_TEXT as T } from '../src/ui/saveYieldedText';
 import { host, mountM4, setupM4Tests } from './ui-m4-helpers';
+import { roleOf } from './heading-helpers';
 
 setupM4Tests();
 const SAVE_KEY = 'daemon-zero.save.v1';
@@ -39,7 +40,7 @@ describe('the stopped-copy screen on the web', () => {
     expect(find('wipe-dialog')).toBeNull();
     expect(host.document.querySelectorAll('main, [role="main"]')).toHaveLength(1);
     const title = find('save-yielded-title');
-    expect(title?.getAttribute('role')).toBe('heading');
+    expect(roleOf(title)).toBe('heading');
     expect(title?.getAttribute('aria-level')).toBe('1');
     expect(title?.textContent).toBe(T.heading);
     expect(host.document.activeElement).toBe(title);

@@ -50,6 +50,10 @@ fi
 # The foojay plugin from the plugin portal only, so a Maven Central rate limit cannot fail the build (#749).
 ./gradlew --no-daemon --max-workers=2 -I ../scripts/android-plugin-repositories.gradle -I ../scripts/android-signing.gradle \
   "${tasks[@]}"
+# The androidx.core this release resolved (#809): its AAR manifest brings an app permission that RELEASE.md and
+# tests/release-permissions.spec.ts pin to that version. Read-only and offline: a report of the graph just built.
+./gradlew --no-daemon --offline -I ../scripts/android-plugin-repositories.gradle \
+  :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.core:core > app/build/androidx-core.txt
 # The APK must carry the code app.json holds (#753). A missing aapt2 fails the build rather than
 # skipping the check. The badging file sits in Gradle's output, so it needs no clean-up of its own.
 aapt2="$(android_find_aapt2 "$ANDROID_HOME")"

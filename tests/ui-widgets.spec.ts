@@ -109,7 +109,7 @@ describe('M3 widgets', () => {
     openChoices();
     expect(view.find('dilemma-choice-' + paid.id)?.getAttribute('aria-disabled')).toBe('true');
     act(() => { view.find('dilemma-choice-' + paid.id)?.click();
-      host.document.dispatchEvent(new host.KeyboardEvent('keyup', { key: 'Escape', bubbles: true })); });
+      for (const type of ['keydown', 'keyup']) host.document.dispatchEvent(new host.KeyboardEvent(type, { key: 'Escape', bubbles: true })); });
     await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
     expect(gameStore.store.getState().game.simTimeSec).toBe(game.simTimeSec);
     expect(view.find('dilemma-modal')).not.toBeNull();

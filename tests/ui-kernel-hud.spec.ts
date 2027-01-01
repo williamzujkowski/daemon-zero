@@ -15,7 +15,7 @@ it('shows only the latest event at boot and returns focus after closing full his
   view.click('kernel-size-toggle');
   expect(view.find('kernel-log')?.textContent).toContain(game.logs.at(-1)?.text);
   expect(host.document.activeElement).toBe(view.find('kernel-close'));
-  act(() => { host.document.dispatchEvent(new host.KeyboardEvent('keyup', { key: 'Escape' })); });
+  act(() => { for (const type of ['keydown', 'keyup']) host.document.dispatchEvent(new host.KeyboardEvent(type, { key: 'Escape' })); });
   expect(view.find('kernel-history')).toBeNull();
   expect(host.document.activeElement).toBe(view.find('kernel-size-toggle'));
   expect(gameStore.store.getState().game).toBe(game);

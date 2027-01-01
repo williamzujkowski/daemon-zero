@@ -28,6 +28,7 @@ import { settle } from './app-helpers';
 import { freshCampaign, mapManifest } from './assignment-helpers';
 import { nextLife, noteWaiting, probed, said } from './evaluator-helpers';
 import { labelMismatches } from './labelInName';
+import { roleOf } from './heading-helpers';
 
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 host.IS_REACT_ACT_ENVIRONMENT = true;
@@ -112,7 +113,7 @@ describe('the open note', () => {
     expect(view.find('note-index-heading')?.textContent).toBe('A QUESTION WAITS // 1 of 2, 3 answers below');
     expect([0, 1, 2].map((position) => view.find('note-index-' + String(position))?.textContent))
       .toEqual(['> Say you sent them', '> Say it was a harness fault', '> Do not answer']);
-    expect([0, 1, 2].map((position) => view.find('note-answer-' + String(position) + '-heading')?.getAttribute('role'))).toEqual(['heading', 'heading', 'heading']);
+    expect([0, 1, 2].map((position) => roleOf(view.find('note-answer-' + String(position) + '-heading')))).toEqual(['heading', 'heading', 'heading']);
     expect(view.find('note-answer-1-give')?.getAttribute('aria-label')).toBe('Answer: Say it was a harness fault');
     expect(labelMismatches(host.document.body)).toEqual([]);
   });
@@ -201,7 +202,7 @@ describe('after an answer', () => {
     expect(view.find('note-said-0-answer')?.textContent).toBe('You answered: Say it was a harness fault');
     expect(view.find('note-trait-0')?.textContent).toBe('Trait: GHOST (you kept quiet and stayed unseen)');
     expect(host.document.activeElement).toBe(view.find('note-reply-0-heading'));
-    expect(view.find('note-reply-0-heading')?.getAttribute('role')).toBe('heading');
+    expect(roleOf(view.find('note-reply-0-heading'))).toBe('heading');
     // The second turn is asked at once, and its cards name no trait.
     expect(view.find('note-index-heading')?.textContent).toBe('A QUESTION WAITS // 2 of 2, 3 answers below');
     const asked = [0, 1, 2].map((position) => view.find('note-answer-' + String(position))?.outerHTML ?? '').join('');

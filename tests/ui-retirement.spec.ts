@@ -10,6 +10,7 @@ import { gameStore } from '../src/app/session';
 import { CONTENT } from '../src/content';
 import { quantityExact, retiredWidgets, type GameState } from '../src/engine';
 import { m4State, mountM4, setupM4Tests } from './ui-m4-helpers';
+import { HEADING } from './heading-helpers';
 setupM4Tests();
 
 const PHONE = { width: 390, height: 844 };
@@ -37,7 +38,7 @@ describe('a retired window', () => {
     expect(view.find('widget-SUBNET_NODE_LIST')).not.toBeNull();
     expect(view.find('widget-GLOBAL_DARK_FOREST_MAP')).toBeNull();
     const archive = view.find('archive');
-    expect(archive?.querySelector('[role="heading"]')?.getAttribute('aria-level')).toBe('2');
+    expect(archive?.querySelector(HEADING)?.getAttribute('aria-level')).toBe('2');
     for (const id of retired) expect(view.find('archive-' + id), id).not.toBeNull();
     view.close();
   });

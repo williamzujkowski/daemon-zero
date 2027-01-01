@@ -51,7 +51,7 @@ const NEWER = JSON.stringify({ version: 2, savedAtMs: 1, paused: false, game: JS
 async function pressBack() {
   await act(async () => {
     if (find('newer-save-reset-dialog') !== null) {
-      host.document.dispatchEvent(new host.KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+      for (const type of ['keydown', 'keyup']) host.document.dispatchEvent(new host.KeyboardEvent(type, { key: 'Escape', bubbles: true }));
     } else {
       const { BackHandler } = await import('react-native');
       if (![...native.backListeners].reverse().some((listener) => listener() === true)) BackHandler.exitApp();
@@ -95,7 +95,7 @@ describe('the newer-save screen on Android', () => {
     expect(native.focus).toHaveBeenLastCalledWith(find('newer-save-reset-title'), 'focus');
     // Back on Android reaches the Modal as onRequestClose, which the web build fires on Escape.
     await act(async () => {
-      host.document.dispatchEvent(new host.KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+      for (const type of ['keydown', 'keyup']) host.document.dispatchEvent(new host.KeyboardEvent(type, { key: 'Escape', bubbles: true }));
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(find('newer-save-reset-dialog')).toBeNull();

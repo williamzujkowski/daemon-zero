@@ -13,7 +13,7 @@ import { CALLED_WORKFLOWS, ciEvents, gateProblems, jobs, nestedCalls, runnerEnv,
 // verify's gate script, whole (#744 EF1). Running it under a runner's environment catches an early exit keyed on any
 // variable given there; this pin catches one keyed on anything else. A deliberate change to the step changes this too.
 const GATE_SCRIPT = `if [[ "$DEPENDENCY_REVIEW" != success ]]; then
-  echo "::error::dependency and Forge license verification did not succeed ($DEPENDENCY_REVIEW)"
+  echo "::error::dependency review did not succeed ($DEPENDENCY_REVIEW)"
   exit 1
 fi
 if [[ "$ANDROID_RELEASE" != success ]]; then

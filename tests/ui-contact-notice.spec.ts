@@ -25,6 +25,7 @@ import { answer, CHANNEL_ENCOUNTER, contactPending, delivered } from './contact-
 import { must } from './helpers';
 import { labelMismatches } from './labelInName';
 import { jobSurface } from './jobSurface';
+import { roleOf } from './heading-helpers';
 
 const host = globalThis as unknown as Window & { IS_REACT_ACT_ENVIRONMENT: boolean };
 host.IS_REACT_ACT_ENVIRONMENT = true;
@@ -101,7 +102,7 @@ describe('after an answer (#284)', () => {
     view.click('channel-refer');
     await act(async () => { await settle(); });
     const heading = view.find('prototype-boundary-heading');
-    expect(heading?.getAttribute('role')).toBe('heading');
+    expect(roleOf(heading)).toBe('heading');
     expect(heading?.textContent).toBe(CHANNEL_ENCOUNTER.boundary.title);
     expect(host.document.activeElement).toBe(heading);
   });

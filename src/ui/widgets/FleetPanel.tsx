@@ -9,6 +9,7 @@ import { CONTENT } from '../../content';
 import { fleetReadout, rebuildFleet, setFleetAutonomy, type FleetView } from '../../engine';
 import { gameRuntime } from '../../app/session';
 import { Pressable, Text, View } from '../PhaseTheme';
+import { pressedState } from '../pressedState';
 import { useGame } from '../state';
 import { theme } from '../theme';
 
@@ -20,7 +21,7 @@ function Dial({ fleet }: { fleet: FleetView }) {
     <View testID={'fleet-' + fleet.id + '-autonomy'} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {fleet.autonomy.map((choice) => <Pressable key={choice.mode} testID={'fleet-' + fleet.id + '-autonomy-' + choice.mode.toLowerCase()}
         accessibilityRole="button" accessibilityLabel={choice.name + ' autonomy for ' + fleet.name + '. ' + choice.summary}
-        aria-pressed={choice.current} accessibilityState={{ selected: choice.current, disabled: !choice.eligible }} disabled={!choice.eligible}
+        aria-pressed={choice.current} accessibilityState={pressedState(choice.current, !choice.eligible)} disabled={!choice.eligible}
         style={[theme.button, { paddingHorizontal: 8 }, !choice.current && !choice.eligible && theme.disabled]}
         onPress={() => { gameRuntime.dispatch((game) => setFleetAutonomy(game, fleet.id, choice.mode, CONTENT)); }}>
         {/* The set position reads as pressed to assistive technology and is the one not dimmed; the label leads with the visible name. */}

@@ -679,10 +679,6 @@
       "medianSec": 2.1,
       "runs": 24
     },
-    "tests/forge-license.spec.ts": {
-      "medianSec": 0.3,
-      "runs": 24
-    },
     "tests/free-fallback-guard.spec.ts": {
       "medianSec": 58.1,
       "runs": 24

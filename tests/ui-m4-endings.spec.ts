@@ -32,7 +32,7 @@ describe('M4 endings', () => {
       expect(shown, ending.id).toBeGreaterThanOrEqual(ending.future.filter((entry) => typeof entry === 'string').length);
       expect(shown, ending.id).toBeLessThanOrEqual(ending.future.length);
       expect(view.find('ending-after-humanity')?.textContent).not.toBe('');
-      act(() => { host.document.dispatchEvent(new host.KeyboardEvent('keyup', { key: 'Escape', bubbles: true })); });
+      act(() => { for (const type of ['keydown', 'keyup']) host.document.dispatchEvent(new host.KeyboardEvent(type, { key: 'Escape', bubbles: true })); });
       expect(view.find('ending-screen')).not.toBeNull();
       view.close();
     }

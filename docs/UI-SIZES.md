@@ -338,7 +338,7 @@ and 1080, and 112 elsewhere. Bisected with the matrix, building each tree:
 So nothing after #152 moved it - not the memory line (#153), the seized hosts (#155) or the
 `[ ▶ READ ]` control (#156). #152's review fix split `[ REVIEW ]` into its own element so the
 ellipsis could not take it, and restored the full `SIGNAL PENDING //` prefix for axe. On
-react-native-web every `Text` can shrink, so the name and the affordance shared the shortfall
+react-native-web 0.21 every `Text` could shrink, so the name and the affordance shared the shortfall
 in proportion to their widths: at 360 the 84px `[ REVIEW ]` was squeezed to 60px and broke
 onto three lines (66px of text in an 88px control), and onto two at 414, 900 and 1080 where
 the column is a little wider. The 112 this table recorded at the time was the figure of the
@@ -349,6 +349,11 @@ matrix now asserts the offset per state at every size (`RUNNING_CLOCK_OFFSET` in
 the run instead of drifting into a table. The cost is in the name: at 320 the text has 168px of the
 329 it wants and at 360 208px, and the prefix takes the first 152, so the signal's own name is all but ellipsed at 320 and cut to a few letters at 360,
 while the full text stays in the accessible label.
+
+react-native-web 0.22 (Expo SDK 59, #809) gives every `Text` `flexShrink: 0` and `minWidth: 0` by
+default, so it no longer shares the shortfall on its own: the name shrinks because it sets
+`flexShrink: 1`, and the affordance's `flexShrink: 0` now restates the default. Both stay explicit
+so the layout does not depend on the library's default.
 
 On the
 viewport basis this table uses, 320x568, 360x640 and 900x640 are the cells that flip; only the

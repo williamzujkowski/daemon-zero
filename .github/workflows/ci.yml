@@ -316,7 +316,7 @@ jobs:
           ANDROID_RELEASE: ${{ needs['android-release-emulator'].result }}
         run: |
           if [[ "$DEPENDENCY_REVIEW" != success ]]; then
-            echo "::error::dependency and Forge license verification did not succeed ($DEPENDENCY_REVIEW)"
+            echo "::error::dependency review did not succeed ($DEPENDENCY_REVIEW)"
             exit 1
           fi
           if [[ "$ANDROID_RELEASE" != success ]]; then

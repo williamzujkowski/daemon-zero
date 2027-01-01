@@ -9,6 +9,7 @@ import { CONTENT } from '../src/content';
 import { labelInName, labelMismatches } from './labelInName';
 import { host, mountM4, setupM4Tests } from './ui-m4-helpers';
 import { openChoices } from './dilemmaChoices';
+import { HEADING, roleOf } from './heading-helpers';
 
 setupM4Tests();
 
@@ -73,7 +74,7 @@ describe('accessibility structure of the custom primitives (#111)', () => {
     const view = await mountM4('epistemic-ready-p2', { width: 1440, height: 900 });
     const mains = [...view.container.querySelectorAll('[role="main"]')];
     expect(mains.length).toBe(1);
-    const headings = [...view.container.querySelectorAll('[role="heading"]')];
+    const headings = [...view.container.querySelectorAll(HEADING)];
     expect(headings.some((heading) => heading.getAttribute('aria-level') === '1')).toBe(true);
   });
 
@@ -88,7 +89,7 @@ describe('accessibility structure of the custom primitives (#111)', () => {
         .filter((panel) => panel.closest('[data-testid="guest-console"]') === null);
       expect(panels.length, fixture).toBeGreaterThan(0);
       for (const panel of panels) {
-        const heading = panel.querySelector('[role="heading"]');
+        const heading = panel.querySelector(HEADING);
         const id = (panel.getAttribute('data-testid') ?? '').slice('widget-'.length);
         expect(heading?.getAttribute('aria-level'), 'widget ' + id).toBe('2');
         expect(heading?.textContent, 'widget ' + id).toContain(CONTENT.widgets.get(id)?.title ?? '?');
@@ -96,7 +97,7 @@ describe('accessibility structure of the custom primitives (#111)', () => {
       for (const title of view.container.querySelectorAll('[data-testid^="node-"][data-testid$="-title"]')) {
         const inWidget = title.closest('[data-testid^="widget-"]') !== null;
         placements.add(inWidget);
-        expect(title.getAttribute('role'), title.getAttribute('data-testid') ?? '').toBe('heading');
+        expect(roleOf(title), title.getAttribute('data-testid') ?? '').toBe('heading');
         expect(title.getAttribute('aria-level'), title.getAttribute('data-testid') ?? '').toBe(inWidget ? '3' : '2');
       }
       view.close();
@@ -112,7 +113,7 @@ describe('accessibility structure of the custom primitives (#111)', () => {
     const button = view.find('wipe-button');
     expect(button?.closest('[data-testid^="widget-"]')).not.toBeNull();
     view.click('wipe-button');
-    const title = view.find('wipe-dialog')?.querySelector('[role="heading"]');
+    const title = view.find('wipe-dialog')?.querySelector(HEADING);
     expect(title?.textContent).toBe('Voluntary wipe');
     expect(title?.getAttribute('aria-level')).toBeNull();
     expect(title?.tagName).toBe('H1');
