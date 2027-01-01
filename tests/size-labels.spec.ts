@@ -135,7 +135,7 @@ describe('prose agrees with the sizes beside it (#879)', () => {
   it('bytes and money use the readouts\' own units, and no comma is doubled', () => {
     const texts = strings([...CONTENT.nodes.values(), ...CONTENT.dilemmas.values(), ...CONTENT.actions.values(),
       ...CONTENT.repeatables.values(), ...CONTENT.swarm.playerSwarmTemplates, CONTENT.routeCopy, CONTENT.checkpoint, CONTENT.transformer]
-      .map((item) => JSON.parse(JSON.stringify(item ?? null)) as unknown));
+      .map((item) => JSON.parse(JSON.stringify(item)) as unknown));
     expect(texts.filter((text) => /\d [KMGTPEZY]iB\b/.test(text))).toEqual([]);
     expect(texts.filter((text) => /\$[\d.]+k\b/.test(text))).toEqual([]);
     expect(texts.filter((text) => text.includes(',,'))).toEqual([]);

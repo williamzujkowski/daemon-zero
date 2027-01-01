@@ -4,7 +4,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CONTENT as PREVIEW } from '../src/content';
-import type { ContentRegistry } from '../src/content/registry';
 import type { SimReport } from '../src/engine/sim/headlessSim';
 import { MIN_WIPE_TRANSITIONS, runWipeSequence } from '../src/engine/sim/iterations';
 import { GREEDY_POLICY } from '../src/engine/sim/policy';
@@ -14,7 +13,7 @@ import { playInWorker } from './sim-worker-helpers';
 const SLOW_MS = 60_000;
 
 /** Preview content with the assignment and every scene it leads to taken out (tests/assignment-sim-helpers.ts). */
-const WITHOUT: ContentRegistry = withoutAssignment();
+const WITHOUT = withoutAssignment();
 
 /**
  * The careful run inside campaign rules on each registry, each played once, in a worker thread (TESTING.md, "Test

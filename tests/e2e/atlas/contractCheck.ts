@@ -8,7 +8,7 @@ import type { Window } from 'happy-dom';
 import { FULLY_VISIBLE, visibleRatio, type Rect } from '../audit/metrics';
 import { templateLine } from './ariaTemplate';
 import type { Contract } from './compose';
-import { describeLocate, isFallback, type ContractItem, type ItemKind, type Locate } from './contractTypes';
+import { describeLocate, isFallback, type ContractItem, type ItemKind } from './contractTypes';
 import type { Pane } from './types';
 
 export interface ItemMeasure {
@@ -34,7 +34,7 @@ export async function visiblePanes(page: Page): Promise<Pane[]> {
 
 export function itemLocator(page: Page, item: ContractItem): Locator {
   const root = item.inDialog === true ? page.getByRole('dialog').first() : page.locator('body');
-  const locate: Locate = item.locate;
+  const locate = item.locate;
   switch (locate.by) {
     case 'role': return root.getByRole(locate.role, { name: locate.name, exact: typeof locate.name === 'string' }).first();
     case 'role-text': return root.getByRole(locate.role).filter({ hasText: locate.text }).first();
