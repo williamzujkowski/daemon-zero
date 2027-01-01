@@ -7,10 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { assertForgeArchive, assertForgeCheckout, assertForgeContents, assertForgeGraph, assertForgeLock } from '../scripts/forge-license';
 
 const SPDX = '(BSD-3-Clause OR GPL-2.0)';
-const FIXED_INTEGRITY = 'sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==';
-const OLD_INTEGRITY = 'sha512-P6wzfh6t70avmV8FrVEAd/36sOPJQ+hkaJVX1Laap9J/77m7M0eyozDvc8SwnDf4P7MP94gwbAAo0rg3YVXT+g==';
+const FIXED_INTEGRITY = 'sha512-tgu4P1sZf7VLoFb6MYApMTG1R2wEItBN7GFtY180fgwO7ePGH7yIzRK97YsRiRJJZZTwEFOHnz+naCvz8DJgMQ==';
+const OLD_INTEGRITY = 'sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==';
 
-function lock(version = '1.4.4', integrity = FIXED_INTEGRITY): string {
+function lock(version = '1.5.0', integrity = FIXED_INTEGRITY): string {
   return `lockfileVersion: '9.0'
 ---
 lockfileVersion: '9.0'
@@ -31,28 +31,28 @@ const forgeRow = {
   name: 'node-forge',
   license: SPDX,
 };
-const removed = { ...forgeRow, change_type: 'removed', version: '1.4.3', package_url: 'pkg:npm/node-forge' };
-const added = { ...forgeRow, change_type: 'added', version: '1.4.4', package_url: 'pkg:npm/node-forge@1.4.4' };
+const removed = { ...forgeRow, change_type: 'removed', version: '1.4.4', package_url: 'pkg:npm/node-forge' };
+const added = { ...forgeRow, change_type: 'added', version: '1.5.0', package_url: 'pkg:npm/node-forge@1.5.0' };
 
 describe('Forge pnpm lock and registry artifact', () => {
   it('accepts the installed project lock and only admits the old version as a PR baseline', () => {
-    expect(assertForgeLock(readFileSync('pnpm-lock.yaml', 'utf8'))).toBe('1.4.4');
-    expect(assertForgeLock(lock('1.4.3', OLD_INTEGRITY), true)).toBe('1.4.3');
-    expect(() => assertForgeLock(lock('1.4.3', OLD_INTEGRITY))).toThrow();
+    expect(assertForgeLock(readFileSync('pnpm-lock.yaml', 'utf8'))).toBe('1.5.0');
+    expect(assertForgeLock(lock('1.4.4', OLD_INTEGRITY), true)).toBe('1.4.4');
+    expect(() => assertForgeLock(lock('1.4.4', OLD_INTEGRITY))).toThrow();
   });
 
   it.each([
-    ['wrong integrity', lock('1.4.4', 'sha512-unexpected')],
-    ['future package', lock('1.4.5')],
+    ['wrong integrity', lock('1.5.0', 'sha512-unexpected')],
+    ['future package', lock('1.5.1')],
     ['missing package', lock().replaceAll('node-forge', 'another')],
     ['missing lock document', lock().split('---\n')[1] ?? ''],
     ['extra package', lock().replace('packages:\n', 'packages:\n  node-forge@2.0.0: {}\n')],
-    ['duplicate package key', lock().replace('packages:\n', 'packages:\n  node-forge@1.4.4: {}\n')],
+    ['duplicate package key', lock().replace('packages:\n', 'packages:\n  node-forge@1.5.0: {}\n')],
     ['different optional version', lock().replace('    dependencies:', '    optionalDependencies:\n      node-forge: 9.0.0\n    dependencies:')],
-    ['an alias', lock().replace('      node-forge: 1.4.4', '      alias: node-forge@1.4.4')],
+    ['an alias', lock().replace('      node-forge: 1.5.0', '      alias: node-forge@1.5.0')],
     ['registry URL replacement', lock().replace('resolution: {', 'resolution: {tarball: https://example.org/forge.tgz, ')],
-    ['bootstrap reference', 'node-forge: 1.4.4\n' + lock()],
-    ['missing reachable dependency', lock().replace('    dependencies:\n      node-forge: 1.4.4', '    dependencies: {}')],
+    ['bootstrap reference', 'node-forge: 1.5.0\n' + lock()],
+    ['missing reachable dependency', lock().replace('    dependencies:\n      node-forge: 1.5.0', '    dependencies: {}')],
   ])('rejects %s', (_description, value) => {
     expect(() => assertForgeLock(value)).toThrow();
   });
@@ -63,9 +63,9 @@ describe('Forge pnpm lock and registry artifact', () => {
   });
 
   it('requires exact manifest identity and LICENSE bytes', () => {
-    const manifest = { name: 'node-forge', version: '1.4.4', license: SPDX };
+    const manifest = { name: 'node-forge', version: '1.5.0', license: SPDX };
     expect(() => { assertForgeContents(Buffer.from(JSON.stringify(manifest)), Buffer.from('Changed LICENSE')); }).toThrow(/LICENSE/);
-    for (const change of [{ name: 'other' }, { version: '1.4.5' }, { license: 'GPL-2.0' }]) {
+    for (const change of [{ name: 'other' }, { version: '1.5.1' }, { license: 'GPL-2.0' }]) {
       expect(() => { assertForgeContents(Buffer.from(JSON.stringify({ ...manifest, ...change })), Buffer.alloc(0)); }).toThrow();
     }
   });
@@ -73,22 +73,22 @@ describe('Forge pnpm lock and registry artifact', () => {
 
 describe('exact graph output for the approved allowance', () => {
   it('accepts only the canonical replacement pair during migration and no Forge delta afterwards', () => {
-    expect(() => { assertForgeGraph(JSON.stringify([removed, added]), '1.4.3'); }).not.toThrow();
-    expect(() => { assertForgeGraph('[]', '1.4.4'); }).not.toThrow();
-    expect(() => { assertForgeGraph(JSON.stringify([{ ...added, name: '@scope/other', package_url: 'pkg:npm/%40scope%2Fother' }]), '1.4.4'); }).not.toThrow();
+    expect(() => { assertForgeGraph(JSON.stringify([removed, added]), '1.4.4'); }).not.toThrow();
+    expect(() => { assertForgeGraph('[]', '1.5.0'); }).not.toThrow();
+    expect(() => { assertForgeGraph(JSON.stringify([{ ...added, name: '@scope/other', package_url: 'pkg:npm/%40scope%2Fother' }]), '1.5.0'); }).not.toThrow();
   });
 
   it.each([
     ['missing rows', []],
     ['removed without replacement', [removed]],
-    ['extra version', [removed, added, { ...added, version: '1.4.5' }]],
+    ['extra version', [removed, added, { ...added, version: '1.5.1' }]],
     ['duplicate row', [removed, added, added]],
     ['another manifest', [removed, { ...added, manifest: 'package.json' }]],
     ['other license', [removed, { ...added, license: 'GPL-2.0-only' }]],
     ['missing Forge PURL', [removed, { ...added, package_url: '' }]],
     ['wrong ecosystem', [removed, { ...added, ecosystem: 'pypi' }]],
   ])('rejects %s', (_description, rows) => {
-    expect(() => { assertForgeGraph(JSON.stringify(rows), '1.4.3'); }).toThrow();
+    expect(() => { assertForgeGraph(JSON.stringify(rows), '1.4.4'); }).toThrow();
   });
 
   it.each([
@@ -100,15 +100,15 @@ describe('exact graph output for the approved allowance', () => {
     'pkg:npm/%zz',
   ])('fails on noncanonical excluded PURL %s', (packageUrl) => {
     const hidden = { ...added, name: 'unrelated', package_url: packageUrl };
-    expect(() => { assertForgeGraph(JSON.stringify([hidden]), '1.4.4'); }).toThrow();
+    expect(() => { assertForgeGraph(JSON.stringify([hidden]), '1.5.0'); }).toThrow();
   });
 
   it('fails on missing and malformed action output and unknown baseline', () => {
     for (const raw of ['', 'null', '{', JSON.stringify([{}])]) {
-      expect(() => { assertForgeGraph(raw, '1.4.4'); }).toThrow();
+      expect(() => { assertForgeGraph(raw, '1.5.0'); }).toThrow();
     }
     expect(() => { assertForgeGraph('[]', '9.0.0'); }).toThrow();
-    expect(() => { assertForgeGraph(JSON.stringify([removed, added]), '1.4.4'); }).toThrow();
+    expect(() => { assertForgeGraph(JSON.stringify([removed, added]), '1.5.0'); }).toThrow();
   });
 });
 
@@ -134,7 +134,7 @@ it('rejects wrong valid commits with the same Forge lock as the event merge and 
     const wrong = git('commit-tree', tree, '-p', base, '-m', 'unrelated same-lock commit');
     const merge = git('commit-tree', tree, '-p', base, '-p', head, '-m', 'PR event merge');
     git('checkout', '-q', '--detach', merge);
-    expect(assertForgeLock(git('show', `${wrong}:pnpm-lock.yaml`))).toBe('1.4.4');
+    expect(assertForgeLock(git('show', `${wrong}:pnpm-lock.yaml`))).toBe('1.5.0');
     expect(() => { assertForgeCheckout(merge, [base, head], cwd); }).not.toThrow();
     expect(() => { assertForgeCheckout(merge, [base, wrong], cwd); }).toThrow(/merge parents/);
     expect(() => { assertForgeCheckout(merge, [wrong, head], cwd); }).toThrow(/merge parents/);

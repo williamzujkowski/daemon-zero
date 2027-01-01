@@ -6,15 +6,15 @@ import { z } from 'zod';
 
 const FORGE_NAME = 'node-forge';
 const FORGE_SPDX = '(BSD-3-Clause OR GPL-2.0)';
-const BASELINE = '1.4.3';
-const FIXED = '1.4.4';
+const BASELINE = '1.4.4';
+const FIXED = '1.5.0';
 export const FORGE_ALLOWANCE = 'pkg:npm/node-forge';
-export const FORGE_TARBALL = 'https://registry.npmjs.org/node-forge/-/node-forge-1.4.4.tgz';
+export const FORGE_TARBALL = 'https://registry.npmjs.org/node-forge/-/node-forge-1.5.0.tgz';
 export const MAX_FORGE_ARCHIVE_BYTES = 1024 * 1024;
 const LICENSE_SHA256 = 'f63ff0e4e239244aa79280da2dd4811a0469e5e201caf5cbc0d97c3a1dff8e82';
 const INTEGRITY = {
-  [BASELINE]: 'sha512-P6wzfh6t70avmV8FrVEAd/36sOPJQ+hkaJVX1Laap9J/77m7M0eyozDvc8SwnDf4P7MP94gwbAAo0rg3YVXT+g==',
-  [FIXED]: 'sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==',
+  [BASELINE]: 'sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==',
+  [FIXED]: 'sha512-tgu4P1sZf7VLoFb6MYApMTG1R2wEItBN7GFtY180fgwO7ePGH7yIzRK97YsRiRJJZZTwEFOHnz+naCvz8DJgMQ==',
 };
 type ForgeVersion = keyof typeof INTEGRITY;
 
@@ -29,7 +29,7 @@ const FORGE_MENTION = /(?<![\w@/-])node-forge(?![\w-])/i;
 function checkLockReference(key: string, value: unknown, path: readonly string[], version: ForgeVersion): number {
   const group = path.at(-1);
   if (path.length === 1 && (group === 'packages' || group === 'snapshots') && key === `${FORGE_NAME}@${version}`) return 0;
-  if (path.length === 1 && group === 'overrides' && key === 'node-forge@>=1 <1.4.4' && value === version && version === FIXED) return 0;
+  if (path.length === 1 && group === 'overrides' && key === 'node-forge@>=1 <1.5.0' && value === version && version === FIXED) return 0;
   if ((group === 'dependencies' || group === 'optionalDependencies') && key === FORGE_NAME && value === version) return 1;
   throw new Error(`Unexpected Forge lock reference at ${[...path, key].join('/')}`);
 }
