@@ -41,7 +41,7 @@ export const STEP_ACTIONS: Readonly<Record<string, { kind: Kind; sha: string; sa
   'actions/checkout': { kind: 'none', sha: '3d3c42e5aac5ba805825da76410c181273ba90b1' },
   'actions/upload-artifact': { kind: 'none', sha: 'cf430e030ddbb5b0abf93d22962f4752f3646cd9' },
   'actions/download-artifact': { kind: 'none', sha: '9000827ccba6bdab643e8b6fd33ac0654aef8333' },
-  'actions/upload-pages-artifact': { kind: 'none', sha: 'fc324d3547104276b827a68afc52ff2a11cc49c9' },
+  'actions/upload-pages-artifact': { kind: 'none', sha: '184611a949513b20f61dfa428290541c8711cfdf' },
   'actions/deploy-pages': { kind: 'none', sha: '368f82528645a54fb793d4d04e342629a3f51346' },
   'actions/dependency-review-action': { kind: 'none', sha: 'bbc44d14a204704ccc493733616cd1e93a0321ec' },
   'github/codeql-action/analyze': { kind: 'none', sha: CODEQL },
