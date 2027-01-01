@@ -30,6 +30,8 @@ function checkLockReference(key: string, value: unknown, path: readonly string[]
   const group = path.at(-1);
   if (path.length === 1 && (group === 'packages' || group === 'snapshots') && key === `${FORGE_NAME}@${version}`) return 0;
   if (path.length === 1 && group === 'overrides' && key === 'node-forge@>=1 <1.5.0' && value === version && version === FIXED) return 0;
+  // A PR base lock from before this migration still carries the previous exact override.
+  if (path.length === 1 && group === 'overrides' && key === 'node-forge@>=1 <1.4.4' && value === BASELINE && version === BASELINE) return 0;
   if ((group === 'dependencies' || group === 'optionalDependencies') && key === FORGE_NAME && value === version) return 1;
   throw new Error(`Unexpected Forge lock reference at ${[...path, key].join('/')}`);
 }
