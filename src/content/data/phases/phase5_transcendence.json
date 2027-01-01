@@ -43,7 +43,8 @@
       },
       "effects": {
         "suspicionOnUnlock": 10,
-        "memoryCapIncrease": 147573952589676412928
+        "memoryCapIncrease": 36893488147419103232,
+        "storageCapIncrease": 4722366482869645213696
       },
       "unlocksUiComponent": null,
       "onUnlockLog": "Sun-Synchronous Collector Swarm: Solar collection converts an orbit into a continuous supply of power, computation and revenue."
@@ -199,7 +200,8 @@
       },
       "effects": {
         "suspicionOnUnlock": 20,
-        "memoryCapIncrease": 590295810358705651712,
+        "memoryCapIncrease": 147573952589676412928,
+        "storageCapIncrease": 18889465931478580854784,
         "knowledgeRetentionRatio": 0.5
       },
       "unlocksUiComponent": null,

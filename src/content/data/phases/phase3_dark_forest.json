@@ -391,7 +391,7 @@
         "OFFSHORE_TRUST_RETENTION"
       ],
       "effects": {
-        "memoryCapIncrease": 144115188075855872,
+        "memoryCapIncrease": 4503599627370496,
         "unlocksPhase": 4,
         "storageCapIncrease": 1152921504606846976
       },

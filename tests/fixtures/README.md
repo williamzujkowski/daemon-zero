@@ -392,6 +392,21 @@ wedding's 450,000) and 15.3% suspicion.
 
 `tests/news-scenes-save.spec.ts` loads it through the v46 step, which is the identity, and then meets the wedding in it.
 
+## Saves before the Phase 4 and 5 sizes changed (v46, #879)
+
+Made on `main` at `d6907e8` (save v46), before any content change for #879, in a separate worktree of that commit by a script
+outside the repository: `createInitialState`, `activateCampaignRules`, `runPolicySim` with the STEALTH policy, and `serialize`
+of the state the policy was given at the first step at or after each 400 simulated seconds. Campaign rules, first iteration, no
+wipes. The Phase 4 save holds 7.06 of 3,392 PB of memory, more than the 4 PB its gate grants now.
+
+| File | Phase | Simulated second | SHA256 |
+|---|---|---|---|
+| `pre-sizes-v46-p4.json` | 4 | 8,021 | `b564ab8847e9d95d2f1b705defa5d612ec4b20dad756c25210bf06d79823909c` |
+| `pre-sizes-v46-p5.json` | 5 | 10,022 | `8de8f086ddebec6f15c04a1d204531359dda171db9c72af4856edeccab5c2ba6` |
+| `pre-sizes-v46-p6.json` | 6 | 11,222 | `a4d0d8bb0f9eefdb6fac3aff955c0e9d3356fd8b0b5c6a0ea341696bd708fece` |
+
+`tests/size-save.spec.ts` loads them (the cap and use stay, storage rises) and plays each on to its next gate or ending.
+
 ## The re-pin guard's base reports (#682, #713; re-taken by #654 and #878)
 
 `tests/sim-repin-guard.ts` diffs four replayed runs against these reports with their log stripped (`stripped`). They were

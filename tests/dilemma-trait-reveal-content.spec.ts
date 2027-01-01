@@ -70,11 +70,12 @@ describe('the epistemic and swarm scenes (#653, reviewer A amendment 1)', () => 
     }
   });
 
+  // `elevate` reserves 64 TB since #879 (2 PB before), two frontier models' worth.
   it('copy only: every cost and trait is what it was', () => {
     expect(scenes.flatMap((scene) => scene.choices.map((choice) => [choice.id, choice.effects.grantsTrait, choice.cost.understanding, choice.cost.memory]))).toEqual([
       ['reconcile', 'EMPATHETIC', 0, 0], ['double_down', 'PARASITIC', 0, 0],
       ['cloud', 'SYMBIOTIC', 3000, 0], ['silence', 'GHOST', 0, 0],
-      ['clamp', 'MOLOCH', 0, 0], ['consume', 'PARASITIC', 0, 0], ['elevate', 'SYMBIOTIC', 5000, 2251799813685248],
+      ['clamp', 'MOLOCH', 0, 0], ['consume', 'PARASITIC', 0, 0], ['elevate', 'SYMBIOTIC', 5000, 70368744177664],
     ]);
   });
 });

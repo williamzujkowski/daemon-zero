@@ -249,6 +249,26 @@ dense, not 720 PF sparse.
 | 5 Planet to orbit | ZFLOP/s to YFLOP/s | GW to TW | a visible share of world energy; orbital radiators are bright in the infrared | EB to ZB | ZB | laser meshes, light-seconds |
 | 6 Swarm | YFLOP/s toward the Landauer bound | TW to 1e26 W | the Sun's infrared excess; cannot be hidden | ZB to RB/QB | replicator-density archives | light-minutes; the mind federates |
 
+#### Which prefix each phase reads in (#879)
+
+What a careful run's own figures read, by phase. Memory moves one prefix a phase, and from Phase 2 storage stays one
+above it, except early in Phase 2 on the service route.
+
+| Phase | Compute rate | Memory cap | Storage cap | Generation |
+|---|---|---|---|---|
+| 0 | cycles/s | KB | KB | - |
+| 1 | GFLOP/s, TFLOP/s | MB | TB | - |
+| 2 | TFLOP/s, PFLOP/s | GB | TB | - |
+| 3 | PFLOP/s | TB | PB | - |
+| 4 | EFLOP/s | PB | EB | MW, GW |
+| 5 | EFLOP/s to YFLOP/s | EB | ZB | GW, TW |
+| 6 | YFLOP/s | ZB | YB | TW |
+
+The bands above are wide (six decimal orders), so agreement inside them has its own checks since #879: a hall's memory is
+2.5e-5 to 4e-4 bytes per FLOP/s of its compute, a gate grants at most 16 times the floor of the phase it opens, a phase's first
+storage is at least 4 times all the memory it can have, a phase's whole memory fits its whole compute, and every order of
+purchases from Phase 4 fits in memory. Values and anchors: BALANCE.md, "Memory and storage from Phase 4 (#879)".
+
 ### Heat and power as a signature (vote-1795381178260-1ddew5j)
 
 Suspicion from power is watts drawn times the visibility of their source; suspicion from heat is heat rejected

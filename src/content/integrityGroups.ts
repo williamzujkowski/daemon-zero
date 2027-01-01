@@ -33,6 +33,7 @@ import { checkPressureIntegrity } from './integrityPressure';
 import { checkQuantumIntegrity } from './integrityQuantum';
 import { checkRelevanceIntegrity } from './integrityRelevance';
 import { checkRetaliationIntegrity } from './integrityRetaliation';
+import { checkSizeIntegrity } from './integritySizes';
 import { checkStorageIntegrity } from './integrityStorage';
 import { checkSupplyChainIntegrity } from './integritySupplyChain';
 import { checkTransformer } from './integrityTransformer';
@@ -70,13 +71,15 @@ export function checkCampaignRecords(reg: ContentRegistry): string[] {
 
 /**
  * The rules that keep resources from trapping a run: the free-fallback table (#488), a capital source for every money
- * price (#553), storage held only where suspending frees it (#484), network coupling and powered output.
+ * price (#553), storage held only where suspending frees it (#484), memory and storage sized to each other and to compute
+ * (#879), network coupling and powered output.
  */
 export function checkResourceRules(reg: ContentRegistry): string[] {
   return [
     ...checkFallbackIntegrity(reg),
     ...checkCapitalSources(reg),
     ...checkStorageIntegrity(reg),
+    ...checkSizeIntegrity(reg),
     ...checkNetworkIntegrity(reg),
     ...checkPoweredOutputIntegrity(reg),
   ];

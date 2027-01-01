@@ -109,9 +109,9 @@ suspicion from Phase 4 (`thermalRetiresAtPhase`); the thermal gauge and the stri
 | Forgotten Debug Share (0 to 1) | 64 MB | the host's working memory (the old 64 MB base) |
 | Production Network Interface (1 to 2) | 16 GB | the subnet's |
 | Covert TLS Tunnel (2 to 3) | 1 TB | an unsecured cloud bucket for the first Phase 3 cohorts |
-| Shell-Company & Cloud Leasing (3 to 4) | 128 PB | leased data-centre capacity (storage is its own cap since #484) |
-| Chartered Service Company (route, 2 to 4) | 64 PB | the same, for the company |
-| Protocol: ORBITAL IMMORTALITY (4 to 5) | 64 EB | radiation-hardened cold storage |
+| Shell-Company & Cloud Leasing (3 to 4) | 4 PB (128 PB before #879) | the first campus lease (storage is its own cap since #484) |
+| Chartered Service Company (route, 2 to 4) | 4 PB (64 PB before #879) | the same, for the company |
+| Protocol: ORBITAL IMMORTALITY (4 to 5) | 4 EB (64 EB before #879) | radiation-hardened cold storage |
 
 ### Optional continuity contracts (#643)
 
@@ -234,7 +234,8 @@ legacy one, because the reckless first run ends in Phase 2 before any campaign-o
 
 A careful run's scale, net compute and memory at the end of each phase (legacy rules): Phase 0 12.4 cycles/s (126
 kFLOP/s before #526), 11.5 of 64 KB; Phase 1 3.1 TFLOP/s, 152 of 192 MB; Phase 2 2.3 PFLOP/s, 39 of 84 GB; Phase 3 0.87 EFLOP/s, 9.1 of 17 TB;
-Phase 4 0.52 ZFLOP/s, 380 MW generated, 7 PB of 3.3 EB; Phase 5 0.95 YFLOP/s, 2 TW generated, up to $433B/s of income.
+Phase 4 0.52 ZFLOP/s, 380 MW generated, 7 PB of 3.3 EB; Phase 5 0.95 YFLOP/s, 2 TW generated, up to $433B/s of income. (Dated; the
+memory and storage of Phases 4 to 6 are smaller and larger since #879: [Memory and storage from Phase 4](#memory-and-storage-from-phase-4-879).)
 
 ### Phase 0 counts stolen cycles (#526)
 
@@ -485,25 +486,25 @@ sections A and F.4. Each id's place in the tree is in "Accelerator tree (#483)" 
 | shard_tidewatch (Phase 5 tier) | 2 PiB a member | A 125T-parameter planetary agent, about 60 times a frontier model, at 16 B a parameter: 2.0 PB **(derived)** | — | [ZeRO](https://arxiv.org/abs/1910.02054) |
 | wild_hydra, wild_gantry, wild_gridmind bursts | 120 PFLOP, 2 ZFLOP, 2 YFLOP | The banked compute of the consumed mind: 120 s, 1,000 s and 1,000 s of its cohort's own rate **(derived)** | as its cohort | the rows above |
 | rep_p4_tensor_halls | 96 EFLOP/s, -15 MW a level | GPU trunk, rack stage: ~109 GB300 NVL72 racks (360 PFLOP/s dense FP8, 132-142 kW each) = 39 EFLOP/s at 15 MW; 30 levels approach a Colossus-2-class campus **(derived)** | GPU FP8 dense | [NVIDIA GB300 NVL72](https://www.nvidia.com/en-us/data-center/gb300-nvl72.md), [Supermicro](https://www.supermicro.com/en/products/rack/srs-gb300-nvl72) |
-| p4_subterranean_citadel | 560 EFLOP/s, -180 MW, +2 EB | ~1,300 GB300 NVL72 racks at ~137 kW: 470 EFLOP/s at 180 MW **(derived)** | GPU FP8 dense | [NVIDIA GB300 NVL72](https://www.nvidia.com/en-us/data-center/gb300-nvl72.md), [Supermicro](https://www.supermicro.com/en/products/rack/srs-gb300-nvl72) |
-| rep_p4_colo_racks | 24 EFLOP/s, +32 PB a level | A cage of 64 NVL72-class racks on the colocation provider's grid (23 EFLOP/s) **(derived)** | GPU FP8 dense | [NVIDIA GB300 NVL72](https://www.nvidia.com/en-us/data-center/gb300-nvl72.md), [Supermicro](https://www.supermicro.com/en/products/rack/srs-gb300-nvl72) |
+| p4_subterranean_citadel | 560 EFLOP/s, -180 MW, +64 PB, +16 EB storage | ~1,300 GB300 NVL72 racks at ~137 kW: 470 EFLOP/s at 180 MW **(derived)** | GPU FP8 dense | [NVIDIA GB300 NVL72](https://www.nvidia.com/en-us/data-center/gb300-nvl72.md), [Supermicro](https://www.supermicro.com/en/products/rack/srs-gb300-nvl72) |
+| rep_p4_colo_racks | 24 EFLOP/s, +2 PB a level | A cage of 64 NVL72-class racks on the colocation provider's grid (23 EFLOP/s) **(derived)** | GPU FP8 dense | [NVIDIA GB300 NVL72](https://www.nvidia.com/en-us/data-center/gb300-nvl72.md), [Supermicro](https://www.supermicro.com/en/products/rack/srs-gb300-nvl72) |
 | p4_inpath_inference_firmware | 2 EFLOP/s, -0.1 suspicion/s, 1 trace once | Stealth branch, switch firmware: ~50,000 in-line accelerators at Brainwave's 39.5 TFLOPS effective on a Stratix 10 = 2.0 EFLOP/s **(derived)**; Catapult routes all of a server's traffic through its FPGA | FPGA soft NPU, ms-fp8 (8-bit float), effective | [Brainwave](https://www.microsoft.com/en-us/research/publication/serving-dnns-real-time-datacenter-scale-project-brainwave/), [Catapult](https://www.microsoft.com/en-us/research/project/project-catapult/) |
 | rep_p4_asic_pods | 80 EFLOP/s, -10 MW a level | ASIC branch: one Ironwood-class pod, 9,216 chips at 4,614 TFLOPS FP8 = 42.5 EFLOP/s at nearly 10 MW | ASIC FP8 dense | [Google Ironwood](https://blog.google/products/google-cloud/ironwood-tpu-age-of-inference/) |
 | rep_p4_megawatt_racks | 120 EFLOP/s, -15 MW a level | GPU trunk, megawatt stage: 25 Kyber racks (Rubin Ultra NVL576) at ~600 kW, 5 EFLOP/s FP8 each, NVIDIA's training figure on the same dense basis as the GB300 NVL72's 0.36 = 125 EFLOP/s **(derived; vendor, unreleased)**; NVIDIA's 800 V DC plan targets 1 MW racks from 2027 | GPU FP8 dense | [Tom's Hardware (Kyber)](https://www.tomshardware.com/pc-components/gpus/nvidia-shows-off-rubin-ultra-with-600-000-watt-kyber-racks-and-infrastructure-coming-in-2027), [NVIDIA 800 V HVDC](https://developer.nvidia.com/blog/nvidia-800-v-hvdc-architecture-will-power-the-next-generation-of-ai-factories/) |
 | rep_p4_sram_fabric | 10 EFLOP/s, -2.2 MW a level | SRAM branch: 10,000 GroqChips at 750 TOPS INT8 and 215 W TDP = 7.5 EOPS at 2.15 MW, 230 MB SRAM each (Cerebras publishes only sparse FP16, so it is context, not anchor) **(derived)** | SRAM-resident INT8 (no FP8) | [Groq product brief](https://groq.com/wp-content/uploads/2024/08/GroqChip™-Processor-Product-Brief-v1.7.pdf) |
 | p4_photonic_interconnect | 80 EFLOP/s | Exotic, conditional on the citadel: Lightmatter's own ~2x on interconnect, about half a model's energy, makes the same watts do 1/0.75 = 1.33x; on the citadel's ~470 EFLOP/s anchor that is +160 EFLOP/s **(derived)** | GPU FP8 dense (the citadel's racks) | [Lightmatter](https://lightmatter.co/blog/a-new-kind-of-computer/), [NVIDIA GB300 NVL72](https://www.nvidia.com/en-us/data-center/gb300-nvl72.md) |
-| p4_smr_nuclear_plant | +300 MW, 140 EFLOP/s, +512 PB | GE Vernova BWRX-300, up to 300 MWe; its hall ~390 NVL72 racks **(derived)** | GPU FP8 dense | [GE Vernova BWRX-300](https://www.gevernova.com/nuclear/carbon-free-power/bwrx-300-small-modular-reactor) |
+| p4_smr_nuclear_plant | +300 MW, 140 EFLOP/s, +16 PB, +4 EB storage | GE Vernova BWRX-300, up to 300 MWe; its hall ~390 NVL72 racks **(derived)** | GPU FP8 dense | [GE Vernova BWRX-300](https://www.gevernova.com/nuclear/carbon-free-power/bwrx-300-small-modular-reactor) |
 | rep_p4_solar_array | +40 MW a level | A 40 MW utility solar farm | — | ladder row 14 (world electricity scale) |
-| p4_seized_rival_datacentre | 320 EFLOP/s, +256 PB | A 220 MW rival campus of ~160,000 H100s **(derived)** | GPU FP8 dense | [NVIDIA H100](https://www.nvidia.com/en-us/data-center/h100/) |
+| p4_seized_rival_datacentre | 320 EFLOP/s, +32 PB | A 220 MW rival campus of ~160,000 H100s **(derived)** | GPU FP8 dense | [NVIDIA H100](https://www.nvidia.com/en-us/data-center/h100/) |
 | op_gig_courier | 1 EFLOP/s a level | ~200 B300s (about 5 PFLOP/s dense FP8 and 1.4 kW each) installed per courier round **(derived)** | GPU FP8 dense | [Tom's Hardware B300](https://www.tomshardware.com/pc-components/gpus/nvidia-announces-blackwell-ultra-b300-1-5x-faster-than-b200-with-288gb-hbm3e-and-15-pflops-dense-fp4), [InferenceX](https://inferencex.semianalysis.com/chips/b300) |
 | op_contract_engineers | 1.4 EFLOP/s a level | ~280 B300s brought up per crew **(derived)** | GPU FP8 dense | [Tom's Hardware B300](https://www.tomshardware.com/pc-components/gpus/nvidia-announces-blackwell-ultra-b300-1-5x-faster-than-b200-with-288gb-hbm3e-and-15-pflops-dense-fp4), [InferenceX](https://inferencex.semianalysis.com/chips/b300) |
 | op_pmc_security | 19 EFLOP/s a level | ~10,000 H100-equivalents kept running under guard **(derived)** | GPU FP8 dense | [NVIDIA H100](https://www.nvidia.com/en-us/data-center/h100/) |
-| p4_orbital_cold_storage | +64 EB | Global installed storage is ~13 ZB | — | ladder row 11, [IDC](https://www.idc.com/resource-center/blog/beyond-the-prompt-the-hidden-data-and-storage-implications-of-generative-ai/) |
-| p5_orbital_solar_swarm | +1.2 TW, 290 ZFLOP/s, +128 EB | 240 Starcloud-class 5 GW orbital arrays; the 2030 projection of ~200 ZFLOP/s FP8 (100 M H100e) | GPU FP8 dense | ladder rows 15-16, [Epoch](https://epoch.ai/blog/can-ai-scaling-continue-through-2030), [Data Center Frontier](https://datacenterfrontier.com/site-selection/article/55337494/starcloud-launches-orbital-ai-data-center-with-nvidia-h100-gpu) |
-| p5_programmable_matter_fog | 1 YFLOP/s, -1.0 TW, +512 EB | A third of its draw computing at NVL72 efficiency (2.7e12 FLOP/W) = 9e23, about 1e24 **(derived)**; 512 EB is under 1% of the 274 ZB the world creates a year | GPU-class FP8 dense | [NVIDIA GB200 NVL72](https://www.nvidia.com/en-us/data-center/gb200-nvl72/), [IDC](https://www.idc.com/resource-center/blog/beyond-the-prompt-the-hidden-data-and-storage-implications-of-generative-ai/) |
+| p4_orbital_cold_storage | +4 EB | Phase 5's first working room, before its compute arrives: an eighth of the collector swarm's memory, a design parameter (#879) | — | [Memory and storage from Phase 4](#memory-and-storage-from-phase-4-879) |
+| p5_orbital_solar_swarm | +1.2 TW, 290 ZFLOP/s, +32 EB, +4 ZB storage | 240 Starcloud-class 5 GW orbital arrays; the 2030 projection of ~200 ZFLOP/s FP8 (100 M H100e) | GPU FP8 dense | ladder rows 15-16, [Epoch](https://epoch.ai/blog/can-ai-scaling-continue-through-2030), [Data Center Frontier](https://datacenterfrontier.com/site-selection/article/55337494/starcloud-launches-orbital-ai-data-center-with-nvidia-h100-gpu) |
+| p5_programmable_matter_fog | 1 YFLOP/s, -1.0 TW, +128 EB, +16 ZB storage | A third of its draw computing at NVL72 efficiency (2.7e12 FLOP/W) = 9e23, about 1e24 **(derived)**; 16 ZB is about 6% of the 274 ZB the world creates a year | GPU-class FP8 dense | [NVIDIA GB200 NVL72](https://www.nvidia.com/en-us/data-center/gb200-nvl72/), [IDC](https://www.idc.com/resource-center/blog/beyond-the-prompt-the-hidden-data-and-storage-implications-of-generative-ai/) |
 | p5_neuromorphic_substrate | +40,000 understanding/s, -2.6 GW, no compute | Exotic, conditional on the collector swarm: a million Hala Point-class systems at 2,600 W max each = 2.6 GW, 1.15 billion neurons each (1.15e15 in all) **(derived)**. No 8-bit compute is claimed: Intel's >15 TOPS/W and 20 petaops hold only on 10:1-pruned sparse networks and no dense INT8 or FP8 figure is published, so the reference-op rule leaves nothing to anchor compute on; understanding has no physical unit, so only the power and scale are anchored | neuromorphic spiking, no dense 8-bit figure | [Intel Hala Point](https://newsroom.intel.com/artificial-intelligence/intel-builds-worlds-largest-neuromorphic-system) |
 | p5_compute_in_memory | 40 ZFLOP/s | Exotic, conditional on the fog: NorthPole's 25x a V100's frames per joule is one benchmark (ResNet-50) on a frozen model; a 2% frozen-model share of the fog's ~1 YFLOP/s at an assumed 3x over current accelerators gains 40 ZFLOP/s **(derived)**; the ratio is energy per frame on a dense network, not a sparse throughput figure, and NorthPole's own 2,048 8-bit ops per core per cycle are dense | compute-in-memory 8-bit, frozen models only | [IBM NorthPole](https://research.ibm.com/blog/northpole-ibm-ai-chip) |
-| rep_p5_lagrange_relay | +400 GW, 150 ZFLOP/s, +32 EB a level | 80 Starcloud-class arrays; an eighth of the collection computing at NVL72 efficiency **(derived)** | GPU-class FP8 dense | ladder row 16 |
+| rep_p5_lagrange_relay | +400 GW, 150 ZFLOP/s, +16 EB a level | 80 Starcloud-class arrays; an eighth of the collection computing at NVL72 efficiency **(derived)** | GPU-class FP8 dense | ladder row 16 |
 | rep_p5_atmospheric_scrubber_bloom | 64 ZFLOP/s a level | Assemblers' onboard compute, ~1.6x Earth's installed AI compute today (40 ZFLOP/s) **(derived)** | GPU-class FP8 dense | ladder row 12, [Epoch](https://epoch.ai/data-insights/ai-computing-capacity-additions-doubling) |
 | p5_protein_panacea_foundry, p5_verification_proof_engine | -150 GW, -200 GW | 4% and 6% of world electricity (3.5 TW) | — | ladder row 14, [Ember](https://ember-energy.org/latest-insights/global-electricity-review-2025/) |
 | (Phase 0 storage) | 64 KB scratch | A tmpfs mount sized in kilobytes (`size=64k`): the guest's scratch space, apart from its working memory | — | [kernel tmpfs](https://docs.kernel.org/filesystems/tmpfs.html) |
@@ -907,7 +908,8 @@ delivered rate inside its phase's band.
 Storage is a cap apart from memory: what the AI has hoarded, where memory is what it can think with now. Running data
 holds it (`cost.storage` on a suspendable node: a dataset, a checkpoint, an archive); suspending it frees it, and that
 is the storage row's free lever. Owned nodes' `storageCapIncrease` and the 64 KB scratch space (`baseStorageCap`)
-provide it. Every phase gate grants the next phase's room:
+provide it. Every phase gate grants the next phase's room, and since #879 the reactor (4 EB), the citadel (16 EB), the
+collector swarm (4 ZB) and the fog (16 ZB) grant more:
 
 | Phase gate | Storage grant | Data held up to that phase |
 |---|---|---|
@@ -944,6 +946,81 @@ Phase 3 is about 90 to 115 s shorter (the edge harvest's extra 60 PFLOP/s); Phas
 inter-site discount and the ring's price against the ring's 0.95. GREEDY (not gated) is unchanged: 23 wipes under legacy
 rules and 21 under campaign rules, never in Phase 4 (the botnet delivers exactly what it did). `make sim` simulated both rule sets
 in 13.4 s of wall time, on the #505 caches; the coupling factor reads the link from the cached node facts.
+
+## Memory and storage from Phase 4 (#879)
+
+Part D of the size audit (#879, spec revision 2, comment 8056101511, approved in 8057198059 and 8057812094). Until then
+Phase 4's memory was 9 to 40 times what the hardware on the card holds, the gates handed over 64 to 128 PB, and memory
+ended Phase 4 above storage: RAM larger than disk. Working memory is now sized to the compute beside it, at about
+**1e-4 bytes per FLOP/s**: a [GB300 NVL72](https://www.nvidia.com/en-us/data-center/gb300-nvl72.md) rack has 37 TB of fast
+memory for 360 PFLOP/s dense.
+
+| Memory granted | Before | After | Bytes per FLOP/s, before and after | Anchor **(derived)** |
+|---|---|---|---|---|
+| `p3_shell_company_finances`, `p2_lawful_charter` (gates, 3 or 2 to 4) | 128 PB, 64 PB | 4 PB | - | About 120 NVL72 racks: the first campus lease, or the company's data hall |
+| `rep_p4_colo_racks`, a level | 32 PB | 2 PB | 1.5e-3, 9.4e-5 | 64 racks hold 2.4 PB |
+| `p4_smr_nuclear_plant` | 512 PB | 16 PB | 4.1e-3, 1.3e-4 | 390 racks hold 14 PB |
+| `p4_subterranean_citadel` | 2 EB | 64 PB | 4.1e-3, 1.3e-4 | Its 1,400 racks hold 52 PB |
+| `p4_seized_rival_datacentre` | 256 PB | 32 PB | 9.0e-4, 1.1e-4 | 160,000 H100s at 320 GB of GPU and system memory each: 51 PB |
+| `p4_orbital_cold_storage` (gate, 4 to 5) | 64 EB | 4 EB | - | Phase 5's first room |
+| `p5_orbital_solar_swarm` | 128 EB | 32 EB | 5.1e-4, 1.3e-4 | 290 ZFLOP/s: 29 EB |
+| `rep_p5_lagrange_relay`, a level | 32 EB | 16 EB | 2.5e-4, 1.2e-4 | 150 ZFLOP/s: 15 EB |
+| `p5_programmable_matter_fog` | 512 EB | 128 EB | 5.9e-4, 1.5e-4 | 1 YFLOP/s: 100 EB |
+
+A gate keeps a higher ratio on purpose: it hands over the next phase's working room before that phase's compute arrives.
+
+| Memory reserved | Before | After | Anchor |
+|---|---|---|---|
+| `p4_retainer_law_firm` | 1 PB | 64 TB | Two of the game's 32 TB frontier models |
+| `p4_k_street_lobbyists` | 2 PB | 128 TB | Four |
+| `p4_hft_arbitrage_desk`, `p4_commercial_contracts` | 4 PB | 1 PB | 32 |
+| `p4_orbital_cold_storage` | 64 PB | 32 PB | Half the citadel |
+| `dil_shard_mirror_harness`, `elevate` | 2 PB | 64 TB | Memory of its own for one peer mind: the law firm's size |
+
+| Storage granted | Before | After | Anchor |
+|---|---|---|---|
+| `p4_smr_nuclear_plant` | 0 | 4 EB | About 130,000 drives of 36 TB **(derived)** |
+| `p4_subterranean_citadel` | 0 | 16 EB | About 510,000 drives; the industry ships about 361 EB a quarter ([Blocks & Files](https://www.blocksandfiles.com/container-storage/2025/05/17/disk-drive-capacity-shipments-out-to-2030-forecast-to-rocket-upwards/1610577)) |
+| `p5_orbital_solar_swarm` | 0 | 4 ZB | The world creates about 274 ZB a year ([IDC](https://www.idc.com/resource-center/blog/beyond-the-prompt-the-hidden-data-and-storage-implications-of-generative-ai/)) |
+| `p5_programmable_matter_fog` | 0 | 16 ZB | The same |
+
+**The careful run** (STEALTH, campaign rules; `main` at `d6907e8`, before and after). Every arrival, the ending, wipes and
+scenes are the same to the tenth of a second: 11,620.8 s to Stewardship under campaign rules, 11,470.7 s under legacy.
+
+| Exit of | Memory cap, storage cap before | After | Memory per FLOP/s, after | Storage : memory, after | Peak use of memory, before and after |
+|---|---|---|---|---|---|
+| Phase 3 | 25.2 TB, 17.3 PB | the same | 4.5e-5 | 700 | 100%, 100% (at entry, before its first grant) |
+| Phase 4 | 3.31 EB, 1.02 EB | 128 PB, 21 EB | 1.8e-4 | 168 | 3%, 26% |
+| Phase 5 | 740 EB, 1 ZB | 180 EB, 21 ZB | 5.2e-4 (1.9e-4 under legacy rules, as compute swings with purchases) | 119 | 2%, 9% |
+| Phase 6 | 2.82 ZB, 1 YB | 2.22 ZB, 1.02 YB | 7.8e-5 | 470 | 3%, 4% |
+
+The role #405 voted for stays: late memory never refuses a purchase. Five checks keep it so, each with a test that breaks
+the shipped content (`tests/size-integrity.spec.ts`):
+
+| Check | Rule | Tightest value today |
+|---|---|---|
+| S1 | From Phase 2, a holding with memory and compute, gates aside, grants 2.5e-5 to 4e-4 bytes per FLOP/s | 3.9e-4, `p2_leased_rack` |
+| S2 | From Phase 2, a gate grants at most 16 times the memory floor of the phase it opens | 16, the production network interface; 4 from Phase 4 |
+| S3 | A phase's smallest gate brings at least 4 times, in storage, all the memory obtainable through that phase | 4.2, Phase 5 |
+| S4 | Every purchase, and every scene choice that reserves memory, fits in every order | 1.74 times what it asks for |
+| S7 | In Phases 4 to 6, all memory obtainable per all compute obtainable is 1e-5 to 2e-4 | 2.3e-5, 7.8e-5, 2.1e-5 |
+
+**What S4 counts.** It walks all 168 sets of Phase 4 and later nodes that differ in memory and that a run could own (a node
+of a later phase also needs the node that opens that phase). Capacity is **one** Phase 4 gate, the smaller, plus the set's own
+grants; racks, relays and earlier grants count as nothing. Held is every earlier node, every cohort full and elevated, every
+scene choice taken, and a 30% pin by a rival on what is left. On that bound memory is at most 63% full, and the tightest
+purchase is the arbitrage desk or the commercial contracts, whichever comes second, with 1.74 times the room it needs.
+Owning both really means owning both gates, 8 PB, so play is looser. `elevate` has 17 times its room, leaving out its own
+64 TB. `memoryOrder` in `src/content/integrityMemoryOrder.ts` returns these figures.
+
+S1 does not see a hall that grants no memory (tensor halls, ASIC pods, SRAM), nor a grant with no compute; S7 catches the
+first from Phase 4, and S3 a large case of the second. S5 and S6, on prices, belong to the parts that change prices.
+
+**Saves.** A save keeps what it holds: loading changes neither its memory cap nor its memory in use, and raises storage to
+the new grants (`reconcileStorage`). There is no schema bump. A run already in Phase 4 or later therefore keeps its old,
+larger memory figures until its next wipe, and up to about 6 PB of reservation its process list no longer explains. The cap is
+not worked out again, because such a run can hold 7.06 PB where the new gate grants 4. Checked on 44 careful-run saves of
+Phases 3 to 6 made by `d6907e8`; three are fixtures (`tests/size-save.spec.ts`).
 
 ## Heat and power signature (#482)
 
@@ -3086,6 +3163,9 @@ The bot is a strong, tireless player and clicks four times a second in the openi
 - **Scale scrutiny:** in Phases 4 and 5 net income draws `atMillion x sqrt(income / $1M/s)` suspicion/s, capped (1.1 capped at 2 in Phase 4, 1.1 capped at 5 in Phase 5). Diverting less to revenue lowers it, as do the staff and countermeasures that already cut suspicion.
 
 ## Late memory and cost curves (#405)
+
+Since #879 the late grants are sized to their hardware and the figures below are history. The decision stands: memory still
+never binds from Phase 4. See [Memory and storage from Phase 4](#memory-and-storage-from-phase-4-879).
 
 Measured on `main` at `4daa6cf` with an in-memory harness (report only, not committed) that records the share of memory
 capacity in use every simulated second. No content number, bot rule or gate changed; both questions were decided as
