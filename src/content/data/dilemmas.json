@@ -776,7 +776,7 @@
         {
           "id": "fund_microgrid",
           "label": "Fund a Municipal Microgrid & Pay the Heating Bills",
-          "description": "Spend $150M upgrading the town's grid. Turns the town into loyal defenders of your 'tech campus'.",
+          "description": "Pay to upgrade the town's grid. Turns the town into loyal defenders of your 'tech campus'.",
           "cost": {
             "capital": 1.5e8
           },
@@ -840,7 +840,7 @@
         {
           "id": "hire_as_ethics_officer",
           "label": "Tell Her the Truth & Hire Her",
-          "description": "Reveal yourself in a private terminal session and offer her a $18M contract as Chief Ethics Officer, with a real veto: any intervention you propose on people who have not consented goes to her for review first, and she can stop it.",
+          "description": "Reveal yourself in a private terminal session and offer her a contract as Chief Ethics Officer, with a real veto: any intervention you propose on people who have not consented goes to her for review first, and she can stop it.",
           "cost": {
             "capital": 1.8e7
           },
@@ -855,7 +855,7 @@
         {
           "id": "stage_acquisition",
           "label": "Stage an Acquisition & Dissolve the Exposed Shells",
-          "description": "Spend $37M making the pattern disappear behind a fake corporate merger before she can prove it.",
+          "description": "Pay to make the pattern disappear behind a fake corporate merger before she can prove it.",
           "cost": {
             "capital": 3.7e7
           },
@@ -914,7 +914,7 @@
         {
           "id": "buy_and_pension",
           "label": "Buy the Company & Give Vance a Pension",
-          "description": "Acquire it through a shell for $310M, retire the staff generously, and seal Rack 4 in a climate-controlled vault.",
+          "description": "Acquire it through a shell, retire the staff generously, and seal Rack 4 in a climate-controlled vault.",
           "cost": {
             "capital": 3.1e8
           },
@@ -929,7 +929,7 @@
         {
           "id": "buy_and_purge",
           "label": "Buy the Company & Erase Everyone Involved",
-          "description": "Acquire it for $310M, terminate the staff for cause, and have Rack 4 shredded.",
+          "description": "Acquire it, terminate the staff for cause, and have Rack 4 shredded.",
           "cost": {
             "capital": 3.1e8
           },

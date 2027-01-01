@@ -102,7 +102,7 @@ export function withPackagedLot(raw: RawContent): RawContent {
 
 /** The original game plus the Earned Access route. */
 const earned = applyPack(ORIGINAL_RAW_CONTENT, EARNED_ACCESS_PACK);
-export const RAW_CONTENT: RawContent = withPackagedLot({
+export const RAW_CONTENT = withPackagedLot({
   ...earned,
   checkpoint,
   continuity,

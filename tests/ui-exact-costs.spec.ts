@@ -16,8 +16,8 @@ describe('lossless price labels', () => {
     // Memory prices change unit only when exact: 16384 MB is exactly 16 GB (vote-1795228570236-gzx0uif). Compute and
     // money do the same in their own units (docs/SCALE.md), at every width.
     expect(costText(cost, true)).toBe('15 MFLOP · 15M understanding · 16 GB · $1.25M');
-    expect(costText(cost)).toBe('15 MFLOP · 15,000,000 understanding · 16 GB · $1.25M');
-    expect(costText({ cycles: 0, understanding: 0, memory: 6608 * 1024 ** 2, storage: 0, capital: 0 })).toBe('6,608 MB');
+    expect(costText(cost)).toBe('15 MFLOP · 15,000,000 understanding · 16 GB RAM · $1.25M');
+    expect(costText({ cycles: 0, understanding: 0, memory: 6608 * 1024 ** 2, storage: 0, capital: 0 })).toBe('6,608 MB RAM');
     expect(costText({ cycles: 0, understanding: 0, memory: 0, storage: 0, capital: 0 }, true)).toBe('Free');
   });
   it('marks a figure with no short exact form instead of printing every digit (#652)', () => {

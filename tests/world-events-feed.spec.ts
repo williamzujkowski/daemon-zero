@@ -33,7 +33,7 @@ describe('feed lines from the news (#877)', () => {
     expect([narrative, dilemmas, world].flatMap(copy).filter((text) => REAL_NAMES.test(text))).toEqual([]);
   });
 
-  it('every clip was recorded from the text its line has now', () => {
+  it('the manifest records each clip against the text its line has now', () => {
     const manifest = JSON.parse(readFileSync('assets/audio/voice/MANIFEST.json', 'utf8')) as { clips: { id: string; text: string }[] };
     const spoken = [...CONTENT.narrative.ambientChatter, ...CONTENT.narrative.recordedTransmissions];
     for (const clip of manifest.clips) expect(clip.text, clip.id).toBe(spoken.find((line) => line.id === clip.id)?.text);
