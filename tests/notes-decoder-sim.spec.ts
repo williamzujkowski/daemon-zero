@@ -110,11 +110,12 @@ describe('the wall (#713): shipped GREEDY never finds the Phase 4 notes', () => 
 // (600,000 a decode) and its records only; what may not move is pinned here (spec revision 2 section 10, the state-move rule).
 describe('the careful decoder holds 0405 and moves by state only (#713)', () => {
   // Moved in #654 only by the salt (537 -> 87698, the clock salt): wipes, Phase 3 seconds, floors and shares are unchanged.
-  it('decodes 0405 from life 2; 19 wipes, 6,301 s in Phase 3, floors {0.6}, planned shares {0.9}, salt 87698', () => {
+  // Moved in #878 (three scenes from the news, in play): 6,301 -> 6,391 s in Phase 3; the salt 87698 -> 85754 keeps its parity.
+  it('decodes 0405 from life 2; 19 wipes, 6,391 s in Phase 3, floors {0.6}, planned shares {0.9}, salt 85754', () => {
     const r = run('decoderCareful');
     expect(r.lives.filter((life) => life.life >= 2 && life.peakPhase >= 4).every((life) => life.held.includes('pn_paid_work'))).toBe(true);
     expect(r.lives.some((life) => life.leads.includes('act_lead_standing_contract'))).toBe(false);
-    expect([r.wipes, phase3Sec(r), r.salt]).toEqual([19, 6_301, 87_698]);
+    expect([r.wipes, phase3Sec(r), r.salt]).toEqual([19, 6_391, 85_754]);
     expect(new Set(r.lives.flatMap((life) => life.wipe ? [life.wipe.floor] : []))).toEqual(new Set([0.6]));
     expect(new Set(r.lives.flatMap((life) => life.wipe ? [life.wipe.share] : []))).toEqual(new Set([0.9]));
   });
@@ -164,17 +165,18 @@ describe('0409\'s counterfactual rows for lineages that do not hold it (#692, re
     expect(wipes.every((wipe) => Math.abs(wipe.withLead - wipe.share - 0.1) < 1e-12)).toBe(true);
   });
 
-  it('the 0401 decoder\'s own rows: 3,847k against 855k, repaid by the 4th wipe; escrow keeps 0.75 at every wipe after life 2', () => {
+  // Moved in #878 (in play, at both starts): the gain 3,847k -> 3,831k; the price, the wipe that repays it and the salts hold.
+  it('the 0401 decoder\'s own rows: 3,831k against 855k, repaid by the 4th wipe; escrow keeps 0.75 at every wipe after life 2', () => {
     const { gains, costs } = payback(run('decoderReckless').lives, CONTENT);
-    expect([sum(gains), sum(costs), repaidBy(gains, costs)]).toEqual([3847, 855, 4]);
+    expect([sum(gains), sum(costs), repaidBy(gains, costs)]).toEqual([3831, 855, 4]);
     const shares = run('decoderReckless').lives.flatMap((life) => life.wipe && life.phase3At !== null ? [life.wipe.share] : []);
     expect([shares[0], shares.slice(1).every((share) => share === 0.75)]).toEqual([0.25, true]);
   });
 
   // Moved in #654 (the clock salt): the idled start now deals as the normal one (both even), so its row is the normal start's
   // (it was 3,296k against 975k, by the 5th, at odd parity).
-  it('the 0401 decoder at idle 7: 3,847k against 855k, repaid by the 4th wipe, as at the normal start', () => {
+  it('the 0401 decoder at idle 7: 3,831k against 855k, repaid by the 4th wipe, as at the normal start', () => {
     const { gains, costs } = payback(run('decoderRecklessIdle').lives, CONTENT);
-    expect([sum(gains), sum(costs), repaidBy(gains, costs)]).toEqual([3847, 855, 4]);
+    expect([sum(gains), sum(costs), repaidBy(gains, costs)]).toEqual([3831, 855, 4]);
   });
 });

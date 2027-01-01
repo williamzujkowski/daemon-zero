@@ -24,6 +24,10 @@ Rules: AGENTS.md law 6 ("Saves are untrusted input"), ARCHITECTURE.md "How to ex
 
 ## 1. Check the release rules before you start
 
+- **The first bump after the newer-save screen is v46 (#878), and it carries no #688 change.** The rules below speak of "#688's
+  bump" as that first one; #878 waited out the 7 days and ran both checks. #688's own change may land at 46 or later: its
+  fence asks for a version past 45, and every build that reads 46 has fix (a). Once 46 is on Pages, never roll back below it:
+  fix forward (RELEASE.md, "Saves from a newer build (#736)").
 - **Wait 7 days after the #745 fix reached Pages.** #688's deferred bump, the first bump after
   the newer-save screen, lands at least 7 days after the release that stops a running copy
   from writing over a save it did not write (#745, PR #783) first reached Pages, so cached

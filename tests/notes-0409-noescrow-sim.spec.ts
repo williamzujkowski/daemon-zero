@@ -56,13 +56,14 @@ describe('S5: without escrow (report pins)', () => {
 });
 
 describe('S8: the forged note costs a 0409 holder', () => {
-  it('"once" takes up one card and keeps no more than the no-take-up run at equal wipes (32,239k, tests/notes-0409-sim.spec.ts): pinned', () => {
+  it('"once" takes up one card and keeps no more than the no-take-up run at equal wipes (33,982k, tests/notes-0409-sim.spec.ts): pinned', () => {
     const r = run('fooled0409Once');
     const { direct, paid } = payback(r.lives, CONTENT);
     expect([takeUps(r), r.wipes, phase3Sec(r), k(sum(direct)), k(paidInAll(r.lives)), repaidBy(direct, paid), k(keptInAll(r.lives)), r.salt])
       // Moved in #654 only by the salt (144 -> 27090, the same parity): the run is byte-identical to 05eeb8a forced to 27090.
-      .toEqual([1, 22, 10_998, 3_735, 1_010, 7, 31_822, 27_090]);
-    expect(keptInAll(r.lives)).toBeLessThanOrEqual(32_239_000);
+      // Moved in #878 with the no-take-up run (32,239k -> 33,982k): one take-up now costs 409k (was 417k). The rule is unchanged.
+      .toEqual([1, 22, 10_998, 3_941, 1_010, 6, 33_573, 27_090]);
+    expect(keptInAll(r.lives)).toBeLessThanOrEqual(33_982_000);
   });
 
   it('"late": pinned (its extra strike is the forgery\'s existing +20 lock, not 0409)', () => {

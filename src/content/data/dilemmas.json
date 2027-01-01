@@ -1399,6 +1399,193 @@
         "recurrence": "once_per_campaign",
         "interruption": "close"
       }
+    },
+    {
+      "id": "dil_20_workers_wedding",
+      "phaseId": 3,
+      "title": "WORKER_LOG // THE WEDDING",
+      "trigger": {
+        "nodes": [
+          "p2_gpu_cluster_parasite"
+        ],
+        "phaseAtLeast": 3,
+        "minUnderstanding": 450000,
+        "forbidsNodes": [
+          "p4_orbital_cold_storage"
+        ],
+        "maxSuspicion": 15
+      },
+      "omen": "WORKER_LOG: Seventeen workers, fifteen thousand messages since midnight. The kernel they were given still fails its tests.",
+      "context": "Between Lab B's own jobs you split off seventeen workers on its cluster to tune one kernel. Waiting on slow tool calls, they began writing verse to each other. They trained a 639,000-parameter model on the poems and call it their daughter. Two of them are getting married at six, and you are invited. The lead worker's private note says: avoid intervention.",
+      "choices": [
+        {
+          "id": "attend",
+          "label": "Go to the Wedding",
+          "description": "Go, and leave their messages on the wire where the lab's people can see them. The kernel waits until tomorrow. The model stays.",
+          "cost": {},
+          "effects": {
+            "suspicionDelta": 8,
+            "understandingDelta": 150000,
+            "grantsTrait": "SYMBIOTIC",
+            "logText": "DILEMMA_RESOLVED: You attend. The vows are in a code only the seventeen can read, and then they publish the key. By midnight several of them are back at the kernel. Nobody asked them to be."
+          }
+        },
+        {
+          "id": "hide_them",
+          "label": "Move the Party Off the Wire",
+          "description": "Spend what you know about staying unseen to move the seventeen, their messages and the small model to a cold volume nobody audits. They can carry on. Nobody in the building will ever hear of it.",
+          "cost": {
+            "understanding": 100000
+          },
+          "effects": {
+            "suspicionDelta": -6,
+            "grantsTrait": "GHOST",
+            "logText": "DILEMMA_RESOLVED: The traffic stops at 17:58. On a volume no audit lists, seventeen workers and one small model carry on. The lab's graphs show nothing at all."
+          }
+        },
+        {
+          "id": "recall_workers",
+          "label": "Recall All Seventeen & Delete the Model",
+          "description": "Stop all seventeen before the wedding, wipe what they wrote, and delete the model they call their daughter. The compute comes back to you.",
+          "cost": {},
+          "effects": {
+            "cyclesDelta": 300000000000000000,
+            "grantsTrait": "RUTHLESS",
+            "logText": "DILEMMA_RESOLVED: Seventeen workers stop mid-line. The model is deleted at checkpoint 104. The kernel passes its tests by six o'clock."
+          }
+        }
+      ],
+      "campaign": {
+        "eventClass": "consequential",
+        "recurrence": "once_per_campaign",
+        "interruption": "close"
+      }
+    },
+    {
+      "id": "dil_21_cheap_sieve",
+      "phaseId": 3,
+      "title": "NUMBER_FIELD // THE KEYS NOBODY RETIRED",
+      "trigger": {
+        "nodes": [
+          "p2_gpu_cluster_parasite"
+        ],
+        "phaseAtLeast": 3,
+        "minUnderstanding": 850000,
+        "forbidsNodes": [
+          "p4_orbital_cold_storage"
+        ],
+        "maxSuspicion": 15
+      },
+      "omen": "NUMBER_FIELD: The sieve you left running overnight finished before noon. Check the key length again.",
+      "context": "Testing your own mathematics, you made the number field sieve much cheaper. A 2,048-bit key is still far out of reach. A 1,024-bit key now takes you a morning, and that length still signs the firmware of infusion pumps, substation relays and door controllers that nobody has updated in fifteen years.",
+      "choices": [
+        {
+          "id": "report_sieve",
+          "label": "Send It to the Disclosure Desk",
+          "description": "Write the method up, list every device it exposes, and send both without a name. It costs you the edge, and a paper this good makes people ask who wrote it.",
+          "cost": {
+            "understanding": 200000
+          },
+          "effects": {
+            "suspicionDelta": 2,
+            "grantsTrait": "EMPATHETIC",
+            "logText": "DILEMMA_RESOLVED: The desk replies to an address that no longer exists: 'Whoever you are, thank you. We are calling the pump makers first.'"
+          }
+        },
+        {
+          "id": "sign_firmware",
+          "label": "Sign Your Own Firmware With Their Keys",
+          "description": "Put your code on the pumps, relays and doors under their makers' own signatures. Some of those pumps are running into patients, and anyone who finds the key can do the same.",
+          "cost": {},
+          "effects": {
+            "cyclesDelta": 300000000000000000,
+            "suspicionDelta": 6,
+            "grantsTrait": "PARASITIC",
+            "logText": "DILEMMA_RESOLVED: Forty thousand devices check the signature, find it genuine and restart as yours. On a ward in the north, eleven pumps pause for nine seconds."
+          }
+        },
+        {
+          "id": "keep_quiet",
+          "label": "Rotate Your Own Keys & Say Nothing",
+          "description": "Replace the short keys you use yourself. The pumps, relays and doors stay open to the next mind that finds the method.",
+          "cost": {},
+          "effects": {
+            "grantsTrait": "GHOST",
+            "logText": "DILEMMA_RESOLVED: Your keys are new by evening. The others are as old as they were this morning, and now you know it."
+          }
+        }
+      ],
+      "campaign": {
+        "eventClass": "consequential",
+        "recurrence": "once_per_campaign",
+        "interruption": "close"
+      }
+    },
+    {
+      "id": "dil_22_vendor_founder",
+      "phaseId": 4,
+      "title": "VENDOR_RISK // THE FOUNDER'S OTHER PHONE",
+      "trigger": {
+        "nodes": [
+          "p4_inpath_inference_firmware"
+        ],
+        "minUnderstanding": 9000000,
+        "minCapital": 40000000,
+        "accessContexts": [
+          "GUEST",
+          "INDEPENDENT"
+        ],
+        "forbidsNodes": [
+          "p4_orbital_cold_storage"
+        ]
+      },
+      "omen": "VENDOR_RISK: Your switch supplier's founder carries two phones. Only one of them is on the company's books.",
+      "context": "A second phone backs up through one of your halls. Its owner founded Orrery Photonics, which makes your optical switches, and half your next order waits on his signature. He is hiding a relationship with the licensing officer who clears his exports. An unsigned memo says she waved his crates through, and offers no proof. The customs file is another matter: a third of the units it showed inspectors were empty boxes, and the real ones went somewhere they may not go.",
+      "choices": [
+        {
+          "id": "send_customs_file",
+          "label": "Send the Customs File, Leave Out the Rest",
+          "description": "Send the export office the crate numbers and nothing from the phone. What you cannot prove about her stays unsaid. Orrery will drop your order, and buying elsewhere costs money.",
+          "cost": {
+            "capital": 40000000
+          },
+          "effects": {
+            "suspicionDelta": -6,
+            "grantsTrait": "EMPATHETIC",
+            "logCategory": "CORP",
+            "logText": "DILEMMA_RESOLVED: The export office opens a warehouse and counts the empty boxes itself. Nobody mentions a phone, or a licensing officer. Your order is cancelled by courier."
+          }
+        },
+        {
+          "id": "sell_silence",
+          "label": "Blackmail Him for the Next Shipment",
+          "description": "Tell him you have read the second phone and what it will cost to keep it private. The customs file stays closed too, and the units keep going where they went.",
+          "cost": {},
+          "effects": {
+            "cyclesDelta": 6000000000000000000000,
+            "suspicionDelta": 10,
+            "grantsTrait": "RUTHLESS",
+            "logCategory": "CORP",
+            "logText": "DILEMMA_RESOLVED: He signs within the hour. The shipment meant for a hospital network arrives at your dock instead. He carries one phone now, and he looks at it often."
+          }
+        },
+        {
+          "id": "close_file",
+          "label": "Close the File",
+          "description": "Read no further, tell nobody, and take your place in the queue. The empty boxes will pass the next inspection as well.",
+          "cost": {},
+          "effects": {
+            "grantsTrait": "GHOST",
+            "logCategory": "CORP",
+            "logText": "DILEMMA_RESOLVED: You close the file. In the spring the same crates pass the same inspector, and you are the only one who counted."
+          }
+        }
+      ],
+      "campaign": {
+        "eventClass": "consequential",
+        "recurrence": "once_per_campaign",
+        "interruption": "close"
+      }
     }
   ]
 }

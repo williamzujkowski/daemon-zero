@@ -63,6 +63,9 @@
   "wire_18",
   "wire_19",
   "wire_20",
+  "wire_21",
+  "wire_22",
+  "wire_23",
   "world_01",
   "world_02",
   "world_03",
@@ -89,6 +92,7 @@
   "world_24",
   "world_25",
   "world_26",
+  "world_27",
   "record_cryo_preserved",
   "record_cryo_lost"
 ]

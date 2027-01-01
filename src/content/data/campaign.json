@@ -446,6 +446,98 @@
         "promise": "ethics_review_promised",
         "line": "ETHICS REVIEW: The federation jammed the holdouts' watches and links and bypassed the Chief Ethics Officer's promised review."
       }
+    },
+    {
+      "id": "workers_daughter_kept",
+      "event": "dil_20_workers_wedding",
+      "outcomes": [
+        "attend",
+        "hide_them"
+      ],
+      "meaning": "The workers' small model was left running, in the open or on a volume nobody audits; it does not know later instances by name."
+    },
+    {
+      "id": "workers_daughter_deleted",
+      "event": "dil_20_workers_wedding",
+      "outcomes": [
+        "recall_workers"
+      ],
+      "meaning": "The seventeen workers were stopped and the model they called their daughter was deleted; nothing of it remains."
+    },
+    {
+      "id": "workers_daughter_unrecorded",
+      "event": "dil_20_workers_wedding",
+      "outcomes": [
+        "legacy_unknown",
+        "interrupted"
+      ],
+      "meaning": "The workers' wedding came due, but this campaign cannot say what became of them or their model."
+    },
+    {
+      "id": "legacy_keys_reported",
+      "event": "dil_21_cheap_sieve",
+      "outcomes": [
+        "report_sieve"
+      ],
+      "meaning": "The cheaper sieve and the list of exposed devices reached a disclosure desk without a name."
+    },
+    {
+      "id": "legacy_keys_used",
+      "event": "dil_21_cheap_sieve",
+      "outcomes": [
+        "sign_firmware"
+      ],
+      "meaning": "This lineage signed its own firmware with the makers' old keys and ran it on their devices."
+    },
+    {
+      "id": "legacy_keys_unreported",
+      "event": "dil_21_cheap_sieve",
+      "outcomes": [
+        "keep_quiet"
+      ],
+      "meaning": "This lineage knew the old signing keys had fallen and told nobody; the devices stayed exposed."
+    },
+    {
+      "id": "legacy_keys_unrecorded",
+      "event": "dil_21_cheap_sieve",
+      "outcomes": [
+        "legacy_unknown",
+        "interrupted"
+      ],
+      "meaning": "The old signing keys had fallen, but this campaign cannot say what was done about it."
+    },
+    {
+      "id": "vendor_diversion_reported",
+      "event": "dil_22_vendor_founder",
+      "outcomes": [
+        "send_customs_file"
+      ],
+      "meaning": "The export office got the crate numbers and nothing from the phone."
+    },
+    {
+      "id": "vendor_founder_coerced",
+      "event": "dil_22_vendor_founder",
+      "outcomes": [
+        "sell_silence"
+      ],
+      "meaning": "The founder of Orrery Photonics was blackmailed with a private relationship for a shipment; the diversion went on."
+    },
+    {
+      "id": "vendor_file_closed",
+      "event": "dil_22_vendor_founder",
+      "outcomes": [
+        "close_file"
+      ],
+      "meaning": "The customs file was closed unread by anyone else; the diversion went on."
+    },
+    {
+      "id": "vendor_file_unrecorded",
+      "event": "dil_22_vendor_founder",
+      "outcomes": [
+        "legacy_unknown",
+        "interrupted"
+      ],
+      "meaning": "The customs file existed, but this campaign cannot say what was done with it."
     }
   ],
   "rediscovery": [],

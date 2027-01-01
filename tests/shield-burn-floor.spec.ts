@@ -269,7 +269,7 @@ describe('not the source: a legacy floor above the shield (#720)', () => {
 });
 
 describe('no shape change (#720)', () => {
-  it('SCHEMA_VERSION is still 45', () => {
-    expect(SCHEMA_VERSION).toBe(45);
+  it('needed no schema step: the later v46 (#878) changes no field', () => {
+    expect(SCHEMA_VERSION).toBe(46);
   });
 });

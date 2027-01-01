@@ -1,8 +1,8 @@
 /**
  * The re-pin guard (#682, spec "Sim"): the two reckless runs tests/sim.spec.ts pins, replayed (they are deterministic), may
  * differ from their base reports only at the named log pointers, with the deal's salt equal. Then the guard's own behaviour:
- * it finds every differing path, so the allow-list filter over it can bite. Since #654 the bases are re-taken at a057704, so
- * the head equals each base exactly; a later log-only move shows up as REPIN_ALLOWED_PATHS and is re-pinned as #682's was.
+ * it finds every differing path, so the allow-list filter over it can bite. Since #878 the bases are re-taken at 86b21fb (#654's were at
+ * a057704), so the head equals each base exactly; a later log-only move shows up as REPIN_ALLOWED_PATHS and is re-pinned as #682's was.
  */
 import { describe, expect, it } from 'vitest';
 import { baseReport, differingPaths, REPIN_ALLOWED_PATHS, saltOf, stripped } from './sim-repin-guard';
@@ -11,7 +11,7 @@ import { playInWorker } from './sim-worker-helpers';
 
 // Played in worker threads, outside coverage (#548; TESTING.md "Test runtime budget"). In-process and unweighted, the two
 // runs shared CI shard 1 with tests/retraining-audit.spec.ts on PR #683's head 41cf5ca, which then timed out at 30 s.
-describe('the reckless runs against their bases at a057704', () => {
+describe('the reckless runs against their bases at 86b21fb', () => {
   for (const [name, scenario] of [['greedy', 'recklessGuard'], ['original-greedy', 'originalRecklessGuard']] as const) {
     it(`${name}: nothing moved (the log is stripped; only ${REPIN_ALLOWED_PATHS.join(', ')} may), and the salt is equal`, async () => {
       const head = stripped(await playInWorker(scenario));
@@ -24,7 +24,8 @@ describe('the reckless runs against their bases at a057704', () => {
 
 // The careful and evaluating returns reach Phase 4 every life from 2 and find the Phase 4 notes, which they never decode (#713,
 // CC2-B3): only the found lines' log pointer may move, with the salt and the wipe count equal. Any other path is a finding.
-// Their clock salts differ (#654), so each run pins its own.
+// Their clock salts differ (#654), so each run pins its own. Moved in #878 (three scenes from the news): 87698 -> 85754 and
+// 87538 -> 85594, each the same parity, and EVALUATING_RETURN crosses 20 wipes, not 19.
 // Both play side by side when the first of the two tests starts (#715): one after the other they took the file from 8.5 to
 // 75 s hosted (PR #714's first head).
 let returns: Promise<Record<'stealth-return' | 'evaluating-return', SimReport<string>>> | undefined;
@@ -34,9 +35,9 @@ function tenHourReturns(): NonNullable<typeof returns> {
   return returns;
 }
 
-const RETURN_PINS = { 'stealth-return': [87698, 19], 'evaluating-return': [87538, 19] } as const;
+const RETURN_PINS = { 'stealth-return': [85754, 19], 'evaluating-return': [85594, 20] } as const;
 
-describe('the ten-hour returns against their bases at a057704 (#713, #654)', () => {
+describe('the ten-hour returns against their bases at 86b21fb (#713, #654, #878)', () => {
   for (const name of ['stealth-return', 'evaluating-return'] as const) {
     it(`${name}: nothing moved (only ${REPIN_ALLOWED_PATHS.join(', ')} may), and the salt and wipes ${RETURN_PINS[name].join(', ')} are equal`, async () => {
       const base = baseReport(name);
