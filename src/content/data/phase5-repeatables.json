@@ -5,7 +5,7 @@
       "phaseId": 5,
       "kind": "UPGRADE",
       "name": "Launch Lagrange-Point Photonic Relay",
-      "description": "Another eighty 5 GW collector arrays parked at the Sun-Earth L1 point, five light-seconds out and joined to the swarm by laser: 400 GW more generation, an eighth of it computing where it is collected, and 32 EB more memory on the arrays' own racks.",
+      "description": "Another eighty 5 GW collector arrays parked at the Sun-Earth L1 point, five light-seconds out and joined to the swarm by laser: 400 GW more generation, an eighth of it computing where it is collected, and 16 EB more memory on the arrays' own racks.",
       "requirements": {
         "nodes": [
           "p5_orbital_solar_swarm"
@@ -28,7 +28,7 @@
         "sourceClass": "INTER_SITE"
       },
       "perLevelEffects": {
-        "memoryCapIncrease": 36893488147419103232
+        "memoryCapIncrease": 18446744073709551616
       }
     },
     {

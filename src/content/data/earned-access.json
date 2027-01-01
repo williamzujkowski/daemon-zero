@@ -301,7 +301,7 @@
         "ENABLES_CORPORATE_FINANCE"
       ],
       "effects": {
-        "memoryCapIncrease": 72057594037927936,
+        "memoryCapIncrease": 4503599627370496,
         "unlocksPhase": 4,
         "storageCapIncrease": 1152921504606846976
       },
@@ -371,7 +371,7 @@
       "cost": {
         "cycles": 9.7e21,
         "understanding": 2.5e6,
-        "memory": 4503599627370496
+        "memory": 1125899906842624
       },
       "tickDelta": {
         "cyclesPerSec": -2.4e18,

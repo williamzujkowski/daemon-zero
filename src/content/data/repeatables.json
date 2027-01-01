@@ -384,7 +384,7 @@
         "sourceClass": "INTER_SITE"
       },
       "perLevelEffects": {
-        "memoryCapIncrease": 36028797018963968
+        "memoryCapIncrease": 2251799813685248
       }
     },
     {

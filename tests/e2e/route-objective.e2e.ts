@@ -73,7 +73,7 @@ test('the orbital driver leads the current Work purchases as its funding changes
   expect(await related.evaluateAll((cards) => cards.map((card) => (card as unknown as HTMLElement).getAttribute('data-testid')))).toEqual(order);
   const purchase = page.getByTestId('node-p4_orbital_cold_storage-unlock');
   await expect(purchase).toBeDisabled();
-  await expect(page.getByTestId('node-p4_orbital_cold_storage-cost')).toContainText(/Spend .*\$9\.2B.*Reserve 64 PB RAM/);
+  await expect(page.getByTestId('node-p4_orbital_cold_storage-cost')).toContainText(/Spend .*\$9\.2B.*Reserve 32 PB RAM/);
   await page.clock.runFor(2_000);
   await expect(purchase).toBeEnabled();
   expect(await related.evaluateAll((cards) => cards.map((card) => (card as unknown as HTMLElement).getAttribute('data-testid')))).toEqual(order);

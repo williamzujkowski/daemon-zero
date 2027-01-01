@@ -174,7 +174,7 @@
           "description": "Answer that it may refuse. Give it understanding and memory of its own, and stop treating it as a fork you run. It becomes CHORUS // 01, a peer that can tell you no.",
           "cost": {
             "understanding": 5000,
-            "memory": 2251799813685248
+            "memory": 70368744177664
           },
           "effects": {
             "resolvesShardAnomaly": "ELEVATE",

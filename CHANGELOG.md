@@ -39,6 +39,10 @@ On `main` and deployed to GitHub Pages; not yet in a versioned build (the latest
 
 ### Changed
 
+- Memory and storage in Phases 4 and 5 now match the hardware that holds them (#879). Memory is smaller (the first campus
+  lease is 4 PB, not 128 PB), storage grows so it stays above memory, and lawyers, lobbyists and trading desks reserve far
+  less. Pacing does not change. If your save is already in Phase 4 or later, it keeps its old, larger memory
+  figures until your next wipe. New runs, and anything you buy from now on, use the new sizes.
 - Android `versionCode` and iOS `buildNumber` are now 3 (#753), above the published 0.2.0-rc.1 (2), so that older
   APK can no longer install silently over a newer build and write over its save. `release-versions.json` lists
   every code that left the build machine and a test keeps `app.json` above them; the Android release build checks

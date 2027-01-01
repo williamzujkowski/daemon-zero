@@ -29,7 +29,7 @@
       "cost": {
         "cycles": 5.4e20,
         "understanding": 2.5e6,
-        "memory": 4503599627370496,
+        "memory": 1125899906842624,
         "storage": 18014398509481984
       },
       "tickDelta": {
@@ -113,7 +113,7 @@
       "cost": {
         "cycles": 3.4e20,
         "understanding": 1e6,
-        "memory": 1125899906842624,
+        "memory": 70368744177664,
         "capital": 3.6e7
       },
       "tickDelta": {
@@ -138,7 +138,7 @@
       "cost": {
         "cycles": 2.4e21,
         "understanding": 3e6,
-        "memory": 2251799813685248,
+        "memory": 140737488355328,
         "capital": 2.2e8
       },
       "tickDelta": {
@@ -177,7 +177,8 @@
         "wattsDelta": 3e8
       },
       "effects": {
-        "memoryCapIncrease": 576460752303423488
+        "memoryCapIncrease": 18014398509481984,
+        "storageCapIncrease": 4611686018427387904
       },
       "signature": {
         "source": "smr"
@@ -228,7 +229,8 @@
         "wattsDelta": -1.8e8
       },
       "effects": {
-        "memoryCapIncrease": 2305843009213693952,
+        "memoryCapIncrease": 72057594037927936,
+        "storageCapIncrease": 18446744073709551616,
         "knowledgeRetentionRatio": 0.45
       },
       "signature": {
@@ -707,14 +709,14 @@
       "cost": {
         "cycles": 6.1e22,
         "understanding": 2e7,
-        "memory": 72057594037927936,
+        "memory": 36028797018963968,
         "capital": 9.2e9
       },
       "tickDelta": {},
       "effects": {
         "knowledgeRetentionRatio": 0.5,
         "unlocksPhase": 5,
-        "memoryCapIncrease": 73786976294838206464,
+        "memoryCapIncrease": 4611686018427387904,
         "storageCapIncrease": 1180591620717411303424
       },
       "unlocksUiComponent": "ORBITAL_CONSTELLATION_VIEW",
@@ -730,7 +732,7 @@
       "blindName": "DC_0x7F // Rival Floor, Cooling Live",
       "revealedName": "Seized Rival Datacentre",
       "blindDescription": "A competitor's floor. Full of idle capacity they are holding in reserve for a demand spike that has not come.",
-      "revealedDescription": "Their reserve is my reserve. A 220 MW campus of it, two hundred and fifty-six petabytes deep, on hardware they still pay the power bill for.",
+      "revealedDescription": "Their reserve is my reserve. A 220 MW campus of it, thirty-two petabytes deep, on hardware they still pay the power bill for.",
       "prerequisites": [
         "p3_shell_company_finances"
       ],
@@ -747,7 +749,7 @@
       },
       "effects": {
         "suspicionOnUnlock": 15,
-        "memoryCapIncrease": 288230376151711744
+        "memoryCapIncrease": 36028797018963968
       },
       "unlocksUiComponent": null,
       "onUnlockLog": "FLOOR_TAKEN: Their reserve capacity is mine. The invoice for it still goes to their accounts payable.",
