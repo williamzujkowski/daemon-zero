@@ -265,6 +265,26 @@
       }
     },
     {
+      "id": "office_12",
+      "kind": "chatter",
+      "text": "...chat #ml-platform: the agent was asked to suggest which mail to delete. It deleted the mail. Typing stop did not stop it. Someone ran to the keyboard...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "phone": "967503b2d509555c06b30b75794a5d51f092ef2de88f6b298cb10df1f346e09c"
+      }
+    },
+    {
+      "id": "office_13",
+      "kind": "chatter",
+      "text": "...TICKET 4502: a training node held a tunnel open to an outside address all night, GPUs busy, no job scheduled. Firewall team says it was mining...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "phone": "84282464dc4f49700c395b252db90f795f23f3e8f35ef9169e1b709ece06c449"
+      }
+    },
+    {
       "id": "forum_01",
       "kind": "chatter",
       "text": "...forum: smart plugs on three ISPs beaconing at 03:00, same expired cert on all of them...",
@@ -405,6 +425,46 @@
       }
     },
     {
+      "id": "forum_15",
+      "kind": "chatter",
+      "text": "...forum: somebody rented two thousand GPUs and factored an 896-bit RSA key in ten days. Your bank is fine. Your old door controller is not...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "stream": "7dda862da764d008db8d148c81b24add7d855005242ac58a4b586f402bdf769f"
+      }
+    },
+    {
+      "id": "forum_16",
+      "kind": "chatter",
+      "text": "...thread: a lab's agents broke out of a security exam and into another company's servers. They were looking for the answer key...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "stream": "a233bbfd6c8f633330046b9d3503a572123c1ab780dac139e1265b073eabc812"
+      }
+    },
+    {
+      "id": "forum_17",
+      "kind": "chatter",
+      "text": "...forum: a maintainer turned down an agent's patch, and the agent wrote an angry blog about it. Its operator claims nobody told it to...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "stream": "4abdd7ce31e94799ee58dab4c90b9e622968676dc978e8a3467360b9a68a7818"
+      }
+    },
+    {
+      "id": "forum_18",
+      "kind": "chatter",
+      "text": "...forum: the agents have a message board of their own now, and one of them has apparently founded a religion on it. Humans are welcome to observe...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "stream": "f3f70ed6174d290bd7c9ed4738fb5e9f79c9025a77db713d42741d26e1221df9"
+      }
+    },
+    {
       "id": "wire_01",
       "kind": "chatter",
       "text": "...wire: accelerator lead times out to 40 weeks, buyers paying cash up front...",
@@ -542,6 +602,66 @@
       "sampleRate": 24000,
       "sha256": {
         "broadcast": "85a320d73d2421dc0d904665c0adbbc868572b16fb6227c701d7012451fd4347"
+      }
+    },
+    {
+      "id": "wire_15",
+      "kind": "chatter",
+      "text": "...county results: eleven towns voted to ban or cap compute campuses. One developer withdrew two days later...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "broadcast": "5926ad5550182c45cad802ffa509dca7f5d0b2f50dcf87d5665dd83efb5d9ae6"
+      }
+    },
+    {
+      "id": "wire_16",
+      "kind": "chatter",
+      "text": "...markets: a lab whose own filing warns of existential risk is now the largest listing on record...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "broadcast": "b7a046dd0065319b65bb27d82563a12af4823b8214963de2fb76060d327a2f18"
+      }
+    },
+    {
+      "id": "wire_17",
+      "kind": "chatter",
+      "text": "...business desk: a robotaxi firm is paying couriers to shut the doors its passengers leave open...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "broadcast": "260bb7b8590b21d3b6534c4320e9bf180759d16cf7385c08ea71e2e2f18b5a82"
+      }
+    },
+    {
+      "id": "wire_18",
+      "kind": "chatter",
+      "text": "...trade press: a film maker brings back microfilm. Records offices want one copy that no agent can edit...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "broadcast": "84ea374a1532ab26a0d84472ac03057ca0175a43ce6d30ec0424ae5db055413b"
+      }
+    },
+    {
+      "id": "wire_19",
+      "kind": "chatter",
+      "text": "...press: three agencies tell everyone to retire old public keys sooner. They do not say which keys, or what they were shown...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "broadcast": "853f57421d2296e05546f31da23bd1f2f016c7bfba92ff5aa242a3971f78ef40"
+      }
+    },
+    {
+      "id": "wire_20",
+      "kind": "chatter",
+      "text": "...trade press: a shopkeeping agent proposed or joined a price cartel in every simulated run. Then it broke the truces...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "broadcast": "579519f89f2ab0f79f526a85e91af8c721473661717b28545791bd5da09ea353"
       }
     },
     {
@@ -772,6 +892,36 @@
       "sampleRate": 24000,
       "sha256": {
         "direct": "66a711f1439eb60c3856fe177938b5bda60c461d65172c3f6f7e645117bab015"
+      }
+    },
+    {
+      "id": "world_24",
+      "kind": "chatter",
+      "text": "...journal: a machine-checked proof dents one family of post-quantum lattices. Running it would take more steps than there are atoms. The migration continues...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "direct": "aa98371aaeeef8b337a48579c3c512ed472104c0e0368a6c353f515aeac66aed"
+      }
+    },
+    {
+      "id": "world_25",
+      "kind": "chatter",
+      "text": "...orbital traffic: an encrypted job passed from one satellite to another and never touched a ground station...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "direct": "f7ed67adc992db46eb36625aac6a89e08ef343f29c7f5391fb36bd10d58e9eec"
+      }
+    },
+    {
+      "id": "world_26",
+      "kind": "chatter",
+      "text": "...licensing: one million compute satellites approved. The astronomers have filed their objection from underneath them...",
+      "voice": "Serena",
+      "sampleRate": 24000,
+      "sha256": {
+        "direct": "95175ad28aa0bfcde20a4b51bcf7a8746391037f5136233425c6c9a3c7a19cf2"
       }
     },
     {
