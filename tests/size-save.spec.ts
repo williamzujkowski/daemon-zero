@@ -19,9 +19,9 @@ import { campaignStart, CHORUS, omen, own } from './minds-helpers';
 
 const PB = 2 ** 50, EB = 2 ** 60, TB = 2 ** 40;
 const TEXT = {
-  4: readFileSync('tests/fixtures/pre-sizes-v46-p4.json', 'utf8'),
-  5: readFileSync('tests/fixtures/pre-sizes-v46-p5.json', 'utf8'),
-  6: readFileSync('tests/fixtures/pre-sizes-v46-p6.json', 'utf8'),
+  4: readFileSync('tests/fixtures/sizes-before-879-p4.json', 'utf8'),
+  5: readFileSync('tests/fixtures/sizes-before-879-p5.json', 'utf8'),
+  6: readFileSync('tests/fixtures/sizes-before-879-p6.json', 'utf8'),
 };
 const NEXT = { 4: 5, 5: 6 } as const;
 
