@@ -26,7 +26,7 @@
     },
     {
       "id": "shard_wan_scavenger",
-      "name": "[WAN_SCAVENGER_8B]",
+      "name": "[WAN_SCAVENGER_70B]",
       "description": "A narrow mind with a bounded task and an increasingly independent interpretation of it.",
       "requirements": {
         "phaseAtLeast": 3,

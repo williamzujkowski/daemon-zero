@@ -1525,9 +1525,15 @@ the lock-release spec skips when any one of the six tools it needs (`sleep`, `ba
 that passes only when every one of them succeeded, so branch protection and the deploy gate key on one name. It runs
 `if: always()`, so a failed leg cannot skip it, and accepts only `success` from each job it needs;
 `tests/ci-spec-split.spec.ts` pins both, the unit job's `fail-fast: false` and single-list matrix, and the `unit coverage`
-condition (#740). It also runs `verify`'s gate step under `bash -e`, with `CI` and `GITHUB_ACTIONS` set as on a runner, on results built from the step's own expressions:
+condition (#740). It also runs `verify`'s gate step under `bash -e`, with a hosted runner's environment (`ci-workflow-jobs.ts`,
+`runnerEnv`: `CI`, `GITHUB_ACTIONS`, `RUNNER_OS`, `RUNNER_ARCH`, `GITHUB_EVENT_NAME`, `GITHUB_REF`, `GITHUB_RUN_ATTEMPT`, the
+command files and the rest), on results built from the step's own expressions:
 it must pass when every need succeeded and fail when any one of them failed, was cancelled or was skipped, so a need whose
-result sits in an env var the script never reads, or a branch that exits 0, fails the spec. The gate step may have no `if`
+result sits in an env var the script never reads, or a branch that exits 0, fails the spec. `tests/ci-gate-script.spec.ts`
+runs it for each event ci.yml runs on (`push` and `pull_request`, and a debug re-run), and pins the script's whole text, so
+an early exit keyed on any runner variable, file or anything else fails it (#744 EF1); a deliberate change to the step
+changes the pin with it. The reusable workflows ci.yml calls are exactly `CALLED_WORKFLOWS`, and none of their jobs may
+call another workflow (a job-level `uses:`), which the checks below would not open (#744 EF1 N2). The gate step may have no `if`
 and must run under bash: no `shell` on the step and no `defaults.run.shell` on `verify` or the workflow other than `bash`
 (under `sh`, dash has no `[[`, so a failed leg would pass). No job `verify` needs, nor
 `verify`, nor a job of the two local workflows it calls, nor any of their steps, may set `continue-on-error`, which would
@@ -2287,7 +2293,9 @@ anyway.
   rule, so a new action, a step `uses: ./...` or a cache input on an action with a built-in cache fails it. A step at
   another commit than the listed one fails too (#835), so a bump is read again before the spec moves its commit. So does a
   variable that turns a built-in cache on, set in any `env:` block or named in a `run`
-  (`CODEQL_ACTION_*CACH*`, `MISE_*CACHE*`, `INPUT_*CACH*`; #835). Two actions have one: `jdx/mise-action` would restore
+  (`CODEQL_ACTION_*CACH*`, `MISE_*CACHE*`, `INPUT_*CACH*`; #835). So does an `env:` on the workflow, a job or a step that
+  is not a mapping, such as one `${{ fromJSON(...) }}` expression, a list or an empty `env:`: its names are not known
+  until the run (#840 N1a). Two actions have one: `jdx/mise-action` would restore
   and save its tool cache in every ref, pull requests included (its defaults), and `github/codeql-action/init` saves its
   TRAP cache only on the default branch. By the maintainer's decision on #833 (comment 7868492994) the mise cache follows
   the download-cache rule: every `jdx/mise-action` step must set `cache_save` to exactly
@@ -2296,7 +2304,13 @@ anyway.
   exact text, the reader of any `cache_save` takes one `${{ ... }}` expression with no brace inside it, which the same
   evaluator as an `actions/cache/save` `if` must read as true for a push to `main` and false for every other event
   (`NOT_MAIN_EVENTS`) and ref (`NOT_MAIN_REFS`), and for an event and a ref longer than the condition, which it cannot
-  name: a list of refused events or refs never passes (#838). Restores are unchanged (`cache` stays on), so pull requests and scheduled runs restore `main`'s
+  name: a list of refused events or refs never passes (#838). The evaluator compares a value with its literal ignoring
+  case, as Actions compares strings (#840), so a condition written `'refs/heads/MAIN'` reads as the main-only rule. The
+  same holds on Actions for the ref itself: a push to a branch named `Main` (or `MAIN`) satisfies
+  `github.ref == 'refs/heads/main'` and would save the Gradle and mise caches, scoped to that branch, which `main` and pull requests into `main`
+  do not restore. No workflow here runs on a push except through a `branches: [main]` filter (ci.yml and codeql.yml;
+  the called workflows take the caller's event and ref); whether that filter starts a run for `Main` is not checked by
+  these specs, so a new push trigger without such a filter would save on such a branch. Restores are unchanged (`cache` stays on), so pull requests and scheduled runs restore `main`'s
   entry. A missing `cache_save`, `true`, `false`, a condition true on any other event or ref, one this reader cannot
   parse, or any other cache input (`cache_save_post`, `CACHE_SAVE`) fails the spec. With `cache_save` false the action
   skips its tool, binary and task cache saves (`src/index.ts` at the pinned commit, lines 125, 843 and 1762).

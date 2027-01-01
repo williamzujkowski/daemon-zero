@@ -65,7 +65,7 @@ async function attest(): Promise<void> {
     // eslint-disable-next-line security/detect-non-literal-fs-filename
     appendFileSync(requireEnv('GITHUB_OUTPUT'), `${output.join('\n')}\n`);
   }
-  console.log('Verified the exact node-forge 1.4.4 artifact under BSD-3-Clause.');
+  console.log('Verified the exact node-forge 1.5.0 artifact under BSD-3-Clause.');
 }
 
 async function main(): Promise<void> {
