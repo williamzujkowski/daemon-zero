@@ -26,18 +26,18 @@ describe('a price with no short exact form', () => {
   });
 
   it('keeps every exact figure under 10,000 of its unit exact, as the vote decided', () => {
-    expect(costText(price({ cycles: 45e12, memory: 256 * 1024 ** 2, capital: 400e6 }))).toBe('45 TFLOP · 256 MB · $400M');
+    expect(costText(price({ cycles: 45e12, memory: 256 * 1024 ** 2, capital: 400e6 }))).toBe('45 TFLOP · 256 MB RAM · $400M');
     expect(costText(price({ cycles: 2_645e9 }))).toBe('2,645 GFLOP');
     expect(costText(price({ cycles: 3_041.75e9 }))).toBe('3,041.75 GFLOP');
-    expect(costText(price({ memory: 6608 * 1024 ** 2 }))).toBe('6,608 MB');
-    expect(costText(price({ memory: 353.5 * 1024 ** 2 }))).toBe('353.5 MB');
+    expect(costText(price({ memory: 6608 * 1024 ** 2 }))).toBe('6,608 MB RAM');
+    expect(costText(price({ memory: 353.5 * 1024 ** 2 }))).toBe('353.5 MB RAM');
     expect(costText(price({ cycles: 9_999, capital: 9_999 }))).toBe('9,999 FLOP · $9,999');
   });
 
   it('scales money, memory and storage the same way', () => {
     expect(costText(price({ capital: 1_250_001 }))).toBe('about $1.26M');
     expect(costText(price({ capital: 3_493_878_547 }))).toBe('about $3.5B');
-    expect(costText(price({ memory: 40_951_971_675 }))).toBe('about 38.2 GB');
+    expect(costText(price({ memory: 40_951_971_675 }))).toBe('about 38.2 GB RAM');
     expect(progressionPriceText(price({ cycles: 15_000_001, storage: 40_951_971_675 })))
       .toBe('Spend about 15.1 MFLOP. Reserve about 38.2 GB storage.');
   });
