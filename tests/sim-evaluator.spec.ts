@@ -14,7 +14,7 @@ import { inCampaign, withoutNotes } from './assignment-sim-helpers';
 import { playInWorker } from './sim-worker-helpers';
 
 const SLOW_MS = 60_000;
-const WITHOUT: ContentRegistry = withoutNotes();
+const WITHOUT = withoutNotes();
 
 let withRun: Promise<SimReport> | undefined;
 let withoutRun: Promise<SimReport> | undefined;
