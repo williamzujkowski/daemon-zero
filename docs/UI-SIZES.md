@@ -796,3 +796,26 @@ pins it (M4 R9) and asserts `scroll <= main scroll - (removed - added)` with the
   control is reachable with no sideways scroll. CLOSE, Return to game and Escape return focus to the opener (one press).
   The atlas, with the new stage `it3-model-card-evaluations`, passes every hard gate at 390x844 and 1440x900 (132 cells).
   Native is unverified.
+
+## Named memory and storage (#879)
+
+A price now names its bytes (`48 MB RAM · 512 GB storage`, UI-SPEC "Physical units"). The first version named a lone
+memory figure on phones too. That wrapped one more line onto CORE at 390x844 and broke the model card's height limit
+(hosted run 51665879779: 3519 against 3500 on `life-3`), which has no headroom. The limit was kept; on a phone a driver
+card's price that holds memory and no storage stays bare, and its accessible name says `RAM`.
+
+Measured with a one-off probe on the production web export of `main` at `736e36f8` and of this branch, headless Chromium,
+reduced motion, paused clock, agent-run on a container (not a device): eleven boot fixtures, the processes panel and
+every pane and workspace area, at 360x640 and 390x844, at 100% and 200% text (the text-only stress of
+`large-text.e2e.ts`).
+
+- 1,972 cost, dilemma, process and cohort rows were read in 236 readings on each build; 448 changed their words.
+- No row passes its box or the viewport, and no page scrolls sideways, in any reading.
+- At 100% text no row gains a line and the first purchase is where it was in every reading. Six process rows lose a line
+  at 390x844, since `4 MB RAM` is a character shorter than the old `4 MB held`.
+- At 200% text one row grows: the longest authored price (`Cost: 450 TFLOP · 250 understanding · 48 MB RAM · 512 GB
+  storage`) goes from 114 to 152 px at 360x640. It is held as a regression at both sizes and both text sizes in
+  `tests/e2e/exact-costs.e2e.ts`. The first purchase's offset at 200% differs between runs of one build, so it is not
+  compared here.
+
+Native is unverified.

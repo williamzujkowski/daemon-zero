@@ -34,14 +34,14 @@
         {
           "id": "install_specialist",
           "label": "Install the batch-fit specialist",
-          "description": "Hold 4 GiB. The batch delivers 15% extra on this rack, +13.2 TFLOP/s before finance and other current scaling.",
+          "description": "Hold 4 GB. The batch delivers 15% extra on this rack, +13.2 TFLOP/s before finance and other current scaling.",
           "cost": { "cycles": 5000000000000000, "understanding": 400, "memory": 4294967296 },
           "effects": { "logText": "PACKAGE_INSTALLED: The specialist is running the tested batch on the existing rack." }
         },
         {
           "id": "install_full_package",
           "label": "Adapt the full batch package",
-          "description": "Hold 20 GiB. The batch gains 40% gross but spends 8 percentage points on compatibility, +28.16 TFLOP/s net on the existing rack before finance and other current scaling.",
+          "description": "Hold 20 GB. The batch gains 40% gross but spends 8 percentage points on compatibility, +28.16 TFLOP/s net on the existing rack before finance and other current scaling.",
           "cost": { "cycles": 10000000000000000, "understanding": 1000, "memory": 21474836480 },
           "effects": { "logText": "PACKAGE_INSTALLED: The full package is running the tested batch with its compatibility overhead." }
         },
