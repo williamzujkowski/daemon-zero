@@ -26,9 +26,10 @@ const CODEQL = '536ab0cf61cdc964bbc218ac93b5274e7c297b2c';
  * and what it caches:
  * - `none`: no cache of its own.
  * - `rule`: actions/cache itself, held to the tests of the download caches.
- * - `built-in`: a cache inside the action, on by default. jdx/mise-action (v5.6.1, ea69a564) restores and saves its tool
+ * - `built-in`: a cache inside the action, on by default. jdx/mise-action (v5.7.1, a5ec3d50) restores and saves its tool
  *   cache in every ref unless told otherwise (`cache` and `cache_save` default to "true"; `cache_save` false skips the
- *   tool, binary and task cache saves, src/index.ts:125, :843 and :1762, and leaves the restores). By the maintainer's
+ *   tool, binary and task cache saves, src/index.ts:191, :820 and :1954, verified in dist/index.js too, and leaves the
+ *   restores). By the maintainer's
  *   decision on #833 (comment 7868492994) it saves only on a push to main: `saveOnlyOnMain` names that input, which every
  *   step must set to a condition true only then. github/codeql-action/init (v4.39.7, 536ab0cf) saves its TRAP cache only
  *   when analysing the default branch, and its dependency cache is off in an advanced workflow unless
@@ -41,13 +42,13 @@ export const STEP_ACTIONS: Readonly<Record<string, { kind: Kind; sha: string; sa
   'actions/checkout': { kind: 'none', sha: '3d3c42e5aac5ba805825da76410c181273ba90b1' },
   'actions/upload-artifact': { kind: 'none', sha: 'cf430e030ddbb5b0abf93d22962f4752f3646cd9' },
   'actions/download-artifact': { kind: 'none', sha: '9000827ccba6bdab643e8b6fd33ac0654aef8333' },
-  'actions/upload-pages-artifact': { kind: 'none', sha: 'fc324d3547104276b827a68afc52ff2a11cc49c9' },
+  'actions/upload-pages-artifact': { kind: 'none', sha: '184611a949513b20f61dfa428290541c8711cfdf' },
   'actions/deploy-pages': { kind: 'none', sha: '368f82528645a54fb793d4d04e342629a3f51346' },
   'actions/dependency-review-action': { kind: 'none', sha: 'bbc44d14a204704ccc493733616cd1e93a0321ec' },
   'github/codeql-action/analyze': { kind: 'none', sha: CODEQL },
   'actions/cache': { kind: 'rule', sha: CACHE }, 'actions/cache/restore': { kind: 'rule', sha: CACHE },
   'actions/cache/save': { kind: 'rule', sha: CACHE },
-  'jdx/mise-action': { kind: 'built-in', sha: 'ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd', saveOnlyOnMain: 'cache_save' },
+  'jdx/mise-action': { kind: 'built-in', sha: 'a5ec3d509d64a7ab52a24d42140b1d69468bb72d', saveOnlyOnMain: 'cache_save' },
   'github/codeql-action/init': { kind: 'built-in', sha: CODEQL },
 };
 
